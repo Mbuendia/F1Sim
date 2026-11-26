@@ -78,6 +78,9 @@ import { leaveRoom } from './net/RoomService';
 import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
+import { ChallengeStartScreen } from './components/ChallengeStartScreen';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeSeason, challengeSeed, clearLiveKeys, newChallenge, parkLive, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import type { ChallengeInfo, GameKind } from './simulation/Challenge';
 import { GameMenu } from './components/GameMenu';
 import { HubHome } from './components/HubHome';
 import { RoundReportScreen } from './components/RoundReportScreen';
@@ -228,7 +231,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [N7] Un enlace de invitación (?sala=CÓDIGO) abre directamente la pantalla de unirse a esa sala.
   const [linkedRoom, setLinkedRoom] = useState<string | null>(() => (typeof location === 'undefined' ? null : codeFromLink(location.href)));
   const [firstRunDone, setFirstRunDone] = useState(() => isFirstRunDone(browserSettingsStorage()));
-  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
+  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
   const [roomIntent, setRoomIntent] = useState<'create' | 'join'>('join');
   // [N8] Carrera compartida del anfitrión: la sala y su transporte (desde «Empezar» hasta salir de la carrera).
   const sharedRef = useRef<HostStart | null>(null);
@@ -358,13 +361,24 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [seasonArchive, setSeasonArchive] = useState<SeasonSummary[]>(() => {
     try { return parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)); } catch { return []; }
   });
+  // [MD1] Semilla del Desafío activo: si la hay, la partida activa del navegador es un Desafío (la otra, aparcada).
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(() => { try { return readChallenge(localStorage); } catch { return null; } });
+  const challengeRef = useRef(challenge);
+  const saveChallenge = useCallback((next: ChallengeInfo | null) => {
+    challengeRef.current = next;
+    setChallenge(next);
+    try { if (next) localStorage.setItem(CHALLENGE_KEY, JSON.stringify(next)); else localStorage.removeItem(CHALLENGE_KEY); } catch (e) { console.error(e); }
+  }, []);
+  const liveKind: GameKind = challenge ? 'desafio' : 'career';
   // [R51] Rondas saltadas de la temporada, si la carrera en curso cuenta para ella, el cierre pendiente de ver y el
   // aviso de sanciones previo a la salida en GP directo.
   const [season, setSeason] = useState<SeasonState>(() => {
     // [TL1] Una temporada guardada antes de TL1 no tiene año: la partida empezó en 2026 y cada temporada cerrada suma uno.
     try { return withLegacyYear(parseSeason(localStorage.getItem(SEASON_STATE_KEY)), parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)).length); } catch { return emptySeason(); }
   });
-  const saveSeason = useCallback((next: SeasonState) => {
+  const saveSeason = useCallback((value: SeasonState) => {
+    // [MD1] En el Desafío cada temporada lleva la semilla de su año (el tiempo de cada ronda y el coche del año siguiente).
+    const next = challengeRef.current ? challengeSeason(value, challengeRef.current.seed) : value;
     setSeason(next);
     try { localStorage.setItem(SEASON_STATE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
   }, []);
@@ -378,12 +392,15 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [championship]);
 
   // [R48] Partidas guardadas. `raceLive`: hay en el motor una carrera empezada cuyo resultado aún no se ha anotado.
-  const saveStore = useMemo(() => {
-    try { return new SaveStore(window.localStorage); } catch { return null; }
+  // [MD1] Cada modo tiene sus ranuras: el almacén es el del modo de la partida activa.
+  const storeOf = useCallback((kind: GameKind) => {
+    try { return new SaveStore(window.localStorage, kind === 'desafio' ? CHALLENGE_SLOTS : ''); } catch { return null; }
   }, []);
+  const saveStore = useMemo(() => storeOf(liveKind), [storeOf, liveKind]);
   const [slots, setSlots] = useState<SlotSummary[]>(() => {
     try { return saveStore ? saveStore.list() : []; } catch { return []; }
   });
+  useEffect(() => { try { setSlots(saveStore ? saveStore.list() : []); } catch { setSlots([]); } }, [saveStore]);
   const [saveName, setSaveName] = useState<string>(() => {
     try { return localStorage.getItem(SAVE_NAME_KEY) ?? ''; } catch { return ''; }
   });
@@ -696,7 +713,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   const handleStartRaceFromHome = useCallback(() => {
     // [R48] Cada carrera lleva su semilla (se guarda con ella): cargarla da siempre la misma continuación.
-    simulation.setSeed(newRaceSeed());
+    // [MD1] En el Desafío, la de esa ronda sale de la semilla de la partida.
+    const challengeRound = challengeRef.current && mode === 'career' && isSeasonRace(selectedCircuitId, championship, season) ? nextRound(championship, season) : null;
+    simulation.setSeed(challengeRef.current && challengeRound
+      ? challengeSeed(challengeRef.current.seed, `carrera-${seasonYear(season)}-${challengeRound.round}-${effectiveFormat === 'sprint' ? 'sprint' : 'gp'}`)
+      : newRaceSeed());
     // [T4.19] Una carrera libre no es de ninguna partida: ni se autoguarda ni borra el autoguardado.
     setRaceLive(mode === 'career');
     setSaveMessage(null);
@@ -776,7 +797,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // con la probabilidad de lluvia del circuito y la semilla de la temporada (la misma ronda da siempre el mismo
     // tiempo); en carrera libre es la elegida en el paddock.
     const weatherRound = seasonRace ? nextRound(championship, season) : null;
-    const seededSeason = weatherRound ? withWeatherSeed(season, newRaceSeed()) : season;
+    const seededSeason = weatherRound ? withWeatherSeed(season, challengeRef.current ? challengeSeed(challengeRef.current.seed, `temporada-${seasonYear(season)}`) : newRaceSeed()) : season;
     if (seededSeason !== season) saveSeason(seededSeason);
     // [UX3] En carrera libre, el tiempo elegido solo vale con el modo desarrollador; sin él se sortea según el circuito.
     const scenarioId = weatherRound ? roundWeather(seededSeason, weatherRound, sprintRace ? 'sprint' : 'gp')
@@ -807,7 +828,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const setups = allSetups();
     const mine = playerDriverIds(roster, selectedDriverId);
     const result = runPractice({
-      round: round.round, seed: newRaceSeed(), sprintWeekend: isSprintVenue(round.circuitId), lapLengthMeters: simulation.activeTrack.lapLengthMeters, circuitId: round.circuitId,
+      round: round.round, seed: challengeRef.current ? challengeSeed(challengeRef.current.seed, `libres-${seasonYear(season)}-${round.round}`) : newRaceSeed(), sprintWeekend: isSprintVenue(round.circuitId), lapLengthMeters: simulation.activeTrack.lapLengthMeters, circuitId: round.circuitId,
       programs: Object.fromEntries(mine.map(id => [id, practicePrograms[id] ?? 'setup'])),
       drivers: simulation.cars.map(car => ({
         driverId: car.driver.id, code: car.driver.code, teamId: car.driver.teamId, simulatorLevel: levelOf(management.facilities, car.driver.teamId, 'simulador'),
@@ -1126,10 +1147,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const buildSave = useCallback((name: string): SaveGame => createSave({
     name,
     savedAt: new Date().toISOString(),
-    career: { championship, development, components, program, archive: seasonArchive, history: raceHistory, season, management },
+    career: { championship, development, components, program, archive: seasonArchive, history: raceHistory, season, management, ...(challenge ? { challenge } : {}) },
     selection: { driverId: selectedDriverId, circuitId: selectedCircuitId, raceFormat, weatherScenarioId, luckVariant: luckVariantEnabled, setups, counts: raceCounts },
     race: raceLive ? createSnapshot(simulation) : null,
-  }), [setups, championship, development, components, program, seasonArchive, raceHistory, selectedDriverId, selectedCircuitId, raceFormat, weatherScenarioId, luckVariantEnabled, raceLive, simulation, season, management, raceCounts]);
+  }), [setups, championship, development, components, program, seasonArchive, raceHistory, selectedDriverId, selectedCircuitId, raceFormat, weatherScenarioId, luckVariantEnabled, raceLive, simulation, season, management, raceCounts, challenge]);
 
   // [N3] Guardar durante la carrera pide antes el estado al motor.
   const handleSaveGame = useCallback((name: string) => { void syncFromEngineRef.current().then(() => saveGameRef.current(name)); }, []);
@@ -1161,6 +1182,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       simulation.setCircuit(OFFICIAL_CIRCUITS[save.selection.circuitId] ? save.selection.circuitId : 'barcelona');
     }
     const career = save.career, selection = save.selection;
+    // [MD1] La partida dice si es de Desafío (y con qué semilla); va antes que la temporada, que la usa.
+    saveChallenge(career.challenge && typeof career.challenge.seed === 'string' ? { seed: career.challenge.seed } : null);
     saveChampionship(career.championship);
     saveDevelopment(career.development);
     saveComponents(Object.keys(DRIVERS).reduce((s, id) => ensureDriver(s, id), career.components));
@@ -1201,7 +1224,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [N3] La carrera cargada arranca en el motor (si ya se estaba en carrera, se sustituye).
     if (save.race) restartEngine();
     return null;
-  }, [restartEngine, simulation, camera, saveChampionship, saveDevelopment, saveComponents, saveProgram, saveManagement, clearNotices, saveSetups]);
+  }, [restartEngine, simulation, camera, saveChampionship, saveDevelopment, saveComponents, saveProgram, saveManagement, clearNotices, saveSetups, saveChallenge]);
 
   const handleLoadGame = useCallback((id: string) => {
     if (!saveStore) return;
@@ -1343,7 +1366,6 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       if (sharedHost) sharedHost.stop(); else session.stop();
     };
     // Solo al entrar o salir de la carrera, al rearrancarla y al empezar o acabar la simulación del Gran Premio.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentView, engineEpoch, autoRace]);
 
   // [N8] «Empezar» en la sala: carrera libre con el circuito y el tiempo de la sala y el equipo del anfitrión; se arranca
@@ -1484,6 +1506,62 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const keepCurrentCareer = () => {
     if (careerActive && saveStore) { saveStore.save(buildSave(careerName)); refreshSlots(); }
   };
+  /** Pone en marcha una partida recién creada (carrera profesional o Desafío). */
+  const startFresh = (fresh: { name: string; career: SaveGame['career']; selection: SaveGame['selection'] }) => {
+    if (applySave(createSave({ name: fresh.name, savedAt: new Date().toISOString(), career: fresh.career, selection: fresh.selection, race: null })) === null) markCareer(fresh.name);
+    // [TL5] Paso que se puede saltar: tu librea.
+    setLiveryEditor('new');
+  };
+  // ── [MD1] Desafío: una sola partida activa; la del otro modo, aparcada entera hasta que se vuelve a él ──
+  const other: GameKind = liveKind === 'career' ? 'desafio' : 'career';
+  const parkedOther = useMemo(() => { try { return readParked(localStorage, other); } catch { return null; } },
+    // Se vuelve a leer al volver al menú (es cuando puede haber cambiado).
+    [other, currentView]);
+  const parkedSummary = parkedOther ? summarize(parkedOther.save, 'aparcada', false, 0) : null;
+  const careerSummary = liveKind === 'career' ? currentSummary : parkedSummary;
+  const challengeSummary = liveKind === 'desafio' ? currentSummary : parkedSummary;
+  const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
+  /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
+  const parkCurrent = () => {
+    if (careerActive) parkLive(localStorage, liveKind, buildSave(careerName));
+    showRoundReport(null);
+    showWinter(null);
+    clearLiveKeys(localStorage);
+    challengeRef.current = null;
+    setChallenge(null);
+    setCareerActive(false);
+    setRaceLive(false);
+  };
+  /** Pasa al otro modo: aparca la partida activa y saca la aparcada de ese modo (si la hay). Devuelve si la había. */
+  const switchLive = (kind: GameKind): boolean => {
+    if (kind === liveKind) return careerActive;
+    parkCurrent();
+    const restored = unparkLive(localStorage, kind);
+    if (!restored || applySave(restored) !== null) return false;
+    try {
+      showRoundReport(parseRoundReport(localStorage.getItem(ROUND_REPORT_KEY)));
+      showWinter(parseWinter(localStorage.getItem(WINTER_KEY)));
+    } catch { /* sin almacenamiento */ }
+    markCareer(restored.name);
+    return true;
+  };
+  const handleContinueChallenge = () => {
+    if (liveKind === 'desafio') { handleContinueCareer(); return; }
+    if (switchLive('desafio')) { try { if (parseRoundReport(localStorage.getItem(ROUND_REPORT_KEY))) setCurrentView('report'); } catch { /* sin almacenamiento */ } }
+  };
+  const handleNewChallenge = (teamId: string, seed: string) => {
+    // La partida que se deja se guarda en su ranura (la de Desafío anterior, en las del Desafío): no se pierde nada.
+    if (liveKind === 'desafio') keepCurrentCareer();
+    else {
+      const previous = takeParked(localStorage, 'desafio');
+      if (previous) storeOf('desafio')?.save(previous);
+    }
+    parkCurrent();
+    const fresh = newChallenge(teamId, seed);
+    storeOf('desafio')?.remove(AUTOSAVE_ID);
+    // Como en la carrera profesional: tu livery (se puede saltar) y la presentación de la temporada.
+    startFresh(fresh);
+  };
   const handleContinueCareer = () => {
     setMode('career');
     // Si la partida se dejó en mitad de una carrera, se retoma ahí (en pausa).
@@ -1506,14 +1584,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts) });
   }, [mode, season, management.playerTeamId, management.livery, management.contracts]);
   const handleNewCareer = (teamId: string, name: string, startYear?: number) => {
-    keepCurrentCareer();
+    // [MD1] Con un Desafío activo, se aparca; la carrera profesional aparcada que hubiera pasa a su ranura.
+    if (liveKind === 'desafio') {
+      parkCurrent();
+      const previous = takeParked(localStorage, 'career');
+      if (previous) storeOf('career')?.save(previous);
+    } else keepCurrentCareer();
     const fresh = newCareer(teamId, name, newRaceSeed(), startYear);
-    if (saveStore) { saveStore.remove(AUTOSAVE_ID); refreshSlots(); }
+    storeOf('career')?.remove(AUTOSAVE_ID);
     showRoundReport(null);
     showWinter(null);
-    if (applySave(createSave({ name: fresh.name, savedAt: new Date().toISOString(), career: fresh.career, selection: fresh.selection, race: null })) === null) markCareer(fresh.name);
-    // [TL5] Paso que se puede saltar: tu librea.
-    setLiveryEditor('new');
+    startFresh(fresh);
   };
   const gameMenu = (
     <GameMenu savedAt={savedAt} now={clock} name={careerName}
@@ -1587,8 +1668,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // ── [T4.19] Menú de partidas, partidas guardadas y partida nueva ──
   if (currentView === 'menu') {
     return (
-      <GameMenuScreen current={currentSummary} slots={namedSlots}
-        onContinue={handleContinueCareer} onNew={() => setCurrentView('new')} onLoad={() => { setSaveMessage(null); setCurrentView('saves'); }}
+      <GameMenuScreen current={careerSummary} slots={careerSlots}
+        onContinue={() => { if (liveKind === 'desafio') switchLive('career'); else handleContinueCareer(); }}
+        onNew={() => setCurrentView('new')}
+        onLoad={() => { setSaveMessage(null); if (liveKind === 'desafio') switchLive('career'); setCurrentView('saves'); }}
+        challenge={challengeSummary} onChallenge={() => setCurrentView('desafio')} onChallengeContinue={handleContinueChallenge}
         onFree={() => { setMode('free'); setCurrentView('home'); }}
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
         onJoinRoom={() => { setRoomIntent('join'); setCurrentView('room'); }}
@@ -1648,6 +1732,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   if (currentView === 'new') {
     return <NewCareerScreen onBack={() => setCurrentView('menu')} onStart={handleNewCareer} />;
+  }
+  // [MD1] Inicio del Desafío: equipo y semilla; siempre en 2023.
+  if (currentView === 'desafio') {
+    return <ChallengeStartScreen onBack={() => setCurrentView('menu')} onStart={handleNewChallenge} />;
   }
 
   // [UX12] La carrera libre se elige por pasos: equipo, circuito y resumen. Al elegir equipo, la cámara seguirá al

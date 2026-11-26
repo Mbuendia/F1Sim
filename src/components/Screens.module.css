@@ -255,3 +255,19 @@
 .statusBar { display: block; height: 4px; width: min(100%, 360px); background: var(--line); overflow: hidden; }
 .statusBar > span { display: block; height: 100%; background: var(--acento); }
 @media (max-width: 767px) { .statusChip { min-width: 0; flex: 1 1 calc(33% - 6px); padding: 6px 10px 7px; } .statusBar { width: 100%; } }
+
+/* [MD1] Línea de años del Desafío: cuatro rombos y el infinito en neón, que late. */
+.challengeYears { display: grid; grid-template-columns: repeat(4, 1fr) 1.1fr; align-items: start; position: relative; max-width: 480px; margin: 4px 0; }
+.challengeYears::before { content: ''; position: absolute; left: 8px; right: 12%; top: 9px; height: 2px; background: linear-gradient(90deg, var(--line-strong) 0 80%, var(--acento)); }
+.challengeYear { position: relative; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-4); color: var(--text-2); }
+.challengeYear i { width: 18px; height: 18px; border: 2px solid var(--line-strong); background: var(--bg); transform: rotate(45deg); }
+.challengeYear small { margin-top: -8px; font-size: var(--letra-1); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.challengeYear[data-first] { color: var(--text); }
+.challengeYear[data-first] i { background: var(--acento); border-color: var(--acento); box-shadow: 0 0 16px var(--acento); }
+.challengeInfinity { justify-self: center; margin-top: -6px; font-family: var(--font-ui); font-weight: 700; font-size: var(--letra-8); line-height: .5; color: var(--acento); text-shadow: 0 0 20px var(--acento); animation: challengePulse 2.4s ease-in-out infinite; }
+@keyframes challengePulse { 50% { opacity: .7; text-shadow: 0 0 6px var(--acento); } }
+@media (max-width: 767px) {
+  .challengeYears { max-width: none; }
+  .challengeYear { font-size: var(--letra-3); }
+  .challengeInfinity { font-size: var(--letra-7); }
+}

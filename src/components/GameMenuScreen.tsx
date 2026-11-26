@@ -33,6 +33,20 @@ function CurrentStatus({ slot }: { slot: SlotSummary }) {
   );
 }
 
+/** [MD1] La línea de años del Desafío: las cuatro temporadas con datos y el infinito, que late. */
+function ChallengeYears() {
+  return (
+    <span className={s.challengeYears} role="img" aria-label="De 2023 a 2026 y después, sin fin">
+      {SEASON_YEARS.map((year, i) => (
+        <span key={year} className={s.challengeYear} data-first={i === 0 || undefined} aria-hidden="true">
+          <i />{year}<small>{i === 0 ? 'empiezas' : i === SEASON_YEARS.length - 1 ? 'coche nuevo' : ' '}</small>
+        </span>
+      ))}
+      <span className={s.challengeInfinity} aria-hidden="true">∞</span>
+    </span>
+  );
+}
+
 type Mode = 'continuar' | 'temporada' | 'libre' | 'multijugador' | 'desafio';
 
 /** Color de cada modo: tiñe la franja del corte, el brillo del panel y la tarjeta elegida. */
@@ -58,7 +72,7 @@ interface Panel {
  * cortinilla en diagonal; en el escritorio basta con pasar por encima. Sin partida en curso, el panel empieza en
  * «Temporada» con su botón principal enfocado. Antes ([T4.19]) era una lista de botones.
  */
-export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings }: {
+export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue }: {
   current?: SlotSummary | null;
   slots?: SlotSummary[];
   onContinue: () => void;
@@ -68,6 +82,10 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onSettings?: () => void;
+  /** [MD1] Partida de Desafío en curso (activa o aparcada), empezar una nueva y continuarla. */
+  challenge?: SlotSummary | null;
+  onChallenge?: () => void;
+  onChallengeContinue?: () => void;
 }) {
   const options = menuOptions(current, slots);
   const hasCurrent = Boolean(current && options.includes('continuar'));
@@ -121,12 +139,21 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   });
 
   // [MJ13, 20/11/2026, el usuario: «Me falta el modo infinito… Para mí es un menú diferente»] El Desafío tiene su propia
-  // tarjeta; hasta que el modo exista (MD1, Sprint 17) dice que llega pronto y su botón no lleva a ninguna parte.
+  // tarjeta. [MD1, 26/11/2026] Ya existe: la línea de años, la partida en curso si la hay y empezar o continuar.
   panels.push({
-    id: 'desafio', card: 'Desafío', cardNote: 'próximamente', icon: <InfinityIcon size={18} aria-hidden="true" />,
-    kicker: 'Modo infinito', title: 'Desafío', accent: ACCENT.desafio,
-    lines: ['Empiezas en 2023 con un equipo y los años siguen sin fin: votaciones del reglamento, prensa, fichajes y un despido si fallas.', 'Llega pronto.'],
-    actions: <button type="button" className={s.primary} disabled aria-disabled="true" data-main data-soon><InfinityIcon size={16} aria-hidden="true" />Próximamente</button>,
+    id: 'desafio', card: 'Desafío', cardNote: challenge ? `temporada ${challenge.year ?? 2023}` : '2023 → ∞', icon: <InfinityIcon size={18} aria-hidden="true" />,
+    kicker: 'Nuevo · roguelike', title: 'Desafío', accent: ACCENT.desafio,
+    lines: [
+      'Coges un equipo en 2023 y la temporada arranca. Después de 2026, los años no se acaban: el coche sigue evolucionando y el calendario se repite.',
+      <ChallengeYears key="anos" />,
+      ...(challenge ? [<CurrentStatus key="estado" slot={challenge} />, `«${challenge.name}»`] : []),
+    ],
+    actions: challenge && onChallengeContinue ? (
+      <>
+        <button type="button" className={s.primary} onClick={onChallengeContinue} data-main><Play size={16} fill="#fff" aria-hidden="true" />Continuar el desafío</button>
+        <button type="button" className={s.heroSecondary} onClick={onChallenge}><InfinityIcon size={16} aria-hidden="true" />Empezar otro</button>
+      </>
+    ) : <button type="button" className={s.primary} onClick={onChallenge} disabled={!onChallenge} data-main><InfinityIcon size={16} aria-hidden="true" />Empezar el desafío</button>,
   });
 
   const ids = panels.map(p => p.id);

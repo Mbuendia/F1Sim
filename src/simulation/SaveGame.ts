@@ -33,6 +33,8 @@ export interface CareerData {
   season?: SeasonState;
   /** [T4.1] Gestión del equipo: dinero y demás (ausente en las partidas anteriores: saldos iniciales). */
   management?: ManagementState;
+  /** [MD1] Partida del modo Desafío, con su semilla (ausente en la carrera profesional). */
+  challenge?: { seed: string };
 }
 
 export interface SaveSelection {
@@ -214,7 +216,13 @@ const NO_SPACE = 'No queda espacio en el navegador para esta partida: borra o ex
 
 /** Ranuras de partida: con nombre (una por nombre) y una automática. El índice guarda los resúmenes para listarlas. */
 export class SaveStore {
-  constructor(private storage: StorageLike) {}
+  private indexKey: string;
+  private slotPrefix: string;
+  /** [MD1] `namespace` separa las ranuras de otro modo (el Desafío): cada uno solo ve las suyas y su autoguardado. */
+  constructor(private storage: StorageLike, namespace = '') {
+    this.indexKey = namespace ? `${INDEX_KEY}:${namespace}` : INDEX_KEY;
+    this.slotPrefix = namespace ? `${SLOT_PREFIX}${namespace}:` : SLOT_PREFIX;
+  }
 
   /** Identificador de la ranura de un nombre (no distingue mayúsculas ni espacios de los extremos). */
   static slotId(name: string): string {
@@ -224,7 +232,7 @@ export class SaveStore {
   /** Ranuras guardadas, la más reciente primero. */
   list(): SlotSummary[] {
     let index: unknown;
-    try { index = JSON.parse(this.storage.getItem(INDEX_KEY) ?? '[]'); } catch { index = []; }
+    try { index = JSON.parse(this.storage.getItem(this.indexKey) ?? '[]'); } catch { index = []; }
     const slots = (Array.isArray(index) ? index : []).filter((slot): slot is SlotSummary => isObject(slot) && typeof slot.id === 'string' && typeof slot.savedAt === 'string');
     return slots.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
   }
@@ -234,20 +242,20 @@ export class SaveStore {
     const auto = Boolean(options.auto);
     if (!auto && !save.name.trim()) return { ok: false, error: 'Escribe un nombre para la partida' };
     const id = auto ? AUTOSAVE_ID : SaveStore.slotId(save.name);
-    const key = SLOT_PREFIX + id;
+    const key = this.slotPrefix + id;
     const text = JSON.stringify(save);
     const previous = this.storage.getItem(key);
-    const previousIndex = this.storage.getItem(INDEX_KEY);
+    const previousIndex = this.storage.getItem(this.indexKey);
     try {
       this.storage.setItem(key, text);
       const index = this.list().filter(slot => slot.id !== id);
       index.push(summarize(save, id, auto, text.length));
-      this.storage.setItem(INDEX_KEY, JSON.stringify(index));
+      this.storage.setItem(this.indexKey, JSON.stringify(index));
     } catch {
       // Sin espacio (o almacenamiento bloqueado): se deja todo como estaba.
       try {
         if (previous === null) this.storage.removeItem(key); else this.storage.setItem(key, previous);
-        if (previousIndex === null) this.storage.removeItem(INDEX_KEY); else this.storage.setItem(INDEX_KEY, previousIndex);
+        if (previousIndex === null) this.storage.removeItem(this.indexKey); else this.storage.setItem(this.indexKey, previousIndex);
       } catch { /* el contenido anterior ya cabía; si aun así falla no hay nada más que hacer */ }
       return { ok: false, error: NO_SPACE };
     }
@@ -255,14 +263,14 @@ export class SaveStore {
   }
 
   load(id: string): SaveOutcome {
-    const text = this.storage.getItem(SLOT_PREFIX + id);
+    const text = this.storage.getItem(this.slotPrefix + id);
     if (text === null) return { save: null, errors: ['La partida ya no está guardada en este navegador'], diagnostics: [] };
     return importSave(text);
   }
 
   remove(id: string): void {
-    this.storage.removeItem(SLOT_PREFIX + id);
+    this.storage.removeItem(this.slotPrefix + id);
     const index = this.list().filter(slot => slot.id !== id);
-    try { this.storage.setItem(INDEX_KEY, JSON.stringify(index)); } catch { /* el índice solo se acorta */ }
+    try { this.storage.setItem(this.indexKey, JSON.stringify(index)); } catch { /* el índice solo se acorta */ }
   }
 }

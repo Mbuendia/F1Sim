@@ -43,11 +43,13 @@ export default async function run({ server, assert, test }) {
 
   // [20/11/2026] Cambiado a petición del usuario («Me falta el modo infinito… es un menú diferente»): el Desafío tiene ya
   // su tarjeta y su imagen se guarda al instalar como las demás.
+  // [26/11/2026] Cambiado con autorización del usuario («Sí, cámbialo»): con MD1 el Desafío existe; su tarjeta ya no dice
+  // «Próximamente» y su botón principal lleva a la pantalla de inicio (lo que hace el panel lo comprueba challenge-mode-md1).
   await test('MJ13.3: el Desafío, con su tarjeta en el menú', () => {
     const menu = src('src/components/GameMenuScreen.tsx');
-    const card = menu.includes("id: 'desafio', card: 'Desafío', cardNote: 'próximamente'") && menu.includes('disabled aria-disabled="true" data-main data-soon') && menu.includes("kicker: 'Modo infinito'");
+    const card = menu.includes("id: 'desafio', card: 'Desafío'") && !menu.includes('data-soon') && !/cardNote: 'próximamente'/.test(menu) && /onClick={onChallenge}/.test(menu);
     const installed = !src('scripts/vite-offline.mjs').includes('menu/desafio.webp');
-    assert(card && installed, 'MJ13: el Desafío tiene su propia tarjeta («Próximamente», sin llevar a ninguna parte hasta MD1) y su imagen se guarda al instalar como las demás (el presupuesto lo comprueba offline-of1)', JSON.stringify({ card, installed }));
+    assert(card && installed, 'MJ13: el Desafío tiene su propia tarjeta, activa desde MD1 (sin «Próximamente», su botón abre la pantalla de inicio), y su imagen se guarda al instalar como las demás (el presupuesto lo comprueba offline-of1)', JSON.stringify({ card, installed }));
   });
 
   await test('MJ13.4: el menú sin desbordes', () => {
