@@ -9,7 +9,7 @@ import { LapCounter } from './components/LapCounter';
 import { defaultPlayerLivery, withPlayerLivery } from './data/playerLivery';
 import { RotateNotice } from './components/RotateNotice';
 import { seasonPresentation } from './data/presentation';
-import { teamFormFor } from './data/seasons';
+import { evolveForm, teamFormFor } from './data/seasons';
 import styles from './App.module.css';
 import { RaceTabs, raceLayout, mobileRaceView } from './components/RaceTabs';
 import { LapStrip } from './components/LapStrip';
@@ -79,11 +79,12 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueSeasonEvent, withPerkMorale, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, moraleOf } from './simulation/Dilemmas';
 import { perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
 import { ChallengeCollectionScreen } from './components/ChallengeCollectionScreen';
+import { ChallengeRumorsPanel, ChallengeSillySeason } from './components/ChallengeSillySeason';
 import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
@@ -903,11 +904,16 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       managed = { ...managed, finance: effects.money > 0 ? credit(managed.finance, teamId, movement) : charge(managed.finance, teamId, movement) };
     }
     if (effects.board) managed = { ...managed, board: { ...managed.board, confidence: Math.max(0, Math.min(100, managed.board.confidence + effects.board)), history: [...managed.board.history, { round, delta: effects.board, reason: effects.board > 0 ? 'Ventaja: amigo en la directiva' : 'Maldición: directiva impaciente' }].slice(-30) } };
-    if (managed !== after) saveManagement(managed);
     let next = withPerkMorale(playing, pair, true);
+    // [MD6] Tus pilotos con el ánimo por debajo de 20 piden salir: se van en el invierno.
+    const leaving = wantsOutOf(next, pair);
+    if (JSON.stringify(leaving) !== JSON.stringify(managed.wantsOut ?? [])) managed = { ...managed, wantsOut: leaving };
+    if (managed !== after) saveManagement(managed);
     // [MD5] A mitad de temporada, su evento.
     const done = grandsPrixRun(settled.championship) + settled.season.skipped.length;
     if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueSeasonEvent(next, year, 'mitad');
+    // [MD6] Y los rumores del mercado.
+    if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueRumors(next, year, managed, form, id => form[id]?.name ?? TEAMS[id]?.name ?? id, evolveForm(form, year + 1, settled.program, settled.season.weatherSeed ?? 1), seasonRounds(settled.season) - done);
     next = queueDilemma(next, year, round, { ...ctx, morale: [moraleOf(next.morale, pair[0]), moraleOf(next.morale, pair[1])] }, names, pair);
     if (next !== playing) saveChallenge(next);
   }, [saveChallenge, saveManagement]);
@@ -1657,8 +1663,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const teamId = management.playerTeamId, rounds = seasonRounds(season);
     const evidence = { teamId, championship, finance: management.finance, program, rounds, roundsDone: Math.min(rounds, grandsPrixRun(championship) + season.skipped.length) };
     const goals = challengeGoals(challenge.seed, season, teamId).map(goal => goalProgress(goal, evidence));
-    return <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
-      collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }} />;
+    return <>
+      <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
+        collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }} />
+      <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
+    </>;
   }, [challenge, management, season, championship, program]);
   const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
   /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
@@ -1860,7 +1869,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       onChoose={optionId => {
         const decided = decideDilemma(challenge, optionId, { finance: management.finance, board: management.board, program, teamId: management.playerTeamId, round: pending.round, raceIndex: grandsPrixRun(championship) });
         if (decided.target) {
-          saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board });
+          saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board, wantsOut: wantsOutOf(withPerkMorale(decided.challenge, pending.driverIds), pending.driverIds) });
           saveProgram(decided.target.program);
         }
         saveChallenge(withPerkMorale(decided.challenge, pending.driverIds));
@@ -1893,7 +1902,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   if (currentView === 'home' && mode === 'career' && winter) {
     return <WinterScreen report={winter} onConfirm={() => showWinter(null)} onLivery={() => setLiveryEditor('winter')}
-      presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined} />;
+      presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined}
+      silly={challenge ? <ChallengeSillySeason report={winter} rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === (winter.year ?? 0))}
+        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} /> : undefined} />;
   }
   if (currentView === 'report' && roundReport) {
     return <RoundReportScreen report={roundReport} onContinue={() => { showRoundReport(null); setCurrentView('home'); }} />;

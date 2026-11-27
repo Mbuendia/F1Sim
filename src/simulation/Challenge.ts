@@ -7,6 +7,9 @@
 import { newCareer } from './Career';
 import type { CareerData, SaveGame, SaveSelection, StorageLike } from './SaveGame';
 import { importSave } from './SaveGame';
+import { rosterOf } from './Contracts';
+import { winterMarket } from './Management';
+import { balanceOf, FINANCE, roundForecast } from './Finance';
 import { seasonForm, seasonRounds, seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
 import type { CareerProgress, SeasonState } from './Season';
 import { teamFormFor } from '../data/seasons';
@@ -50,7 +53,12 @@ export interface ChallengeInfo {
   events?: { year: number; slot: EventSlot; id: string; card: string }[];
   /** [MD5] Evento de temporada por resolver. */
   event?: PendingEvent;
+  /** [MD6] Rumores del mercado de cada año y, tras el invierno, si se cumplieron. */
+  rumors?: Rumor[];
 }
+
+/** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
+export interface Rumor { year: number; driverId: string; name: string; from: string; to: string; text: string; result?: 'cumplido' | 'humo' }
 
 const SEED_MAX = 24;
 
@@ -161,6 +169,58 @@ export function withPerkMorale(info: ChallengeInfo, driverIds: string[], afterGr
   return { ...info, morale };
 }
 
+const RUMOR_TEXTS = [
+  'Fuentes del paddock sitúan a {P} en {E} para el año que viene.',
+  '{P} fue visto cenando con el jefe de {E}. Pidió postre para dos.',
+  'El agente de {P} ya tiene el número de {E} en favoritos.',
+  'En {E} preguntan por la talla de mono de {P}. Por curiosidad, dicen.',
+  '{P} ha dejado de seguir a su equipo en redes y ahora sigue a {E}.',
+  'Un mecánico de {E} jura que han medido el asiento para {P}.',
+];
+
+/**
+ * [MD6] Rumores del mercado de ese año (de 2 a 4, a mitad de temporada): pilotos que acaban contrato y un equipo al que
+ * los sitúan. La mayoría salen de una previsión del mercado hecha ahora (el paddock sabe cosas) y el resto es humo: un
+ * equipo con asiento libre. La semilla los elige; no se repiten.
+ */
+export function queueRumors(info: ChallengeInfo, year: number, management: ManagementState, form: Record<string, { carPerformance: number; name?: string }>,
+  teamName: (teamId: string) => string, nextForm?: Record<string, { carPerformance: number }>, roundsLeft = 0): ChallengeInfo {
+  if (info.over || (info.rumors ?? []).some(rumor => rumor.year === year)) return info;
+  const season = management.finance.season, all = management.contracts.contracts;
+  const rng = (() => { let x = challengeSeed(info.seed, `rumores-${year}`) || 1; return () => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return x / 4294967296; }; })();
+  const roster = rosterOf(management.contracts);
+  const expiring = Object.keys(all).filter(id => all[id].until <= season && roster[id]).sort();
+  const order = Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance);
+  const open = Object.keys(form).filter(teamId => Object.values(all).some(contract => contract.teamId === teamId && contract.until <= season));
+  const count = Math.min(expiring.length, 2 + Math.floor(rng() * 3));
+  // Lo que haría el mercado si cerrara hoy (con el orden del coche de este año).
+  // Previsión con el orden del coche del año siguiente (el que usará el mercado), si se conoce.
+  const nextOrder = nextForm ? Object.keys(nextForm).sort((a, b) => nextForm[b].carPerformance - nextForm[a].carPerformance || a.localeCompare(b)) : order;
+  // Y con los equipos que, al ritmo de ahora, llegarán al invierno en el límite de deuda.
+  const poor = Object.keys(form).filter(teamId => balanceOf(management.finance, teamId) + roundForecast(management.finance, teamId).net * roundsLeft <= -FINANCE.DEBT_LIMIT);
+  const forecast = winterMarket(management, nextOrder, poor).contracts.contracts;
+  // De quien la previsión dice que cambia de equipo se habla más.
+  const moves = (id: string) => Boolean(forecast[id] && forecast[id].teamId !== all[id].teamId);
+  const picked = [...expiring].map(id => ({ id, key: rng() - (moves(id) ? 1 : 0) })).sort((a, b) => a.key - b.key).slice(0, count).map(x => x.id);
+  const rumors = picked.map(id => {
+    const from = all[id].teamId, mine = order.indexOf(from), likely = forecast[id]?.teamId;
+    const better = open.filter(teamId => teamId !== from && order.indexOf(teamId) <= mine);
+    const others = Object.keys(form).filter(teamId => teamId !== from);
+    const pool = better.length && rng() < 0.7 ? better : open.filter(teamId => teamId !== from).length ? open.filter(teamId => teamId !== from) : others;
+    const guess = pool[Math.floor(rng() * pool.length)];
+    const to = likely && likely !== from && rng() < 0.8 ? likely : guess;
+    const driver = roster[id], name = `${driver.firstName} ${driver.lastName}`;
+    const text = RUMOR_TEXTS[Math.floor(rng() * RUMOR_TEXTS.length)].replace('{P}', name).replace('{E}', teamName(to));
+    return { year, driverId: id, name, from, to, text };
+  });
+  return rumors.length ? { ...info, rumors: [...(info.rumors ?? []), ...rumors] } : info;
+}
+
+/** [MD6] Tus pilotos que piden salir (ánimo por debajo de 20). */
+export function wantsOutOf(info: ChallengeInfo, driverIds: string[]): string[] {
+  return driverIds.filter(id => (info.morale?.[id] ?? 70) < 20);
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -175,7 +235,7 @@ export function challengeGoals(seed: string, season: SeasonState, teamId: string
 /** [MD2] La junta del Desafío: su objetivo de constructores es el de la directiva y nunca cambia de equipo al jugador. */
 export function challengeManagement(management: ManagementState, seed: string, season: SeasonState): ManagementState {
   const goal = challengeGoals(seed, season, management.playerTeamId)[0];
-  return { ...management, board: { ...management.board, objective: goal.target, noTransfer: true } };
+  return { ...management, marketByForm: true, board: { ...management.board, objective: goal.target, noTransfer: true } };
 }
 
 /** Partida de Desafío nueva: siempre en 2023, con ese equipo y esa semilla. */
@@ -203,7 +263,12 @@ export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress,
   let after = next.management && challengeManagement(next.management, info.seed, next.season);
   // Un año fallado ya cuenta: el siguiente no empieza con la confianza por los suelos.
   if (after && record.failed) after = { ...after, board: { ...after.board, confidence: Math.max(after.board.confidence, CHALLENGE_BOARD.RESET_CONFIDENCE) } };
-  const closed: ChallengeInfo = { ...info, seasons, ...(over ? { over } : {}) };
+  // [MD6] Cada rumor del año se cumplió si el piloto acaba en el equipo que decía; el ánimo solo se guarda de tus pilotos.
+  const contracts = next.management?.contracts.contracts ?? {};
+  const rumors = (info.rumors ?? []).map(rumor => (rumor.year === record.year && !rumor.result ? { ...rumor, result: contracts[rumor.driverId]?.teamId === rumor.to ? 'cumplido' as const : 'humo' as const } : rumor));
+  const mine = new Set(Object.keys(contracts).filter(id => contracts[id].teamId === teamId));
+  const morale = info.morale ? Object.fromEntries(Object.entries(info.morale).filter(([id]) => mine.has(id))) : undefined;
+  const closed: ChallengeInfo = { ...info, seasons, ...(rumors.length ? { rumors } : {}), ...(morale ? { morale } : {}), ...(over ? { over } : {}) };
   // [MD5] El año siguiente empieza con su evento de temporada.
   return { challenge: over ? closed : queueSeasonEvent(closed, seasonYear(next.season), 'inicio'), management: after };
 }
@@ -214,7 +279,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -223,9 +288,10 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const pending = data.pending && typeof data.pending === 'object' && typeof (data.pending as PendingDilemma).id === 'string' ? data.pending as PendingDilemma : undefined;
   const perks = Array.isArray(data.perks) ? data.perks.filter(p => p && typeof p === 'object' && typeof (p as PerkRecord).id === 'string') as PerkRecord[] : [];
   const events = Array.isArray(data.events) ? data.events.filter(e => e && typeof e === 'object' && typeof (e as { id: string }).id === 'string') as NonNullable<ChallengeInfo['events']> : [];
+  const rumors = Array.isArray(data.rumors) ? data.rumors.filter(r => r && typeof r === 'object' && typeof (r as Rumor).driverId === 'string') as Rumor[] : [];
   const event = data.event && typeof data.event === 'object' && Array.isArray((data.event as PendingEvent).cards) ? data.event as PendingEvent : undefined;
   return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
-    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}) };
+    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */

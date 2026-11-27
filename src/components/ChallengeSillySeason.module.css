@@ -1,0 +1,16 @@
+/* [MD6, 27/11/2026] Rumores y silly season del Desafío. */
+.rumors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rumors li { padding: 8px 12px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 6%, transparent); font-size: var(--letra-2); line-height: 1.4; }
+.rumors q { font-style: italic; }
+
+.silly { display: flex; flex-direction: column; gap: 14px; }
+.headline { position: relative; padding: 18px 20px; background: var(--text); color: var(--negro); border-left: 8px solid var(--accion); }
+.kicker { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--accion-oscuro); }
+.headline h3 { margin: 4px 0 6px; font-family: var(--font-titular); font-size: var(--letra-6); line-height: .95; text-transform: uppercase; }
+.headline p { margin: 0; font-size: var(--letra-2); line-height: 1.4; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rumor { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+.rumor q { font-style: italic; color: var(--text-2); }
+.rumor b { flex: none; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.rumor[data-result='cumplido'] b { color: var(--positivo); }
+@media (max-width: 767px) { .columns { grid-template-columns: 1fr; } }

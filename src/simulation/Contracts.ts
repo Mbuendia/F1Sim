@@ -210,7 +210,11 @@ export function offerContract(state: ContractsState, offer: ContractOffer): { st
  */
 export function resolveMarket(state: ContractsState, season: number, seed: number, poorTeams: string[] = [], entrants: Driver[] = [],
   /** [T4.11] `retiring`: pilotos que se retiran y dejan su asiento; `fillers`: jóvenes que cubren los asientos que nadie ocupe. */
-  options: { retiring?: string[]; fillers?: Driver[] } = {}): ContractsState {
+  options: { retiring?: string[]; fillers?: Driver[];
+    /** [MD6] Orden en que eligen los equipos (del mejor coche de ese año al peor); sin él, el de teams.ts. */
+    teamOrder?: string[];
+    /** [MD6] Pilotos que dejan su equipo (piden salir): no renuevan ni vuelven a él este invierno. */
+    leaving?: string[] } = {}): ContractsState {
   const rng = mulberry32(streamSeed(seed, `mercado-${season}`));
   const next = season + 1;
   const arriving = entrants.filter(driver => !state.contracts[driver.id] && !DRIVERS[driver.id]);
@@ -218,21 +222,22 @@ export function resolveMarket(state: ContractsState, season: number, seed: numbe
   const retiring = options.retiring ?? [];
   const current = idsOf(state).filter(id => !retiring.includes(id));
   const ids = [...current, ...arriving.map(driver => driver.id)];
-  const teams = Object.keys(TEAMS).sort((a, b) => TEAMS[b].carPerformance - TEAMS[a].carPerformance);
+  const teams = options.teamOrder?.length === Object.keys(TEAMS).length ? [...options.teamOrder] : Object.keys(TEAMS).sort((a, b) => TEAMS[b].carPerformance - TEAMS[a].carPerformance);
+  const leaving = options.leaving ?? [], oldTeam = (id: string) => state.contracts[id]?.teamId;
   const signed: Record<string, Contract> = {};
   const seats = (teamId: string) => Object.values(signed).filter(contract => contract.teamId === teamId).length;
   const term = () => next + Math.floor(rng() * CONTRACTS.MAX_SEASONS);
   const cap = (teamId: string, salary: number) => poorTeams.includes(teamId) ? Math.min(salary, CONTRACTS.LOW_SALARY) : salary;
 
-  for (const id of current) if (state.contracts[id].until > season && !state.agreed[id]) signed[id] = state.contracts[id];
+  for (const id of current) if (state.contracts[id].until > season && !state.agreed[id] && !leaving.includes(id)) signed[id] = state.contracts[id];
   for (const id of ids) {
     const deal = state.agreed[id];
-    if (deal && seats(deal.teamId) < 2) signed[id] = deal;
+    if (deal && seats(deal.teamId) < 2 && !(leaving.includes(id) && deal.teamId === oldTeam(id))) signed[id] = deal;
   }
   // Cada equipo decide si renueva a quien acaba contrato: un equipo arruinado solo si el piloto acepta un sueldo bajo.
   const clean = { ...state, extra, refusals: {} };
   for (const id of current) {
-    if (signed[id]) continue;
+    if (signed[id] || leaving.includes(id)) continue;
     const teamId = state.contracts[id].teamId, wants = rng() < CONTRACTS.RENEWAL_CHANCE, until = term();
     const salary = demandFor(clean, id, teamId) ?? askingSalary(id, clean);
     if (wants && seats(teamId) < 2 && cap(teamId, salary) === salary) signed[id] = { teamId, salary, until };
@@ -244,13 +249,17 @@ export function resolveMarket(state: ContractsState, season: number, seed: numbe
     picked = false;
     for (const teamId of teams) {
       if (seats(teamId) >= 2) continue;
-      const choice = free.find(id => { const demand = demandFor(clean, id, teamId); return demand !== null && cap(teamId, demand) === demand; });
+      const choice = free.find(id => { if (leaving.includes(id) && oldTeam(id) === teamId) return false; const demand = demandFor(clean, id, teamId); return demand !== null && cap(teamId, demand) === demand; });
       if (choice) { take(choice, teamId, demandFor(clean, choice, teamId) as number); picked = true; }
     }
   }
   // Quien queda sin equipo acepta el asiento que quede, por el sueldo que ese equipo pueda pagar.
   for (const teamId of teams) {
-    while (seats(teamId) < 2 && free.length) take(free[0], teamId, askingSalary(free[0], clean));
+    // [MD6] Quien pidió salir no vuelve a su equipo mientras haya otro piloto libre.
+    while (seats(teamId) < 2 && free.length) {
+      const pick = free.find(id => !(leaving.includes(id) && oldTeam(id) === teamId)) ?? free[0];
+      take(pick, teamId, askingSalary(pick, clean));
+    }
   }
   // [T4.11] Si aún quedan asientos (más retiradas que pilotos libres), los cubren los jóvenes de la cantera.
   for (const filler of options.fillers ?? []) {

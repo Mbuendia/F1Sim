@@ -307,7 +307,10 @@ function closeIfComplete(career: CareerProgress, playerCodes: string[]): Settled
   const order = constructorsChampionship(career.championship).map(team => team.teamId);
   if (!career.management) return { ...next, closed: summary, final: career };
   // [T4.11] Con la gestión de antes y de después del cierre se cuenta el invierno.
-  const management = closeManagementSeason(career.management, order);
+  // [MD6] En el Desafío, los equipos eligen pilotos por el orden de su coche del año que empieza.
+  const form = next.season.form;
+  const teamOrder = career.management.marketByForm && form ? Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance || a.localeCompare(b)) : undefined;
+  const management = closeManagementSeason(career.management, order, teamOrder ? { teamOrder } : {});
   return { ...next, management, closed: summary, final: career, winter: buildWinter({ before: career.management, after: management, summary, program: next.program }) };
 }
 

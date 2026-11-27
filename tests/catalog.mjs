@@ -684,6 +684,7 @@ export const modules = [
   { "id": "quick-sim-md3", "tasks": ["MD3"], "sprint": "17", "kind": "contract" },
   { "id": "dilemmas-md4", "tasks": ["MD4"], "sprint": "17", "kind": "contract" },
   { "id": "perks-md5", "tasks": ["MD5"], "sprint": "17", "kind": "contract" },
+  { "id": "silly-season-md6", "tasks": ["MD6"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },
