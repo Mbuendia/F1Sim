@@ -13,6 +13,8 @@ import { balanceOf, FINANCE, roundForecast } from './Finance';
 import { addToFeed, makePosts } from './Rebufo';
 import type { RebufoAccounts, RebufoFeed, RebufoVars } from './Rebufo';
 import type { RebufoTrigger } from '../data/rebufo';
+import { addToChronicle, writeEntry } from './Chronicle';
+import type { ChronicleEntry, ChronicleItem } from './Chronicle';
 import { seasonForm, seasonRounds, seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
 import type { CareerProgress, SeasonState } from './Season';
 import { teamFormFor } from '../data/seasons';
@@ -60,6 +62,8 @@ export interface ChallengeInfo {
   rumors?: Rumor[];
   /** [MD7] Rebufo: el muro de la red social, las no leídas y los seguidores. */
   feed?: RebufoFeed;
+  /** [MD8] Tu crónica: los hitos de la partida, en orden. */
+  chronicle?: ChronicleEntry[];
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -236,6 +240,18 @@ export function withRebufo(info: ChallengeInfo, key: string, triggers: RebufoTri
   return posts.length ? { ...info, feed: addToFeed(info.feed, posts) } : info;
 }
 
+/**
+ * [MD8] Apunta hitos en la crónica (cada uno con la semilla de su id); los que ya están no se repiten. Funciona también
+ * con la partida acabada: el último Gran Premio antes del despido cuenta.
+ */
+export function withChronicle(info: ChallengeInfo, items: ChronicleItem[]): ChallengeInfo {
+  const known = new Set((info.chronicle ?? []).map(e => e.id));
+  const fresh = items.filter(item => !known.has(item.id));
+  if (!fresh.length) return info;
+  const chronicle = addToChronicle(info.chronicle, fresh.map(item => writeEntry(challengeSeed(info.seed, `cronica-${item.id}`), item)));
+  return chronicle === info.chronicle ? info : { ...info, chronicle };
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -294,7 +310,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -305,9 +321,10 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const events = Array.isArray(data.events) ? data.events.filter(e => e && typeof e === 'object' && typeof (e as { id: string }).id === 'string') as NonNullable<ChallengeInfo['events']> : [];
   const rumors = Array.isArray(data.rumors) ? data.rumors.filter(r => r && typeof r === 'object' && typeof (r as Rumor).driverId === 'string') as Rumor[] : [];
   const feed = data.feed && typeof data.feed === 'object' && Array.isArray((data.feed as RebufoFeed).posts) && Number.isFinite((data.feed as RebufoFeed).followers) ? data.feed as RebufoFeed : undefined;
+  const chronicle = Array.isArray(data.chronicle) ? data.chronicle.filter(e => e && typeof e === 'object' && typeof (e as ChronicleEntry).id === 'string' && Number.isInteger((e as ChronicleEntry).year) && typeof (e as ChronicleEntry).title === 'string') as ChronicleEntry[] : [];
   const event = data.event && typeof data.event === 'object' && Array.isArray((data.event as PendingEvent).cards) ? data.event as PendingEvent : undefined;
   return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
-    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}) };
+    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */

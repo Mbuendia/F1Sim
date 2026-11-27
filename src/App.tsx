@@ -79,9 +79,9 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
-import { perkForm, perkRain, perRound } from './simulation/Perks';
+import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
 import { ChallengeCollectionScreen } from './components/ChallengeCollectionScreen';
 import { ChallengeRumorsPanel, ChallengeSillySeason } from './components/ChallengeSillySeason';
@@ -92,6 +92,8 @@ import { ChallengeDecisionScreen, type DecisionDriver } from './components/Chall
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
 import { ChallengeEndScreen } from './components/ChallengeEndScreen';
+import { ChallengeChronicleScreen } from './components/ChallengeChronicle';
+import type { ChronicleGame } from './components/ChallengeChronicle';
 import type { ChallengeInfo, GameKind } from './simulation/Challenge';
 import { GameMenu } from './components/GameMenu';
 import { HubHome } from './components/HubHome';
@@ -133,7 +135,9 @@ import { quickCars, quickRace } from './simulation/QuickSim';
 import type { SeasonState, SeasonSummary, SettledCareer } from './simulation/Season';
 import { SeasonEndScreen } from './components/SeasonEndScreen';
 import { GridPenaltyNotice } from './components/GridPenaltyNotice';
-import { addRace, constructorsChampionship } from './simulation/Championship';
+import { addRace, constructorsChampionship, driverStandings } from './simulation/Championship';
+import { raceMilestones, readHistory, recordHistory, seasonMilestones } from './simulation/Chronicle';
+import type { ChallengeHistoryEntry } from './simulation/Chronicle';
 import { addDistance, refitUsed, applyGridPenalties, emptyComponents, ensureDriver, gridPenaltyLines, hazardFactor, markRaceStart, parseComponents, raceStartGate, COMPONENTS_STORAGE_KEY } from './simulation/ComponentPool';
 import type { ComponentState, GridChange, PenaltyLine } from './simulation/ComponentPool';
 import type { QualifyingResult } from './simulation/Qualifying';
@@ -244,7 +248,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [N7] Un enlace de invitación (?sala=CÓDIGO) abre directamente la pantalla de unirse a esa sala.
   const [linkedRoom, setLinkedRoom] = useState<string | null>(() => (typeof location === 'undefined' ? null : codeFromLink(location.href)));
   const [firstRunDone, setFirstRunDone] = useState(() => isFirstRunDone(browserSettingsStorage()));
-  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio' | 'vitrina'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
+  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio' | 'vitrina' | 'cronica'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
   const [roomIntent, setRoomIntent] = useState<'create' | 'join'>('join');
   // [N8] Carrera compartida del anfitrión: la sala y su transporte (desde «Empezar» hasta salir de la carrera).
   const sharedRef = useRef<HostStart | null>(null);
@@ -377,6 +381,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [MD1] Semilla del Desafío activo: si la hay, la partida activa del navegador es un Desafío (la otra, aparcada).
   // [MD7] Móvil del director abierto.
   const [phoneOpen, setPhoneOpen] = useState(false);
+  // [MD8] La crónica que se lee: la de la partida en curso (desde la sede) o las del historial (desde el menú).
+  const [chronicleOf, setChronicleOf] = useState<'live' | 'historial'>('live');
   const [challenge, setChallenge] = useState<ChallengeInfo | null>(() => { try { return readChallenge(localStorage); } catch { return null; } });
   const challengeRef = useRef(challenge);
   const saveChallenge = useCallback((next: ChallengeInfo | null) => {
@@ -957,7 +963,15 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const applyCareer = useCallback((settled: SettledCareer) => {
     // [MD2] En el Desafío, al cerrar la temporada, el balance de la directiva; con dos falladas seguidas, despedido.
     let closedChallenge: ReturnType<typeof closeChallengeSeason> | null = null;
-    const playing = challengeRef.current;
+    let playing = challengeRef.current;
+    // [MD8] Tu crónica apunta los hitos en pista del año (también los del Gran Premio que cierra la temporada).
+    if (playing && !playing.over && settled.management) {
+      const done = settled.final ?? settled, teamId = settled.management.playerTeamId, calendar = seasonCalendar(done.season);
+      const team = seasonForm(done.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+      const chronicled = withChronicle(playing, raceMilestones(done.championship.races, seasonYear(done.season), teamId,
+        (race, index) => calendar.find(r => r.circuitId === race.circuitId)?.round ?? index + 1, id => OFFICIAL_CIRCUITS[id]?.name, team));
+      if (chronicled !== playing) { saveChallenge(chronicled); playing = chronicled; }
+    }
     if (playing && !playing.over && settled.closed && settled.final) {
       closedChallenge = closeChallengeSeason(playing, settled.final, { season: challengeSeason(settled.season, playing.seed), management: settled.management });
       // [MD7] Rebufo despide el año: el invierno, el fichaje sonado, un rumor cumplido y, si llega, el despido.
@@ -969,6 +983,23 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         const rumor = (posted.rumors ?? []).find(r => r.year === year && r.result === 'cumplido');
         if (rumor) posted = postRebufo(posted, `rumor-${year}`, ['rumor'], 1, { ESTRELLA: rumor.name, DESTINO: nameOf(rumor.to) }, state);
         if (posted.over) posted = postRebufo(posted, `despido-${year}`, ['despido'], 3, {}, state);
+        // [MD8] Y la crónica cierra el año: títulos, mejor puesto, objetivos, despido, el fichaje sonado, quien se fue y el rumor.
+        const final = settled.final, teamId = final.management!.playerTeamId, seasons = posted.seasons ?? [], record = seasons[seasons.length - 1];
+        if (record) {
+          const contracts = closedChallenge.management.contracts.contracts, before = rosterOf(final.management!.contracts);
+          const champion = driverStandings(final.championship)[0];
+          const championRow = champion && final.championship.races.flatMap(race => race.rows).find(row => row.driverCode === champion.driverCode && row.teamId === teamId);
+          const previous = seasons.slice(0, -1).map(s => s.position);
+          posted = withChronicle(posted, seasonMilestones({
+            year, team: nameOf(teamId), position: record.position, failed: record.failed, over: Boolean(posted.over), seasons: seasons.length,
+            bestBefore: previous.length ? Math.min(...previous) : undefined,
+            driverChampion: championRow ? championRow.driverName.split(' ').slice(-1)[0] : undefined,
+            bombazo: bombazo ? { name: bombazo.name, to: nameOf(bombazo.to) } : undefined,
+            rumor: rumor ? { name: rumor.name, to: nameOf(rumor.to) } : undefined,
+            leavers: (final.management!.wantsOut ?? []).filter(id => contracts[id]?.teamId !== teamId && before[id])
+              .map(id => ({ id, name: before[id].lastName, to: contracts[id] ? nameOf(contracts[id].teamId) : 'el paro' })),
+          }));
+        }
         closedChallenge = { ...closedChallenge, challenge: posted };
       }
       saveChallenge(closedChallenge.challenge);
@@ -977,6 +1008,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         try {
           recordBest(localStorage, { score: over.score, seasons: over.seasons, seed: playing.seed, teamId: settled.final.management?.playerTeamId ?? '',
             from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year });
+          // [MD8] La partida acabada pasa al historial con su crónica.
+          const teamId = settled.final.management?.playerTeamId ?? '';
+          recordHistory(localStorage, { seed: playing.seed, teamId, team: seasonForm(settled.final.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId,
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year, score: over.score, seasons: over.seasons,
+            endedAt: new Date().toISOString(), chronicle: closedChallenge.challenge.chronicle ?? [] });
         } catch (e) { console.error(e); }
       }
     }
@@ -1707,6 +1743,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [MD2] Si la partida del Desafío ya acabó (despedido) y tu mejor partida.
   const challengeOver = Boolean(liveKind === 'desafio' ? challenge?.over : parkedOther?.save.career.challenge?.over);
   const challengeBest = useMemo(() => { try { return readBest(localStorage); } catch { return null; } }, [currentView, challenge]);
+  // [MD8] Las partidas del Desafío acabadas, con su crónica.
+  const challengeHistory = useMemo((): ChallengeHistoryEntry[] => { try { return readHistory(localStorage); } catch { return []; } }, [currentView, challenge]);
   // [MD2] La directiva del Desafío en el centro de gestión: los objetivos del año y cómo va cada uno.
   const directive = useMemo(() => {
     if (!challenge || challenge.over) return undefined;
@@ -1716,7 +1754,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     return <>
       {challenge.feed && <RebufoStrip feed={challenge.feed} onOpen={() => { setPhoneOpen(true); if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: readFeed(challengeRef.current.feed) }); }} />}
       <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
-        collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }} />
+        collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }}
+        chronicle={{ count: (challenge.chronicle ?? []).length, onOpen: () => { setChronicleOf('live'); setCurrentView('cronica'); } }} />
       <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
     </>;
   }, [challenge, management, season, championship, program, saveChallenge]);
@@ -1874,6 +1913,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         onLoad={() => { setSaveMessage(null); if (liveKind === 'desafio') switchLive('career'); setCurrentView('saves'); }}
         challenge={challengeSummary} onChallenge={() => setCurrentView('desafio')} onChallengeContinue={handleContinueChallenge}
         challengeOver={challengeOver} challengeBest={challengeBest}
+        challengeHistory={challengeHistory.length} onChallengeHistory={() => { setChronicleOf('historial'); setCurrentView('cronica'); }}
         onFree={() => { setMode('free'); setCurrentView('home'); }}
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
         onJoinRoom={() => { setRoomIntent('join'); setCurrentView('room'); }}
@@ -1924,7 +1964,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           saveProgram(decided.target.program);
         }
         // [MD7] Y Rebufo lo comenta.
-        saveChallenge(postRebufo(withPerkMorale(decided.challenge, pending.driverIds), `decision-${pending.year}-${pending.round}`, ['decision'], 2, { DECISION: fill(pendingDilemma.title, pending.names) }, { management, season }));
+        // [MD8] La crónica apunta la decisión, con su riesgo si salió mal.
+        const option = pendingDilemma.options.find(o => o.id === optionId);
+        const told = withChronicle(decided.challenge, [{ id: `decision-${pending.year}-${pending.round}`, kind: decided.hit.length ? 'riesgo' : 'decision', year: pending.year, round: pending.round,
+          vars: { DECISION: fill(pendingDilemma.title, pending.names), OPCION: option ? fill(option.label, pending.names) : optionId, RIESGO: decided.hit[0] } }]);
+        saveChallenge(postRebufo(withPerkMorale(told, pending.driverIds), `decision-${pending.year}-${pending.round}`, ['decision'], 2, { DECISION: fill(pendingDilemma.title, pending.names) }, { management, season }));
         return decided.hit;
       }}
       onDone={() => { if (challengeRef.current) saveChallenge(closeDilemma(challengeRef.current)); }} />;
@@ -1990,9 +2034,22 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       onChoose={index => {
         const chosen = chooseEventCard(challenge, index, grandsPrixRun(championship));
         if (chosen.money) saveManagement({ ...management, finance: credit(management.finance, management.playerTeamId, { round: 0, kind: 'ventaja', label: 'Evento de temporada', amount: chosen.money }) });
-        saveChallenge(postRebufo(withPerkMorale(chosen.challenge, pairOf(management.contracts, management.playerTeamId)), `evento-${event.year}-${event.slot}`, ['evento'], 2, { CARTA: event.cards[index].label }, { management, season }));
+        // [MD8] Las ventajas y las maldiciones de la carta, a la crónica.
+        const team = seasonForm(season)?.[management.playerTeamId]?.name ?? TEAMS[management.playerTeamId]?.name;
+        const told = withChronicle(chosen.challenge, event.cards[index].perks.map(id => perkById(id)).filter(perk => perk !== undefined).map(perk => ({
+          id: `ventaja-${perk.id}`, kind: perk.rarity === 'maldicion' ? 'maldicion' as const : 'ventaja' as const, year: event.year, round: event.slot === 'inicio' ? 0 : grandsPrixRun(championship), vars: { VENTAJA: perk.name, EQUIPO: team } })));
+        saveChallenge(postRebufo(withPerkMorale(told, pairOf(management.contracts, management.playerTeamId)), `evento-${event.year}-${event.slot}`, ['evento'], 2, { CARTA: event.cards[index].label }, { management, season }));
       }}
       onCollection={() => setCurrentView('vitrina')} />;
+  }
+  // [MD8] Tu crónica: la de la partida en curso o las de las partidas anteriores.
+  if (currentView === 'cronica') {
+    const teamId = management.playerTeamId, liveYear = seasonYear(season);
+    const games: ChronicleGame[] = chronicleOf === 'live' && challenge
+      ? [{ seed: challenge.seed, team: seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, from: challenge.seasons?.[0]?.year ?? 2023, to: challenge.over?.year ?? liveYear, chronicle: challenge.chronicle ?? [], live: !challenge.over }]
+      : challengeHistory.map(g => ({ seed: g.seed, team: g.team, from: g.from, to: g.to, score: g.score, seasons: g.seasons, chronicle: g.chronicle }));
+    return <ChallengeChronicleScreen games={games} title={chronicleOf === 'live' ? 'Tu crónica' : 'Partidas anteriores'} backLabel={chronicleOf === 'live' ? 'Volver a la sede' : 'Volver al menú'}
+      onBack={() => setCurrentView(chronicleOf === 'live' ? 'home' : 'menu')} />;
   }
   if (currentView === 'vitrina' && challenge) {
     return <ChallengeCollectionScreen perks={challenge.perks ?? []} racesRun={grandsPrixRun(championship)} onBack={() => setCurrentView('home')} />;

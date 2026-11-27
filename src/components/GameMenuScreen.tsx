@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from 'lucide-react';
+import { BookOpen, Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from 'lucide-react';
 import { TEAMS } from '../data/teams';
 import { menuOptions } from '../simulation/Career';
 import { formatMoney } from '../simulation/Finance';
@@ -72,7 +72,7 @@ interface Panel {
  * cortinilla en diagonal; en el escritorio basta con pasar por encima. Sin partida en curso, el panel empieza en
  * «Temporada» con su botón principal enfocado. Antes ([T4.19]) era una lista de botones.
  */
-export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue, challengeBest = null, challengeOver = false }: {
+export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue, challengeBest = null, challengeOver = false, challengeHistory = 0, onChallengeHistory }: {
   current?: SlotSummary | null;
   slots?: SlotSummary[];
   onContinue: () => void;
@@ -89,6 +89,9 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   /** [MD2] Tu mejor partida del Desafío y si la partida en curso ya acabó (despedido). */
   challengeBest?: { score: number; seasons: number } | null;
   challengeOver?: boolean;
+  /** [MD8] Partidas del Desafío acabadas (en el historial) y cómo leer sus crónicas. */
+  challengeHistory?: number;
+  onChallengeHistory?: () => void;
 }) {
   const options = menuOptions(current, slots);
   const hasCurrent = Boolean(current && options.includes('continuar'));
@@ -152,12 +155,17 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
       ...(challenge ? [challengeOver ? `«${challenge.name}» · despedido` : <CurrentStatus key="estado" slot={challenge} />, ...(challengeOver ? [] : [`«${challenge.name}»`])] : []),
       ...(challengeBest ? [`Tu mejor partida: ${challengeBest.seasons === 1 ? '1 temporada' : `${challengeBest.seasons} temporadas`} · ${challengeBest.score.toLocaleString('es-ES')} puntos`] : []),
     ],
-    actions: challenge && onChallengeContinue ? (
+    actions: (
       <>
-        <button type="button" className={s.primary} onClick={onChallengeContinue} data-main><Play size={16} fill="#fff" aria-hidden="true" />{challengeOver ? 'Ver el final' : 'Continuar el desafío'}</button>
-        <button type="button" className={s.heroSecondary} onClick={onChallenge}><InfinityIcon size={16} aria-hidden="true" />Empezar otro</button>
+        {challenge && onChallengeContinue ? (
+          <>
+            <button type="button" className={s.primary} onClick={onChallengeContinue} data-main><Play size={16} fill="#fff" aria-hidden="true" />{challengeOver ? 'Ver el final' : 'Continuar el desafío'}</button>
+            <button type="button" className={s.heroSecondary} onClick={onChallenge}><InfinityIcon size={16} aria-hidden="true" />Empezar otro</button>
+          </>
+        ) : <button type="button" className={s.primary} onClick={onChallenge} disabled={!onChallenge} data-main><InfinityIcon size={16} aria-hidden="true" />Empezar el desafío</button>}
+        {challengeHistory > 0 && onChallengeHistory && <button type="button" className={s.heroSecondary} onClick={onChallengeHistory} data-history><BookOpen size={16} aria-hidden="true" />Partidas anteriores · {challengeHistory}</button>}
       </>
-    ) : <button type="button" className={s.primary} onClick={onChallenge} disabled={!onChallenge} data-main><InfinityIcon size={16} aria-hidden="true" />Empezar el desafío</button>,
+    ),
   });
 
   const ids = panels.map(p => p.id);

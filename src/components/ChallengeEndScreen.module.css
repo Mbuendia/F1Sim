@@ -30,6 +30,10 @@
 .primary:hover { background: var(--accion-hover); }
 .ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); }
 .primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* [MD8] Guardar la crónica. */
+.save { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; min-height: var(--toque); padding: 0 14px; background: transparent; border: 0; color: var(--text-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.save:hover { color: var(--text); }
+.save:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 .seasons { max-height: 82vh; overflow: auto; padding: 16px 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); }
 .seasons h3 { margin: 0 0 4px; font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; }

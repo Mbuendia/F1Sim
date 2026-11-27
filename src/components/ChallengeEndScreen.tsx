@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Home, RotateCcw } from 'lucide-react';
+import { Download, Home, RotateCcw } from 'lucide-react';
+import { ChronicleList, downloadChronicle } from './ChallengeChronicle';
 import { seasonTeamName } from '../data/seasons';
 import { TEAMS } from '../data/teams';
 import type { ChallengeInfo } from '../simulation/Challenge';
@@ -31,7 +32,8 @@ function useCountUp(end: number): number {
 
 /**
  * [MD2, 27/11/2026] Fin de la partida del Desafío (maqueta despido): la sala de juntas vacía, la carta de despido, la
- * puntuación, los números de la partida y el balance de cada temporada. La crónica completa llega con MD8.
+ * puntuación, los números de la partida y el balance de cada temporada. [MD8] Con crónica, la columna es «Tu crónica»
+ * (como en la maqueta) y se puede guardar como archivo de texto.
  */
 export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }: { challenge: ChallengeInfo; teamId: string; newBest?: boolean; onNew: () => void; onMenu: () => void }) {
   const seasons = challenge.seasons ?? [];
@@ -44,6 +46,7 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
   const wins = seasons.reduce((sum, season) => sum + season.wins, 0), podiums = seasons.reduce((sum, season) => sum + season.podiums, 0);
   const bestYear = [...seasons].sort((a, b) => a.position - b.position || b.points - a.points)[0];
   const base = import.meta.env.BASE_URL ?? '/';
+  const chronicle = challenge.chronicle ?? [];
   const initials = team.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/despido.webp")` } as CSSProperties}>
@@ -73,8 +76,16 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
             <button type="button" className={s.primary} onClick={onNew}><RotateCcw size={16} aria-hidden="true" />Nueva partida</button>
             <button type="button" className={s.ghost} onClick={onMenu}><Home size={16} aria-hidden="true" />Menú</button>
           </div>
+          {chronicle.length > 0 && <button type="button" className={s.save} onClick={() => downloadChronicle({ seed: challenge.seed, team, from, to, score, chronicle })} data-save><Download size={16} aria-hidden="true" />Guardar la crónica</button>}
         </section>
 
+        {chronicle.length > 0 ? (
+          <aside className={s.seasons} aria-label="Tu crónica">
+            <h3>Tu crónica</h3>
+            <p>Semilla {challenge.seed} · {team}</p>
+            <ChronicleList chronicle={chronicle} compact />
+          </aside>
+        ) : (
         <aside className={s.seasons} aria-label="Tus temporadas">
           <h3>Tus temporadas</h3>
           <p>Semilla {challenge.seed} · {team}</p>
@@ -97,6 +108,7 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
             })}
           </ol>
         </aside>
+        )}
       </main>
     </div>
   );

@@ -20,4 +20,6 @@
 .collection { align-self: flex-start; min-height: var(--toque); padding: 0 16px; background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 .collection:hover { border-color: var(--text-2); }
 .collection:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* [MD8] La colección y la crónica, juntas. */
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
 .strike { padding: 8px 12px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 10%, transparent); font-size: var(--letra-2); }
