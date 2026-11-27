@@ -31,13 +31,15 @@ export const FINANCE = {
  * de constructores, operación e intereses. El resto los anotan las tareas que cuestan o ingresan dinero.
  */
 export type LedgerKind = 'inicial' | 'arrastre' | 'ronda' | 'puntos' | 'premio' | 'operacion' | 'intereses'
-  | 'proyecto' | 'componente' | 'danos' | 'obra' | 'mantenimiento' | 'sueldos' | 'cantera' | 'fichaje' | 'patrocinio' | 'prima' | 'junta';
+  | 'proyecto' | 'componente' | 'danos' | 'obra' | 'mantenimiento' | 'sueldos' | 'cantera' | 'fichaje' | 'patrocinio' | 'prima' | 'junta'
+  /** [MD4] Decisiones entre carreras del Desafío. */
+  | 'decision';
 
 /** Nombre de cada concepto al agrupar ingresos y gastos. */
 export const LEDGER_KIND_LABEL: Record<LedgerKind, string> = {
   inicial: 'Saldo inicial', arrastre: 'Saldo anterior', ronda: 'Ingreso de las rondas', puntos: 'Puntos', premio: 'Premio de constructores',
   operacion: 'Operación', intereses: 'Intereses', proyecto: 'Desarrollo', componente: 'Componentes', danos: 'Daños', obra: 'Obras',
-  mantenimiento: 'Instalaciones', sueldos: 'Sueldos', cantera: 'Cantera', fichaje: 'Fichajes', patrocinio: 'Patrocinio', prima: 'Primas', junta: 'Junta',
+  mantenimiento: 'Instalaciones', sueldos: 'Sueldos', cantera: 'Cantera', fichaje: 'Fichajes', patrocinio: 'Patrocinio', prima: 'Primas', junta: 'Junta', decision: 'Decisiones',
 };
 
 /** Movimiento del libro: positivo es ingreso y negativo gasto, en miles. La ronda 0 es el arranque de la temporada. */

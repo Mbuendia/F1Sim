@@ -16,6 +16,8 @@ export const QUICK_SIM = {
   /** Peso del coche (normalizado de 0 a 1 en la parrilla) y del piloto (ritmo de 70 a 100, normalizado). */
   CAR: 1,
   DRIVER: 0.55,
+  /** [MD4] Lo que da el ánimo del piloto entre 0 y 100 (70 es neutro), en puntos de ritmo por cada 30 de ánimo. */
+  MORALE: 0.12,
   /** Lo que da cada mejora instalada. */
   UPGRADE: 0.03,
   /** Azar de la carrera en seco y en mojado, y cuánto más cuando se desordena. */
@@ -36,7 +38,7 @@ export const QUICK_SIM = {
   AVERAGE_SPEED: 58,
 };
 
-export interface QuickCar { driver: Driver; attributes: DriverAttributes; team: TeamYear; upgrades: number }
+export interface QuickCar { driver: Driver; attributes: DriverAttributes; team: TeamYear; upgrades: number; /** [MD4] Ánimo (sin él, neutro). */ morale?: number }
 
 export interface QuickRaceInput {
   cars: QuickCar[];
@@ -60,7 +62,7 @@ export function quickRace(input: QuickRaceInput): RaceResult {
   const lapTime = input.lapLengthMeters / W.AVERAGE_SPEED;
   const entries: ResultEntry[] = input.cars.map((car, carId) => {
     const skill = input.rain ? car.attributes.ritmo * 0.5 + car.attributes.lluvia * 0.5 : car.attributes.ritmo;
-    const pace = W.CAR * (car.team.carPerformance - lo) / span + W.DRIVER * Math.max(0, Math.min(1, (skill - 70) / 30)) + W.UPGRADE * car.upgrades + sigma * gauss();
+    const pace = W.CAR * (car.team.carPerformance - lo) / span + W.DRIVER * Math.max(0, Math.min(1, (skill - 70) / 30)) + W.UPGRADE * car.upgrades + W.MORALE * ((car.morale ?? 70) - 70) / 30 + sigma * gauss();
     let dnf = W.DNF_BASE + W.DNF_RELIABILITY * Math.max(0, 1 - car.team.reliability) + W.DNF_CONSISTENCY * Math.max(0, 1 - car.attributes.consistencia / 100);
     if (input.rain) dnf *= W.DNF_WET;
     if (input.format === 'sprint') dnf *= W.DNF_SPRINT;
@@ -85,6 +87,9 @@ export function quickRace(input: QuickRaceInput): RaceResult {
 
 /** Los coches de la parrilla para simular: cada piloto con sus atributos, el coche de su equipo ese año y sus mejoras. */
 export function quickCars(drivers: Driver[], attributesOf: (driver: Driver) => DriverAttributes, form: Record<string, TeamYear>,
-  installed: (teamId: string) => number): QuickCar[] {
-  return drivers.filter(driver => form[driver.teamId]).map(driver => ({ driver, attributes: attributesOf(driver), team: form[driver.teamId], upgrades: installed(driver.teamId) }));
+  installed: (teamId: string) => number, moraleOf?: (driver: Driver) => number | undefined): QuickCar[] {
+  return drivers.filter(driver => form[driver.teamId]).map(driver => {
+    const morale = moraleOf?.(driver);
+    return { driver, attributes: attributesOf(driver), team: form[driver.teamId], upgrades: installed(driver.teamId), ...(morale === undefined ? {} : { morale }) };
+  });
 }

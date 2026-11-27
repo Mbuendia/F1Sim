@@ -79,7 +79,9 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, closeChallengeSeason, newChallenge, parkLive, parseChallenge, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { dilemmaById, moraleOf } from './simulation/Dilemmas';
+import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
 import { ChallengeEndScreen } from './components/ChallengeEndScreen';
@@ -114,7 +116,7 @@ import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
-import { seasonForm, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
+import { seasonCalendar, seasonForm, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
@@ -152,7 +154,7 @@ import { NEUTRAL_SETUP, normalizeSetup, parcFermeCheck, pitLaneReason, withPitLa
 import type { CarSetup } from './simulation/Setup';
 import { DRIVERS } from './data/drivers';
 import { lineupOf, offerContract, pairOf, rosterOf } from './simulation/Contracts';
-import { agreePromotion, setStandIn, signReserve, standInDrivers } from './simulation/Academy';
+import { agreePromotion, reserveOf, setStandIn, signReserve, standInDrivers } from './simulation/Academy';
 import type { Driver } from './types/f1';
 import { TEAMS } from './data/teams';
 import { RaceResultHistory, StartLightState, CarState, RaceFlagState, SafetyCarState, DnfNotification, D20LuckEvent, TrackWeatherState, RejoinEstimate } from './types/f1';
@@ -868,6 +870,28 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (sessionRef.current) restartEngine();
   }, [simulation, restartEngine]);
 
+  /** [MD4] Tras un Gran Premio del Desafío que no cierra la temporada, quizá un dilema para decidir antes de la ronda siguiente. */
+  const queueChallengeDilemma = useCallback((settled: SettledCareer, rows: { driverCode: string; position: number | null; points: number }[], round: number) => {
+    const playing = challengeRef.current;
+    const after = settled.management;
+    if (!playing || playing.over || settled.closed || !after) return;
+    const teamId = after.playerTeamId, pair = pairOf(after.contracts, teamId) as [string, string];
+    const drivers = pair.map(id => rosterOf(after.contracts)[id]);
+    if (pair.length < 2 || drivers.some(driver => !driver)) return;
+    const form = seasonForm(settled.season) ?? teamFormFor(seasonYear(settled.season));
+    const order = Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance);
+    const rival = order[Math.max(0, order.indexOf(teamId) - 1)] === teamId ? order[1] : order[Math.max(0, order.indexOf(teamId) - 1)];
+    const reserve = reserveOf(after.academy, teamId)?.driver;
+    const ctx = {
+      results: drivers.map(driver => { const row = rows.find(r => r.driverCode === driver.code); return { position: row?.position ?? null, points: row?.points ?? 0 }; }),
+      balance: balanceOf(after.finance, teamId), activeProjects: activeProjects(settled.program, teamId).length, reserve: reserve ? reserve.lastName : null,
+      confidence: after.board.confidence, morale: [moraleOf(playing.morale, pair[0]), moraleOf(playing.morale, pair[1])] as [number, number],
+    };
+    const names = { A: drivers[0].lastName, B: drivers[1].lastName, RIVAL: form[rival]?.name ?? TEAMS[rival]?.name ?? rival, RESERVA: reserve ? `${reserve.firstName} ${reserve.lastName}` : 'El reserva' };
+    const next = queueDilemma(playing, seasonYear(settled.season), round, ctx, names, pair);
+    if (next !== playing) saveChallenge(next);
+  }, [saveChallenge]);
+
   /** [R51] Guarda la carrera profesional tras una carrera o un salto; si la temporada se ha cerrado, lo enseña. */
   const applyCareer = useCallback((settled: SettledCareer) => {
     // [MD2] En el Desafío, al cerrar la temporada, el balance de la directiva; con dos falladas seguidas, despedido.
@@ -986,6 +1010,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         // [T4.11] En el invierno los pilotos cumplen un año y sus atributos siguen la curva de edad.
         if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed ?? development, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
         applyCareer(settled);
+        // [MD4] Tras un Gran Premio del Desafío, quizá un dilema.
+        if (raceCounts && simulation.raceFormat !== 'sprint') queueChallengeDilemma(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
         // [T4.20] Informe de la ronda con la gestión de antes y de después de liquidarla.
         if (raceCounts && settled.management) {
           report = buildRoundReport({
@@ -1015,7 +1041,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
     if (report) showRoundReport(report);
     setCurrentView(report ? 'report' : 'home');
-  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster]);
+  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster, queueChallengeDilemma]);
 
   /**
    * [MD3, 27/11/2026] Desafío: simula la ronda que toca en un instante (sin el motor de carrera) y la liquida por el
@@ -1029,7 +1055,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (!playing || playing.over || !round || !circuit) return;
     const year = seasonYear(season);
     const form = seasonForm(season) ?? teamFormFor(year);
-    const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), form, teamId => program.teams[teamId]?.installed.length ?? 0);
+    const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), form, teamId => program.teams[teamId]?.installed.length ?? 0, driver => playing.morale?.[driver.id]);
     const teamName = (teamId: string) => form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
     const run = (format: 'gp' | 'sprint') => {
       const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
@@ -1058,6 +1084,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: gp.result, format: 'gp', raceKm: gp.km, playerCodes });
     if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
     applyCareer(settled);
+    // [MD4] Tras el Gran Premio, quizá un dilema.
+    queueChallengeDilemma(settled, gp.result.rows, round.round);
     note(gp.result, 'gp', id);
     setRaceHistory(history);
     try { localStorage.setItem('f1_race_history', JSON.stringify(history)); } catch (e) { console.error(e); }
@@ -1073,7 +1101,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       showRoundReport({ ...report, totalRounds: seasonRounds(season) });
       setCurrentView('report');
     }
-  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport]);
+  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport, queueChallengeDilemma]);
 
   // [UX6] En 3D se recorren solo las cámaras del dispositivo (la libre, solo con ratón; en el móvil, cinco).
   const handleCycleCameraMode = useCallback(() => {
@@ -1796,6 +1824,27 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
+  // [MD4] Dilema pendiente del Desafío: se decide antes de volver al centro de gestión.
+  const pendingDilemma = challenge?.pending && !challenge.over ? dilemmaById(challenge.pending.id) : undefined;
+  if (currentView === 'home' && mode === 'career' && challenge?.pending && pendingDilemma) {
+    const pending = challenge.pending;
+    const circuitName = OFFICIAL_CIRCUITS[seasonCalendar(season).find(r => r.round === pending.round)?.circuitId ?? '']?.officialGpName ?? `GP de la ronda ${pending.round}`;
+    const decisionDrivers = pending.driverIds.map((id): DecisionDriver => {
+      const driver = rosterOf(management.contracts)[id] ?? roster[id];
+      return { name: driver ? driver.lastName : id, number: driver?.number ?? 0, color: teamAccent(management.playerTeamId), morale: moraleOf(challenge.morale, id) };
+    }) as [DecisionDriver, DecisionDriver];
+    return <ChallengeDecisionScreen key={`${pending.year}-${pending.round}`} dilemma={pendingDilemma} names={pending.names} year={pending.year} after={circuitName} drivers={decisionDrivers}
+      onChoose={optionId => {
+        const decided = decideDilemma(challenge, optionId, { finance: management.finance, board: management.board, program, teamId: management.playerTeamId, round: pending.round, raceIndex: grandsPrixRun(championship) });
+        if (decided.target) {
+          saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board });
+          saveProgram(decided.target.program);
+        }
+        saveChallenge(decided.challenge);
+        return decided.hit;
+      }}
+      onDone={() => { if (challengeRef.current) saveChallenge(closeDilemma(challengeRef.current)); }} />;
+  }
   // [MD2] Despedido: la partida del Desafío acaba aquí.
   if (currentView === 'home' && mode === 'career' && challenge?.over) {
     const newBest = challengeBest?.seed === challenge.seed && challengeBest.score === challenge.over.score;

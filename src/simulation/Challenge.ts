@@ -13,6 +13,9 @@ import { teamFormFor } from '../data/seasons';
 import { CHALLENGE_BOARD, challengeScore, isDismissed, judgeSeason, seasonGoals } from './ChallengeBoard';
 import type { ChallengeOver, ChallengeSeasonRecord, SeasonGoal } from './ChallengeBoard';
 import type { ManagementState } from './Management';
+import type { DecisionRecord, DilemmaContext, DilemmaNames, PendingDilemma } from './Dilemmas';
+import { applyEffects, dilemmaById, pickDilemma, resolveOption } from './Dilemmas';
+import type { DilemmaTarget } from './Dilemmas';
 import { streamSeed } from './Random';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
@@ -33,6 +36,12 @@ export interface ChallengeInfo {
   seasons?: ChallengeSeasonRecord[];
   /** [MD2] Despedido: la partida ha acabado. */
   over?: ChallengeOver;
+  /** [MD4] Ánimo de cada piloto (por id; sin anotar, 70). */
+  morale?: Record<string, number>;
+  /** [MD4] Decisiones tomadas entre carreras. */
+  decisions?: DecisionRecord[];
+  /** [MD4] Dilema por decidir antes de la ronda siguiente. */
+  pending?: PendingDilemma;
 }
 
 const SEED_MAX = 24;
@@ -73,6 +82,39 @@ export function randomSeed(rng: () => number = Math.random): string {
 /** La temporada del Desafío con su semilla de ese año (de ella salen el tiempo de cada ronda y el coche del año siguiente). */
 export function challengeSeason(season: SeasonState, seed: string): SeasonState {
   return withWeatherSeed(season, challengeSeed(seed, `temporada-${seasonYear(season)}`));
+}
+
+/**
+ * [MD4] Tras un Gran Premio del Desafío: si sale un dilema (semilla de esa ronda y lo que ha pasado), queda pendiente
+ * hasta que se decide. Sin dilema, o con uno ya pendiente, la partida no cambia.
+ */
+export function queueDilemma(info: ChallengeInfo, year: number, round: number, ctx: DilemmaContext, names: DilemmaNames, driverIds: [string, string]): ChallengeInfo {
+  if (info.over || info.pending) return info;
+  const thisYear = (info.decisions ?? []).filter(decision => decision.year === year);
+  const since = round - Math.max(0, ...thisYear.map(decision => decision.round));
+  const dilemma = pickDilemma(challengeSeed(info.seed, `dilema-${year}-${round}`), ctx, thisYear.map(decision => decision.id), since);
+  return dilemma ? { ...info, pending: { year, round, id: dilemma.id, names, driverIds } } : info;
+}
+
+/**
+ * [MD4] Decide el dilema pendiente con esa salida: echa a suertes sus riesgos (semilla de la decisión), aplica sus
+ * efectos y lo anota. El dilema sigue pendiente hasta `closeDilemma` (la pantalla enseña el resultado); decidirlo dos
+ * veces no aplica nada más.
+ */
+export function decideDilemma(info: ChallengeInfo, optionId: string, target: Omit<DilemmaTarget, 'morale' | 'driverIds'>): { challenge: ChallengeInfo; target: DilemmaTarget | null; hit: string[] } {
+  const pending = info.pending, dilemma = pending && dilemmaById(pending.id), option = dilemma?.options.find(o => o.id === optionId);
+  const done = pending && (info.decisions ?? []).find(d => d.year === pending.year && d.round === pending.round && d.id === pending.id);
+  if (!pending || !dilemma || !option || done) return { challenge: info, target: null, hit: done?.hit ?? [] };
+  const { effects, hit } = resolveOption(option, challengeSeed(info.seed, `decision-${pending.year}-${pending.round}-${optionId}`));
+  const applied = applyEffects({ ...target, morale: info.morale ?? {}, driverIds: pending.driverIds }, effects, dilemma.title.replace(/\{[A-Z]+\}/g, '').trim());
+  const decisions = [...(info.decisions ?? []), { year: pending.year, round: pending.round, id: dilemma.id, option: optionId, hit }];
+  return { challenge: { ...info, morale: applied.morale, decisions }, target: applied, hit };
+}
+
+/** [MD4] Cierra el dilema ya decidido. */
+export function closeDilemma(info: ChallengeInfo): ChallengeInfo {
+  const { pending: _pending, ...rest } = info;
+  return rest;
 }
 
 /** Nombre de la partida de Desafío. */
@@ -117,7 +159,7 @@ export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress,
   let after = next.management && challengeManagement(next.management, info.seed, next.season);
   // Un año fallado ya cuenta: el siguiente no empieza con la confianza por los suelos.
   if (after && record.failed) after = { ...after, board: { ...after.board, confidence: Math.max(after.board.confidence, CHALLENGE_BOARD.RESET_CONFIDENCE) } };
-  return { challenge: { seed: info.seed, seasons, ...(over ? { over } : {}) }, management: after };
+  return { challenge: { ...info, seasons, ...(over ? { over } : {}) }, management: after };
 }
 
 /** ¿Es de Desafío esta partida? */
@@ -126,10 +168,14 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
-  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}) };
+  const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
+    ? Object.fromEntries(Object.entries(data.morale as Record<string, unknown>).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= 100)) as Record<string, number> : undefined;
+  const decisions = Array.isArray(data.decisions) ? data.decisions.filter(d => d && typeof d === 'object' && typeof (d as DecisionRecord).id === 'string') as DecisionRecord[] : [];
+  const pending = data.pending && typeof data.pending === 'object' && typeof (data.pending as PendingDilemma).id === 'string' ? data.pending as PendingDilemma : undefined;
+  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */
