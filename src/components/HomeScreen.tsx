@@ -112,7 +112,7 @@ interface HomeScreenProps {
     onImport: (text: string) => void; onDelete: (id: string) => void;
   };
   /** [R51] Temporada: calendario, Gran Premio que toca, salto de ronda e historial de temporadas cerradas. */
-  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void };
+  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void; onQuickSimulate?: () => void };
   /** [R51] Atributos actuales de un piloto (R45), para su ficha. */
   driverAttributes?: (driver: Driver) => DriverAttributes;
   /** [TL2] Fuerza y motor de cada equipo el año de la temporada (carrera profesional); sin ella, los de teams.ts. */
@@ -356,7 +356,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span>Temporada {season.seasonYear ?? season.seasonNumber}{nextRound ? ` · ronda ${nextRound.round} de ${season.rounds.length || SEASON_RACES}` : ''}</span>
           </h2>
           <SeasonCalendar rounds={season.rounds} seasonNumber={season.seasonYear ?? season.seasonNumber} selectedCircuitId={selectedCircuitId}
-            onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} />
+            onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} onQuickSimulate={season.onQuickSimulate} />
         </section>
       )}
 

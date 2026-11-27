@@ -109,7 +109,7 @@ import { RaceMenu } from './components/RaceMenu';
 import { LiveAiStatusBadge } from './components/AiStatusBadge';
 import { RaceNotices, RaceNotice, RaceNoticeTone } from './components/RaceNotices';
 import { OFFICIAL_CIRCUITS } from './data/circuits';
-import { buildWeatherScenario, type WeatherScenarioId } from './data/weatherScenarios';
+import { buildWeatherScenario, isRainScenario, type WeatherScenarioId } from './data/weatherScenarios';
 import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
@@ -119,7 +119,8 @@ import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
-import { carryTyres, isSprintVenue, podiumHomeLabel, sprintWeekendTyres } from './simulation/Weekend';
+import { carryTyres, isSprintVenue, podiumHomeLabel, sprintLaps, sprintWeekendTyres } from './simulation/Weekend';
+import { quickCars, quickRace } from './simulation/QuickSim';
 import type { SeasonState, SeasonSummary, SettledCareer } from './simulation/Season';
 import { SeasonEndScreen } from './components/SeasonEndScreen';
 import { GridPenaltyNotice } from './components/GridPenaltyNotice';
@@ -326,14 +327,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     try { localStorage.setItem(DEVELOPMENT_STORAGE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
   }, []);
   /** Mejora que dará la carrera terminada con el resultado actual (se guarda al volver al inicio). */
-  const developmentAfter = useCallback((result: RaceResult) => developAfterRace(development, Object.values(mode === 'career' ? rosterOf(management.contracts) : DRIVERS).filter(driver => roster[driver.id]?.code === driver.code), driver => {
+  const developmentAfter = useCallback((result: RaceResult, laps: number = simulation.totalLaps) => developAfterRace(development, Object.values(mode === 'career' ? rosterOf(management.contracts) : DRIVERS).filter(driver => roster[driver.id]?.code === driver.code), driver => {
     const row = result.rows.find(r => r.driverCode === driver.code);
     return row ? { position: row.position, status: row.status, points: row.points } : undefined;
-  }, simulation.totalLaps,
+  }, laps,
   // [T4.4] El simulador de cada equipo puede dar a sus pilotos un punto de mejora extra.
   // [T4.5] Y su ingeniero de carrera, otro (si es mejor que el de la casa).
-  driver => simulatorBonus(gainOf(management.facilities, driver.teamId, 'simulador'), simulation.totalLaps + development.races, driver.id)
-    + engineerPoint(staffEffects(management.staff, driver.teamId).engineerBonus[Math.max(0, pairOf(management.contracts, driver.teamId).indexOf(driver.id)) % 2], simulation.totalLaps + development.races, driver.id)),
+  driver => simulatorBonus(gainOf(management.facilities, driver.teamId, 'simulador'), laps + development.races, driver.id)
+    + engineerPoint(staffEffects(management.staff, driver.teamId).engineerBonus[Math.max(0, pairOf(management.contracts, driver.teamId).indexOf(driver.id)) % 2], laps + development.races, driver.id)),
   [development, simulation, management, roster, mode]);
 
   // [R19] Componentes de la unidad de potencia de todos los pilotos, guardados en el navegador
@@ -1016,6 +1017,64 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     setCurrentView(report ? 'report' : 'home');
   }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster]);
 
+  /**
+   * [MD3, 27/11/2026] Desafío: simula la ronda que toca en un instante (sin el motor de carrera) y la liquida por el
+   * mismo camino que una carrera corrida: campeonato, dinero, junta, objetivos, componentes, pilotos e informe. En
+   * una ronda sprint se simulan el sprint (si falta) y el Gran Premio.
+   */
+  const handleQuickSimulate = useCallback(() => {
+    const playing = challengeRef.current;
+    const round = nextRound(championship, season);
+    const circuit = round && OFFICIAL_CIRCUITS[round.circuitId];
+    if (!playing || playing.over || !round || !circuit) return;
+    const year = seasonYear(season);
+    const form = seasonForm(season) ?? teamFormFor(year);
+    const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), form, teamId => program.teams[teamId]?.installed.length ?? 0);
+    const teamName = (teamId: string) => form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const run = (format: 'gp' | 'sprint') => {
+      const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
+      const result = quickRace({ cars, seed: challengeSeed(playing.seed, `carrera-${year}-${round.round}-${format}`), format, totalLaps: laps, lapLengthMeters: circuit.lapLengthMeters,
+        rain: isRainScenario(roundWeather(season, round, format)), teamName });
+      return { result, laps, km: laps * circuit.lapLengthMeters / 1000 };
+    };
+    let career = { championship, components, program, season, archive: seasonArchive, management };
+    let history = raceHistory;
+    const note = (result: RaceResult, format: 'gp' | 'sprint', id: string) => {
+      const [winner, p2, p3] = result.rows;
+      const mine = result.rows.find(row => roster[selectedDriverId]?.code === row.driverCode) ?? winner;
+      history = [{ id, dateFormatted: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        trackName: `${circuit.name}${format === 'sprint' ? ' · sprint' : ''} · simulada`, winnerName: winner.driverName, winnerTeam: winner.teamName, winnerTeamColor: TEAMS[winner.teamId]?.color ?? '#888888',
+        p2Name: p2?.driverName ?? '', p3Name: p3?.driverName ?? '', userDriverName: mine.driverName, userDriverPos: mine.position ?? 20, winnerStrategy: 'Simulada', totalRaceTime: '—' }, ...history].slice(0, 10);
+    };
+    if (round.sprint && season.weekend?.round !== round.round) {
+      const sprint = run('sprint'), id = `sim_${Date.now()}_s`;
+      const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: sprint.result, format: 'sprint', raceKm: sprint.km, playerCodes });
+      career = { championship: settled.championship, components: settled.components, program: settled.program, season: settled.season, archive: settled.archive, management: settled.management ?? management };
+      note(sprint.result, 'sprint', id);
+    }
+    const gp = run('gp'), id = `sim_${Date.now()}`;
+    const developed = developmentAfter(gp.result, gp.laps);
+    saveDevelopment(developed);
+    const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: gp.result, format: 'gp', raceKm: gp.km, playerCodes });
+    if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
+    applyCareer(settled);
+    note(gp.result, 'gp', id);
+    setRaceHistory(history);
+    try { localStorage.setItem('f1_race_history', JSON.stringify(history)); } catch (e) { console.error(e); }
+    if (settled.management) {
+      const report = buildRoundReport({
+        before: management, after: settled.management, championship: settled.closed ? addRace(career.championship, id, round.circuitId, gp.result, 'gp') : settled.championship,
+        round: round.round, circuitName: circuit.name, format: 'gp', rows: gp.result.rows,
+        gains: Object.values(roster).filter(driver => driver.teamId === management.playerTeamId).flatMap(driver => {
+          const keys = Object.keys(developed.lastGains[driver.id] ?? {}) as AttributeKey[];
+          return keys.length ? [{ code: driver.code, text: keys.map(key => `+1 ${ATTRIBUTE_LABEL[key].toLowerCase()}`).join(', ') }] : [];
+        }),
+      });
+      showRoundReport({ ...report, totalRounds: seasonRounds(season) });
+      setCurrentView('report');
+    }
+  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport]);
+
   // [UX6] En 3D se recorren solo las cámaras del dispositivo (la libre, solo con ratón; en el móvil, cinco).
   const handleCycleCameraMode = useCallback(() => {
     if (camera.view3d) camera.mode3d = nextCameraFor(raceLayout(viewportWidth), { raton: hasMouse() }, camera.mode3d);
@@ -1668,7 +1727,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code, name: driver.lastName, number: driver.number }))}
         followedId={selectedDriverId} onFollow={setSelectedDriverId}
         launchLabel={effectiveFormat === 'sprint' ? 'Clasificación sprint y sprint' : effectiveFormat === 'clasificacion' ? 'Clasificación y Gran Premio' : 'Entrar a pista'}
-        onStart={handleStartRaceFromHome}>
+        onStart={handleStartRaceFromHome} onQuick={challenge && !challenge.over ? handleQuickSimulate : undefined}>
         <section className={managementStyles.card}>
           <RaceFormatSelect value={effectiveFormat} onChange={setRaceFormat} sprintAvailable={sprintAvailable} />
         </section>
@@ -1822,7 +1881,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             if (sprintPending(championship, season)) setRaceFormat('sprint');
           },
           onSkip: handleSkipRound,
-          onSimulate: handleSimulateRound,
+          // [MD3] En el Desafío, simular es la simulación rápida; en la carrera profesional, la de V8 con el motor.
+          ...(challenge && !challenge.over ? { onQuickSimulate: handleQuickSimulate } : { onSimulate: handleSimulateRound }),
         }}
         driverAttributes={driver => attributesOf(development, driver)}
         finance={{ state: management.finance, teamId: management.playerTeamId }}

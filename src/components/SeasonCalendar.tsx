@@ -16,10 +16,12 @@ interface SeasonCalendarProps {
   onSkip: () => void;
   /** [V8] Corre el Gran Premio que toca sin verlo, con el estratega al mando: cuenta como una ronda corrida. */
   onSimulate?: () => void;
+  /** [MD3] Desafío: simular la ronda en segundos (sin el motor de carrera). */
+  onQuickSimulate?: () => void;
 }
 
 /** [R51] Calendario de la temporada: qué Gran Premio toca, cuáles se han disputado o saltado y cuáles quedan. */
-export const SeasonCalendar: React.FC<SeasonCalendarProps> = ({ rounds, seasonNumber, selectedCircuitId, onSelectNext, onSkip, onSimulate }) => {
+export const SeasonCalendar: React.FC<SeasonCalendarProps> = ({ rounds, seasonNumber, selectedCircuitId, onSelectNext, onSkip, onSimulate, onQuickSimulate }) => {
   const [confirmingSkip, setConfirmingSkip] = useState(false);
   const next = rounds.find(round => round.status === 'siguiente');
   const nextCircuit = next && OFFICIAL_CIRCUITS[next.circuitId];
@@ -47,6 +49,12 @@ export const SeasonCalendar: React.FC<SeasonCalendarProps> = ({ rounds, seasonNu
               <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onSimulate}
                 title="La carrera se corre con el motor sin que la veas: tus dos coches los lleva el estratega y puntúa como cualquier otra">
                 Simular este Gran Premio
+              </button>
+            )}
+            {onQuickSimulate && !freeRace && !confirmingSkip && (
+              <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onQuickSimulate} data-quick
+                title="El resultado sale al momento del coche, los pilotos, la fiabilidad y el azar de la semilla, y cuenta como una carrera corrida">
+                Simular en segundos
               </button>
             )}
             {confirmingSkip ? (

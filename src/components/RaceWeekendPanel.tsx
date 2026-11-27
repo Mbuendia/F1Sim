@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, CloudRain, Play } from 'lucide-react';
+import { Check, CloudRain, FastForward, Play } from 'lucide-react';
 import type { WeekendSession } from '../simulation/Hub';
 import { SEASON_RACES } from '../simulation/Season';
 import type { NextRace } from './HubHome';
@@ -10,7 +10,7 @@ import m from './Management.module.css';
  * como pasos, el piloto que se sigue en pista (los dos son tuyos), los ajustes de la carrera (`children`: formato y
  * setup) y un solo botón rojo, que lleva a la sesión siguiente.
  */
-export function RaceWeekendPanel({ round, sessions, drivers, followedId, onFollow, launchLabel, launchNote, onStart, children, totalRounds = SEASON_RACES }: {
+export function RaceWeekendPanel({ round, sessions, drivers, followedId, onFollow, launchLabel, launchNote, onStart, onQuick, children, totalRounds = SEASON_RACES }: {
   round: NextRace;
   /** [TL1] Rondas de la temporada. */
   totalRounds?: number;
@@ -21,6 +21,8 @@ export function RaceWeekendPanel({ round, sessions, drivers, followedId, onFollo
   launchLabel: string;
   launchNote?: string;
   onStart: () => void;
+  /** [MD3] Desafío: simular la ronda en segundos en vez de correrla. */
+  onQuick?: () => void;
   children?: ReactNode;
 }) {
   return (
@@ -53,7 +55,10 @@ export function RaceWeekendPanel({ round, sessions, drivers, followedId, onFollo
       {children}
       <div className={`${m.row} ${m.between} ${m.wrap} ${m.weekendFoot}`}>
         <span className={m.dim}>{launchNote ?? 'Un solo paso cada vez: el botón rojo es siempre la sesión siguiente.'}</span>
-        <button type="button" className={m.primary} data-primary onClick={onStart}><Play size={16} fill="#fff" aria-hidden="true" />{launchLabel}</button>
+        <div className={`${m.row} ${m.wrap}`}>
+          {onQuick && <button type="button" className={m.button} data-quick onClick={onQuick} title="El resultado sale al momento del coche, los pilotos, la fiabilidad y el azar de la semilla, y cuenta como una carrera corrida"><FastForward size={16} aria-hidden="true" />Simular en segundos</button>}
+          <button type="button" className={m.primary} data-primary onClick={onStart}><Play size={16} fill="#fff" aria-hidden="true" />{launchLabel}</button>
+        </div>
       </div>
     </div>
   );
