@@ -16,6 +16,8 @@ import type { ManagementState } from './Management';
 import type { DecisionRecord, DilemmaContext, DilemmaNames, PendingDilemma } from './Dilemmas';
 import { applyEffects, dilemmaById, pickDilemma, resolveOption } from './Dilemmas';
 import type { DilemmaTarget } from './Dilemmas';
+import { pickEvent, perRound } from './Perks';
+import type { EventSlot, PendingEvent, PerkRecord } from './Perks';
 import { streamSeed } from './Random';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
@@ -42,6 +44,12 @@ export interface ChallengeInfo {
   decisions?: DecisionRecord[];
   /** [MD4] Dilema por decidir antes de la ronda siguiente. */
   pending?: PendingDilemma;
+  /** [MD5] Ventajas y maldiciones conseguidas. */
+  perks?: PerkRecord[];
+  /** [MD5] Eventos de temporada ya resueltos (año, momento, evento y carta elegida). */
+  events?: { year: number; slot: EventSlot; id: string; card: string }[];
+  /** [MD5] Evento de temporada por resolver. */
+  event?: PendingEvent;
 }
 
 const SEED_MAX = 24;
@@ -117,6 +125,42 @@ export function closeDilemma(info: ChallengeInfo): ChallengeInfo {
   return rest;
 }
 
+/**
+ * [MD5] Prepara el evento de temporada de ese año y momento (si no se ha hecho ya): la semilla elige el evento y sus
+ * tres cartas, sin lo que ya tienes y sin repetir el de la otra mitad del año.
+ */
+export function queueSeasonEvent(info: ChallengeInfo, year: number, slot: EventSlot): ChallengeInfo {
+  if (info.over || info.event || (info.events ?? []).some(e => e.year === year && e.slot === slot)) return info;
+  const owned = (info.perks ?? []).map(perk => perk.id);
+  const avoid = (info.events ?? []).filter(e => e.year === year).map(e => e.id);
+  const picked = pickEvent(challengeSeed(info.seed, `evento-${year}-${slot}`), owned, avoid);
+  return { ...info, event: { year, slot, ...picked } };
+}
+
+/** [MD5] Elige una carta del evento pendiente: sus ventajas pasan a la colección; devuelve el dinero que da en el momento. */
+export function chooseEventCard(info: ChallengeInfo, index: number, since: number): { challenge: ChallengeInfo; money: number } {
+  const event = info.event, card = event?.cards[index];
+  if (!event || !card) return { challenge: info, money: 0 };
+  const owned = new Set((info.perks ?? []).map(perk => perk.id));
+  const perks = [...(info.perks ?? []), ...card.perks.filter(id => !owned.has(id)).map(id => ({ id, year: event.year, slot: event.slot, event: event.id, since }))];
+  const { event: _done, ...rest } = info;
+  return { challenge: { ...rest, ...(perks.length ? { perks } : {}), events: [...(info.events ?? []), { year: event.year, slot: event.slot, id: event.id, card: card.label }] }, money: card.money ?? 0 };
+}
+
+/** [MD5] Ids de tus ventajas y maldiciones. */
+export function perkIds(info: ChallengeInfo | null | undefined): string[] {
+  return (info?.perks ?? []).map(perk => perk.id);
+}
+
+/** [MD5] El ánimo de tus pilotos con el suelo de tus ventajas (el psicólogo) y, si se pide, lo de cada Gran Premio. */
+export function withPerkMorale(info: ChallengeInfo, driverIds: string[], afterGrandPrix = false): ChallengeInfo {
+  const effects = perRound(perkIds(info));
+  if (!effects.floor && !(afterGrandPrix && effects.morale)) return info;
+  const morale = { ...(info.morale ?? {}) };
+  for (const id of driverIds) morale[id] = Math.max(effects.floor, Math.min(100, Math.max(0, (morale[id] ?? 70) + (afterGrandPrix ? effects.morale : 0))));
+  return { ...info, morale };
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -139,7 +183,7 @@ export function newChallenge(teamId: string, seedText: string): { name: string; 
   const seed = normalizeSeed(seedText);
   const fresh = newCareer(teamId, challengeName(seed), challengeSeed(seed, 'gestion'), CHALLENGE_START_YEAR);
   const season = challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed);
-  return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: { seed } } };
+  return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: queueSeasonEvent({ seed }, CHALLENGE_START_YEAR, 'inicio') } };
 }
 
 /**
@@ -159,7 +203,9 @@ export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress,
   let after = next.management && challengeManagement(next.management, info.seed, next.season);
   // Un año fallado ya cuenta: el siguiente no empieza con la confianza por los suelos.
   if (after && record.failed) after = { ...after, board: { ...after.board, confidence: Math.max(after.board.confidence, CHALLENGE_BOARD.RESET_CONFIDENCE) } };
-  return { challenge: { ...info, seasons, ...(over ? { over } : {}) }, management: after };
+  const closed: ChallengeInfo = { ...info, seasons, ...(over ? { over } : {}) };
+  // [MD5] El año siguiente empieza con su evento de temporada.
+  return { challenge: over ? closed : queueSeasonEvent(closed, seasonYear(next.season), 'inicio'), management: after };
 }
 
 /** ¿Es de Desafío esta partida? */
@@ -168,14 +214,18 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
     ? Object.fromEntries(Object.entries(data.morale as Record<string, unknown>).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= 100)) as Record<string, number> : undefined;
   const decisions = Array.isArray(data.decisions) ? data.decisions.filter(d => d && typeof d === 'object' && typeof (d as DecisionRecord).id === 'string') as DecisionRecord[] : [];
   const pending = data.pending && typeof data.pending === 'object' && typeof (data.pending as PendingDilemma).id === 'string' ? data.pending as PendingDilemma : undefined;
-  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}) };
+  const perks = Array.isArray(data.perks) ? data.perks.filter(p => p && typeof p === 'object' && typeof (p as PerkRecord).id === 'string') as PerkRecord[] : [];
+  const events = Array.isArray(data.events) ? data.events.filter(e => e && typeof e === 'object' && typeof (e as { id: string }).id === 'string') as NonNullable<ChallengeInfo['events']> : [];
+  const event = data.event && typeof data.event === 'object' && Array.isArray((data.event as PendingEvent).cards) ? data.event as PendingEvent : undefined;
+  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */

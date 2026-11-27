@@ -79,8 +79,11 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueSeasonEvent, withPerkMorale, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, moraleOf } from './simulation/Dilemmas';
+import { perkForm, perkRain, perRound } from './simulation/Perks';
+import { ChallengeEventScreen } from './components/ChallengeEventScreen';
+import { ChallengeCollectionScreen } from './components/ChallengeCollectionScreen';
 import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
@@ -144,7 +147,7 @@ import { MANAGEMENT_STORAGE_KEY, parseManagement, startManagement } from './simu
 import type { ManagementState } from './simulation/Management';
 import { aiDevelopPaying, aiReplaceComponents, buyComponent, buyProject, componentCost, projectCost, projectLeadTime, projectShortfall, raceDamages, refundComponent } from './simulation/Costs';
 import { aiInvestFacilities, benchHazard, gainOf, levelOf, maxProjects, simulatorBonus, startWork } from './simulation/Facilities';
-import { balanceOf, canSpend, formatMoney, roundForecast } from './simulation/Finance';
+import { balanceOf, canSpend, charge, credit, formatMoney, roundForecast } from './simulation/Finance';
 import { aiCrewPlans, crewEffect, setCrewPlan } from './simulation/PitCrew';
 import { aiSignSponsors, carSponsors, signSponsor } from './simulation/Sponsors';
 import type { SaveGame, SlotSummary } from './simulation/SaveGame';
@@ -237,7 +240,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [N7] Un enlace de invitación (?sala=CÓDIGO) abre directamente la pantalla de unirse a esa sala.
   const [linkedRoom, setLinkedRoom] = useState<string | null>(() => (typeof location === 'undefined' ? null : codeFromLink(location.href)));
   const [firstRunDone, setFirstRunDone] = useState(() => isFirstRunDone(browserSettingsStorage()));
-  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
+  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio' | 'vitrina'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
   const [roomIntent, setRoomIntent] = useState<'create' | 'join'>('join');
   // [N8] Carrera compartida del anfitrión: la sala y su transporte (desde «Empezar» hasta salir de la carrera).
   const sharedRef = useRef<HostStart | null>(null);
@@ -421,6 +424,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [TL2] En la carrera profesional, la fuerza y el motor de cada equipo son los del año de la temporada.
     // [TL5] Con tu librea en tu equipo.
     simulation.setTeamForm(mode === 'career' ? withPlayerLivery(seasonForm(season), management.playerTeamId, seasonYear(season), management.livery) : null);
+    // [MD5] En el Desafío, el coche de tu equipo lleva además tus ventajas de ritmo y fiabilidad.
+    const raceForm = seasonForm(season), perks = perkIds(challengeRef.current);
+    if (mode === 'career' && raceForm && perks.length) simulation.setTeamForm(withPlayerLivery(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, seasonYear(season), management.livery));
     // [TL7] Y el coche, el de ese año (el de 2025 en la carrera libre y el multijugador).
     setActiveCarYear(mode === 'career' ? seasonYear(season) : null);
   }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season]);
@@ -888,9 +894,23 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       confidence: after.board.confidence, morale: [moraleOf(playing.morale, pair[0]), moraleOf(playing.morale, pair[1])] as [number, number],
     };
     const names = { A: drivers[0].lastName, B: drivers[1].lastName, RIVAL: form[rival]?.name ?? TEAMS[rival]?.name ?? rival, RESERVA: reserve ? `${reserve.firstName} ${reserve.lastName}` : 'El reserva' };
-    const next = queueDilemma(playing, seasonYear(settled.season), round, ctx, names, pair);
+    const year = seasonYear(settled.season);
+    // [MD5] Lo que tus ventajas y maldiciones hacen en cada Gran Premio: dinero, junta y ánimo.
+    const effects = perRound(perkIds(playing));
+    let managed = after;
+    if (effects.money) {
+      const movement = { round, kind: 'ventaja' as const, label: effects.money > 0 ? 'Ventajas del equipo' : 'Maldiciones del equipo', amount: Math.abs(effects.money) };
+      managed = { ...managed, finance: effects.money > 0 ? credit(managed.finance, teamId, movement) : charge(managed.finance, teamId, movement) };
+    }
+    if (effects.board) managed = { ...managed, board: { ...managed.board, confidence: Math.max(0, Math.min(100, managed.board.confidence + effects.board)), history: [...managed.board.history, { round, delta: effects.board, reason: effects.board > 0 ? 'Ventaja: amigo en la directiva' : 'Maldición: directiva impaciente' }].slice(-30) } };
+    if (managed !== after) saveManagement(managed);
+    let next = withPerkMorale(playing, pair, true);
+    // [MD5] A mitad de temporada, su evento.
+    const done = grandsPrixRun(settled.championship) + settled.season.skipped.length;
+    if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueSeasonEvent(next, year, 'mitad');
+    next = queueDilemma(next, year, round, { ...ctx, morale: [moraleOf(next.morale, pair[0]), moraleOf(next.morale, pair[1])] }, names, pair);
     if (next !== playing) saveChallenge(next);
-  }, [saveChallenge]);
+  }, [saveChallenge, saveManagement]);
 
   /** [R51] Guarda la carrera profesional tras una carrera o un salto; si la temporada se ha cerrado, lo enseña. */
   const applyCareer = useCallback((settled: SettledCareer) => {
@@ -1054,13 +1074,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const circuit = round && OFFICIAL_CIRCUITS[round.circuitId];
     if (!playing || playing.over || !round || !circuit) return;
     const year = seasonYear(season);
-    const form = seasonForm(season) ?? teamFormFor(year);
+    // [MD5] Con tus ventajas: ritmo y fiabilidad en el coche, y la lluvia aparte.
+    const form = perkForm(seasonForm(season) ?? teamFormFor(year), perkIds(playing), management.playerTeamId);
     const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), form, teamId => program.teams[teamId]?.installed.length ?? 0, driver => playing.morale?.[driver.id]);
     const teamName = (teamId: string) => form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
     const run = (format: 'gp' | 'sprint') => {
       const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
       const result = quickRace({ cars, seed: challengeSeed(playing.seed, `carrera-${year}-${round.round}-${format}`), format, totalLaps: laps, lapLengthMeters: circuit.lapLengthMeters,
-        rain: isRainScenario(roundWeather(season, round, format)), teamName });
+        rain: isRainScenario(roundWeather(season, round, format)), teamName, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
       return { result, laps, km: laps * circuit.lapLengthMeters / 1000 };
     };
     let career = { championship, components, program, season, archive: seasonArchive, management };
@@ -1636,7 +1657,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const teamId = management.playerTeamId, rounds = seasonRounds(season);
     const evidence = { teamId, championship, finance: management.finance, program, rounds, roundsDone: Math.min(rounds, grandsPrixRun(championship) + season.skipped.length) };
     const goals = challengeGoals(challenge.seed, season, teamId).map(goal => goalProgress(goal, evidence));
-    return <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])} />;
+    return <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
+      collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }} />;
   }, [challenge, management, season, championship, program]);
   const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
   /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
@@ -1825,7 +1847,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
   // [MD4] Dilema pendiente del Desafío: se decide antes de volver al centro de gestión.
-  const pendingDilemma = challenge?.pending && !challenge.over ? dilemmaById(challenge.pending.id) : undefined;
+  // [MD5] El evento de temporada va antes que el dilema.
+  const pendingDilemma = challenge?.pending && !challenge.over && !challenge.event ? dilemmaById(challenge.pending.id) : undefined;
   if (currentView === 'home' && mode === 'career' && challenge?.pending && pendingDilemma) {
     const pending = challenge.pending;
     const circuitName = OFFICIAL_CIRCUITS[seasonCalendar(season).find(r => r.round === pending.round)?.circuitId ?? '']?.officialGpName ?? `GP de la ronda ${pending.round}`;
@@ -1840,7 +1863,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board });
           saveProgram(decided.target.program);
         }
-        saveChallenge(decided.challenge);
+        saveChallenge(withPerkMorale(decided.challenge, pending.driverIds));
         return decided.hit;
       }}
       onDone={() => { if (challengeRef.current) saveChallenge(closeDilemma(challengeRef.current)); }} />;
@@ -1897,6 +1920,20 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     );
   }
 
+  // [MD5] Evento de temporada del Desafío: se elige una carta antes de volver al centro de gestión.
+  if (currentView === 'home' && mode === 'career' && challenge?.event && !challenge.over) {
+    const event = challenge.event;
+    return <ChallengeEventScreen key={`${event.year}-${event.slot}`} event={event} owned={perkIds(challenge)}
+      onChoose={index => {
+        const chosen = chooseEventCard(challenge, index, grandsPrixRun(championship));
+        if (chosen.money) saveManagement({ ...management, finance: credit(management.finance, management.playerTeamId, { round: 0, kind: 'ventaja', label: 'Evento de temporada', amount: chosen.money }) });
+        saveChallenge(withPerkMorale(chosen.challenge, pairOf(management.contracts, management.playerTeamId)));
+      }}
+      onCollection={() => setCurrentView('vitrina')} />;
+  }
+  if (currentView === 'vitrina' && challenge) {
+    return <ChallengeCollectionScreen perks={challenge.perks ?? []} racesRun={grandsPrixRun(championship)} onBack={() => setCurrentView('home')} />;
+  }
   if (currentView === 'home') {
     return (
       <>

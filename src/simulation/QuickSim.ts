@@ -48,6 +48,8 @@ export interface QuickRaceInput {
   lapLengthMeters: number;
   rain: boolean;
   teamName: (teamId: string) => string;
+  /** [MD5] Ritmo extra (o menos) de un equipo con lluvia, por sus ventajas. */
+  wetBonus?: Record<string, number>;
 }
 
 /** Corre la carrera en un instante: resultado final con la clasificación, los puntos y la vuelta rápida. */
@@ -62,7 +64,7 @@ export function quickRace(input: QuickRaceInput): RaceResult {
   const lapTime = input.lapLengthMeters / W.AVERAGE_SPEED;
   const entries: ResultEntry[] = input.cars.map((car, carId) => {
     const skill = input.rain ? car.attributes.ritmo * 0.5 + car.attributes.lluvia * 0.5 : car.attributes.ritmo;
-    const pace = W.CAR * (car.team.carPerformance - lo) / span + W.DRIVER * Math.max(0, Math.min(1, (skill - 70) / 30)) + W.UPGRADE * car.upgrades + W.MORALE * ((car.morale ?? 70) - 70) / 30 + sigma * gauss();
+    const pace = W.CAR * (car.team.carPerformance - lo) / span + W.DRIVER * Math.max(0, Math.min(1, (skill - 70) / 30)) + W.UPGRADE * car.upgrades + W.MORALE * ((car.morale ?? 70) - 70) / 30 + (input.rain ? input.wetBonus?.[car.driver.teamId] ?? 0 : 0) + sigma * gauss();
     let dnf = W.DNF_BASE + W.DNF_RELIABILITY * Math.max(0, 1 - car.team.reliability) + W.DNF_CONSISTENCY * Math.max(0, 1 - car.attributes.consistencia / 100);
     if (input.rain) dnf *= W.DNF_WET;
     if (input.format === 'sprint') dnf *= W.DNF_SPRINT;

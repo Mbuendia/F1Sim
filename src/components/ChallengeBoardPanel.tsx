@@ -14,7 +14,8 @@ export function TrustBars({ confidence }: { confidence: number }) {
  * [MD2, 27/11/2026] La directiva del Desafío en el centro de gestión: los objetivos del año con cómo va cada uno, la
  * confianza y, si ya llevas una temporada fallada, el aviso de que otra más es el despido.
  */
-export function ChallengeBoardPanel({ year, goals, confidence, strikes }: { year: number; goals: GoalProgress[]; confidence: number; strikes: number }) {
+export function ChallengeBoardPanel({ year, goals, confidence, strikes, collection }: { year: number; goals: GoalProgress[]; confidence: number; strikes: number;
+  /** [MD5] Ventajas y maldiciones conseguidas y cómo abrir la colección. */ collection?: { count: number; onOpen: () => void } }) {
   const risk = confidence < 25;
   return (
     <section className={`${m.card} ${m.stack}`} aria-label="Objetivos de la directiva">
@@ -36,6 +37,7 @@ export function ChallengeBoardPanel({ year, goals, confidence, strikes }: { year
       {strikes > 0
         ? <p className={s.strike} role="status">Ya llevas una temporada sin cumplir. Si fallas esta, la directiva te despide.</p>
         : <span className={m.dim}>Dos temporadas seguidas sin cumplir los obligatorios y te despiden.</span>}
+      {collection && <button type="button" className={s.collection} onClick={collection.onOpen} data-collection>Ventajas y maldiciones · {collection.count}</button>}
     </section>
   );
 }
