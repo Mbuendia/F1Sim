@@ -7,8 +7,12 @@
 import { newCareer } from './Career';
 import type { CareerData, SaveGame, SaveSelection, StorageLike } from './SaveGame';
 import { importSave } from './SaveGame';
-import { seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
-import type { SeasonState } from './Season';
+import { seasonForm, seasonRounds, seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
+import type { CareerProgress, SeasonState } from './Season';
+import { teamFormFor } from '../data/seasons';
+import { CHALLENGE_BOARD, challengeScore, isDismissed, judgeSeason, seasonGoals } from './ChallengeBoard';
+import type { ChallengeOver, ChallengeSeasonRecord, SeasonGoal } from './ChallengeBoard';
+import type { ManagementState } from './Management';
 import { streamSeed } from './Random';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
@@ -23,7 +27,13 @@ export const CHALLENGE_SLOTS = 'desafio';
 export const CHALLENGE_KEY = 'f1_challenge';
 export type GameKind = 'career' | 'desafio';
 
-export interface ChallengeInfo { seed: string }
+export interface ChallengeInfo {
+  seed: string;
+  /** [MD2] Balance de cada temporada cerrada. */
+  seasons?: ChallengeSeasonRecord[];
+  /** [MD2] Despedido: la partida ha acabado. */
+  over?: ChallengeOver;
+}
 
 const SEED_MAX = 24;
 
@@ -70,11 +80,44 @@ export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
 }
 
+/** [MD2] Objetivos de la directiva para la temporada en curso de ese equipo. */
+export function challengeGoals(seed: string, season: SeasonState, teamId: string): SeasonGoal[] {
+  const year = seasonYear(season);
+  return seasonGoals(challengeSeedNumber(seed), year, teamId, seasonForm(season) ?? teamFormFor(year), seasonRounds(season));
+}
+
+/** [MD2] La junta del Desafío: su objetivo de constructores es el de la directiva y nunca cambia de equipo al jugador. */
+export function challengeManagement(management: ManagementState, seed: string, season: SeasonState): ManagementState {
+  const goal = challengeGoals(seed, season, management.playerTeamId)[0];
+  return { ...management, board: { ...management.board, objective: goal.target, noTransfer: true } };
+}
+
 /** Partida de Desafío nueva: siempre en 2023, con ese equipo y esa semilla. */
 export function newChallenge(teamId: string, seedText: string): { name: string; career: CareerData; selection: SaveSelection } {
   const seed = normalizeSeed(seedText);
   const fresh = newCareer(teamId, challengeName(seed), challengeSeed(seed, 'gestion'), CHALLENGE_START_YEAR);
-  return { ...fresh, career: { ...fresh.career, season: challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed), challenge: { seed } } };
+  const season = challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed);
+  return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: { seed } } };
+}
+
+/**
+ * [MD2] Cierre de una temporada del Desafío: el balance con los objetivos de la temporada que se cierra (final, antes
+ * de cerrarla) y la junta de la siguiente con sus objetivos nuevos. Dos temporadas falladas seguidas: despedido.
+ */
+export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress, next: { season: SeasonState; management?: ManagementState }): { challenge: ChallengeInfo; management?: ManagementState } {
+  const management = final.management;
+  if (!management) return { challenge: info, management: next.management };
+  const teamId = management.playerTeamId;
+  const record = judgeSeason(challengeGoals(info.seed, final.season, teamId), {
+    teamId, championship: final.championship, finance: management.finance, program: final.program,
+    rounds: seasonRounds(final.season), roundsDone: seasonRounds(final.season),
+  }, seasonYear(final.season), management.board.confidence);
+  const seasons = [...(info.seasons ?? []), record];
+  const over = isDismissed(seasons) ? { year: record.year, score: challengeScore(seasons), seasons: seasons.length } : undefined;
+  let after = next.management && challengeManagement(next.management, info.seed, next.season);
+  // Un año fallado ya cuenta: el siguiente no empieza con la confianza por los suelos.
+  if (after && record.failed) after = { ...after, board: { ...after.board, confidence: Math.max(after.board.confidence, CHALLENGE_BOARD.RESET_CONFIDENCE) } };
+  return { challenge: { seed: info.seed, seasons, ...(over ? { over } : {}) }, management: after };
 }
 
 /** ¿Es de Desafío esta partida? */
@@ -82,11 +125,18 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
   return Boolean(save?.career.challenge && typeof save.career.challenge.seed === 'string');
 }
 
+/** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown }): ChallengeInfo {
+  const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
+  const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
+  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}) };
+}
+
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */
 export function readChallenge(storage: Pick<StorageLike, 'getItem'>): ChallengeInfo | null {
   try {
     const data = JSON.parse(storage.getItem(CHALLENGE_KEY) ?? 'null');
-    return data && typeof data.seed === 'string' && isValidSeed(data.seed) ? { seed: normalizeSeed(data.seed) } : null;
+    return data && typeof data.seed === 'string' && isValidSeed(data.seed) ? parseChallenge(data) : null;
   } catch { return null; }
 }
 

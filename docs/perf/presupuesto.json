@@ -11,7 +11,7 @@
     "carTriangles": 135000,
     "carLodTriangles": 10500,
     "raceSimulationLines": 1900,
-    "offlineCoreKB": 9030
+    "offlineCoreKB": 9050
   },
   "measured": {
     "fecha": "29/10/2026, al acabar PF2 a PF6; paquete inicial tras la mejora del LCP",
@@ -30,6 +30,7 @@
     "nota": "LCP de la portada en móvil (procesador 4× más lento y 4G lenta), medido con Chrome sin ventana; ver docs/perf/linea-base.md."
   },
   "offline": {
+    "notaMD2": "[27/11/2026] El usuario autoriza subir offlineCoreKB de 9.030 a 9.050 KB («Sí, a 9.050 KB»): MD1 y MD2 añaden el modo Desafío (src/simulation/Challenge.ts y ChallengeBoard.ts, la pantalla de inicio, el panel de la directiva y la pantalla del despido); las imágenes de la sala de juntas van en desafio/ y se bajan la primera vez. La instalación medida es de 9.034 KB y se deja margen para el resto del Sprint 17.",
     "notaES10": "[26/11/2026] El usuario autoriza subir offlineCoreKB de 9.020 a 9.030 KB («Sí, a 9.030 KB»): ES7 y ES10 añaden el plan de lluvia (src/simulation/RainPlan.ts) y la pantalla de ajuste (pestañas, barra de tandas y tiempo del plan); la instalación medida es de 9.021 KB y se deja margen para ES11 y ES12.",
     "notaES6": "[26/11/2026] El usuario autoriza subir offlineCoreKB de 9.010 a 9.020 KB («Sí, a 9.020 KB»): ES5, ES9 y ES6 añaden las salidas medidas en el motor (src/data/startGains.json), el undercut (src/simulation/Undercut.ts) y los planes B, C y D (src/simulation/BackupPlans.ts) con su sitio en el plan de carrera. La instalación medida es de 9.016 KB.",
     "notaES3": "[20/11/2026] El usuario autoriza subir offlineCoreKB de 9.000 a 9.010 KB («Sí, a 9.010 KB»): ES2 y ES3 añaden la calibración del pit lane (src/data/pitLaneCalibration.json, src/data/pitLoss.ts) y el optimizador de estrategia (src/simulation/StrategyOptimizer.ts) con su lista en el plan de carrera; las imágenes nuevas del menú ya se habían recodificado a 24 KB en ES2. La instalación medida es de 9.001 KB.",

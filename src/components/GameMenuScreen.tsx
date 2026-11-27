@@ -72,7 +72,7 @@ interface Panel {
  * cortinilla en diagonal; en el escritorio basta con pasar por encima. Sin partida en curso, el panel empieza en
  * «Temporada» con su botón principal enfocado. Antes ([T4.19]) era una lista de botones.
  */
-export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue }: {
+export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue, challengeBest = null, challengeOver = false }: {
   current?: SlotSummary | null;
   slots?: SlotSummary[];
   onContinue: () => void;
@@ -86,6 +86,9 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   challenge?: SlotSummary | null;
   onChallenge?: () => void;
   onChallengeContinue?: () => void;
+  /** [MD2] Tu mejor partida del Desafío y si la partida en curso ya acabó (despedido). */
+  challengeBest?: { score: number; seasons: number } | null;
+  challengeOver?: boolean;
 }) {
   const options = menuOptions(current, slots);
   const hasCurrent = Boolean(current && options.includes('continuar'));
@@ -144,13 +147,14 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
     id: 'desafio', card: 'Desafío', cardNote: challenge ? `temporada ${challenge.year ?? 2023}` : '2023 → ∞', icon: <InfinityIcon size={18} aria-hidden="true" />,
     kicker: 'Nuevo · roguelike', title: 'Desafío', accent: ACCENT.desafio,
     lines: [
-      'Coges un equipo en 2023 y la temporada arranca. Después de 2026, los años no se acaban: el coche sigue evolucionando y el calendario se repite.',
+      'Coges un equipo en 2023 y la directiva te da dos temporadas de margen. Después de 2026, los años no se acaban: el coche sigue evolucionando y el calendario se repite.',
       <ChallengeYears key="anos" />,
-      ...(challenge ? [<CurrentStatus key="estado" slot={challenge} />, `«${challenge.name}»`] : []),
+      ...(challenge ? [challengeOver ? `«${challenge.name}» · despedido` : <CurrentStatus key="estado" slot={challenge} />, ...(challengeOver ? [] : [`«${challenge.name}»`])] : []),
+      ...(challengeBest ? [`Tu mejor partida: ${challengeBest.seasons === 1 ? '1 temporada' : `${challengeBest.seasons} temporadas`} · ${challengeBest.score.toLocaleString('es-ES')} puntos`] : []),
     ],
     actions: challenge && onChallengeContinue ? (
       <>
-        <button type="button" className={s.primary} onClick={onChallengeContinue} data-main><Play size={16} fill="#fff" aria-hidden="true" />Continuar el desafío</button>
+        <button type="button" className={s.primary} onClick={onChallengeContinue} data-main><Play size={16} fill="#fff" aria-hidden="true" />{challengeOver ? 'Ver el final' : 'Continuar el desafío'}</button>
         <button type="button" className={s.heroSecondary} onClick={onChallenge}><InfinityIcon size={16} aria-hidden="true" />Empezar otro</button>
       </>
     ) : <button type="button" className={s.primary} onClick={onChallenge} disabled={!onChallenge} data-main><InfinityIcon size={16} aria-hidden="true" />Empezar el desafío</button>,

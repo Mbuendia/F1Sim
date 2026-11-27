@@ -123,6 +123,8 @@ interface HomeScreenProps {
   facilities?: { state: FacilitiesState; teamId: string; canAfford: (cost: number) => boolean; onUpgrade: (facility: FacilityId) => void };
   /** [T4.10] Junta del equipo del jugador. */
   board?: BoardState;
+  /** [MD2] En el Desafío, el panel de la directiva (objetivos del año): va en el inicio y en la sede, en lugar de la junta. */
+  directive?: React.ReactNode;
   /** [T4.6] Equipo de boxes del equipo del jugador. */
   pitCrew?: { crew: PitCrew; onPlan: (plan: CrewPlan) => void };
   /** [T4.5] Personal técnico del equipo y mercado de la temporada. */
@@ -173,7 +175,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   contracts,
   reserve,
   sponsors,
-  board
+  board,
+  directive
 }) => {
   const nextRound = season?.rounds.find(round => round.status === 'siguiente');
   const freeRace = Boolean(nextRound) && nextRound?.circuitId !== selectedCircuitId;
@@ -303,6 +306,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </HubHeader>
       )}
       {hub && section === 'inicio' && hub.inicio(setSection)}
+      {section === 'inicio' && directive}
       {/* [UX9] Fin de semana: primero la carrera que toca (libres, espionaje, formato y salida) y después el calendario. */}
       {hub && section === 'finde' && hub.correr}
       {!hub && (
@@ -392,7 +396,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'sede' && board && <BoardPanel board={board} />}
+      {section === 'sede' && (directive ?? (board && <BoardPanel board={board} />))}
 
       {section === 'sede' && sponsors && (
         <section className={styles.sectionBlock}>

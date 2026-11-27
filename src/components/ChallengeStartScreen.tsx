@@ -1,10 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Dices, Play } from 'lucide-react';
+import { ArrowLeft, Dices, PenLine } from 'lucide-react';
 import { calendarFor, SEASON_YEARS } from '../data/calendar';
 import { DRIVERS } from '../data/drivers';
 import { driverSheetFor, lineupFor, seasonTeamName, teamFormFor } from '../data/seasons';
 import { TEAMS } from '../data/teams';
-import { CHALLENGE_START_YEAR, isValidSeed, normalizeSeed, randomSeed } from '../simulation/Challenge';
+import { CHALLENGE_START_YEAR, challengeSeedNumber, isValidSeed, normalizeSeed, randomSeed } from '../simulation/Challenge';
+import { goalText, seasonGoals } from '../simulation/ChallengeBoard';
+import { BOARD } from '../simulation/Board';
+import { TrustBars } from './ChallengeBoardPanel';
 import { formatMoney, startBalance } from '../simulation/Finance';
 import { supportsWebGL } from './CarShowcase';
 import { F1CarSilhouette } from './F1CarSilhouette';
@@ -18,7 +21,8 @@ const ORDER = Object.keys(TEAMS).sort((a, b) => (teamFormFor(YEAR)[b]?.carPerfor
 /**
  * [MD1, 26/11/2026] Inicio del Desafío, en la sala de juntas de Blender (maqueta inicio-desafio): se elige el equipo con
  * sus pilotos y su coche de 2023, y la semilla de la partida (se escribe o sale con el dado). Siempre empieza en 2023.
- * La identidad del equipo (MD17) y los objetivos de la directiva (MD2) se suman a esta pantalla en sus tareas.
+ * La identidad del equipo (MD17) se suma a esta pantalla en su tarea. [MD2, 27/11/2026] El dosier enseña los objetivos
+ * de la directiva para 2023 con ese equipo y esa semilla, y la confianza con la que se empieza.
  */
 export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart: (teamId: string, seed: string) => void; onBack: () => void; initialSeed?: string }) {
   const [teamId, setTeamId] = useState(ORDER[Math.floor(ORDER.length / 2)] ?? 'williams');
@@ -42,6 +46,7 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart
   }, []);
 
   const team = TEAMS[teamId], card = teamCard(teamId, YEAR);
+  const goals = seasonGoals(challengeSeedNumber(valid ? seed : ''), YEAR, teamId, teamFormFor(YEAR), calendarFor(YEAR).length);
   const place = ORDER.indexOf(teamId) + 1;
   const base = import.meta.env.BASE_URL ?? '/';
   return (
@@ -83,6 +88,15 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart
             <div><dt>Saldo</dt><dd>{formatMoney(startBalance(teamId))}</dd></div>
             <div><dt>Dificultad</dt><dd data-hard={card.difficulty === 'Alta' || undefined}>{card.difficulty}</dd></div>
           </dl>
+          <section className={s.goals} aria-labelledby="desafio-objetivos">
+            <h3 id="desafio-objetivos">Objetivos de la directiva · {YEAR}</h3>
+            <ul>
+              {goals.map(goal => { const text = goalText(goal); return (
+                <li key={goal.kind} data-goal={goal.kind}><span>{text.label}<small>{text.detail.split(' · ').slice(1).join(' · ')}</small></span><b data-required={goal.required || undefined}>{goal.required ? 'Obligatorio' : 'Deseable'}</b></li>
+              ); })}
+            </ul>
+            <p className={s.trust}>Confianza <TrustBars confidence={BOARD.START} /><em>Dos temporadas de margen</em></p>
+          </section>
           <ol className={s.road} aria-label="Las temporadas">
             {SEASON_YEARS.map(year => <li key={year} data-first={year === YEAR || undefined}><b>{year}</b><small>{calendarFor(year).length} rondas</small></li>)}
             <li className={s.roadInfinity}><b aria-hidden="true">∞</b><small>sin fin</small></li>
@@ -97,7 +111,7 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart
             <small className={s.seedNote}>{valid ? 'La misma semilla y las mismas decisiones cuentan la misma historia.' : 'Letras y números, de 3 a 24, con guiones si quieres.'}</small>
           </div>
           <button type="button" className={s.go} disabled={!valid} onClick={() => onStart(teamId, normalizeSeed(seed))}>
-            <Play size={18} fill="currentColor" aria-hidden="true" />Empezar {YEAR}
+            <PenLine size={18} aria-hidden="true" />Firmar · Empezar {YEAR}
           </button>
         </aside>
       </div>

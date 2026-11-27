@@ -79,7 +79,10 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeSeason, challengeSeed, clearLiveKeys, newChallenge, parkLive, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, closeChallengeSeason, newChallenge, parkLive, parseChallenge, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
+import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
+import { ChallengeEndScreen } from './components/ChallengeEndScreen';
 import type { ChallengeInfo, GameKind } from './simulation/Challenge';
 import { GameMenu } from './components/GameMenu';
 import { HubHome } from './components/HubHome';
@@ -866,15 +869,32 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   /** [R51] Guarda la carrera profesional tras una carrera o un salto; si la temporada se ha cerrado, lo enseña. */
   const applyCareer = useCallback((settled: SettledCareer) => {
+    // [MD2] En el Desafío, al cerrar la temporada, el balance de la directiva; con dos falladas seguidas, despedido.
+    let closedChallenge: ReturnType<typeof closeChallengeSeason> | null = null;
+    const playing = challengeRef.current;
+    if (playing && !playing.over && settled.closed && settled.final) {
+      closedChallenge = closeChallengeSeason(playing, settled.final, { season: challengeSeason(settled.season, playing.seed), management: settled.management });
+      saveChallenge(closedChallenge.challenge);
+      const over = closedChallenge.challenge.over;
+      if (over) {
+        try {
+          recordBest(localStorage, { score: over.score, seasons: over.seasons, seed: playing.seed, teamId: settled.final.management?.playerTeamId ?? '',
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year });
+        } catch (e) { console.error(e); }
+      }
+    }
     saveChampionship(settled.championship);
     saveComponents(settled.components);
     saveProgram(settled.program);
     saveSeason(settled.season);
-    if (settled.management) saveManagement(settled.management);
+    const management = closedChallenge ? closedChallenge.management : settled.management;
+    if (management) saveManagement(management);
     setSeasonArchive(settled.archive);
     try { localStorage.setItem(SEASONS_STORAGE_KEY, JSON.stringify(settled.archive)); } catch (e) { console.error(e); }
     // [T4.11] Con gestión, el cierre se cuenta en el invierno por pasos; sin ella, la pantalla de cierre de siempre.
-    if (settled.winter) showWinter(settled.winter);
+    // [MD2] Despedido: no hay invierno; la partida acaba en la pantalla del despido.
+    if (closedChallenge?.challenge.over) { /* fin de la partida */ }
+    else if (settled.winter) showWinter(settled.winter);
     else if (settled.closed) setSeasonEnd(settled.closed);
     // La temporada elige el Gran Premio siguiente.
     const next = nextRound(settled.championship, settled.season);
@@ -882,7 +902,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [R52] En una ronda sprint se propone el sprint; corrido el sprint, la clasificación del Gran Premio.
     const proposeSprint = sprintPending(settled.championship, settled.season);
     setRaceFormat(current => (proposeSprint ? 'sprint' : current === 'sprint' ? 'clasificacion' : current));
-  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter]);
+  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter, saveChallenge]);
 
   const playerCodes = useMemo(() => {
     const team = (roster[selectedDriverId] ?? Object.values(roster)[0]).teamId;
@@ -1183,7 +1203,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     }
     const career = save.career, selection = save.selection;
     // [MD1] La partida dice si es de Desafío (y con qué semilla); va antes que la temporada, que la usa.
-    saveChallenge(career.challenge && typeof career.challenge.seed === 'string' ? { seed: career.challenge.seed } : null);
+    saveChallenge(career.challenge && typeof career.challenge.seed === 'string' ? parseChallenge(career.challenge) : null);
     saveChampionship(career.championship);
     saveDevelopment(career.development);
     saveComponents(Object.keys(DRIVERS).reduce((s, id) => ensureDriver(s, id), career.components));
@@ -1520,6 +1540,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const parkedSummary = parkedOther ? summarize(parkedOther.save, 'aparcada', false, 0) : null;
   const careerSummary = liveKind === 'career' ? currentSummary : parkedSummary;
   const challengeSummary = liveKind === 'desafio' ? currentSummary : parkedSummary;
+  // [MD2] Si la partida del Desafío ya acabó (despedido) y tu mejor partida.
+  const challengeOver = Boolean(liveKind === 'desafio' ? challenge?.over : parkedOther?.save.career.challenge?.over);
+  const challengeBest = useMemo(() => { try { return readBest(localStorage); } catch { return null; } }, [currentView, challenge]);
+  // [MD2] La directiva del Desafío en el centro de gestión: los objetivos del año y cómo va cada uno.
+  const directive = useMemo(() => {
+    if (!challenge || challenge.over) return undefined;
+    const teamId = management.playerTeamId, rounds = seasonRounds(season);
+    const evidence = { teamId, championship, finance: management.finance, program, rounds, roundsDone: Math.min(rounds, grandsPrixRun(championship) + season.skipped.length) };
+    const goals = challengeGoals(challenge.seed, season, teamId).map(goal => goalProgress(goal, evidence));
+    return <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])} />;
+  }, [challenge, management, season, championship, program]);
   const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
   /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
   const parkCurrent = () => {
@@ -1673,6 +1704,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         onNew={() => setCurrentView('new')}
         onLoad={() => { setSaveMessage(null); if (liveKind === 'desafio') switchLive('career'); setCurrentView('saves'); }}
         challenge={challengeSummary} onChallenge={() => setCurrentView('desafio')} onChallengeContinue={handleContinueChallenge}
+        challengeOver={challengeOver} challengeBest={challengeBest}
         onFree={() => { setMode('free'); setCurrentView('home'); }}
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
         onJoinRoom={() => { setRoomIntent('join'); setCurrentView('room'); }}
@@ -1705,6 +1737,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
+  // [MD2] Despedido: la partida del Desafío acaba aquí.
+  if (currentView === 'home' && mode === 'career' && challenge?.over) {
+    const newBest = challengeBest?.seed === challenge.seed && challengeBest.score === challenge.over.score;
+    return <ChallengeEndScreen challenge={challenge} teamId={management.playerTeamId} newBest={newBest} onNew={() => setCurrentView('desafio')} onMenu={() => setCurrentView('menu')} />;
+  }
   if (currentView === 'home' && mode === 'career' && liveryEditor) {
     const teamId = management.playerTeamId, team = TEAMS[teamId];
     const firstDriver = Object.values(roster).find(d => d.teamId === teamId);
@@ -1790,6 +1827,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         driverAttributes={driver => attributesOf(development, driver)}
         finance={{ state: management.finance, teamId: management.playerTeamId }}
         board={management.board}
+        directive={directive}
         sponsors={{
           team: management.sponsors.teams[management.playerTeamId],
           onSign: offerId => {

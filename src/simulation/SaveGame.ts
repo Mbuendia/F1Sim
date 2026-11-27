@@ -1,6 +1,7 @@
 // [R48] Partida guardada: la carrera profesional completa, la selección del paddock y, si la hay, la carrera en curso.
 // Las ranuras viven en el almacenamiento del navegador; el mismo formato se exporta e importa como archivo.
 import type { ChampionshipState } from './Championship';
+import type { ChallengeInfo } from './Challenge';
 import type { DevelopmentState } from './DriverDevelopment';
 import type { ComponentState } from './ComponentPool';
 import type { DevelopmentProgram } from './Development';
@@ -34,7 +35,7 @@ export interface CareerData {
   /** [T4.1] Gestión del equipo: dinero y demás (ausente en las partidas anteriores: saldos iniciales). */
   management?: ManagementState;
   /** [MD1] Partida del modo Desafío, con su semilla (ausente en la carrera profesional). */
-  challenge?: { seed: string };
+  challenge?: ChallengeInfo;
 }
 
 export interface SaveSelection {

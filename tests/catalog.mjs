@@ -680,6 +680,7 @@ export const modules = [
   { "id": "rival-plans-es11", "tasks": ["ES11"], "sprint": "16", "kind": "contract" },
   { "id": "strategy-bench-es12", "tasks": ["ES12"], "sprint": "16", "kind": "contract" },
   { "id": "challenge-mode-md1", "tasks": ["MD1"], "sprint": "17", "kind": "contract" },
+  { "id": "challenge-board-md2", "tasks": ["MD2"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

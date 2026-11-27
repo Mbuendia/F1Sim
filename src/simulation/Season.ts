@@ -269,6 +269,8 @@ export type SettledCareer = CareerProgress & {
   closed: SeasonSummary | null;
   /** [T4.11] Informe del invierno, si la temporada se ha cerrado y la carrera profesional lleva gestión. */
   winter?: WinterReport;
+  /** [MD2] Si la temporada se ha cerrado: cómo estaba justo antes de cerrarla (para el balance de la directiva del Desafío). */
+  final?: CareerProgress;
 };
 
 /** [T4.1] Puntos que suma cada equipo en un resultado. */
@@ -303,10 +305,10 @@ function closeIfComplete(career: CareerProgress, playerCodes: string[]): Settled
   const { summary, ...next } = closeSeason({ ...career, playerCodes });
   // [T4.1] El premio de constructores se reparte con la clasificación de la temporada que se cierra.
   const order = constructorsChampionship(career.championship).map(team => team.teamId);
-  if (!career.management) return { ...next, closed: summary };
+  if (!career.management) return { ...next, closed: summary, final: career };
   // [T4.11] Con la gestión de antes y de después del cierre se cuenta el invierno.
   const management = closeManagementSeason(career.management, order);
-  return { ...next, management, closed: summary, winter: buildWinter({ before: career.management, after: management, summary, program: next.program }) };
+  return { ...next, management, closed: summary, final: career, winter: buildWinter({ before: career.management, after: management, summary, program: next.program }) };
 }
 
 /**

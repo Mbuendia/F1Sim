@@ -40,6 +40,16 @@
 .road small { font-size: var(--letra-1); color: var(--line-strong); }
 .road li[data-first] b { color: var(--accion-oscuro); }
 .roadInfinity b { color: var(--accion); font-family: var(--font-ui); font-size: var(--letra-5); line-height: .8; }
+/* [MD2] Objetivos de la directiva en el dosier. */
+.goals h3 { margin: 0 0 4px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.goals ul { list-style: none; margin: 0; padding: 0; }
+.goals li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--text-2); }
+.goals li span { font-weight: 600; font-size: var(--letra-2); line-height: 1.25; }
+.goals li small { display: block; font-weight: 400; font-size: var(--letra-1); color: var(--line-strong); }
+.goals li b { flex: none; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--line-strong); }
+.goals li b[data-required] { color: var(--accion-oscuro); }
+.trust { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--panel-2); }
+.trust em { font-style: normal; letter-spacing: 0; text-transform: none; color: var(--line-strong); }
 .seed { display: flex; flex-direction: column; gap: 6px; }
 .seed label { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
 .seedRow { display: flex; gap: 8px; }
