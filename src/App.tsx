@@ -79,12 +79,15 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
-import { dilemmaById, moraleOf } from './simulation/Dilemmas';
+import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
 import { perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
 import { ChallengeCollectionScreen } from './components/ChallengeCollectionScreen';
 import { ChallengeRumorsPanel, ChallengeSillySeason } from './components/ChallengeSillySeason';
+import { accountOf, raceTrigger, readFeed, toggleLike } from './simulation/Rebufo';
+import type { RebufoVars } from './simulation/Rebufo';
+import { RebufoPhone, RebufoStrip } from './components/Rebufo';
 import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
@@ -372,6 +375,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     try { return parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)); } catch { return []; }
   });
   // [MD1] Semilla del Desafío activo: si la hay, la partida activa del navegador es un Desafío (la otra, aparcada).
+  // [MD7] Móvil del director abierto.
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [challenge, setChallenge] = useState<ChallengeInfo | null>(() => { try { return readChallenge(localStorage); } catch { return null; } });
   const challengeRef = useRef(challenge);
   const saveChallenge = useCallback((next: ChallengeInfo | null) => {
@@ -877,6 +882,36 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (sessionRef.current) restartEngine();
   }, [simulation, restartEngine]);
 
+  /** [MD7] Publica en Rebufo un momento de la partida (con tu equipo, tus pilotos y un rival como cuentas). */
+  const postRebufo = useCallback((info: ChallengeInfo, key: string, triggers: Parameters<typeof withRebufo>[2], count: number, vars: Partial<RebufoVars>, state: { management: typeof management; season: SeasonState }) => {
+    const teamId = state.management.playerTeamId;
+    const form = seasonForm(state.season) ?? teamFormFor(seasonYear(state.season));
+    const team = form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const roster = rosterOf(state.management.contracts), pair = pairOf(state.management.contracts, teamId).map(id => roster[id]).filter(Boolean);
+    const rivalId = vars.RIVAL ? Object.keys(form).find(id => (form[id]?.name ?? TEAMS[id]?.name) === vars.RIVAL) : undefined;
+    const driver = vars.PILOTO ?? pair[0]?.lastName;
+    return withRebufo(info, key, triggers, count, { EQUIPO: team, PILOTO: driver, COMPANERO: pair[1]?.lastName, ANIO: seasonYear(state.season), ...vars },
+      { team: accountOf(team), driver: driver ? accountOf(driver) : undefined, rival: vars.RIVAL ? accountOf(vars.RIVAL) : rivalId ? accountOf(form[rivalId]?.name ?? '') : undefined },
+      [team, ...pair.map(d => d.lastName)]);
+  }, []);
+  /** [MD7] Tras un Gran Premio del Desafío (corrido o simulado), Rebufo habla de él. */
+  const postRaceRebufo = useCallback((settled: SettledCareer, rows: { driverCode: string; driverName: string; teamId: string; teamName: string; position: number | null; points: number; retired?: boolean }[], round: number) => {
+    const playing = challengeRef.current, after = settled.management;
+    if (!playing || playing.over || !after) return;
+    const year = seasonYear(settled.final?.season ?? settled.season);
+    const roster = rosterOf(after.contracts), codes = pairOf(after.contracts, after.playerTeamId).map(id => roster[id]?.code);
+    const mine = rows.filter(row => row.teamId === after.playerTeamId || codes.includes(row.driverCode));
+    const best = [...mine].sort((a, b) => (a.position ?? 99) - (b.position ?? 99))[0];
+    const winner = rows[0];
+    const lastRace = (settled.final ?? settled).championship.races.at(-1);
+    const circuit = OFFICIAL_CIRCUITS[lastRace?.circuitId ?? '']?.name;
+    const state = { management: after, season: settled.final?.season ?? settled.season };
+    const vars = { PILOTO: best?.driverName.split(' ').slice(-1)[0], PUESTO: best?.position ?? '—', CIRCUITO: circuit, GANADOR: winner?.driverName, RIVAL: winner?.teamName };
+    let next = postRebufo(playing, `gp-${year}-${round}`, [raceTrigger(mine)], 2 + (round % 2), vars, state);
+    if (winner && winner.teamId !== after.playerTeamId) next = postRebufo(next, `gp-${year}-${round}-rival`, ['rivalGana'], 1, vars, state);
+    if (next !== playing) saveChallenge(next);
+  }, [postRebufo, saveChallenge]);
+
   /** [MD4] Tras un Gran Premio del Desafío que no cierra la temporada, quizá un dilema para decidir antes de la ronda siguiente. */
   const queueChallengeDilemma = useCallback((settled: SettledCareer, rows: { driverCode: string; position: number | null; points: number }[], round: number) => {
     const playing = challengeRef.current;
@@ -925,6 +960,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const playing = challengeRef.current;
     if (playing && !playing.over && settled.closed && settled.final) {
       closedChallenge = closeChallengeSeason(playing, settled.final, { season: challengeSeason(settled.season, playing.seed), management: settled.management });
+      // [MD7] Rebufo despide el año: el invierno, el fichaje sonado, un rumor cumplido y, si llega, el despido.
+      if (closedChallenge.management && settled.final.management) {
+        const year = seasonYear(settled.final.season), state = { management: settled.final.management, season: settled.final.season };
+        let posted = postRebufo(closedChallenge.challenge, `invierno-${year}`, ['invierno'], 2, {}, state);
+        const bombazo = closedChallenge.management.lastBombazo, nameOf = (id: string) => seasonForm(settled.final!.season)?.[id]?.name ?? TEAMS[id]?.name ?? id;
+        if (bombazo) posted = postRebufo(posted, `fichaje-${year}`, ['fichaje'], 2, { ESTRELLA: bombazo.name, DESTINO: nameOf(bombazo.to), RIVAL: nameOf(bombazo.to) }, state);
+        const rumor = (posted.rumors ?? []).find(r => r.year === year && r.result === 'cumplido');
+        if (rumor) posted = postRebufo(posted, `rumor-${year}`, ['rumor'], 1, { ESTRELLA: rumor.name, DESTINO: nameOf(rumor.to) }, state);
+        if (posted.over) posted = postRebufo(posted, `despido-${year}`, ['despido'], 3, {}, state);
+        closedChallenge = { ...closedChallenge, challenge: posted };
+      }
       saveChallenge(closedChallenge.challenge);
       const over = closedChallenge.challenge.over;
       if (over) {
@@ -953,7 +999,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [R52] En una ronda sprint se propone el sprint; corrido el sprint, la clasificación del Gran Premio.
     const proposeSprint = sprintPending(settled.championship, settled.season);
     setRaceFormat(current => (proposeSprint ? 'sprint' : current === 'sprint' ? 'clasificacion' : current));
-  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter, saveChallenge]);
+  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter, saveChallenge, postRebufo]);
 
   const playerCodes = useMemo(() => {
     const team = (roster[selectedDriverId] ?? Object.values(roster)[0]).teamId;
@@ -1037,7 +1083,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed ?? development, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
         applyCareer(settled);
         // [MD4] Tras un Gran Premio del Desafío, quizá un dilema.
-        if (raceCounts && simulation.raceFormat !== 'sprint') queueChallengeDilemma(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
+        if (raceCounts && simulation.raceFormat !== 'sprint') {
+          postRaceRebufo(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
+          queueChallengeDilemma(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
+        }
         // [T4.20] Informe de la ronda con la gestión de antes y de después de liquidarla.
         if (raceCounts && settled.management) {
           report = buildRoundReport({
@@ -1067,7 +1116,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
     if (report) showRoundReport(report);
     setCurrentView(report ? 'report' : 'home');
-  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster, queueChallengeDilemma]);
+  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster, queueChallengeDilemma, postRaceRebufo]);
 
   /**
    * [MD3, 27/11/2026] Desafío: simula la ronda que toca en un instante (sin el motor de carrera) y la liquida por el
@@ -1112,6 +1161,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
     applyCareer(settled);
     // [MD4] Tras el Gran Premio, quizá un dilema.
+    postRaceRebufo(settled, gp.result.rows, round.round);
     queueChallengeDilemma(settled, gp.result.rows, round.round);
     note(gp.result, 'gp', id);
     setRaceHistory(history);
@@ -1128,7 +1178,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       showRoundReport({ ...report, totalRounds: seasonRounds(season) });
       setCurrentView('report');
     }
-  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport, queueChallengeDilemma]);
+  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport, queueChallengeDilemma, postRaceRebufo]);
 
   // [UX6] En 3D se recorren solo las cámaras del dispositivo (la libre, solo con ratón; en el móvil, cinco).
   const handleCycleCameraMode = useCallback(() => {
@@ -1664,11 +1714,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const evidence = { teamId, championship, finance: management.finance, program, rounds, roundsDone: Math.min(rounds, grandsPrixRun(championship) + season.skipped.length) };
     const goals = challengeGoals(challenge.seed, season, teamId).map(goal => goalProgress(goal, evidence));
     return <>
+      {challenge.feed && <RebufoStrip feed={challenge.feed} onOpen={() => { setPhoneOpen(true); if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: readFeed(challengeRef.current.feed) }); }} />}
       <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
         collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }} />
       <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
     </>;
-  }, [challenge, management, season, championship, program]);
+  }, [challenge, management, season, championship, program, saveChallenge]);
   const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
   /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
   const parkCurrent = () => {
@@ -1872,7 +1923,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board, wantsOut: wantsOutOf(withPerkMorale(decided.challenge, pending.driverIds), pending.driverIds) });
           saveProgram(decided.target.program);
         }
-        saveChallenge(withPerkMorale(decided.challenge, pending.driverIds));
+        // [MD7] Y Rebufo lo comenta.
+        saveChallenge(postRebufo(withPerkMorale(decided.challenge, pending.driverIds), `decision-${pending.year}-${pending.round}`, ['decision'], 2, { DECISION: fill(pendingDilemma.title, pending.names) }, { management, season }));
         return decided.hit;
       }}
       onDone={() => { if (challengeRef.current) saveChallenge(closeDilemma(challengeRef.current)); }} />;
@@ -1938,7 +1990,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       onChoose={index => {
         const chosen = chooseEventCard(challenge, index, grandsPrixRun(championship));
         if (chosen.money) saveManagement({ ...management, finance: credit(management.finance, management.playerTeamId, { round: 0, kind: 'ventaja', label: 'Evento de temporada', amount: chosen.money }) });
-        saveChallenge(withPerkMorale(chosen.challenge, pairOf(management.contracts, management.playerTeamId)));
+        saveChallenge(postRebufo(withPerkMorale(chosen.challenge, pairOf(management.contracts, management.playerTeamId)), `evento-${event.year}-${event.slot}`, ['evento'], 2, { CARTA: event.cards[index].label }, { management, season }));
       }}
       onCollection={() => setCurrentView('vitrina')} />;
   }
@@ -1948,6 +2000,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   if (currentView === 'home') {
     return (
       <>
+      {/* [MD7] El móvil del director, sobre la sede. */}
+      {phoneOpen && challenge?.feed && <RebufoPhone feed={challenge.feed} after={`${seasonYear(season)} · ronda ${Math.min(seasonRounds(season), grandsPrixRun(championship) + 1)} de ${seasonRounds(season)}`}
+        onLike={id => { if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: toggleLike(challengeRef.current.feed, id) }); }} onClose={() => setPhoneOpen(false)} />}
       <HomeScreen
         key={mode}
         hub={hub}

@@ -10,6 +10,9 @@ import { importSave } from './SaveGame';
 import { rosterOf } from './Contracts';
 import { winterMarket } from './Management';
 import { balanceOf, FINANCE, roundForecast } from './Finance';
+import { addToFeed, makePosts } from './Rebufo';
+import type { RebufoAccounts, RebufoFeed, RebufoVars } from './Rebufo';
+import type { RebufoTrigger } from '../data/rebufo';
 import { seasonForm, seasonRounds, seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
 import type { CareerProgress, SeasonState } from './Season';
 import { teamFormFor } from '../data/seasons';
@@ -55,6 +58,8 @@ export interface ChallengeInfo {
   event?: PendingEvent;
   /** [MD6] Rumores del mercado de cada año y, tras el invierno, si se cumplieron. */
   rumors?: Rumor[];
+  /** [MD7] Rebufo: el muro de la red social, las no leídas y los seguidores. */
+  feed?: RebufoFeed;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -221,6 +226,16 @@ export function wantsOutOf(info: ChallengeInfo, driverIds: string[]): string[] {
   return driverIds.filter(id => (info.morale?.[id] ?? 70) < 20);
 }
 
+/**
+ * [MD7] Publica en Rebufo lo de un momento de la partida (`key`: «gp-2023-5», «decision-2023-7»…), con la semilla de ese
+ * momento. Publicar dos veces el mismo momento no repite nada.
+ */
+export function withRebufo(info: ChallengeInfo, key: string, triggers: RebufoTrigger[], count: number, vars: RebufoVars, accounts: RebufoAccounts, mine: string[]): ChallengeInfo {
+  if (info.feed?.posts.some(post => post.key === key)) return info;
+  const posts = makePosts(challengeSeed(info.seed, `rebufo-${key}`), key, triggers, count, vars, accounts, mine);
+  return posts.length ? { ...info, feed: addToFeed(info.feed, posts) } : info;
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -279,7 +294,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -289,9 +304,10 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const perks = Array.isArray(data.perks) ? data.perks.filter(p => p && typeof p === 'object' && typeof (p as PerkRecord).id === 'string') as PerkRecord[] : [];
   const events = Array.isArray(data.events) ? data.events.filter(e => e && typeof e === 'object' && typeof (e as { id: string }).id === 'string') as NonNullable<ChallengeInfo['events']> : [];
   const rumors = Array.isArray(data.rumors) ? data.rumors.filter(r => r && typeof r === 'object' && typeof (r as Rumor).driverId === 'string') as Rumor[] : [];
+  const feed = data.feed && typeof data.feed === 'object' && Array.isArray((data.feed as RebufoFeed).posts) && Number.isFinite((data.feed as RebufoFeed).followers) ? data.feed as RebufoFeed : undefined;
   const event = data.event && typeof data.event === 'object' && Array.isArray((data.event as PendingEvent).cards) ? data.event as PendingEvent : undefined;
   return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
-    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}) };
+    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */
