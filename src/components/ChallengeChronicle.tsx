@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { ArrowLeft, Download } from 'lucide-react';
 import { chronicleByYear, chronicleText, roundLabel } from '../simulation/Chronicle';
 import type { ChronicleEntry } from '../simulation/Chronicle';
+import type { ChallengeTopEntry } from '../simulation/Unlocks';
 import s from './ChallengeChronicle.module.css';
 
 /** Una partida para leer su crónica: la que se juega o una del historial. */
@@ -50,20 +51,35 @@ const span = (g: ChronicleGame) => (g.from === g.to ? String(g.from) : `${g.from
  * [MD8, 27/11/2026] «Tu crónica» a pantalla completa, en la sala de prensa: la de la partida en curso (desde la sede) o,
  * desde el menú, las partidas anteriores con la lista a un lado. Se puede guardar como archivo de texto.
  */
-export function ChallengeChronicleScreen({ games, title = 'Tu crónica', backLabel = 'Volver a la sede', onBack }: { games: ChronicleGame[]; title?: string; backLabel?: string; onBack: () => void }) {
+export function ChallengeChronicleScreen({ games, title = 'Tu crónica', backLabel = 'Volver a la sede', onBack, top = [] }: { games: ChronicleGame[]; title?: string; backLabel?: string; onBack: () => void; /** [MD9] Las mejores partidas, de más a menos puntos. */ top?: ChallengeTopEntry[] }) {
   const [index, setIndex] = useState(0);
   const game = games[Math.min(index, games.length - 1)];
   const base = import.meta.env.BASE_URL ?? '/';
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/prensa.webp")` } as CSSProperties}>
       <div className={s.stage} aria-hidden="true" />
-      <main className={s.ui} data-list={games.length > 1 || undefined}>
+      <main className={s.ui} data-list={games.length > 1 || top.length > 0 || undefined}>
         <div className={s.bar}>
           <button type="button" className={s.ghost} onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{backLabel}</button>
           <span className={s.tag}>{title}</span>
           <span className={s.spacer} />
           {game && <button type="button" className={s.primary} onClick={() => downloadChronicle(game)} data-save><Download size={16} aria-hidden="true" />Guardar la crónica</button>}
         </div>
+        {(games.length > 1 || top.length > 0) && (
+        <div className={s.side}>
+        {top.length > 0 && (
+          <section className={s.top} aria-labelledby="mejores-partidas">
+            <h2 id="mejores-partidas">Mejores partidas</h2>
+            <ol>
+              {top.map((g, i) => (
+                <li key={`${g.seed}-${g.score}-${i}`} data-top={i + 1}>
+                  <span className={s.place}>{i + 1}</span>
+                  <span><b>{g.score.toLocaleString('es-ES')} puntos</b><small>{`${g.team} · ${g.from === g.to ? g.from : `${g.from} – ${g.to}`} · ${g.seasons === 1 ? '1 temporada' : `${g.seasons} temporadas`}${g.retos?.length ? ' · con retos' : ''}`}</small><small>{g.seed}</small></span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {games.length > 1 && (
           <ul className={s.games} aria-label="Partidas anteriores">
             {games.map((g, i) => (
@@ -76,6 +92,8 @@ export function ChallengeChronicleScreen({ games, title = 'Tu crónica', backLab
               </li>
             ))}
           </ul>
+        )}
+        </div>
         )}
         {game ? (
           <article className={s.paper} aria-live="polite">

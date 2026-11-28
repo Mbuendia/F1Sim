@@ -137,6 +137,8 @@ import { SeasonEndScreen } from './components/SeasonEndScreen';
 import { GridPenaltyNotice } from './components/GridPenaltyNotice';
 import { addRace, constructorsChampionship, driverStandings } from './simulation/Championship';
 import { raceMilestones, readHistory, recordHistory, seasonMilestones } from './simulation/Chronicle';
+import { readTop, readUnlocks, recordTop, recordUnlocks } from './simulation/Unlocks';
+import type { ChallengeStart } from './simulation/Unlocks';
 import type { ChallengeHistoryEntry } from './simulation/Chronicle';
 import { addDistance, refitUsed, applyGridPenalties, emptyComponents, ensureDriver, gridPenaltyLines, hazardFactor, markRaceStart, parseComponents, raceStartGate, COMPONENTS_STORAGE_KEY } from './simulation/ComponentPool';
 import type { ComponentState, GridChange, PenaltyLine } from './simulation/ComponentPool';
@@ -1002,6 +1004,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         }
         closedChallenge = { ...closedChallenge, challenge: posted };
       }
+      // [MD9] Al acabar la partida, lo que desbloquea para las siguientes (solo lo nuevo) queda en su final.
+      const ended = closedChallenge.challenge.over;
+      if (ended && !ended.unlocked) {
+        try {
+          const unlocked = recordUnlocks(localStorage, { score: ended.score, seasons: closedChallenge.challenge.seasons ?? [] });
+          closedChallenge = { ...closedChallenge, challenge: { ...closedChallenge.challenge, over: { ...ended, unlocked } } };
+        } catch (e) { console.error(e); }
+      }
       saveChallenge(closedChallenge.challenge);
       const over = closedChallenge.challenge.over;
       if (over) {
@@ -1013,6 +1023,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           recordHistory(localStorage, { seed: playing.seed, teamId, team: seasonForm(settled.final.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId,
             from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year, score: over.score, seasons: over.seasons,
             endedAt: new Date().toISOString(), chronicle: closedChallenge.challenge.chronicle ?? [] });
+          // [MD9] Y, si le llega, a las 5 mejores partidas.
+          recordTop(localStorage, { score: over.score, seasons: over.seasons, seed: playing.seed, teamId, team: seasonForm(settled.final.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId,
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year, endedAt: new Date().toISOString(), ...(closedChallenge.challenge.start?.retos ? { retos: closedChallenge.challenge.start.retos } : {}) });
         } catch (e) { console.error(e); }
       }
     }
@@ -1745,6 +1758,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const challengeBest = useMemo(() => { try { return readBest(localStorage); } catch { return null; } }, [currentView, challenge]);
   // [MD8] Las partidas del Desafío acabadas, con su crónica.
   const challengeHistory = useMemo((): ChallengeHistoryEntry[] => { try { return readHistory(localStorage); } catch { return []; } }, [currentView, challenge]);
+  // [MD9] Lo desbloqueado en partidas anteriores y las 5 mejores partidas.
+  const challengeUnlocks = useMemo((): string[] => { try { return readUnlocks(localStorage); } catch { return []; } }, [currentView, challenge]);
+  const challengeTop = useMemo(() => { try { return readTop(localStorage); } catch { return []; } }, [currentView, challenge]);
   // [MD2] La directiva del Desafío en el centro de gestión: los objetivos del año y cómo va cada uno.
   const directive = useMemo(() => {
     if (!challenge || challenge.over) return undefined;
@@ -1788,7 +1804,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (liveKind === 'desafio') { handleContinueCareer(); return; }
     if (switchLive('desafio')) { try { if (parseRoundReport(localStorage.getItem(ROUND_REPORT_KEY))) setCurrentView('report'); } catch { /* sin almacenamiento */ } }
   };
-  const handleNewChallenge = (teamId: string, seed: string) => {
+  const handleNewChallenge = (teamId: string, seed: string, choice?: ChallengeStart) => {
     // La partida que se deja se guarda en su ranura (la de Desafío anterior, en las del Desafío): no se pierde nada.
     if (liveKind === 'desafio') keepCurrentCareer();
     else {
@@ -1796,7 +1812,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       if (previous) storeOf('desafio')?.save(previous);
     }
     parkCurrent();
-    const fresh = newChallenge(teamId, seed);
+    const fresh = newChallenge(teamId, seed, choice, challengeUnlocks);
     storeOf('desafio')?.remove(AUTOSAVE_ID);
     // Como en la carrera profesional: tu livery (se puede saltar) y la presentación de la temporada.
     startFresh(fresh);
@@ -1913,6 +1929,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         onLoad={() => { setSaveMessage(null); if (liveKind === 'desafio') switchLive('career'); setCurrentView('saves'); }}
         challenge={challengeSummary} onChallenge={() => setCurrentView('desafio')} onChallengeContinue={handleContinueChallenge}
         challengeOver={challengeOver} challengeBest={challengeBest}
+        challengeUnlocks={challengeUnlocks.length}
         challengeHistory={challengeHistory.length} onChallengeHistory={() => { setChronicleOf('historial'); setCurrentView('cronica'); }}
         onFree={() => { setMode('free'); setCurrentView('home'); }}
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
@@ -2010,7 +2027,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [MD1] Inicio del Desafío: equipo y semilla; siempre en 2023.
   if (currentView === 'desafio') {
-    return <ChallengeStartScreen onBack={() => setCurrentView('menu')} onStart={handleNewChallenge} />;
+    return <ChallengeStartScreen onBack={() => setCurrentView('menu')} onStart={handleNewChallenge} unlocked={challengeUnlocks} />;
   }
 
   // [UX12] La carrera libre se elige por pasos: equipo, circuito y resumen. Al elegir equipo, la cámara seguirá al
@@ -2049,7 +2066,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       ? [{ seed: challenge.seed, team: seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, from: challenge.seasons?.[0]?.year ?? 2023, to: challenge.over?.year ?? liveYear, chronicle: challenge.chronicle ?? [], live: !challenge.over }]
       : challengeHistory.map(g => ({ seed: g.seed, team: g.team, from: g.from, to: g.to, score: g.score, seasons: g.seasons, chronicle: g.chronicle }));
     return <ChallengeChronicleScreen games={games} title={chronicleOf === 'live' ? 'Tu crónica' : 'Partidas anteriores'} backLabel={chronicleOf === 'live' ? 'Volver a la sede' : 'Volver al menú'}
-      onBack={() => setCurrentView(chronicleOf === 'live' ? 'home' : 'menu')} />;
+      onBack={() => setCurrentView(chronicleOf === 'live' ? 'home' : 'menu')} top={chronicleOf === 'live' ? [] : challengeTop} />;
   }
   if (currentView === 'vitrina' && challenge) {
     return <ChallengeCollectionScreen perks={challenge.perks ?? []} racesRun={grandsPrixRun(championship)} onBack={() => setCurrentView('home')} />;

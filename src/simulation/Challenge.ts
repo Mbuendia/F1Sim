@@ -17,7 +17,10 @@ import { addToChronicle, writeEntry } from './Chronicle';
 import type { ChronicleEntry, ChronicleItem } from './Chronicle';
 import { seasonForm, seasonRounds, seasonYear, withWeatherSeed, SEASONS_STORAGE_KEY, SEASON_STATE_KEY } from './Season';
 import type { CareerProgress, SeasonState } from './Season';
-import { teamFormFor } from '../data/seasons';
+import { seasonTeamName, teamFormFor } from '../data/seasons';
+import { TEAMS } from '../data/teams';
+import { scoreFactor, startPerks, unlockById, validStart } from './Unlocks';
+import type { ChallengeStart } from './Unlocks';
 import { CHALLENGE_BOARD, challengeScore, isDismissed, judgeSeason, seasonGoals } from './ChallengeBoard';
 import type { ChallengeOver, ChallengeSeasonRecord, SeasonGoal } from './ChallengeBoard';
 import type { ManagementState } from './Management';
@@ -64,6 +67,8 @@ export interface ChallengeInfo {
   feed?: RebufoFeed;
   /** [MD8] Tu crónica: los hitos de la partida, en orden. */
   chronicle?: ChronicleEntry[];
+  /** [MD9] Lo elegido al empezar con los desbloqueos: la ventaja inicial y los retos. */
+  start?: ChallengeStart;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -270,11 +275,26 @@ export function challengeManagement(management: ManagementState, seed: string, s
 }
 
 /** Partida de Desafío nueva: siempre en 2023, con ese equipo y esa semilla. */
-export function newChallenge(teamId: string, seedText: string): { name: string; career: CareerData; selection: SaveSelection } {
+export function newChallenge(teamId: string, seedText: string, choice?: ChallengeStart, owned: string[] = []): { name: string; career: CareerData; selection: SaveSelection } {
   const seed = normalizeSeed(seedText);
   const fresh = newCareer(teamId, challengeName(seed), challengeSeed(seed, 'gestion'), CHALLENGE_START_YEAR);
   const season = challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed);
-  return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: queueSeasonEvent({ seed }, CHALLENGE_START_YEAR, 'inicio') } };
+  const info = startWith({ seed }, teamId, validStart(choice, owned));
+  return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: queueSeasonEvent(info, CHALLENGE_START_YEAR, 'inicio') } };
+}
+
+/**
+ * [MD9] La partida con lo elegido al empezar (ya comprobado): sus ventajas y maldiciones desde el primer Gran Premio
+ * y un hito de pretemporada por cada cosa en la crónica.
+ */
+function startWith(info: ChallengeInfo, teamId: string, start: ChallengeStart | undefined): ChallengeInfo {
+  if (!start) return info;
+  const year = CHALLENGE_START_YEAR, team = seasonTeamName(teamId, year) ?? TEAMS[teamId]?.name ?? 'el equipo';
+  const perks = startPerks(start).map(id => ({ id, year, slot: 'inicio' as const, event: 'desbloqueo', since: 0 }));
+  const items: ChronicleItem[] = [start.perk, ...(start.retos ?? [])].filter((id): id is string => Boolean(id)).map(id => ({
+    id: `inicio-${id}`, kind: unlockById(id)?.kind === 'reto' ? 'reto' as const : 'desbloqueo' as const, year, round: 0, vars: { EQUIPO: team, VENTAJA: unlockById(id)?.name },
+  }));
+  return withChronicle({ ...info, start, ...(perks.length ? { perks } : {}) }, items);
 }
 
 /**
@@ -290,7 +310,8 @@ export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress,
     rounds: seasonRounds(final.season), roundsDone: seasonRounds(final.season),
   }, seasonYear(final.season), management.board.confidence);
   const seasons = [...(info.seasons ?? []), record];
-  const over = isDismissed(seasons) ? { year: record.year, score: challengeScore(seasons), seasons: seasons.length } : undefined;
+  // [MD9] Los retos elegidos al empezar suben la puntuación final.
+  const over = isDismissed(seasons) ? { year: record.year, score: Math.round(challengeScore(seasons) * scoreFactor(info.start)), seasons: seasons.length } : undefined;
   let after = next.management && challengeManagement(next.management, info.seed, next.season);
   // Un año fallado ya cuenta: el siguiente no empieza con la confianza por los suelos.
   if (after && record.failed) after = { ...after, board: { ...after.board, confidence: Math.max(after.board.confidence, CHALLENGE_BOARD.RESET_CONFIDENCE) } };
@@ -310,7 +331,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -323,8 +344,12 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const feed = data.feed && typeof data.feed === 'object' && Array.isArray((data.feed as RebufoFeed).posts) && Number.isFinite((data.feed as RebufoFeed).followers) ? data.feed as RebufoFeed : undefined;
   const chronicle = Array.isArray(data.chronicle) ? data.chronicle.filter(e => e && typeof e === 'object' && typeof (e as ChronicleEntry).id === 'string' && Number.isInteger((e as ChronicleEntry).year) && typeof (e as ChronicleEntry).title === 'string') as ChronicleEntry[] : [];
   const event = data.event && typeof data.event === 'object' && Array.isArray((data.event as PendingEvent).cards) ? data.event as PendingEvent : undefined;
+  // [MD9] Lo elegido al empezar: se guarda tal cual (ya se comprobó al empezar), solo con ids del catálogo.
+  const rawStart = data.start && typeof data.start === 'object' ? data.start as ChallengeStart : undefined;
+  const start = rawStart ? { ...(typeof rawStart.perk === 'string' && unlockById(rawStart.perk) ? { perk: rawStart.perk } : {}), ...(Array.isArray(rawStart.retos) && rawStart.retos.some(id => unlockById(id)) ? { retos: rawStart.retos.filter(id => typeof id === 'string' && unlockById(id)) } : {}) } : undefined;
   return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
-    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}) };
+    ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
+    ...(start && (start.perk || start.retos) ? { start } : {}) };
 }
 
 /** Lee la semilla del Desafío activo guardada en el navegador (null si la partida activa es de la carrera profesional). */

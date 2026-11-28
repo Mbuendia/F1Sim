@@ -50,6 +50,22 @@
 .goals li b[data-required] { color: var(--accion-oscuro); }
 .trust { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--panel-2); }
 .trust em { font-style: normal; letter-spacing: 0; text-transform: none; color: var(--line-strong); }
+/* [MD9] Desbloqueos: la ventaja inicial y los retos. */
+.unlocks { border-top: 2px solid var(--negro); padding-top: 8px; }
+.unlocks summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; cursor: pointer; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.unlocks summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.unlocks summary em { font-style: normal; padding: 1px 8px; background: var(--accion); color: var(--text); letter-spacing: .06em; }
+.unlockGroup { border: 0; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.unlockGroup legend { padding: 0; margin-bottom: 4px; font-size: var(--letra-1); font-weight: 600; color: var(--line-strong); }
+.unlock { display: grid; gap: 1px; min-height: var(--toque); padding: 6px 8px; text-align: left; background: transparent; border: 1px solid var(--text-2); border-left: 3px solid var(--text-2); color: var(--negro); font: inherit; cursor: pointer; }
+.unlock b { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); line-height: 1.2; }
+.unlock b i { font-style: normal; color: var(--accion-oscuro); }
+.unlock small { font-size: var(--letra-1); line-height: 1.25; color: var(--line-strong); }
+.unlock[aria-pressed='true'] { background: color-mix(in srgb, var(--positivo) 22%, transparent); border-color: var(--negro); border-left-color: var(--positivo); }
+.unlock[data-kind='reto'][aria-pressed='true'] { background: color-mix(in srgb, var(--accion) 16%, transparent); border-left-color: var(--accion); }
+.unlock:hover:not(:disabled) { border-color: var(--negro); }
+.unlock:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.unlock[data-locked] { cursor: not-allowed; opacity: .7; border-style: dashed; }
 .seed { display: flex; flex-direction: column; gap: 6px; }
 .seed label { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
 .seedRow { display: flex; gap: 8px; }

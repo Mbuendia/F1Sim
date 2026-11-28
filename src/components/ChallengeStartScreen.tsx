@@ -1,5 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Dices, PenLine } from 'lucide-react';
+import { ArrowLeft, Dices, Lock, PenLine } from 'lucide-react';
+import { UNLOCKS } from '../data/unlocks';
+import { perkById } from '../simulation/Perks';
+import { scoreFactor } from '../simulation/Unlocks';
+import type { ChallengeStart } from '../simulation/Unlocks';
 import { calendarFor, SEASON_YEARS } from '../data/calendar';
 import { DRIVERS } from '../data/drivers';
 import { driverSheetFor, lineupFor, seasonTeamName, teamFormFor } from '../data/seasons';
@@ -22,9 +26,16 @@ const ORDER = Object.keys(TEAMS).sort((a, b) => (teamFormFor(YEAR)[b]?.carPerfor
  * [MD1, 26/11/2026] Inicio del Desafío, en la sala de juntas de Blender (maqueta inicio-desafio): se elige el equipo con
  * sus pilotos y su coche de 2023, y la semilla de la partida (se escribe o sale con el dado). Siempre empieza en 2023.
  * La identidad del equipo (MD17) se suma a esta pantalla en su tarea. [MD2, 27/11/2026] El dosier enseña los objetivos
- * de la directiva para 2023 con ese equipo y esa semilla, y la confianza con la que se empieza.
+ * de la directiva para 2023 con ese equipo y esa semilla, y la confianza con la que se empieza. [MD9, 28/11/2026]
+ * «Desbloqueos»: una ventaja inicial (o ninguna) y los retos que quieras, de lo desbloqueado en partidas anteriores; lo
+ * bloqueado dice qué hace falta.
  */
-export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart: (teamId: string, seed: string) => void; onBack: () => void; initialSeed?: string }) {
+export function ChallengeStartScreen({ onStart, onBack, initialSeed, unlocked = [] }: { onStart: (teamId: string, seed: string, choice?: ChallengeStart) => void; onBack: () => void; initialSeed?: string; unlocked?: string[] }) {
+  const [perk, setPerk] = useState<string | undefined>(undefined);
+  const [retos, setRetos] = useState<string[]>([]);
+  const toggleReto = (id: string) => setRetos(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
+  const choice: ChallengeStart | undefined = perk || retos.length ? { ...(perk ? { perk } : {}), ...(retos.length ? { retos } : {}) } : undefined;
+  const factor = scoreFactor(choice);
   const [teamId, setTeamId] = useState(ORDER[Math.floor(ORDER.length / 2)] ?? 'williams');
   const [seed, setSeed] = useState(() => initialSeed ?? randomSeed());
   const valid = isValidSeed(seed);
@@ -101,6 +112,24 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart
             {SEASON_YEARS.map(year => <li key={year} data-first={year === YEAR || undefined}><b>{year}</b><small>{calendarFor(year).length} rondas</small></li>)}
             <li className={s.roadInfinity}><b aria-hidden="true">∞</b><small>sin fin</small></li>
           </ol>
+          <details className={s.unlocks} open={unlocked.length > 0 || undefined}>
+            <summary>Desbloqueos · {unlocked.length} de {UNLOCKS.length}{factor > 1 && <em>Puntuación ×{factor.toLocaleString('es-ES', { maximumFractionDigits: 2 })}</em>}</summary>
+            {(['ventaja', 'reto'] as const).map(kind => (
+              <fieldset key={kind} className={s.unlockGroup}>
+                <legend>{kind === 'ventaja' ? 'Ventaja inicial · elige una' : 'Retos · los que quieras'}</legend>
+                {UNLOCKS.filter(u => u.kind === kind).map(u => {
+                  const open = unlocked.includes(u.id), on = kind === 'ventaja' ? perk === u.id : retos.includes(u.id);
+                  return (
+                    <button key={u.id} type="button" className={s.unlock} data-unlock={u.id} data-kind={kind} data-locked={!open || undefined} disabled={!open} aria-pressed={open ? on : undefined}
+                      title={open ? u.text : u.how} onClick={() => (kind === 'ventaja' ? setPerk(on ? undefined : u.id) : toggleReto(u.id))}>
+                      <b>{!open && <Lock size={12} aria-hidden="true" />}{u.name}{u.bonus ? <i>{`+${Math.round(u.bonus * 100)} %`}</i> : null}</b>
+                      <small>{open ? u.perks.map(id => perkById(id)?.lines[0]).filter(Boolean).join(' · ') : u.how}</small>
+                    </button>
+                  );
+                })}
+              </fieldset>
+            ))}
+          </details>
           <div className={s.seed}>
             <label htmlFor="desafio-semilla">Semilla de la partida</label>
             <div className={s.seedRow}>
@@ -110,7 +139,7 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed }: { onStart
             </div>
             <small className={s.seedNote}>{valid ? 'La misma semilla y las mismas decisiones cuentan la misma historia.' : 'Letras y números, de 3 a 24, con guiones si quieres.'}</small>
           </div>
-          <button type="button" className={s.go} disabled={!valid} onClick={() => onStart(teamId, normalizeSeed(seed))}>
+          <button type="button" className={s.go} disabled={!valid} onClick={() => onStart(teamId, normalizeSeed(seed), choice)}>
             <PenLine size={18} aria-hidden="true" />Firmar · Empezar {YEAR}
           </button>
         </aside>

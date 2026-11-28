@@ -45,7 +45,7 @@ export interface ChallengeSeasonRecord {
   noConfidence: boolean;
   failed: boolean;
 }
-export interface ChallengeOver { year: number; score: number; seasons: number }
+export interface ChallengeOver { year: number; score: number; seasons: number; /** [MD9] Lo que esta partida desbloqueó para las siguientes. */ unlocked?: string[] }
 
 export const CHALLENGE_BOARD = {
   /** Temporadas falladas seguidas que llevan al despido. */

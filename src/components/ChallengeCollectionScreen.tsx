@@ -38,7 +38,7 @@ export function ChallengeCollectionScreen({ perks, racesRun, onBack }: { perks: 
           <h1>{perk.name}</h1>
           <p>{perk.text}</p>
           <ul className={s.effects}>{perk.lines.map(line => <li key={line}>{line}</li>)}</ul>
-          {record && <p className={s.origin}>Conseguida en {record.year} · evento «{eventById(record.event)?.title ?? record.event}» · activa desde hace {Math.max(0, racesRun - record.since)} carreras</p>}
+          {record && <p className={s.origin}>{record.event === 'desbloqueo' ? `Elegida al empezar la partida (desbloqueo) · activa desde hace ${Math.max(0, racesRun - record.since)} carreras` : <>Conseguida en {record.year} · evento «{eventById(record.event)?.title ?? record.event}» · activa desde hace {Math.max(0, racesRun - record.since)} carreras</>}</p>}
         </article>
         <ul className={s.list} aria-label="Tu colección">
           {list.map(item => (

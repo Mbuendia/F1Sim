@@ -6,6 +6,7 @@ import { formatMoney } from '../simulation/Finance';
 import type { SlotSummary } from '../simulation/SaveGame';
 import { SEASON_RACES } from '../simulation/Season';
 import { SEASON_YEARS } from '../data/calendar';
+import { UNLOCKS } from '../data/unlocks';
 import s from './Screens.module.css';
 
 /** Estado de una partida en una línea: ronda, puesto en constructores y saldo. */
@@ -72,7 +73,7 @@ interface Panel {
  * cortinilla en diagonal; en el escritorio basta con pasar por encima. Sin partida en curso, el panel empieza en
  * «Temporada» con su botón principal enfocado. Antes ([T4.19]) era una lista de botones.
  */
-export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue, challengeBest = null, challengeOver = false, challengeHistory = 0, onChallengeHistory }: {
+export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, onLoad, onFree, onCreateRoom, onJoinRoom, onSettings, challenge = null, onChallenge, onChallengeContinue, challengeBest = null, challengeOver = false, challengeHistory = 0, onChallengeHistory, challengeUnlocks }: {
   current?: SlotSummary | null;
   slots?: SlotSummary[];
   onContinue: () => void;
@@ -91,6 +92,8 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   challengeOver?: boolean;
   /** [MD8] Partidas del Desafío acabadas (en el historial) y cómo leer sus crónicas. */
   challengeHistory?: number;
+  /** [MD9] Cuántos desbloqueos del Desafío tienes (de 12). */
+  challengeUnlocks?: number;
   onChallengeHistory?: () => void;
 }) {
   const options = menuOptions(current, slots);
@@ -154,6 +157,7 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
       <ChallengeYears key="anos" />,
       ...(challenge ? [challengeOver ? `«${challenge.name}» · despedido` : <CurrentStatus key="estado" slot={challenge} />, ...(challengeOver ? [] : [`«${challenge.name}»`])] : []),
       ...(challengeBest ? [`Tu mejor partida: ${challengeBest.seasons === 1 ? '1 temporada' : `${challengeBest.seasons} temporadas`} · ${challengeBest.score.toLocaleString('es-ES')} puntos`] : []),
+      ...(challengeUnlocks !== undefined ? [`Desbloqueos: ${challengeUnlocks} de ${UNLOCKS.length}`] : []),
     ],
     actions: (
       <>

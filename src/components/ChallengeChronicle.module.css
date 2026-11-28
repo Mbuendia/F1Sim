@@ -16,7 +16,18 @@
 .ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); }
 .primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
-.games { grid-column: 2; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; }
+/* [MD9] La columna de la izquierda: las mejores partidas y la lista de partidas anteriores. */
+.side { grid-column: 2; display: flex; flex-direction: column; gap: 14px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; min-width: 0; }
+.top { padding: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-top: 3px solid var(--aviso); }
+.top h2 { margin: 0 0 8px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--aviso); }
+.top ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.top li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.top li > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.place { display: grid; place-items: center; height: 28px; background: var(--panel-2); font-family: var(--font-titular); font-size: var(--letra-4); }
+.top li[data-top='1'] .place { background: var(--aviso); color: var(--negro); }
+.top b { font-family: var(--font-datos); font-size: var(--letra-3); }
+.top small { color: var(--text-3); font-size: var(--letra-1); overflow-wrap: anywhere; }
+.games { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .games button { width: 100%; display: grid; gap: 2px; padding: 12px 14px; text-align: left; background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--line-strong); color: var(--text); font: inherit; cursor: pointer; }
 .games button[aria-pressed='true'] { border-left-color: var(--accion); background: var(--panel-2); }
 .games button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
@@ -46,11 +57,14 @@
 .years[data-compact] .year:first-child { border-top: 0; }
 
 @media (prefers-reduced-motion: reduce) { .stage, .paper { animation: none; } }
-@media (max-width: 1100px) { .ui, .ui[data-list] { grid-template-columns: 1fr; } .games, .paper { grid-column: 1; max-height: none; } .games { flex-direction: row; overflow-x: auto; } .games li { min-width: 220px; } }
+@media (max-width: 1100px) { .ui, .ui[data-list] { grid-template-columns: 1fr; } .side, .paper { grid-column: 1; max-height: none; } .games { flex-direction: row; overflow-x: auto; } .games li { min-width: 220px; } }
 @media (max-width: 767px) {
   .screen { overflow: visible; }
   .stage { position: absolute; height: 40vh; }
   .ui { padding: 14px 16px 24px; }
   .paper { margin-top: 18vh; padding: 16px; }
+  /* [MD9] Con la lista de partidas encima, la crónica va justo debajo (sin el hueco del fondo). */
+  .ui[data-list] .paper { margin-top: 0; }
+  .ui[data-list] .side { margin-top: 18vh; }
   .bar .primary { width: 100%; justify-content: center; }
 }

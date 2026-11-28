@@ -4,6 +4,7 @@ import { ChronicleList, downloadChronicle } from './ChallengeChronicle';
 import { seasonTeamName } from '../data/seasons';
 import { TEAMS } from '../data/teams';
 import type { ChallengeInfo } from '../simulation/Challenge';
+import { scoreFactor, unlockById } from '../simulation/Unlocks';
 import { challengeScore } from '../simulation/ChallengeBoard';
 import type { GoalKind } from '../simulation/ChallengeBoard';
 import s from './ChallengeEndScreen.module.css';
@@ -33,7 +34,8 @@ function useCountUp(end: number): number {
 /**
  * [MD2, 27/11/2026] Fin de la partida del Desafío (maqueta despido): la sala de juntas vacía, la carta de despido, la
  * puntuación, los números de la partida y el balance de cada temporada. [MD8] Con crónica, la columna es «Tu crónica»
- * (como en la maqueta) y se puede guardar como archivo de texto.
+ * (como en la maqueta) y se puede guardar como archivo de texto. [MD9] Lo que la partida desbloquea para las siguientes,
+ * en el recuadro amarillo de la maqueta, y los retos con los que se jugó.
  */
 export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }: { challenge: ChallengeInfo; teamId: string; newBest?: boolean; onNew: () => void; onMenu: () => void }) {
   const seasons = challenge.seasons ?? [];
@@ -47,6 +49,9 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
   const bestYear = [...seasons].sort((a, b) => a.position - b.position || b.points - a.points)[0];
   const base = import.meta.env.BASE_URL ?? '/';
   const chronicle = challenge.chronicle ?? [];
+  const unlocked = (challenge.over?.unlocked ?? []).map(unlockById).filter(u => u !== undefined);
+  const factor = scoreFactor(challenge.start);
+  const retos = (challenge.start?.retos ?? []).map(id => unlockById(id)?.name).filter(Boolean).join(', ');
   const initials = team.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/despido.webp")` } as CSSProperties}>
@@ -66,6 +71,7 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
           <h2>Despedido</h2>
           <p className={s.score} aria-label={`${fmt(score)} puntos`}><span aria-hidden="true">{fmt(shown)}</span><small aria-hidden="true">puntos</small></p>
           {newBest && <p className={s.best}>Tu mejor partida</p>}
+          {factor > 1 && <p className={s.retos}>{`Retos ×${factor.toLocaleString('es-ES', { maximumFractionDigits: 2 })} · ${retos}`}</p>}
           <ul className={s.stats}>
             <li><b>{seasons.length}</b>Temporadas</li>
             <li><b>{wins}</b>Victorias</li>
@@ -77,6 +83,17 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
             <button type="button" className={s.ghost} onClick={onMenu}><Home size={16} aria-hidden="true" />Menú</button>
           </div>
           {chronicle.length > 0 && <button type="button" className={s.save} onClick={() => downloadChronicle({ seed: challenge.seed, team, from, to, score, chronicle })} data-save><Download size={16} aria-hidden="true" />Guardar la crónica</button>}
+          {unlocked.length > 0 && (
+            <div className={s.unlock} aria-label="Desbloqueado para la próxima partida" data-many={unlocked.length > 2 || undefined}>
+              <small>Desbloqueado para la próxima partida</small>
+              {unlocked.length > 2 ? (
+                <>
+                  <ul className={s.unlockNames}>{unlocked.map(u => <li key={u.id} data-unlocked={u.id} data-kind={u.kind}>{u.kind === 'reto' ? `${u.name} · reto +${Math.round((u.bonus ?? 0) * 100)} %` : u.name}</li>)}</ul>
+                  <span className={s.unlockNote}>Los eliges en «Desbloqueos» al empezar otra partida.</span>
+                </>
+              ) : unlocked.map(u => <p key={u.id} data-unlocked={u.id}><b>{u.name}</b><span>{u.kind === 'reto' ? `Reto (+${Math.round((u.bonus ?? 0) * 100)} %). ` : ''}{u.text}</span></p>)}
+            </div>
+          )}
         </section>
 
         {chronicle.length > 0 ? (
