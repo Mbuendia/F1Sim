@@ -17,10 +17,11 @@ const Row = ({ label, value, tone }: { label: string; value: string; tone?: stri
  * completa con barra de progreso: cierre y premios, junta, mercado, parrilla y coche nuevo con su objetivo. Se puede
  * volver atrás hasta confirmar; al confirmar empieza la temporada nueva.
  */
-export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, presentation, silly }: { report: WinterReport; onConfirm: () => void; initialStep?: number; /** [TL5] Abre el editor de tu librea (solo en la pretemporada). */ onLivery?: () => void; /** [TL6] Presentación de la temporada: con ella, un paso más antes del coche nuevo. */ presentation?: ReactNode; /** [MD6] Desafío: el paso «Silly season» tras el mercado. */ silly?: ReactNode }) {
+export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, presentation, silly, federation }: { report: WinterReport; onConfirm: () => void; initialStep?: number; /** [TL5] Abre el editor de tu librea (solo en la pretemporada). */ onLivery?: () => void; /** [TL6] Presentación de la temporada: con ella, un paso más antes del coche nuevo. */ presentation?: ReactNode; /** [MD6] Desafío: el paso «Silly season» tras el mercado. */ silly?: ReactNode; /** [MD12] Desafío: el paso «Federación» tras la silly season. */ federation?: ReactNode }) {
   const base: readonly string[] = presentation ? [...STEPS.slice(0, 4), 'Presentación', STEPS[4]] : STEPS;
   // [MD6] En el Desafío, tras el mercado, la silly season.
-  const steps: readonly string[] = silly ? [...base.slice(0, 3), 'Silly season', ...base.slice(3)] : base;
+  // [MD12] Y desde el invierno de 2026, la votación de la federación.
+  const steps: readonly string[] = silly ? [...base.slice(0, 3), 'Silly season', ...(federation ? ['Federación'] : []), ...base.slice(3)] : base;
   const [step, setStep] = useState(Math.max(0, Math.min(steps.length - 1, initialStep)));
   const current = steps[step];
   const tone = (amount: number) => (amount > 0 ? m.pos : amount < 0 ? m.neg : '');
@@ -101,6 +102,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
           )}
 
           {current === 'Silly season' && silly}
+          {current === 'Federación' && federation}
           {current === 'Presentación' && presentation}
           {current === STEPS[4] && (
             <section className={`${m.card} ${m.stack}`}>

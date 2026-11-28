@@ -30,6 +30,8 @@ import type { DilemmaTarget } from './Dilemmas';
 import { pickEvent, perRound } from './Perks';
 import type { EventSlot, PendingEvent, PerkRecord } from './Perks';
 import { streamSeed } from './Random';
+import { approvedChanges, bigChangeIn, FEDERATION, isPendingVote, isVoteRecord, proposeChanges, resolveVote } from './Federation';
+import type { MyVote, PendingVote, VoteRecord } from './Federation';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
 import { COMPONENTS_STORAGE_KEY } from './ComponentPool';
@@ -69,6 +71,10 @@ export interface ChallengeInfo {
   chronicle?: ChronicleEntry[];
   /** [MD9] Lo elegido al empezar con los desbloqueos: la ventaja inicial y los retos. */
   start?: ChallengeStart;
+  /** [MD12] La votación de la federación del invierno, por resolver. */
+  vote?: PendingVote;
+  /** [MD12] Las votaciones resueltas: lo aprobado entra en el reglamento de su año. */
+  votes?: VoteRecord[];
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -321,8 +327,27 @@ export function closeChallengeSeason(info: ChallengeInfo, final: CareerProgress,
   const mine = new Set(Object.keys(contracts).filter(id => contracts[id].teamId === teamId));
   const morale = info.morale ? Object.fromEntries(Object.entries(info.morale).filter(([id]) => mine.has(id))) : undefined;
   const closed: ChallengeInfo = { ...info, seasons, ...(rumors.length ? { rumors } : {}), ...(morale ? { morale } : {}), ...(over ? { over } : {}) };
-  // [MD5] El año siguiente empieza con su evento de temporada.
-  return { challenge: over ? closed : queueSeasonEvent(closed, seasonYear(next.season), 'inicio'), management: after };
+  // [MD5] El año siguiente empieza con su evento de temporada. [MD12] Y, desde el invierno de 2026, con su votación.
+  return { challenge: over ? closed : queueVote(queueSeasonEvent(closed, seasonYear(next.season), 'inicio'), next.season, teamId), management: after };
+}
+
+/**
+ * [MD12] La votación del invierno para el año de `season` (desde 2027): la semilla elige las propuestas y la postura de
+ * cada equipo según la fuerza de los coches de ese año. Si ya hay una o ya se votó ese año, la partida no cambia.
+ */
+export function queueVote(info: ChallengeInfo, season: SeasonState, playerTeamId: string): ChallengeInfo {
+  const year = seasonYear(season);
+  if (info.over || year < FEDERATION.FIRST_YEAR || info.vote?.year === year || (info.votes ?? []).some(v => v.year === year)) return info;
+  const form = seasonForm(season) ?? teamFormFor(year);
+  return { ...info, vote: proposeChanges(challengeSeed(info.seed, `votacion-${year}`), year, approvedChanges(info.votes, year - 1), form, playerTeamId, bigChangeIn(info.votes, year - 1)) };
+}
+
+/** [MD12] Se vota lo pendiente: tus votos y a quién pagas. Devuelve la partida con el resultado y lo que has gastado. */
+export function castVote(info: ChallengeInfo, mine: Record<string, MyVote>, bought: Record<string, string[]> = {}): { challenge: ChallengeInfo; record: VoteRecord | null } {
+  if (!info.vote) return { challenge: info, record: null };
+  const record = resolveVote(challengeSeed(info.seed, `votos-${info.vote.year}`), info.vote, mine, bought);
+  const { vote: _done, ...rest } = info;
+  return { challenge: { ...rest, votes: [...(info.votes ?? []), record] }, record };
 }
 
 /** ¿Es de Desafío esta partida? */
@@ -331,7 +356,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -347,7 +372,10 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   // [MD9] Lo elegido al empezar: se guarda tal cual (ya se comprobó al empezar), solo con ids del catálogo.
   const rawStart = data.start && typeof data.start === 'object' ? data.start as ChallengeStart : undefined;
   const start = rawStart ? { ...(typeof rawStart.perk === 'string' && unlockById(rawStart.perk) ? { perk: rawStart.perk } : {}), ...(Array.isArray(rawStart.retos) && rawStart.retos.some(id => unlockById(id)) ? { retos: rawStart.retos.filter(id => typeof id === 'string' && unlockById(id)) } : {}) } : undefined;
-  return { seed: normalizeSeed(data.seed), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+  // [MD12] La votación pendiente y las resueltas, solo con cambios del catálogo.
+  const vote = isPendingVote(data.vote) ? data.vote : undefined;
+  const votes = Array.isArray(data.votes) ? data.votes.filter(isVoteRecord) : [];
+  return { seed: normalizeSeed(data.seed), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
     ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
     ...(start && (start.perk || start.retos) ? { start } : {}) };
 }

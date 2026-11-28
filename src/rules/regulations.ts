@@ -5,6 +5,7 @@
 import { POINTS_2025, SPRINT_POINTS } from '../simulation/RaceResult';
 import { QUALIFYING } from '../simulation/Qualifying';
 import { DEFAULT_RULE_SET_ID } from './ruleSets';
+import { ruleChangeById } from '../data/federation';
 
 export interface Regulation {
   year: number;
@@ -48,9 +49,39 @@ export function regulationFor(year: number): Regulation {
   return REGULATIONS[y];
 }
 
-/** El reglamento de un perfil de reglas; el perfil de siempre (carrera libre) usa el de 2025. */
+/**
+ * [MD12] El reglamento de un año del Desafío desde 2027 con los cambios aprobados por la federación hasta ese año (en
+ * orden; el último de cada casilla manda): el de 2026 con su año, sus puntos y su vuelta rápida. `latest` son los
+ * aprobados en la última votación, lo que cambia ese año. Antes de 2027, el reglamento del año sin más.
+ */
+export function regulationWith(year: number, approved: string[], latest: string[] = []): Regulation {
+  if (year <= 2026) return regulationFor(year);
+  const bySlot = new Map<string, string>();
+  for (const id of approved) {
+    const change = ruleChangeById(id);
+    if (change && !change.big) { bySlot.delete(change.slot); bySlot.set(change.slot, id); }
+  }
+  const ids = [...bySlot.values()], base = REGULATIONS[2026];
+  let { fastestLapPoint } = base, race = base.points.race;
+  for (const id of ids) {
+    const change = ruleChangeById(id)!;
+    if (change.fastestLapPoint !== undefined) fastestLapPoint = change.fastestLapPoint;
+    if (change.racePoints) race = change.racePoints;
+  }
+  const titles = latest.map(id => ruleChangeById(id)?.title).filter((t): t is string => Boolean(t));
+  return {
+    ...base, year, ruleSetId: ['temporada-' + year, ...ids].join('+'), label: `FAI ${year}`, fastestLapPoint,
+    points: { race, sprint: base.points.sprint }, changes: titles.length ? titles : ['La federación vota y el reglamento no cambia'],
+  };
+}
+
+/** El reglamento de un perfil de reglas; el perfil de siempre (carrera libre) usa el de 2025. [MD12] Lee los años votados. */
 export function regulationByRuleSet(ruleSetId: string): Regulation {
-  return YEARS.map(y => REGULATIONS[y]).find(r => r.ruleSetId === ruleSetId) ?? REGULATIONS[2025];
+  const own = YEARS.map(y => REGULATIONS[y]).find(r => r.ruleSetId === ruleSetId);
+  if (own) return own;
+  const voted = /^temporada-([0-9]{4})((?:[+][a-z0-9-]+)*)$/.exec(ruleSetId);
+  if (voted && Number(voted[1]) > 2026) return regulationWith(Number(voted[1]), voted[2].split('+').filter(Boolean));
+  return REGULATIONS[2025];
 }
 
 // La interfaz de la carrera lee el reglamento de la que está en marcha (lo fija la aplicación al empezarla).

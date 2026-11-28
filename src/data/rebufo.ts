@@ -5,7 +5,9 @@
  * {ESTRELLA} y {DESTINO} el fichaje sonado, {ANIO} el año. Solo nombres de parodia; sin internet y al instante.
  */
 export type RebufoAuthor = 'equipo' | 'piloto' | 'rival' | 'aficion' | 'prensa' | 'federacion' | 'memes';
-export type RebufoTrigger = 'victoria' | 'podio' | 'puntos' | 'cero' | 'abandono' | 'rivalGana' | 'decision' | 'evento' | 'fichaje' | 'rumor' | 'despido' | 'invierno';
+export type RebufoTrigger = 'victoria' | 'podio' | 'puntos' | 'cero' | 'abandono' | 'rivalGana' | 'decision' | 'evento' | 'fichaje' | 'rumor' | 'despido' | 'invierno'
+  /** [MD12] La votación de la federación ({DECISION}: lo aprobado o «Todo sigue igual»). */
+  | 'votacion';
 
 export interface RebufoTemplate { trigger: RebufoTrigger; author: RebufoAuthor; text: string; poll?: string[] }
 
@@ -114,6 +116,12 @@ export const REBUFO: RebufoTemplate[] = [
   { trigger: 'decision', author: 'federacion', text: 'Estamos al tanto de lo de {EQUIPO} («{DECISION}»). Por ahora, sin comentarios. Por ahora.' },
   { trigger: 'fichaje', author: 'aficion', text: 'Si {ESTRELLA} puede cambiar de equipo, yo puedo cambiar de compañía de teléfono. Mañana lo hago.' },
   { trigger: 'invierno', author: 'prensa', text: 'Balance del {ANIO}: {EQUIPO} cierra la temporada con más preguntas que respuestas.' },
+  // [MD12] Votación de la federación
+  { trigger: 'votacion', author: 'federacion', text: 'Comunicado oficial tras la votación: «{DECISION}». Don Fermín Banderín agradece a los equipos su espíritu constructivo.' },
+  { trigger: 'votacion', author: 'prensa', text: 'La federación ha votado: «{DECISION}». En {EQUIPO} ya hacen cuentas.' },
+  { trigger: 'votacion', author: 'memes', text: 'Los equipos saliendo de la votación de la federación («{DECISION}»): 🤝😇. Los equipos en el aparcamiento: 🔪' },
+  { trigger: 'votacion', author: 'aficion', text: '«{DECISION}». Yo solo quiero saber si el año que viene se adelanta o no.' },
+  { trigger: 'votacion', author: 'equipo', text: 'Respetamos la decisión de la federación («{DECISION}»). Nuestros abogados también la respetan, de momento.' },
 ];
 
 /** Respuestas que pueden colgar de una publicación (de cualquier aficionado). */

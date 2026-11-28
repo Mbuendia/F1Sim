@@ -9,7 +9,9 @@ export type ChronicleKind =
   | 'campeon' | 'campeonPiloto' | 'mejorPuesto' | 'objetivos' | 'fallado' | 'despido'
   | 'decision' | 'riesgo' | 'ventaja' | 'maldicion' | 'fichaje' | 'seVa' | 'rumor'
   // [MD9] Lo elegido al empezar con los desbloqueos: la ventaja inicial y cada reto.
-  | 'desbloqueo' | 'reto';
+  | 'desbloqueo' | 'reto'
+  // [MD12] Lo que aprueba la federación para el año siguiente.
+  | 'reglamento';
 
 export interface ChronicleTemplate { title: string; text: string }
 
@@ -17,7 +19,7 @@ export interface ChronicleTemplate { title: string; text: string }
 export const CHRONICLE_WEIGHT: Record<ChronicleKind, number> = {
   despido: 100, campeon: 95, campeonPiloto: 90, victoria: 85, mejorPuesto: 70, podio: 65, fichaje: 60, doblePodio: 58,
   fallado: 55, seVa: 50, maldicion: 45, riesgo: 42, puntos: 40, dobleAbandono: 38, objetivos: 35, rumor: 30, ventaja: 28, decision: 20,
-  reto: 33, desbloqueo: 25,
+  reto: 33, desbloqueo: 25, reglamento: 22,
 };
 
 export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
@@ -110,6 +112,11 @@ export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
     { title: 'El rumor era verdad', text: 'El paddock lo dijo en verano: {ESTRELLA} acaba en {DESTINO}. Ahora todos lo sabían.' },
     { title: 'Ya se decía', text: '{ESTRELLA} a {DESTINO}, como contaban los rumores. El mecánico del asiento tenía razón.' },
     { title: 'Humo con fuego', text: 'Se cumple el rumor: {ESTRELLA} firma por {DESTINO}. Los que dijeron «humo» invitan a cenar.' },
+  ],
+  reglamento: [
+    { title: 'La federación cambia las reglas', text: 'Para {ANIO}: «{DECISION}». En {EQUIPO} se encierran a releer el reglamento.' },
+    { title: 'Votación en la federación', text: 'Los equipos votan y sale «{DECISION}» para {ANIO}. Don Fermín Banderín lo llama consenso.' },
+    { title: 'Reglas nuevas para {ANIO}', text: '«{DECISION}». {EQUIPO} jura que lo vio venir.' },
   ],
   desbloqueo: [
     { title: 'Se empieza con «{VENTAJA}»', text: 'Lo aprendido en otras partidas llega a {EQUIPO}: «{VENTAJA}» desde el primer día. Nadie pregunta de dónde sale.' },

@@ -79,7 +79,7 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { castVote, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
 import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
@@ -125,10 +125,14 @@ import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
-import { seasonCalendar, seasonForm, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
+import { seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
 import { getRuleSet, DEFAULT_RULE_SET_ID } from './rules/ruleSets';
 import { regulationFor, regulationByRuleSet, setActiveRegulation } from './rules/regulations';
+import { bigChangeIn, compressForm, FEDERATION, votedRegulation } from './simulation/Federation';
+import type { MyVote } from './simulation/Federation';
+import { ruleChangeById } from './data/federation';
+import { ChallengeFederation } from './components/ChallengeFederation';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
@@ -763,6 +767,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     simulation.setRaceFormat(sprintRace ? 'sprint' : 'gp');
     // [MD11, 28/11/2026] El reglamento del año en la carrera profesional y el Desafío; la carrera libre, el de siempre.
     simulation.setRuleSet(getRuleSet(mode === 'career' ? regulationFor(seasonYear(season)).ruleSetId : DEFAULT_RULE_SET_ID));
+    // [MD12] En el Desafío desde 2027, el reglamento que ha votado la federación para la temporada.
+    if (mode === 'career' && season.rules) simulation.setRuleSet(getRuleSet(season.rules));
     setActiveRegulation(regulationByRuleSet(simulation.rules.id));
     const weekendNow = season.weekend;
     // [T4.13] Tras los libres, cada piloto llega con los juegos que gastó ya usados.
@@ -1190,7 +1196,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const run = (format: 'gp' | 'sprint') => {
       const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
       const result = quickRace({ cars, seed: challengeSeed(playing.seed, `carrera-${year}-${round.round}-${format}`), format, totalLaps: laps, lapLengthMeters: circuit.lapLengthMeters,
-        rain: isRainScenario(roundWeather(season, round, format)), teamName, points: regulationFor(year).points, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
+        rain: isRainScenario(roundWeather(season, round, format)), teamName, points: seasonRegulation(season).points, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
       return { result, laps, km: laps * circuit.lapLengthMeters / 1000 };
     };
     let career = { championship, components, program, season, archive: seasonArchive, management };
@@ -1841,8 +1847,13 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (mode !== 'career') return null;
     const year = seasonYear(season);
     const form = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), management.playerTeamId, year, management.livery);
-    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), drivers: roster });
-  }, [mode, season, management.playerTeamId, management.livery, management.contracts, roster]);
+    // [MD12] En el Desafío desde 2027, el reglamento votado con lo aprobado ese año (o, sin votar todavía, la votación).
+    const voted = challenge && year >= FEDERATION.FIRST_YEAR
+      ? (challenge.vote?.year === year ? { label: `FAI ${year}`, changes: ['La federación vota los cambios este invierno'] } : votedRegulation(challenge.votes, year))
+      : seasonRegulation(season);
+    const rules = { label: voted.label, changes: voted.changes };
+    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), drivers: roster, rules });
+  }, [mode, season, management.playerTeamId, management.livery, management.contracts, roster, challenge]);
   const handleNewCareer = (teamId: string, name: string, startYear?: number) => {
     // [MD1] Con un Desafío activo, se aparca; la carrera profesional aparcada que hubiera pasa a su ranura.
     if (liveKind === 'desafio') {
@@ -1868,7 +1879,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const hubRound = nextRound(championship, season);
   const hubCircuit = hubRound ? OFFICIAL_CIRCUITS[hubRound.circuitId] : undefined;
   const hubNext = hubRound && hubCircuit
-    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint), rules: regulationFor(seasonYear(season)).label }
+    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint), rules: seasonRegulation(season).label }
     : null;
   const hubPending = pendingDecisions({ teamId: management.playerTeamId, management, program, components, raceIndex: grandsPrixRun(championship), round: hubRound?.round });
   const hubBadges: Partial<Record<HubSection, number>> = {};
@@ -2018,8 +2029,36 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   if (currentView === 'home' && mode === 'career' && openingPresentation && !winter && presentation) {
     return <div className={styles.presentationScreen}><Suspense fallback={null}><SeasonPresentation presentation={presentation} doneLabel="Empezar la temporada" onDone={() => setOpeningPresentation(false)} /></Suspense></div>;
   }
+  /**
+   * [MD12] Se vota en el invierno del Desafío: lo pagado sale del saldo, lo aprobado entra en el reglamento de la
+   * temporada que empieza (con el reglamento nuevo, los coches se acercan) y la crónica y Rebufo lo cuentan.
+   */
+  const voteFederation = (mine: Record<string, MyVote>, bought: Record<string, string[]>) => {
+    if (!challenge?.vote) return;
+    const { challenge: voted, record } = castVote(challenge, mine, bought);
+    if (!record) return;
+    const teamId = management.playerTeamId;
+    const managed = record.spent ? { ...management, finance: charge(management.finance, teamId, { round: 0, kind: 'federacion', label: 'Votación de la federación', amount: record.spent }) } : management;
+    let nextSeason = season;
+    if (seasonYear(season) === record.year) {
+      nextSeason = { ...season, rules: votedRegulation(voted.votes, record.year).ruleSetId };
+      if (bigChangeIn(voted.votes, record.year) && season.form) nextSeason = { ...nextSeason, form: compressForm(season.form) };
+      saveSeason(nextSeason);
+    }
+    if (managed !== management) saveManagement(managed);
+    const approved = record.results.filter(r => r.approved).map(r => ruleChangeById(r.id)?.title ?? r.id);
+    const decision = approved.length ? approved.join(' · ') : 'Todo sigue igual';
+    const team = seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const told = approved.length ? withChronicle(voted, [{ id: `reglamento-${record.year}`, kind: 'reglamento', year: record.year, round: 0, vars: { DECISION: decision, ANIO: record.year, EQUIPO: team } }]) : voted;
+    saveChallenge(postRebufo(told, `votacion-${record.year}`, ['votacion'], 2, { DECISION: decision }, { management: managed, season: nextSeason }));
+  };
   if (currentView === 'home' && mode === 'career' && winter) {
-    return <WinterScreen report={winter} onConfirm={() => showWinter(null)} onLivery={() => setLiveryEditor('winter')}
+    const winterYear = seasonYear(season), winterVote = challenge?.vote?.year === winterYear ? challenge.vote : undefined;
+    const winterRecord = challenge?.votes?.find(v => v.year === winterYear);
+    // [MD12] Sin votar, al empezar la temporada se vota igual: te abstienes.
+    return <WinterScreen report={winter} onConfirm={() => { if (winterVote) voteFederation({}, {}); showWinter(null); }} onLivery={() => setLiveryEditor('winter')}
+      federation={challenge && (winterVote || winterRecord) ? <ChallengeFederation key={winterYear} vote={winterVote} record={winterRecord} balance={balanceOf(management.finance, management.playerTeamId)}
+        teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} onVote={voteFederation} /> : undefined}
       presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined}
       silly={challenge ? <ChallengeSillySeason report={winter} rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === (winter.year ?? 0))}
         bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} /> : undefined} />;
@@ -2203,7 +2242,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         componentCostOf={(driverId, type) => componentCost(components, driverId, type)}
         raceFormat={effectiveFormat}
         sprintAvailable={sprintAvailable}
-        rulesLabel={mode === 'career' ? regulationFor(seasonYear(season)).label : undefined}
+        rulesLabel={mode === 'career' ? seasonRegulation(season).label : undefined}
         onSelectFormat={setRaceFormat}
         weatherScenarioId={weatherScenarioId}
         onSelectWeather={devMode ? setWeatherScenarioId : undefined}

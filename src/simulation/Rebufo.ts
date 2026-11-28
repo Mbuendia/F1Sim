@@ -33,6 +33,7 @@ const BUZZ: Record<RebufoTrigger, { followers: number; noise: number }> = {
   cero: { followers: -400, noise: 2500 }, abandono: { followers: -1500, noise: 9000 }, rivalGana: { followers: 0, noise: 6000 },
   decision: { followers: 300, noise: 3000 }, evento: { followers: 600, noise: 5000 }, fichaje: { followers: 0, noise: 30000 },
   rumor: { followers: 0, noise: 8000 }, despido: { followers: -20000, noise: 50000 }, invierno: { followers: 0, noise: 5000 },
+  votacion: { followers: 200, noise: 7000 },
 };
 
 function seeded(seed: number): () => number {

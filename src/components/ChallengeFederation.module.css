@@ -1,0 +1,18 @@
+/* [MD12, 28/11/2026] Votación de la federación en el invierno del Desafío. */
+.list { display: flex; flex-direction: column; gap: 12px; }
+.proposal { border-left: 4px solid var(--aviso); }
+.proposal[data-result='aprobado'] { border-left-color: var(--positivo); }
+.proposal[data-result='rechazado'] { border-left-color: var(--text-3); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.title { font-family: var(--font-titular); font-size: var(--letra-4); text-transform: uppercase; line-height: 1; }
+.tally, .verdict { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.proposal[data-result='aprobado'] .verdict { color: var(--positivo); }
+.text { margin: 0; font-size: var(--letra-2); line-height: 1.4; color: var(--text-2); }
+.teams { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.team { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); font-size: var(--letra-1); line-height: 1.3; background: transparent; color: var(--text-2); font-family: inherit; }
+.team[data-vote='si'] { border-color: var(--positivo); color: var(--positivo); }
+.team[data-vote='no'] { border-color: var(--negativo); color: var(--negativo); }
+button.team { cursor: pointer; border-style: dashed; border-color: var(--aviso); color: var(--aviso); }
+button.team[aria-pressed='true'] { border-style: solid; background: color-mix(in srgb, var(--aviso) 14%, transparent); }
+button.team:disabled { cursor: not-allowed; opacity: .55; }
+.mine { display: flex; flex-wrap: wrap; gap: 8px; }

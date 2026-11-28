@@ -31,7 +31,7 @@ export interface PresentationCard {
   delta: number | null;
   drivers: PresentationDriver[];
 }
-export interface SeasonPresentation { year: number; previousYear: number | null; cards: PresentationCard[] }
+export interface SeasonPresentation { year: number; previousYear: number | null; cards: PresentationCard[]; /** [MD12] El reglamento de la temporada (el votado en el Desafío); sin él, el del año. */ rules?: { label: string; changes: string[] } }
 
 const FIRST_YEAR = 2023;
 const ranking = (form: TeamForm): Record<string, number> =>
@@ -46,7 +46,7 @@ const pairs = (lineup: Record<string, string>): Record<string, string[]> => {
  * La presentación de un año. Sin datos del año anterior (antes de 2023) no hay comparación. En la carrera profesional
  * se le pasan la fuerza y la alineación de la temporada (con la librea del jugador y los fichajes); si no, los del año.
  */
-export function seasonPresentation(year: number, playerTeamId: string, opts: { form?: TeamForm | null; lineup?: Record<string, string>; previousForm?: TeamForm | null; previousLineup?: Record<string, string>; drivers?: Record<string, Driver> } = {}): SeasonPresentation {
+export function seasonPresentation(year: number, playerTeamId: string, opts: { form?: TeamForm | null; lineup?: Record<string, string>; previousForm?: TeamForm | null; previousLineup?: Record<string, string>; drivers?: Record<string, Driver>; rules?: { label: string; changes: string[] } } = {}): SeasonPresentation {
   // [MD10, 28/11/2026] Con la carrera profesional, los pilotos de la partida (los de la cantera y los fichados) también.
   const driverOf = (id: string): Driver | undefined => opts.drivers?.[id] ?? DRIVERS[id] ?? EXTRA_DRIVERS[id];
   const previousYear = year - 1 >= FIRST_YEAR ? year - 1 : null;
@@ -76,5 +76,5 @@ export function seasonPresentation(year: number, playerTeamId: string, opts: { f
     };
   });
   cards.sort((a, b) => (a.player === b.player ? a.expected - b.expected : a.player ? -1 : 1));
-  return { year, previousYear, cards };
+  return { year, previousYear, cards, ...(opts.rules ? { rules: { label: opts.rules.label, changes: opts.rules.changes } } : {}) };
 }

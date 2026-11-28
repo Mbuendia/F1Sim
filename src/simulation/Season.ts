@@ -16,6 +16,9 @@ import type { RaceResult } from './RaceResult';
 import { constructorStandings } from './RaceResult';
 import type { TireSet } from './TireInventory';
 import { calendarFor, DEFAULT_SEASON_YEAR, fastestLapPoint } from '../data/calendar';
+import { regulationByRuleSet, regulationFor } from '../rules/regulations';
+import type { Regulation } from '../rules/regulations';
+import { ruleSetExists } from '../rules/ruleSets';
 import type { CalendarRound } from '../data/calendar';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { drawWeatherScenario } from '../data/weatherScenarios';
@@ -63,13 +66,20 @@ export interface SeasonState {
   year?: number;
   /** [TL2] Fuerza y motor de cada equipo este año; sin ella (partidas de antes de TL2), los de teams.ts. */
   form?: TeamForm;
+  /** [MD12] Perfil de reglas votado de ese año (Desafío desde 2027); sin él, el reglamento del año (MD11). */
+  rules?: string;
 }
 
 /** [T4.12] La semilla del tiempo (y [TL1] el año) pasan de un estado de la temporada al siguiente. */
-const keepSeed = (season: SeasonState): { weatherSeed?: number; year?: number; form?: TeamForm } => ({
+const keepSeed = (season: SeasonState): { weatherSeed?: number; year?: number; form?: TeamForm; rules?: string } => ({
   ...(season.weatherSeed === undefined ? {} : { weatherSeed: season.weatherSeed }), ...(season.year === undefined ? {} : { year: season.year }),
-  ...(season.form === undefined ? {} : { form: season.form }),
+  ...(season.form === undefined ? {} : { form: season.form }), ...(season.rules === undefined ? {} : { rules: season.rules }),
 });
+
+/** [MD12] El reglamento de la temporada: el votado (Desafío desde 2027) o el del año (MD11). */
+export function seasonRegulation(season: SeasonState = emptySeason()): Regulation {
+  return season.rules ? regulationByRuleSet(season.rules) : regulationFor(seasonYear(season));
+}
 
 /** [TL2] Fuerza y motor de cada equipo en la temporada; null en las partidas de antes de TL2 (los de teams.ts). */
 export function seasonForm(season: SeasonState = emptySeason()): TeamForm | null {
@@ -139,7 +149,7 @@ export function parseSeason(text: string | null): SeasonState {
       const valid = weekend && typeof weekend === 'object' && Number.isInteger(weekend.round) && weekend.round >= 1 && weekend.round <= SEASON_RACES
         && weekend.tyres && typeof weekend.tyres === 'object' && !Array.isArray(weekend.tyres);
       const practice = readPractice(data.practice);
-      const seed = { ...(Number.isInteger(data.weatherSeed) ? { weatherSeed: data.weatherSeed as number } : {}), ...(practice ? { practice } : {}), ...(Number.isInteger(data.year) ? { year: data.year as number } : {}), ...(isTeamForm(data.form) ? { form: data.form as TeamForm } : {}) };
+      const seed = { ...(Number.isInteger(data.weatherSeed) ? { weatherSeed: data.weatherSeed as number } : {}), ...(practice ? { practice } : {}), ...(Number.isInteger(data.year) ? { year: data.year as number } : {}), ...(isTeamForm(data.form) ? { form: data.form as TeamForm } : {}), ...(typeof data.rules === 'string' && ruleSetExists(data.rules) ? { rules: data.rules as string } : {}) };
       return valid ? { version: 1, skipped: validRounds(data.skipped), weekend: { round: weekend.round, tyres: weekend.tyres }, ...seed } : { version: 1, skipped: validRounds(data.skipped), ...seed };
     }
   } catch { /* guardado ilegible */ }
@@ -291,8 +301,8 @@ function settledManagement(career: CareerProgress, round: number | undefined, fo
  * [TL1] Reglamento del año: en 2023 y 2024 quien marca la vuelta rápida suma un punto si acaba entre los diez primeros
  * (nunca en el sprint). Desde 2025, el resultado no cambia.
  */
-export function withFastestLapPoint(result: RaceResult, format: 'gp' | 'sprint', year: number): RaceResult {
-  if (format !== 'gp' || !fastestLapPoint(year) || !result.fastestLap) return result;
+export function withFastestLapPoint(result: RaceResult, format: 'gp' | 'sprint', year: number, point = fastestLapPoint(year)): RaceResult {
+  if (format !== 'gp' || !point || !result.fastestLap) return result;
   const name = result.fastestLap.driverName;
   const row = result.rows.find(r => r.driverName === name);
   if (!row || row.position === null || row.position > 10 || row.status !== 'clasificado') return result;
@@ -330,7 +340,7 @@ export function settleRace(career: CareerProgress, race: {
   stops?: RoundSettlement['stops'];
 }): SettledCareer {
   if (!race.counts || race.result.status !== 'final') return { ...career, closed: null };
-  race = { ...race, result: withFastestLapPoint(race.result, race.format, seasonYear(career.season)) };
+  race = { ...race, result: withFastestLapPoint(race.result, race.format, seasonYear(career.season), seasonRegulation(career.season).fastestLapPoint) };
   const championship = addRace(career.championship, race.id, race.circuitId, race.result, race.format);
   const round = nextRound(career.championship, career.season)?.round;
   // [T4.1] El dinero de la ronda se liquida con el resultado: una sola vez por ronda y formato.

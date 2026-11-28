@@ -7,6 +7,8 @@
 // «fia-2025» contiene solo reglas y decisiones de Dirección; «personalizado-2025» es el comportamiento actual del
 // juego (las mismas reglas más los ajustes propios) y es el perfil por defecto mientras no se apruebe otro.
 
+import { ruleChangeById } from '../data/federation';
+
 export type RuleOrigin = 'fia' | 'direccion' | 'juego';
 
 export interface RuleValue {
@@ -158,9 +160,32 @@ export const RULE_SETS: Record<string, RuleSet> = {
 /** [MD11] Perfiles de cada año, aparte de los dos de base (R01): los usan la carrera profesional y el Desafío. */
 export const SEASON_RULE_SETS: Record<string, RuleSet> = Object.fromEntries(SEASON_SETS.map(set => [set.id, set]));
 
-/** Hay un perfil con ese id (de base o de un año). */
+// [MD12] Perfil de un año del Desafío desde 2027 con los cambios que ha votado la federación, en orden: el de 2026 más
+// cada cambio («temporada-2027+mguk-400+puntos-12»). Sin cambios, «temporada-2027» es el de 2026 con su año.
+const VOTED = /^temporada-([0-9]{4})((?:[+][a-z0-9-]+)*)$/;
+const voted = new Map<string, RuleSet>();
+function votedRuleSet(id: string): RuleSet | undefined {
+  const match = VOTED.exec(id);
+  if (!match || Number(match[1]) <= 2026) return undefined;
+  const cached = voted.get(id);
+  if (cached) return cached;
+  const changes = match[2].split('+').filter(Boolean).map(ruleChangeById);
+  if (changes.some(change => !change)) return undefined;
+  const values: Partial<Record<RuleKey, RuleValue>> = { ...SEASON_RULE_SETS['temporada-2026'].values };
+  for (const change of changes) {
+    for (const [key, value] of Object.entries(change!.rules ?? {}) as [RuleKey, number][]) {
+      const { note: _note, ...base } = values[key]!;
+      values[key] = { ...base, value, origin: 'juego', source: `Votación de la federación de parodia (Desafío): «${change!.title}»` };
+    }
+  }
+  const set: RuleSet = { id, label: `FAI ${match[1]}`, edition: Number(match[1]), values };
+  voted.set(id, set);
+  return set;
+}
+
+/** Hay un perfil con ese id (de base, de un año o, [MD12], de un año votado del Desafío). */
 export function ruleSetExists(id: string): boolean {
-  return Boolean(RULE_SETS[id] ?? SEASON_RULE_SETS[id]);
+  return Boolean(RULE_SETS[id] ?? SEASON_RULE_SETS[id] ?? votedRuleSet(id));
 }
 
 export const DEFAULT_RULE_SET_ID = 'personalizado-2025';
@@ -194,7 +219,7 @@ export function validateRuleSet(set: RuleSet): string[] {
 
 /** Perfil por id, validado. Un id desconocido o un perfil inválido detienen la carga con un mensaje claro. */
 export function getRuleSet(id: string = DEFAULT_RULE_SET_ID): RuleSet {
-  const set = RULE_SETS[id] ?? SEASON_RULE_SETS[id];
+  const set = RULE_SETS[id] ?? SEASON_RULE_SETS[id] ?? votedRuleSet(id);
   if (!set) {
     throw new Error(`Perfil de reglas desconocido: «${id}». Disponibles: ${[...Object.keys(RULE_SETS), ...Object.keys(SEASON_RULE_SETS)].join(', ')}.`);
   }

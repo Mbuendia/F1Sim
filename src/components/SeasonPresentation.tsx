@@ -67,6 +67,8 @@ function LiveryCompare({ card, year, previousYear, portraits }: { card: Presenta
 
 export default function SeasonPresentation({ presentation, onDone, doneLabel = 'Continuar', embedded = false }: { presentation: Presentation; onDone: () => void; doneLabel?: string; /** Dentro del invierno: sin «Saltar» ni botón final (el invierno sigue con el suyo). */ embedded?: boolean }) {
   const { year, previousYear, cards } = presentation;
+  // [MD12] El reglamento votado de la temporada (Desafío desde 2027) o el del año.
+  const rules = presentation.rules ?? regulationFor(year);
   const [index, setIndex] = useState(0);
   const [portraits, setPortraits] = useState<Record<string, string>>({});
   const hostRef = useRef<HTMLDivElement>(null);
@@ -224,9 +226,9 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
         <span className={styles.count}>{index + 1} / {cards.length}</span>
       </header>
       {/* [MD11, 28/11/2026] Lo que cambia en el reglamento de ese año. */}
-      <ul className={styles.rules} data-rules aria-label={`Reglamento ${regulationFor(year).label}`}>
-        <li><b>Reglamento {regulationFor(year).label}</b></li>
-        {regulationFor(year).changes.map(change => <li key={change}>{change}</li>)}
+      <ul className={styles.rules} data-rules aria-label={`Reglamento ${rules.label}`}>
+        <li><b>Reglamento {rules.label}</b></li>
+        {rules.changes.map(change => <li key={change}>{change}</li>)}
       </ul>
       <div className={styles.stage}>
         {webgl ? <div ref={hostRef} className={styles.canvas} role="img" aria-label={`El coche de ${card.name} en el escenario`} /> : null}

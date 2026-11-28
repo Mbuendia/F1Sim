@@ -12,6 +12,8 @@
 //     de 2025 en el mismo circuito y con adelantamientos.
 //  5. La interfaz: «Reglas: FAI 2026» en el inicio, lo que cambia en la presentación y «Adelantamiento» en vez de «DRS».
 //  6. Capturas en docs/md11/ y su explicación, tras una partida que llega a 2026.
+// [28/11/2026, con permiso del usuario] MD12: en los casos 2 y 5, los puntos de la simulación rápida y las etiquetas del
+// inicio leen el reglamento de la temporada.
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { raceFactory } from '../support/race.mjs';
 
@@ -44,7 +46,9 @@ export default async function run({ server, assert, test }) {
     const ctx = { totalLaps: 50, suspended: false, greenLaps: 50, leaderLaps: 50 };
     const custom = { race: [9, 5, 1], sprint: [3, 1] };
     const read = same(pointsTable({ ...ctx, points: custom }), custom.race) && same(pointsTable({ ...ctx, format: 'sprint', points: custom }), custom.sprint) && same(pointsTable(ctx), POINTS_2025);
-    const wired = /points: regulationByRuleSet\(sim\.rules\.id\)/.test(src('src/simulation/race/startAndResult.ts')) && /points: regulationFor\(year\)\.points/.test(src('src/App.tsx'));
+    // [Cambiado el 28/11/2026 con permiso del usuario, por MD12] La simulación rápida lee los puntos del reglamento de la
+    // temporada (seasonRegulation: el del año o, en el Desafío desde 2027, el votado).
+    const wired = /points: regulationByRuleSet\(sim\.rules\.id\)/.test(src('src/simulation/race/startAndResult.ts')) && /points: seasonRegulation\(season\)\.points/.test(src('src/App.tsx'));
     assert(points && flap && read && wired, 'MD11: los puntos de carrera y sprint salen del reglamento del año (los mismos de hoy) y el punto de la vuelta rápida solo en 2023 y 2024',
       JSON.stringify({ points, flap, read, wired }));
   });
@@ -113,8 +117,10 @@ export default async function run({ server, assert, test }) {
   await test('MD11.5: la interfaz con el reglamento del año', () => {
     const home = src('src/components/HomeScreen.tsx'), app = src('src/App.tsx');
     // En la carrera profesional el inicio es el de la gestión (HubHome): la etiqueta va en la tarjeta de la siguiente carrera.
-    const hub = /Reglas: <b>\{next\.rules\}<\/b>/.test(src('src/components/HubHome.tsx')) && /rules: regulationFor\(seasonYear\(season\)\)\.label/.test(app);
-    const label = hub && /Reglas: <strong>\{rulesLabel/.test(home) && /rulesLabel=\{mode === 'career' \? regulationFor\(seasonYear\(season\)\)\.label/.test(app) && R.regulationFor(2026).label === 'FAI 2026';
+    // [Cambiado el 28/11/2026 con permiso del usuario, por MD12] Las dos etiquetas leen el reglamento de la temporada
+    // (seasonRegulation: el del año o, en el Desafío desde 2027, el votado), no regulationFor(seasonYear(season)).
+    const hub = /Reglas: <b>\{next\.rules\}<\/b>/.test(src('src/components/HubHome.tsx')) && /rules: seasonRegulation\(season\)\.label/.test(app);
+    const label = hub && /Reglas: <strong>\{rulesLabel/.test(home) && /rulesLabel=\{mode === 'career' \? seasonRegulation\(season\)\.label/.test(app) && R.regulationFor(2026).label === 'FAI 2026';
     const pres = /data-rules/.test(src('src/components/SeasonPresentation.tsx')) && R.regulationFor(2026).changes.length >= 2 && R.regulationFor(2025).changes.length >= 1;
     const badge = src('src/components/DrsStatusBadge.tsx');
     const overtake = /activeRegulation\(\)\.overtakeName/.test(badge) && /setActiveRegulation\(/.test(app);
