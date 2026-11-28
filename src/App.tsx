@@ -125,11 +125,12 @@ import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
-import { seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
+import { raceSeasonForm, seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
 import { getRuleSet, DEFAULT_RULE_SET_ID } from './rules/ruleSets';
 import { regulationFor, regulationByRuleSet, setActiveRegulation } from './rules/regulations';
 import { bigChangeIn, compressForm, FEDERATION, votedRegulation } from './simulation/Federation';
+import { afterBigChange, eraLine } from './simulation/CarYear';
 import type { MyVote } from './simulation/Federation';
 import { ruleChangeById } from './data/federation';
 import { ChallengeFederation } from './components/ChallengeFederation';
@@ -447,8 +448,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [TL2] En la carrera profesional, la fuerza y el motor de cada equipo son los del año de la temporada.
     // [TL5] Con tu librea en tu equipo.
     simulation.setTeamForm(mode === 'career' ? withPlayerLivery(seasonForm(season), management.playerTeamId, seasonYear(season), management.livery) : null);
+    // [MD14] Con el agarre que han ganado todos los coches desde 2026 (o perdido con un reglamento nuevo).
+    if (mode === 'career' && season.era) simulation.setTeamForm(withPlayerLivery(raceSeasonForm(season), management.playerTeamId, seasonYear(season), management.livery));
     // [MD5] En el Desafío, el coche de tu equipo lleva además tus ventajas de ritmo y fiabilidad.
-    const raceForm = seasonForm(season), perks = perkIds(challengeRef.current);
+    const raceForm = raceSeasonForm(season), perks = perkIds(challengeRef.current);
     if (mode === 'career' && raceForm && perks.length) simulation.setTeamForm(withPlayerLivery(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, seasonYear(season), management.livery));
     // [MD13] Y el ritmo de los agujeros del reglamento que explotas (la mitad si te los han copiado).
     const holes = mode === 'career' && raceForm ? loopholePace(challengeRef.current?.loopholes, seasonRegulation(season).ruleSetId) : 0;
@@ -1885,7 +1888,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       ? (challenge.vote?.year === year ? { label: `FAI ${year}`, changes: ['La federación vota los cambios este invierno'] } : votedRegulation(challenge.votes, year))
       : seasonRegulation(season);
     const rules = { label: voted.label, changes: voted.changes };
-    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), drivers: roster, rules });
+    // [MD14] Y cómo cambian los tiempos por vuelta frente al año anterior.
+    const shown = seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), drivers: roster, rules }), pace = eraLine(season.era);
+    return pace ? { ...shown, pace } : shown;
   }, [mode, season, management.playerTeamId, management.livery, management.contracts, roster, challenge]);
   const handleNewCareer = (teamId: string, name: string, startYear?: number) => {
     // [MD1] Con un Desafío activo, se aparca; la carrera profesional aparcada que hubiera pasa a su ranura.
@@ -2076,6 +2081,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (seasonYear(season) === record.year) {
       nextSeason = { ...season, rules: votedRegulation(voted.votes, record.year).ruleSetId };
       if (bigChangeIn(voted.votes, record.year) && season.form) nextSeason = { ...nextSeason, form: compressForm(season.form) };
+      // [MD14] Y el reglamento nuevo frena los coches: el año no suma agarre y pierden algo.
+      if (bigChangeIn(voted.votes, record.year)) nextSeason = { ...nextSeason, era: afterBigChange(season.era) };
       saveSeason(nextSeason);
     }
     if (managed !== management) saveManagement(managed);

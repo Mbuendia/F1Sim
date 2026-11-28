@@ -166,6 +166,8 @@ interface ProgramLike { legacy?: Record<string, unknown[]> }
 export const EVOLUTION = {
   /** Parte de la diferencia con la media que conserva el coche nuevo (el resto se lo come la parrilla). */
   KEEP: 0.85,
+  /** [MD14] Con el reglamento nuevo de 2026 la herencia pesa menos: la parrilla se aprieta y el orden se mezcla. */
+  KEEP_NEW_RULES: 0.6,
   /** Fuerza que suma cada mejora heredada, frente a la media de la parrilla. */
   PER_UPGRADE: 0.0005,
   /** Azar de un año a otro (más o menos). */
@@ -195,7 +197,7 @@ export function evolveForm(form: TeamForm, nextYear: number, program: ProgramLik
     const noise = (rng() * 2 - 1) * EVOLUTION.NOISE;
     const jackpot = ranked.indexOf(id) >= 4 && rng() < EVOLUTION.JACKPOT_CHANCE ? EVOLUTION.JACKPOT : 0;
     const carPerformance = round4(Math.min(EVOLUTION.MAX, Math.max(EVOLUTION.MIN,
-      mean + (current.carPerformance - mean) * EVOLUTION.KEEP + (upgrades[id] - meanUpgrades) * EVOLUTION.PER_UPGRADE + noise + jackpot)));
+      mean + (current.carPerformance - mean) * (nextYear === 2026 ? EVOLUTION.KEEP_NEW_RULES : EVOLUTION.KEEP) + (upgrades[id] - meanUpgrades) * EVOLUTION.PER_UPGRADE + noise + jackpot)));
     const engine = nextYear === 2026 ? engineFor(id, 2026) : {};
     // [TL3] Librea y nombre del año nuevo: hasta 2026 los de la tabla; después, la librea propia de la partida.
     const look = { name: seasonTeamName(id, nextYear), livery: seasonLivery(id, nextYear, seed) };

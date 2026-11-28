@@ -229,6 +229,7 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
       <ul className={styles.rules} data-rules aria-label={`Reglamento ${rules.label}`}>
         <li><b>Reglamento {rules.label}</b></li>
         {rules.changes.map(change => <li key={change}>{change}</li>)}
+        {presentation.pace && <li data-era>{presentation.pace}</li>}
       </ul>
       <div className={styles.stage}>
         {webgl ? <div ref={hostRef} className={styles.canvas} role="img" aria-label={`El coche de ${card.name} en el escenario`} /> : null}
