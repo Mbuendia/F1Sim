@@ -1,0 +1,11 @@
+/* [MD13, 28/11/2026] Agujeros del reglamento en el centro de gestión del Desafío. */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hole { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 6%, transparent); }
+.hole[data-status='explotando'] { border-left-color: var(--accion); }
+.hole[data-status='legal'] { border-left-color: var(--positivo); }
+.hole[data-status='prohibido'], .hole[data-status='sancionado'] { border-left-color: var(--negativo); opacity: .75; }
+.text { margin: 0; font-size: var(--letra-2); line-height: 1.4; color: var(--text-2); }
+.status { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.hole[data-status='explotando'] .status { color: var(--accion); }
+.hole[data-status='legal'] .status { color: var(--positivo); }
+.hole[data-status='prohibido'] .status, .hole[data-status='sancionado'] .status { color: var(--negativo); }

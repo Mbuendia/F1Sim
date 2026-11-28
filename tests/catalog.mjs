@@ -691,6 +691,7 @@ export const modules = [
   { "id": "car-2026-md10", "tasks": ["MD10"], "sprint": "17", "kind": "contract" },
   { "id": "regulations-md11", "tasks": ["MD11"], "sprint": "17", "kind": "contract" },
   { "id": "votes-md12", "tasks": ["MD12"], "sprint": "17", "kind": "contract" },
+  { "id": "loopholes-md13", "tasks": ["MD13"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

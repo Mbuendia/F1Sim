@@ -7,7 +7,9 @@
 export type RebufoAuthor = 'equipo' | 'piloto' | 'rival' | 'aficion' | 'prensa' | 'federacion' | 'memes';
 export type RebufoTrigger = 'victoria' | 'podio' | 'puntos' | 'cero' | 'abandono' | 'rivalGana' | 'decision' | 'evento' | 'fichaje' | 'rumor' | 'despido' | 'invierno'
   /** [MD12] La votación de la federación ({DECISION}: lo aprobado o «Todo sigue igual»). */
-  | 'votacion';
+  | 'votacion'
+  /** [MD13] Protesta contra un agujero del reglamento y copia de los rivales ({DECISION}: el agujero). */
+  | 'protesta' | 'copia';
 
 export interface RebufoTemplate { trigger: RebufoTrigger; author: RebufoAuthor; text: string; poll?: string[] }
 
@@ -121,6 +123,15 @@ export const REBUFO: RebufoTemplate[] = [
   { trigger: 'votacion', author: 'prensa', text: 'La federación ha votado: «{DECISION}». En {EQUIPO} ya hacen cuentas.' },
   { trigger: 'votacion', author: 'memes', text: 'Los equipos saliendo de la votación de la federación («{DECISION}»): 🤝😇. Los equipos en el aparcamiento: 🔪' },
   { trigger: 'votacion', author: 'aficion', text: '«{DECISION}». Yo solo quiero saber si el año que viene se adelanta o no.' },
+  // [MD13] Agujeros del reglamento
+  { trigger: 'protesta', author: 'rival', text: 'Hemos presentado una protesta formal contra {EQUIPO} por «{DECISION}». Por el deporte. Y por los puntos.' },
+  { trigger: 'protesta', author: 'federacion', text: 'Los comisarios estudian «{DECISION}» en el coche de {EQUIPO}. Han pedido lupa, metro y un café largo.' },
+  { trigger: 'protesta', author: 'prensa', text: 'Polémica en el paddock: los rivales señalan «{DECISION}» en {EQUIPO}. La federación decidirá.' },
+  { trigger: 'protesta', author: 'memes', text: 'Los ingenieros de {EQUIPO} explicando «{DECISION}» a los comisarios: 🧑‍🏫📐🙃' },
+  { trigger: 'protesta', author: 'aficion', text: 'Si «{DECISION}» es trampa o genialidad depende de si eres de {EQUIPO} o no. Yo lo tengo claro.' },
+  { trigger: 'copia', author: 'prensa', text: 'Media parrilla aparece con su versión de «{DECISION}». En {EQUIPO} ya no son los únicos listos.' },
+  { trigger: 'copia', author: 'memes', text: '{EQUIPO} inventando «{DECISION}» / el resto de la parrilla una semana después: 📸📸📸' },
+  { trigger: 'copia', author: 'equipo', text: 'Nos halaga que copien «{DECISION}». Nos halagaría más que no lo hicieran.' },
   { trigger: 'votacion', author: 'equipo', text: 'Respetamos la decisión de la federación («{DECISION}»). Nuestros abogados también la respetan, de momento.' },
 ];
 

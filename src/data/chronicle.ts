@@ -11,7 +11,9 @@ export type ChronicleKind =
   // [MD9] Lo elegido al empezar con los desbloqueos: la ventaja inicial y cada reto.
   | 'desbloqueo' | 'reto'
   // [MD12] Lo que aprueba la federación para el año siguiente.
-  | 'reglamento';
+  | 'reglamento'
+  // [MD13] Los agujeros del reglamento: el que encuentras y el que te prohíben o te sancionan.
+  | 'agujero' | 'prohibido' | 'sancion';
 
 export interface ChronicleTemplate { title: string; text: string }
 
@@ -19,7 +21,7 @@ export interface ChronicleTemplate { title: string; text: string }
 export const CHRONICLE_WEIGHT: Record<ChronicleKind, number> = {
   despido: 100, campeon: 95, campeonPiloto: 90, victoria: 85, mejorPuesto: 70, podio: 65, fichaje: 60, doblePodio: 58,
   fallado: 55, seVa: 50, maldicion: 45, riesgo: 42, puntos: 40, dobleAbandono: 38, objetivos: 35, rumor: 30, ventaja: 28, decision: 20,
-  reto: 33, desbloqueo: 25, reglamento: 22,
+  reto: 33, desbloqueo: 25, reglamento: 22, agujero: 32, prohibido: 48, sancion: 52,
 };
 
 export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
@@ -112,6 +114,21 @@ export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
     { title: 'El rumor era verdad', text: 'El paddock lo dijo en verano: {ESTRELLA} acaba en {DESTINO}. Ahora todos lo sabían.' },
     { title: 'Ya se decía', text: '{ESTRELLA} a {DESTINO}, como contaban los rumores. El mecánico del asiento tenía razón.' },
     { title: 'Humo con fuego', text: 'Se cumple el rumor: {ESTRELLA} firma por {DESTINO}. Los que dijeron «humo» invitan a cenar.' },
+  ],
+  agujero: [
+    { title: 'Un agujero en el reglamento', text: 'Los ingenieros de {EQUIPO} encuentran «{DECISION}». Nadie en la fábrica sabe nada, oficialmente.' },
+    { title: 'Lectura creativa', text: '{EQUIPO} descubre «{DECISION}». El reglamento no lo prohíbe; tampoco lo invita.' },
+    { title: 'Eureka en la fábrica', text: '«{DECISION}»: lo que {EQUIPO} ha encontrado entre las líneas del reglamento.' },
+  ],
+  prohibido: [
+    { title: 'Se acabó el truco', text: 'La federación prohíbe «{DECISION}». En {EQUIPO} lo llaman «evolución del reglamento».' },
+    { title: 'Prohibido', text: '«{DECISION}» queda fuera de la ley. {EQUIPO} vuelve a la normalidad, a regañadientes.' },
+    { title: 'Los comisarios dicen no', text: 'Tras la protesta, «{DECISION}» queda prohibido. El ingeniero responsable pide unas vacaciones.' },
+  ],
+  sancion: [
+    { title: 'Multa y bronca', text: 'La federación prohíbe «{DECISION}» y multa a {EQUIPO}. La junta no está contenta.' },
+    { title: 'Pillados', text: '{EQUIPO}, sancionado por «{DECISION}». El cheque de la multa sale con cara de pocos amigos.' },
+    { title: 'Caro el atajo', text: '«{DECISION}» le cuesta a {EQUIPO} una multa y la paciencia de la directiva.' },
   ],
   reglamento: [
     { title: 'La federación cambia las reglas', text: 'Para {ANIO}: «{DECISION}». En {EQUIPO} se encierran a releer el reglamento.' },

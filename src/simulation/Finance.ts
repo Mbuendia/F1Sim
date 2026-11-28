@@ -37,13 +37,15 @@ export type LedgerKind = 'inicial' | 'arrastre' | 'ronda' | 'puntos' | 'premio' 
   /** [MD5] Ventajas y maldiciones del Desafío. */
   | 'ventaja'
   /** [MD12] Lo pagado para convencer a otros equipos en la votación de la federación. */
-  | 'federacion';
+  | 'federacion'
+  /** [MD13] Investigar agujeros del reglamento y las multas por explotarlos. */
+  | 'agujeros';
 
 /** Nombre de cada concepto al agrupar ingresos y gastos. */
 export const LEDGER_KIND_LABEL: Record<LedgerKind, string> = {
   inicial: 'Saldo inicial', arrastre: 'Saldo anterior', ronda: 'Ingreso de las rondas', puntos: 'Puntos', premio: 'Premio de constructores',
   operacion: 'Operación', intereses: 'Intereses', proyecto: 'Desarrollo', componente: 'Componentes', danos: 'Daños', obra: 'Obras',
-  mantenimiento: 'Instalaciones', sueldos: 'Sueldos', cantera: 'Cantera', fichaje: 'Fichajes', patrocinio: 'Patrocinio', prima: 'Primas', junta: 'Junta', decision: 'Decisiones', ventaja: 'Ventajas y maldiciones', federacion: 'Federación',
+  mantenimiento: 'Instalaciones', sueldos: 'Sueldos', cantera: 'Cantera', fichaje: 'Fichajes', patrocinio: 'Patrocinio', prima: 'Primas', junta: 'Junta', decision: 'Decisiones', ventaja: 'Ventajas y maldiciones', federacion: 'Federación', agujeros: 'Agujeros del reglamento',
 };
 
 /** Movimiento del libro: positivo es ingreso y negativo gasto, en miles. La ronda 0 es el arranque de la temporada. */

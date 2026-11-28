@@ -32,6 +32,8 @@ import type { EventSlot, PendingEvent, PerkRecord } from './Perks';
 import { streamSeed } from './Random';
 import { approvedChanges, bigChangeIn, FEDERATION, isPendingVote, isVoteRecord, proposeChanges, resolveVote } from './Federation';
 import type { MyVote, PendingVote, VoteRecord } from './Federation';
+import { afterGrandPrix, isLoopholeState, setExploit, startResearch, syncLoopholes } from './Loopholes';
+import type { LoopholeEvent, LoopholeState } from './Loopholes';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
 import { COMPONENTS_STORAGE_KEY } from './ComponentPool';
@@ -75,6 +77,8 @@ export interface ChallengeInfo {
   vote?: PendingVote;
   /** [MD12] Las votaciones resueltas: lo aprobado entra en el reglamento de su año. */
   votes?: VoteRecord[];
+  /** [MD13] Los agujeros del reglamento de la temporada: lo encontrado, lo que explotas y la investigación en marcha. */
+  loopholes?: LoopholeState;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -342,6 +346,29 @@ export function queueVote(info: ChallengeInfo, season: SeasonState, playerTeamId
   return { ...info, vote: proposeChanges(challengeSeed(info.seed, `votacion-${year}`), year, approvedChanges(info.votes, year - 1), form, playerTeamId, bigChangeIn(info.votes, year - 1)) };
 }
 
+/** [MD13] Los agujeros del reglamento `rules` (el de la temporada): si ha cambiado, los de antes dejan de contar. */
+export function challengeLoopholes(info: ChallengeInfo, rules: string): LoopholeState {
+  return syncLoopholes(info.loopholes, rules, challengeSeed(info.seed, `agujeros-${rules}`));
+}
+
+/** [MD13] Empieza una investigación en ese Gran Premio de la partida; null si ya hay una o no queda nada por encontrar. */
+export function researchLoophole(info: ChallengeInfo, rules: string, grandPrix: number): ChallengeInfo | null {
+  const state = startResearch(challengeLoopholes(info, rules), grandPrix);
+  return state ? { ...info, loopholes: state } : null;
+}
+
+/** [MD13] Empieza o deja de explotar un agujero encontrado. */
+export function exploitLoophole(info: ChallengeInfo, rules: string, id: string, on: boolean): ChallengeInfo {
+  return { ...info, loopholes: setExploit(challengeLoopholes(info, rules), id, on) };
+}
+
+/** [MD13] Tras un Gran Premio: la investigación, las copias y las protestas, con la multa y lo que cambia la junta. */
+export function loopholesAfterGrandPrix(info: ChallengeInfo, rules: string, grandPrix: number): { challenge: ChallengeInfo; events: LoopholeEvent[]; fine: number; board: number } {
+  if (!info.loopholes || info.loopholes.rules !== rules || info.over) return { challenge: info, events: [], fine: 0, board: 0 };
+  const after = afterGrandPrix(info.loopholes, grandPrix, challengeSeed(info.seed, `agujeros-${rules}-${grandPrix}`));
+  return { challenge: { ...info, loopholes: after.state }, events: after.events, fine: after.fine, board: after.board };
+}
+
 /** [MD12] Se vota lo pendiente: tus votos y a quién pagas. Devuelve la partida con el resultado y lo que has gastado. */
 export function castVote(info: ChallengeInfo, mine: Record<string, MyVote>, bought: Record<string, string[]> = {}): { challenge: ChallengeInfo; record: VoteRecord | null } {
   if (!info.vote) return { challenge: info, record: null };
@@ -356,7 +383,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -375,7 +402,9 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   // [MD12] La votación pendiente y las resueltas, solo con cambios del catálogo.
   const vote = isPendingVote(data.vote) ? data.vote : undefined;
   const votes = Array.isArray(data.votes) ? data.votes.filter(isVoteRecord) : [];
-  return { seed: normalizeSeed(data.seed), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+  // [MD13] Los agujeros, solo con ideas del catálogo.
+  const loopholes = isLoopholeState(data.loopholes) ? data.loopholes : undefined;
+  return { seed: normalizeSeed(data.seed), ...(loopholes ? { loopholes } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
     ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
     ...(start && (start.perk || start.retos) ? { start } : {}) };
 }

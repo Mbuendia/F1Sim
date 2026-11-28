@@ -79,7 +79,7 @@ import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
-import { castVote, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
 import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
@@ -133,6 +133,9 @@ import { bigChangeIn, compressForm, FEDERATION, votedRegulation } from './simula
 import type { MyVote } from './simulation/Federation';
 import { ruleChangeById } from './data/federation';
 import { ChallengeFederation } from './components/ChallengeFederation';
+import { ChallengeLoopholesPanel } from './components/ChallengeLoopholes';
+import { LOOPHOLE, loopholePace, withPace } from './simulation/Loopholes';
+import { loopholeById } from './data/loopholes';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
@@ -447,9 +450,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [MD5] En el Desafío, el coche de tu equipo lleva además tus ventajas de ritmo y fiabilidad.
     const raceForm = seasonForm(season), perks = perkIds(challengeRef.current);
     if (mode === 'career' && raceForm && perks.length) simulation.setTeamForm(withPlayerLivery(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, seasonYear(season), management.livery));
+    // [MD13] Y el ritmo de los agujeros del reglamento que explotas (la mitad si te los han copiado).
+    const holes = mode === 'career' && raceForm ? loopholePace(challengeRef.current?.loopholes, seasonRegulation(season).ruleSetId) : 0;
+    if (holes && raceForm) simulation.setTeamForm(withPlayerLivery(withPace(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, holes), management.playerTeamId, seasonYear(season), management.livery));
     // [TL7] Y el coche, el de ese año (el de 2025 en la carrera libre y el multijugador).
     setActiveCarYear(mode === 'career' ? seasonYear(season) : null);
-  }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season]);
+  }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season, challenge]);
   // [TL4] Las piezas de las mejoras que lleva cada coche del jugador (solo en la carrera profesional).
   useEffect(() => {
     if (mode !== 'career') { setPlayerCarUpgrades(null); return; }
@@ -962,6 +968,22 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [MD6] Tus pilotos con el ánimo por debajo de 20 piden salir: se van en el invierno.
     const leaving = wantsOutOf(next, pair);
     if (JSON.stringify(leaving) !== JSON.stringify(managed.wantsOut ?? [])) managed = { ...managed, wantsOut: leaving };
+    // [MD13] Los agujeros del reglamento tras el Gran Premio: la investigación, las copias y las protestas.
+    const holes = loopholesAfterGrandPrix(next, seasonRegulation(settled.season).ruleSetId, grandsPrixRun(settled.championship));
+    next = holes.challenge;
+    if (holes.fine) managed = { ...managed, finance: charge(managed.finance, teamId, { round, kind: 'agujeros', label: 'Multa de la federación', amount: holes.fine }) };
+    if (holes.board) managed = { ...managed, board: { ...managed.board, confidence: Math.max(0, Math.min(100, managed.board.confidence + holes.board)), history: [...managed.board.history, { round, delta: holes.board, reason: 'Sanción de la federación' }].slice(-30) } };
+    if (holes.events.length) {
+      const team = form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, state = { management: managed, season: settled.season };
+      for (const event of holes.events) {
+        const hole = event.id ? loopholeById(event.id) : undefined;
+        if (!hole) continue;
+        const kind = event.kind === 'encontrado' ? 'agujero' as const : event.kind === 'prohibido' ? 'prohibido' as const : event.kind === 'sancionado' ? 'sancion' as const : null;
+        if (kind) next = withChronicle(next, [{ id: `${kind}-${hole.id}-${year}`, kind, year, round, vars: { DECISION: hole.name, EQUIPO: team } }]);
+        if (event.kind === 'legal' || event.kind === 'prohibido' || event.kind === 'sancionado') next = postRebufo(next, `protesta-${hole.id}-${year}`, ['protesta'], 2, { DECISION: hole.name, RIVAL: names.RIVAL }, state);
+        if (event.kind === 'copiado') next = postRebufo(next, `copia-${hole.id}-${year}`, ['copia'], 1, { DECISION: hole.name }, state);
+      }
+    }
     if (managed !== after) saveManagement(managed);
     // [MD5] A mitad de temporada, su evento.
     const done = grandsPrixRun(settled.championship) + settled.season.skipped.length;
@@ -970,7 +992,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueRumors(next, year, managed, form, id => form[id]?.name ?? TEAMS[id]?.name ?? id, evolveForm(form, year + 1, settled.program, settled.season.weatherSeed ?? 1), seasonRounds(settled.season) - done);
     next = queueDilemma(next, year, round, { ...ctx, morale: [moraleOf(next.morale, pair[0]), moraleOf(next.morale, pair[1])] }, names, pair);
     if (next !== playing) saveChallenge(next);
-  }, [saveChallenge, saveManagement]);
+  }, [saveChallenge, saveManagement, postRebufo]);
 
   /** [R51] Guarda la carrera profesional tras una carrera o un salto; si la temporada se ha cerrado, lo enseña. */
   const applyCareer = useCallback((settled: SettledCareer) => {
@@ -1191,7 +1213,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const year = seasonYear(season);
     // [MD5] Con tus ventajas: ritmo y fiabilidad en el coche, y la lluvia aparte.
     const form = perkForm(seasonForm(season) ?? teamFormFor(year), perkIds(playing), management.playerTeamId);
-    const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), form, teamId => program.teams[teamId]?.installed.length ?? 0, driver => playing.morale?.[driver.id]);
+    // [MD13] Con el ritmo de los agujeros que explotas.
+    const cars = quickCars(Object.values(roster), driver => attributesOf(development, driver), withPace(form, management.playerTeamId, loopholePace(playing.loopholes, seasonRegulation(season).ruleSetId)), teamId => program.teams[teamId]?.installed.length ?? 0, driver => playing.morale?.[driver.id]);
     const teamName = (teamId: string) => form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
     const run = (format: 'gp' | 'sprint') => {
       const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
@@ -1784,8 +1807,18 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }}
         chronicle={{ count: (challenge.chronicle ?? []).length, onOpen: () => { setChronicleOf('live'); setCurrentView('cronica'); } }} />
       <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
+      {/* [MD13] Los agujeros del reglamento de la temporada. */}
+      <ChallengeLoopholesPanel state={challengeLoopholes(challenge, seasonRegulation(season).ruleSetId)} label={seasonRegulation(season).label} grandPrix={grandsPrixRun(championship)}
+        balance={balanceOf(management.finance, teamId)}
+        onResearch={() => {
+          const started = researchLoophole(challenge, seasonRegulation(season).ruleSetId, grandsPrixRun(championship));
+          if (!started) return;
+          saveManagement({ ...management, finance: charge(management.finance, teamId, { round: grandsPrixRun(championship), kind: 'agujeros', label: 'Investigar agujeros del reglamento', amount: LOOPHOLE.COST }) });
+          saveChallenge(started);
+        }}
+        onExploit={(id, on) => saveChallenge(exploitLoophole(challenge, seasonRegulation(season).ruleSetId, id, on))} />
     </>;
-  }, [challenge, management, season, championship, program, saveChallenge]);
+  }, [challenge, management, season, championship, program, saveChallenge, saveManagement]);
   const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
   /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
   const parkCurrent = () => {
