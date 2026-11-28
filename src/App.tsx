@@ -1836,8 +1836,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (mode !== 'career') return null;
     const year = seasonYear(season);
     const form = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), management.playerTeamId, year, management.livery);
-    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts) });
-  }, [mode, season, management.playerTeamId, management.livery, management.contracts]);
+    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), drivers: roster });
+  }, [mode, season, management.playerTeamId, management.livery, management.contracts, roster]);
   const handleNewCareer = (teamId: string, name: string, startYear?: number) => {
     // [MD1] Con un Desafío activo, se aparca; la carrera profesional aparcada que hubiera pasa a su ranura.
     if (liveKind === 'desafio') {

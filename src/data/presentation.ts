@@ -6,6 +6,7 @@ import { DRIVERS } from './drivers';
 import { EXTRA_DRIVERS, lineupFor, teamFormFor, type TeamForm } from './seasons';
 import type { SeasonLivery } from './seasonLiveries';
 import { TEAMS } from './teams';
+import type { Driver } from '../types/f1';
 
 /** Coche de cada año: el modelo cambia con el reglamento (2023, 2024, 2025 y desde 2026). */
 export const modelEra = (year: number): number => (year <= 2023 ? 2023 : year === 2024 ? 2024 : year === 2025 ? 2025 : 2026);
@@ -33,7 +34,6 @@ export interface PresentationCard {
 export interface SeasonPresentation { year: number; previousYear: number | null; cards: PresentationCard[] }
 
 const FIRST_YEAR = 2023;
-const driverOf = (id: string) => DRIVERS[id] ?? EXTRA_DRIVERS[id];
 const ranking = (form: TeamForm): Record<string, number> =>
   Object.fromEntries(Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance).map((id, i) => [id, i + 1]));
 const pairs = (lineup: Record<string, string>): Record<string, string[]> => {
@@ -46,7 +46,9 @@ const pairs = (lineup: Record<string, string>): Record<string, string[]> => {
  * La presentación de un año. Sin datos del año anterior (antes de 2023) no hay comparación. En la carrera profesional
  * se le pasan la fuerza y la alineación de la temporada (con la librea del jugador y los fichajes); si no, los del año.
  */
-export function seasonPresentation(year: number, playerTeamId: string, opts: { form?: TeamForm | null; lineup?: Record<string, string>; previousForm?: TeamForm | null; previousLineup?: Record<string, string> } = {}): SeasonPresentation {
+export function seasonPresentation(year: number, playerTeamId: string, opts: { form?: TeamForm | null; lineup?: Record<string, string>; previousForm?: TeamForm | null; previousLineup?: Record<string, string>; drivers?: Record<string, Driver> } = {}): SeasonPresentation {
+  // [MD10, 28/11/2026] Con la carrera profesional, los pilotos de la partida (los de la cantera y los fichados) también.
+  const driverOf = (id: string): Driver | undefined => opts.drivers?.[id] ?? DRIVERS[id] ?? EXTRA_DRIVERS[id];
   const previousYear = year - 1 >= FIRST_YEAR ? year - 1 : null;
   const form = opts.form ?? teamFormFor(year);
   const prevForm = previousYear === null ? null : opts.previousForm ?? teamFormFor(previousYear);

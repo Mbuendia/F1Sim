@@ -688,6 +688,7 @@ export const modules = [
   { "id": "rebufo-md7", "tasks": ["MD7"], "sprint": "17", "kind": "contract" },
   { "id": "chronicle-md8", "tasks": ["MD8"], "sprint": "17", "kind": "contract" },
   { "id": "unlocks-md9", "tasks": ["MD9"], "sprint": "17", "kind": "contract" },
+  { "id": "car-2026-md10", "tasks": ["MD10"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },
