@@ -27,10 +27,12 @@ export const REGULATION_KEYS = [
   'esRecoverMaxMjPerLap',
   'esStorageMj',
   'pitLaneSpeedKmh',
+  // [MD11, 28/11/2026] Juegos mínimos en Mónaco (0: solo las dos especificaciones de slick).
+  'monacoSetsRequired',
 ] as const;
 
 /** Ajustes del juego: opcionales; si un perfil no los declara, se usan los del perfil personalizado. */
-export const GAME_KEYS = ['initialFuelKg', 'blueFlagGapSec'] as const;
+export const GAME_KEYS = ['initialFuelKg', 'blueFlagGapSec', 'mguhDirectKw'] as const;
 
 export type RegulationKey = typeof REGULATION_KEYS[number];
 export type GameKey = typeof GAME_KEYS[number];
@@ -78,6 +80,10 @@ const FIA_2025_VALUES: Record<RegulationKey, RuleValue> = {
     value: 80, unit: 'km/h', origin: 'direccion',
     source: 'Notas del evento del Director de Carrera (límite de velocidad del pit lane fijado por evento)',
   },
+  monacoSetsRequired: {
+    value: 3, unit: 'juegos', origin: 'fia', source: `${SPORTING_2025}, Art. 30.5 m) (S30.5m)`,
+    note: 'En Mónaco, al menos tres juegos de neumáticos en carrera (dos paradas).',
+  },
 };
 
 const GAME_2025_VALUES: Record<GameKey, RuleValue> = {
@@ -89,7 +95,50 @@ const GAME_2025_VALUES: Record<GameKey, RuleValue> = {
     value: 3, unit: 's', origin: 'juego', source: 'Ajuste del simulador (Q15; R36: de 1,2 s a 3 s)',
     note: 'Hueco con el que se avisa al doblado para que tenga tiempo de apartarse; ajuste de juego.',
   },
+  mguhDirectKw: {
+    value: 40, unit: 'kW', origin: 'juego', source: 'Ajuste del simulador (R15: el MGU-H alimenta al MGU-K en recta)',
+    note: 'Calibración del juego; el reglamento no fija este reparto.',
+  },
 };
+
+// [MD11, 28/11/2026] Reglamento de cada año de la carrera profesional y del Desafío: el perfil personalizado con lo que
+// cambia ese año (src/rules/regulations.ts dice cuál toca a cada año). De 2027 en adelante se usa el de 2026.
+const TECHNICAL_2026 = 'FAI F-Uno Technical Regulations 2026';
+const NO_MONACO_SETS = (edition: number): RuleValue => ({
+  value: 0, unit: 'juegos', origin: 'fia', source: `FAI F-Uno Sporting Regulations ${edition}, Art. 30.5 (S30.5)`,
+  note: 'Solo las dos especificaciones de slick; Mónaco no pide juegos mínimos hasta 2025.',
+});
+const ENERGY_2026: Partial<Record<RuleKey, RuleValue>> = {
+  mgukMaxPowerKw: {
+    value: 350, unit: 'kW', origin: 'fia', source: `${TECHNICAL_2026}, Art. C5 (unidad de potencia)`,
+    note: 'El MGU-K casi triplica su potencia: la mitad de la potencia del coche es eléctrica.',
+  },
+  esRecoverMaxMjPerLap: {
+    value: 8.5, unit: 'MJ/vuelta', origin: 'fia', source: `${TECHNICAL_2026}, Art. C5 (unidad de potencia)`,
+    note: 'Recuperación por vuelta (valor redondeado del reglamento publicado).',
+  },
+  esDeployMaxMjPerLap: {
+    value: 8.5, unit: 'MJ/vuelta', origin: 'fia', source: `${TECHNICAL_2026}, Art. C5 (unidad de potencia)`,
+    note: 'Lo que se despliega por vuelta queda atado a lo que se recupera (la batería sigue en 4 MJ).',
+  },
+  mguhDirectKw: {
+    value: 0, unit: 'kW', origin: 'fia', source: `${TECHNICAL_2026}, Art. C5 (unidad de potencia)`,
+    note: 'Desde 2026 no hay MGU-H.',
+  },
+  drsGapSec: {
+    value: 1, unit: 's', origin: 'fia', source: `FAI F-Uno Sporting Regulations 2026, Art. 22 (modo adelantamiento)`,
+    note: 'Sin DRS: el modo adelantamiento se gana a menos de 1 s en la detección, con el mismo mecanismo del juego.',
+  },
+};
+const seasonSet = (edition: number, values: Partial<Record<RuleKey, RuleValue>>): RuleSet => ({
+  id: `temporada-${edition}`, label: `FAI ${edition}`, edition, values: { ...FIA_2025_VALUES, ...GAME_2025_VALUES, ...values },
+});
+const SEASON_SETS: RuleSet[] = [
+  seasonSet(2023, { monacoSetsRequired: NO_MONACO_SETS(2023) }),
+  seasonSet(2024, { monacoSetsRequired: NO_MONACO_SETS(2024) }),
+  seasonSet(2025, {}),
+  seasonSet(2026, ENERGY_2026),
+];
 
 export const RULE_SETS: Record<string, RuleSet> = {
   'fia-2025': {
@@ -105,6 +154,14 @@ export const RULE_SETS: Record<string, RuleSet> = {
     values: { ...FIA_2025_VALUES, ...GAME_2025_VALUES },
   },
 };
+
+/** [MD11] Perfiles de cada año, aparte de los dos de base (R01): los usan la carrera profesional y el Desafío. */
+export const SEASON_RULE_SETS: Record<string, RuleSet> = Object.fromEntries(SEASON_SETS.map(set => [set.id, set]));
+
+/** Hay un perfil con ese id (de base o de un año). */
+export function ruleSetExists(id: string): boolean {
+  return Boolean(RULE_SETS[id] ?? SEASON_RULE_SETS[id]);
+}
 
 export const DEFAULT_RULE_SET_ID = 'personalizado-2025';
 
@@ -137,9 +194,9 @@ export function validateRuleSet(set: RuleSet): string[] {
 
 /** Perfil por id, validado. Un id desconocido o un perfil inválido detienen la carga con un mensaje claro. */
 export function getRuleSet(id: string = DEFAULT_RULE_SET_ID): RuleSet {
-  const set = RULE_SETS[id];
+  const set = RULE_SETS[id] ?? SEASON_RULE_SETS[id];
   if (!set) {
-    throw new Error(`Perfil de reglas desconocido: «${id}». Disponibles: ${Object.keys(RULE_SETS).join(', ')}.`);
+    throw new Error(`Perfil de reglas desconocido: «${id}». Disponibles: ${[...Object.keys(RULE_SETS), ...Object.keys(SEASON_RULE_SETS)].join(', ')}.`);
   }
   const errors = validateRuleSet(set);
   if (errors.length) throw new Error(`Perfil de reglas inválido: ${errors.join('; ')}`);

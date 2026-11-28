@@ -46,19 +46,22 @@ export interface PointsContext {
   /** Vueltas del líder completadas sin SC ni VSC. */
   greenLaps: number;
   format?: 'gp' | 'sprint';
+  /** [MD11] Puntos del reglamento de la carrera (sin ellos, los de 2025). */
+  points?: { race: number[]; sprint: number[] };
 }
 
 /** Tabla de puntos aplicable. Con bandera a cuadros siempre es la completa. */
 export function pointsTable(ctx: PointsContext & { leaderLaps: number }): number[] {
   const sprint = ctx.format === 'sprint';
-  if (!ctx.suspended) return sprint ? SPRINT_POINTS : POINTS_2025;
+  const race = ctx.points?.race ?? POINTS_2025, short = ctx.points?.sprint ?? SPRINT_POINTS;
+  if (!ctx.suspended) return sprint ? short : race;
   if (ctx.greenLaps < 2) return [];
   const fraction = ctx.leaderLaps / Math.max(1, ctx.totalLaps);
-  if (sprint) return fraction < 0.5 ? [] : SPRINT_POINTS;
+  if (sprint) return fraction < 0.5 ? [] : short;
   if (fraction < 0.25) return REDUCED_POINTS.under25;
   if (fraction < 0.5) return REDUCED_POINTS.under50;
   if (fraction < 0.75) return REDUCED_POINTS.under75;
-  return POINTS_2025;
+  return race;
 }
 
 /** Clasificación: vueltas, tiempo con sanciones; a igualdad de vueltas, los retirados detrás de los que siguen en carrera. */

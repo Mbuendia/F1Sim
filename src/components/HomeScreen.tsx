@@ -103,6 +103,8 @@ interface HomeScreenProps {
   onSelectFormat?: (format: RaceFormatId) => void;
   /** [R52] El circuito elegido admite el formato sprint ahora mismo. */
   sprintAvailable?: boolean;
+  /** [MD11] Reglamento con el que se correrá (en la carrera profesional, el del año). */
+  rulesLabel?: string;
   /** [R49] Setup de los coches del jugador. */
   setup?: { setups: Record<string, CarSetup | undefined>; onChange: (driverId: string, setup: CarSetup) => void };
   /** [R48] Partidas guardadas y sus acciones. */
@@ -167,6 +169,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   driverAttributes,
   teamForm = null,
   sprintAvailable,
+  rulesLabel,
   finance,
   facilities,
   pitCrew,
@@ -1268,7 +1271,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {/* R01: perfil de reglas con el que se correrá */}
           <div className={styles.rulesProfile} title={getRuleSet(DEFAULT_RULE_SET_ID).id}>
-            Reglas: <strong>{getRuleSet(DEFAULT_RULE_SET_ID).label}</strong>
+            Reglas: <strong>{rulesLabel ?? getRuleSet(DEFAULT_RULE_SET_ID).label}</strong>
           </div>
 
           {onSelectFormat && (

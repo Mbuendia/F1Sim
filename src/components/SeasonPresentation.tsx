@@ -14,6 +14,7 @@ import { modelUrl } from '../renderer/carModel3d';
 import { dressCar, loadCarModel, loadModel } from '../renderer/modelScene';
 import { supportsWebGL } from './CarShowcase';
 import styles from './SeasonPresentation.module.css';
+import { regulationFor } from '../rules/regulations';
 
 /** Duración del efecto de cada coche (s). */
 export const REVEAL_SECONDS = 6;
@@ -222,6 +223,11 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
         <h1>Presentación {year}</h1>
         <span className={styles.count}>{index + 1} / {cards.length}</span>
       </header>
+      {/* [MD11, 28/11/2026] Lo que cambia en el reglamento de ese año. */}
+      <ul className={styles.rules} data-rules aria-label={`Reglamento ${regulationFor(year).label}`}>
+        <li><b>Reglamento {regulationFor(year).label}</b></li>
+        {regulationFor(year).changes.map(change => <li key={change}>{change}</li>)}
+      </ul>
       <div className={styles.stage}>
         {webgl ? <div ref={hostRef} className={styles.canvas} role="img" aria-label={`El coche de ${card.name} en el escenario`} /> : null}
         <div className={styles.panel}>

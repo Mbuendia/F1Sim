@@ -9,7 +9,7 @@ import m from './Management.module.css';
 /** [UX10] La imagen de cada decisión (y su visor 3D) se carga aparte, solo en el centro de temporada. */
 const DecisionVisual = lazy(() => import('./DecisionVisual'));
 
-export interface NextRace { round: number; circuitName?: string; name?: string; laps?: number; rainPercent?: number; sprint?: boolean; note?: string }
+export interface NextRace { round: number; circuitName?: string; name?: string; laps?: number; rainPercent?: number; sprint?: boolean; note?: string; /** [MD11] Reglamento del año: «FAI 2026». */ rules?: string }
 export interface StatusCard { label: string; value: string; detail: string; section: HubSection }
 
 /** Cuántas decisiones salen como tarjeta en la portada. */
@@ -72,6 +72,7 @@ export function HubHome({ next, pending, status, onGo, totalRounds = SEASON_RACE
               {next.laps !== undefined && <span className={m.chip}>{next.laps} vueltas</span>}
               {next.rainPercent !== undefined && <span className={m.chip}><CloudRain size={14} aria-hidden="true" />Previsión: lluvia {next.rainPercent} %</span>}
               <span className={`${m.chip} ${next.sprint ? m.chipWarn : ''}`}>{next.sprint ? 'Fin de semana sprint' : 'Sin sprint'}</span>
+              {next.rules && <span className={m.chip} data-rules-label>Reglas: <b>{next.rules}</b></span>}
             </div>
             {next.note && <span className={m.muted}>{next.note}</span>}
             <span className={m.hubSpacer} />

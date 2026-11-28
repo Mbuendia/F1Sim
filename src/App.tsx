@@ -127,6 +127,8 @@ import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, 
 import type { DevelopmentProgram } from './simulation/Development';
 import { seasonCalendar, seasonForm, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
+import { getRuleSet, DEFAULT_RULE_SET_ID } from './rules/ruleSets';
+import { regulationFor, regulationByRuleSet, setActiveRegulation } from './rules/regulations';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
@@ -759,6 +761,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const format = effectiveFormat, sprintRace = format === 'sprint';
     const seasonRace = mode === 'career' && isSeasonRace(selectedCircuitId, championship, season);
     simulation.setRaceFormat(sprintRace ? 'sprint' : 'gp');
+    // [MD11, 28/11/2026] El reglamento del año en la carrera profesional y el Desafío; la carrera libre, el de siempre.
+    simulation.setRuleSet(getRuleSet(mode === 'career' ? regulationFor(seasonYear(season)).ruleSetId : DEFAULT_RULE_SET_ID));
+    setActiveRegulation(regulationByRuleSet(simulation.rules.id));
     const weekendNow = season.weekend;
     // [T4.13] Tras los libres, cada piloto llega con los juegos que gastó ya usados.
     simulation.setWeekendTyres(!sprintRace && seasonRace && weekendNow && weekendNow.round === nextRound(championship, season)?.round ? weekendNow.tyres
@@ -1185,7 +1190,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const run = (format: 'gp' | 'sprint') => {
       const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
       const result = quickRace({ cars, seed: challengeSeed(playing.seed, `carrera-${year}-${round.round}-${format}`), format, totalLaps: laps, lapLengthMeters: circuit.lapLengthMeters,
-        rain: isRainScenario(roundWeather(season, round, format)), teamName, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
+        rain: isRainScenario(roundWeather(season, round, format)), teamName, points: regulationFor(year).points, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
       return { result, laps, km: laps * circuit.lapLengthMeters / 1000 };
     };
     let career = { championship, components, program, season, archive: seasonArchive, management };
@@ -1863,7 +1868,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const hubRound = nextRound(championship, season);
   const hubCircuit = hubRound ? OFFICIAL_CIRCUITS[hubRound.circuitId] : undefined;
   const hubNext = hubRound && hubCircuit
-    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint) }
+    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint), rules: regulationFor(seasonYear(season)).label }
     : null;
   const hubPending = pendingDecisions({ teamId: management.playerTeamId, management, program, components, raceIndex: grandsPrixRun(championship), round: hubRound?.round });
   const hubBadges: Partial<Record<HubSection, number>> = {};
@@ -2198,6 +2203,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         componentCostOf={(driverId, type) => componentCost(components, driverId, type)}
         raceFormat={effectiveFormat}
         sprintAvailable={sprintAvailable}
+        rulesLabel={mode === 'career' ? regulationFor(seasonYear(season)).label : undefined}
         onSelectFormat={setRaceFormat}
         weatherScenarioId={weatherScenarioId}
         onSelectWeather={devMode ? setWeatherScenarioId : undefined}

@@ -2,6 +2,7 @@
 // se repite el de 2026. Los órdenes y los sprints salen de lo que se sabe de cada campeonato, sin contrastar con una
 // fuente oficial. El juego tiene 23 circuitos: la ronda de Madrid (2026) se corre en Barcelona y la de Imola (2024 y
 // 2025) en Monza, que acogen dos (decisiones del usuario).
+import { regulationFor } from '../rules/regulations';
 
 export interface CalendarRound {
   /** Número de ronda (1..24). */
@@ -61,7 +62,8 @@ export function calendarFor(year: number = DEFAULT_SEASON_YEAR): CalendarRound[]
 
 /** [TL1] Reglamento: en 2023 y 2024 la vuelta rápida da un punto a quien acaba entre los diez primeros (no en el sprint). */
 export function fastestLapPoint(year: number = DEFAULT_SEASON_YEAR): boolean {
-  return year <= 2024;
+  // [MD11] Lo dice el reglamento del año.
+  return regulationFor(year).fastestLapPoint;
 }
 
 /** [R52] Sedes con fin de semana sprint en 2026. */

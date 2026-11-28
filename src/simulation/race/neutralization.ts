@@ -386,7 +386,7 @@ export function updateRedFlag(sim: RaceSimulation, dt: number) {
     // Trabajos permitidos: la IA cambia neumáticos solo si su juego está gastado (decisión propia).
     for (const car of holders) {
       if (car.pitStop.playerControlled || sim.wallProposing(car) || car.tires.health >= RaceSimulation.RED_FLAG_CHANGE_HEALTH || !car.tireInventory) continue;
-      const compliance = tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint');
+      const compliance = tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint', sim.rule('monacoSetsRequired'));
       const choice = (['medium', 'hard', 'soft'] as TireCompound[]).find(c => !compliance.slickSpecs.includes(c) && pickSet(car.tireInventory!, c))
         ?? (['medium', 'hard', 'soft'] as TireCompound[]).find(c => pickSet(car.tireInventory!, c));
       if (choice) sim.requestRedFlagTyres(car.id, choice);

@@ -1,6 +1,9 @@
 /* [TL6] Presentación de la temporada: el escenario 3D grande y, encima a un lado, lo que cambia. Sin 3D, solo el panel. */
 .presentation { display: flex; flex-direction: column; gap: 12px; color: var(--text); font-family: var(--font-ui); }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+/* [MD11] Lo que cambia en el reglamento del año, en una línea bajo el título. */
+.rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--text-2); font-size: var(--letra-1); }
+.rules b { font-family: var(--font-datos); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--aviso); }
 .head h1 { margin: 0; font-family: var(--font-marca); font-size: var(--letra-5); text-transform: uppercase; letter-spacing: 0.02em; }
 .count { color: var(--text-3); font-family: var(--font-datos); font-size: var(--letra-3); }
 .stage { position: relative; min-height: max(420px, 72vh); background: var(--negro); border: 1px solid var(--line); border-radius: var(--radio-m); overflow: hidden; }

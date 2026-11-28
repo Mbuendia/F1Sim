@@ -7,6 +7,7 @@ import { detectPositionChanges } from './positionChanges';
 import { FlagIcon } from './FlagIcon';
 import { CompoundBadge } from './CompoundBadge';
 import { carFlags } from '../simulation/Wall';
+import { activeRegulation } from '../rules/regulations';
 
 interface LeaderboardProps {
   cars: CarState[];
@@ -201,7 +202,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                     {car.pitStop.totalPitStops > 0 && (
                       <span className={styles.pitCountBadge}>{car.pitStop.totalPitStops}P</span>
                     )}
-                    {flags.drs === 'abierto' && <span className={styles.pitCountBadge} style={{ color: '#22c55e' }} title="DRS abierto">DRS</span>}
+                    {flags.drs === 'abierto' && <span className={styles.pitCountBadge} style={{ color: '#22c55e' }} title={activeRegulation().overtakeName === 'DRS' ? 'DRS abierto' : 'Adelantamiento activo'}>{activeRegulation().overtakeName === 'DRS' ? 'DRS' : 'ADEL'}</span>}
                     {flags.penalty && <span className={styles.pitCountBadge} style={{ color: '#fbbf24' }} title={`Sanción pendiente: ${flags.penalty}`}>SAN</span>}
                   </>
                 )}

@@ -37,6 +37,8 @@ export interface EnergyLimits {
   deployMaxMjPerLap: number;
   recoverMaxMjPerLap: number;
   storageMj: number;
+  /** [MD11] Lo que el MGU-H da directo al MGU-K (MW); 0 desde 2026, sin MGU-H. */
+  mguhMw: number;
 }
 
 export function energyLimitsFor(set: RuleSet): EnergyLimits {
@@ -45,6 +47,7 @@ export function energyLimitsFor(set: RuleSet): EnergyLimits {
     deployMaxMjPerLap: ruleValue(set, 'esDeployMaxMjPerLap'),
     recoverMaxMjPerLap: ruleValue(set, 'esRecoverMaxMjPerLap'),
     storageMj: ruleValue(set, 'esStorageMj'),
+    mguhMw: ruleValue(set, 'mguhDirectKw') / 1000,
   };
 }
 
@@ -108,7 +111,7 @@ export class EnergyModel {
     // [R15] El MGU-H alimenta al MGU-K a fondo en recta en cualquier modo (energía de escape, no de la batería); el modo
     // decide cuánto añade la batería. La salida total del MGU-K no supera su máximo.
     const maxOut = limits.mgukMaxMw * dt;
-    const fromH = powered && speedKmh >= this.H_MIN_SPEED_KMH ? Math.min(maxOut, this.H_TO_K_MAX_MW * dt) : 0;
+    const fromH = powered && speedKmh >= this.H_MIN_SPEED_KMH ? Math.min(maxOut, (limits.mguhMw ?? this.H_TO_K_MAX_MW) * dt) : 0;
     const esDemand = powered ? Math.min(limits.mgukMaxMw * share * dt, maxOut - fromH) : 0;
     const fromEs = Math.max(0, Math.min(esDemand, state.storedMJ, limits.deployMaxMjPerLap - state.deployedMJ));
     state.storedMJ -= fromEs; state.deployedMJ += fromEs;

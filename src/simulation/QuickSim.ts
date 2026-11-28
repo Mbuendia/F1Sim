@@ -50,6 +50,8 @@ export interface QuickRaceInput {
   teamName: (teamId: string) => string;
   /** [MD5] Ritmo extra (o menos) de un equipo con lluvia, por sus ventajas. */
   wetBonus?: Record<string, number>;
+  /** [MD11] Puntos del reglamento del año (sin ellos, los de 2025). */
+  points?: { race: number[]; sprint: number[] };
 }
 
 /** Corre la carrera en un instante: resultado final con la clasificación, los puntos y la vuelta rápida. */
@@ -75,7 +77,7 @@ export function quickRace(input: QuickRaceInput): RaceResult {
       laps, timeSec: retired ? Infinity : input.totalLaps * (lapTime - pace * W.GAP_PER_POINT), penaltySec: 0, retired, dsq: false, progress: laps,
     };
   });
-  const ctx = { totalLaps: input.totalLaps, suspended: false, greenLaps: input.totalLaps, format: input.format };
+  const ctx = { totalLaps: input.totalLaps, suspended: false, greenLaps: input.totalLaps, format: input.format, points: input.points };
   const rows = classify(entries, ctx);
   // Vuelta rápida: uno de los cinco primeros que acaban.
   const finishers = rows.filter(row => row.status === 'clasificado' && !row.retired).slice(0, 5);
