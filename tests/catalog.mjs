@@ -693,6 +693,7 @@ export const modules = [
   { "id": "votes-md12", "tasks": ["MD12"], "sprint": "17", "kind": "contract" },
   { "id": "loopholes-md13", "tasks": ["MD13"], "sprint": "17", "kind": "contract" },
   { "id": "car-year-md14", "tasks": ["MD14"], "sprint": "17", "kind": "contract" },
+  { "id": "balance-md15", "tasks": ["MD15"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

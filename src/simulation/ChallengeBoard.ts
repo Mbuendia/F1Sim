@@ -67,6 +67,8 @@ export function carRank(teamId: string, form: TeamForm): number {
 }
 
 const EXTRA_KINDS: GoalKind[] = ['gasto', 'puntuar', 'rival', 'mejoras'];
+/** [MD15] Desde este puesto del coche en la parrilla (los 3 peores), solo es obligatorio el objetivo de constructores. */
+export const BOTTOM_LENIENT = 8;
 
 /** Objetivos de la temporada: el de constructores y dos más, según el coche de ese año y la semilla. */
 export function seasonGoals(seedNumber: number, year: number, teamId: string, form: TeamForm = teamFormFor(year), rounds = 24): SeasonGoal[] {
@@ -91,7 +93,9 @@ export function seasonGoals(seedNumber: number, year: number, teamId: string, fo
     }
     return { kind, target: rank <= 5 ? 3 : 2, required };
   };
-  return [{ kind: 'constructores', target: rank, required: true }, build(first, requiredFirst), build(second, !requiredFirst)];
+  // [MD15] Equilibrio oculto: con un coche de los 3 peores, la junta solo exige el puesto en constructores.
+  const lenient = rank >= BOTTOM_LENIENT;
+  return [{ kind: 'constructores', target: rank, required: true }, build(first, requiredFirst && !lenient), build(second, !requiredFirst && !lenient)];
 }
 
 const ordinal = (n: number) => `${n}.º`;
