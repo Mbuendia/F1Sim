@@ -42,7 +42,7 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
   const score = challenge.over?.score ?? challengeScore(seasons);
   const shown = useCountUp(score);
   const last = seasons[seasons.length - 1];
-  const team = seasonTeamName(teamId, last?.year ?? 2023) ?? TEAMS[teamId]?.name ?? 'el equipo';
+  const team = challenge.identity?.name ?? seasonTeamName(teamId, last?.year ?? 2023) ?? TEAMS[teamId]?.name ?? 'el equipo';
   const failedYears = seasons.slice(-2).filter(season => season.failed).map(season => season.year);
   const from = seasons[0]?.year ?? 2023, to = last?.year ?? from;
   const wins = seasons.reduce((sum, season) => sum + season.wins, 0), podiums = seasons.reduce((sum, season) => sum + season.podiums, 0);

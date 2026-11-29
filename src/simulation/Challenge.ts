@@ -33,6 +33,10 @@ import { streamSeed } from './Random';
 import { approvedChanges, bigChangeIn, FEDERATION, isPendingVote, isVoteRecord, proposeChanges, resolveVote } from './Federation';
 import type { MyVote, PendingVote, VoteRecord } from './Federation';
 import { afterGrandPrix, isLoopholeState, setExploit, startResearch, syncLoopholes } from './Loopholes';
+import { activeEffects, isPreseasonState, makePreseason } from './Preseason';
+import type { PreseasonDays, PreseasonEffects, PreseasonState } from './Preseason';
+import { cleanIdentity, identityProblems, isTeamIdentity, withIdentity } from '../data/teamIdentity';
+import type { TeamIdentity } from '../data/teamIdentity';
 import type { LoopholeEvent, LoopholeState } from './Loopholes';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
@@ -79,6 +83,10 @@ export interface ChallengeInfo {
   votes?: VoteRecord[];
   /** [MD13] Los agujeros del reglamento de la temporada: lo encontrado, lo que explotas y la investigación en marcha. */
   loopholes?: LoopholeState;
+  /** [MD16] La pretemporada de la temporada en curso: el reparto de los días de test. */
+  preseason?: PreseasonState;
+  /** [MD17] Tu nombre y tus colores, elegidos al empezar (sin ellos, el equipo original). */
+  identity?: TeamIdentity;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -285,12 +293,22 @@ export function challengeManagement(management: ManagementState, seed: string, s
 }
 
 /** Partida de Desafío nueva: siempre en 2023, con ese equipo y esa semilla. */
-export function newChallenge(teamId: string, seedText: string, choice?: ChallengeStart, owned: string[] = []): { name: string; career: CareerData; selection: SaveSelection } {
+export function newChallenge(teamId: string, seedText: string, choice?: ChallengeStart, owned: string[] = [], identityChoice?: TeamIdentity): { name: string; career: CareerData; selection: SaveSelection } {
   const seed = normalizeSeed(seedText);
   const fresh = newCareer(teamId, challengeName(seed), challengeSeed(seed, 'gestion'), CHALLENGE_START_YEAR);
-  const season = challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed);
-  const info = startWith({ seed }, teamId, validStart(choice, owned));
+  // [MD17] Tu nombre y tus colores, solo si cumplen las normas (si no, o sin elegir, el equipo original).
+  const identity = validIdentity(identityChoice, teamId);
+  const started = challengeSeason(fresh.career.season ?? { version: 1, skipped: [] }, seed);
+  const season = identity && started.form ? { ...started, form: withIdentity(started.form, teamId, CHALLENGE_START_YEAR, identity) ?? started.form } : started;
+  const info = startWith({ seed, ...(identity ? { identity } : {}) }, teamId, validStart(choice, owned));
   return { ...fresh, career: { ...fresh.career, season, management: fresh.career.management && challengeManagement(fresh.career.management, seed, season), challenge: queueSeasonEvent(info, CHALLENGE_START_YEAR, 'inicio') } };
+}
+
+/** [MD17] La identidad elegida, limpia, si cumple las normas; si no, ninguna. */
+export function validIdentity(identity: TeamIdentity | undefined, teamId: string): TeamIdentity | undefined {
+  if (!identity) return undefined;
+  const clean = cleanIdentity(identity);
+  return identityProblems(clean, teamId).length ? undefined : clean;
 }
 
 /**
@@ -299,7 +317,7 @@ export function newChallenge(teamId: string, seedText: string, choice?: Challeng
  */
 function startWith(info: ChallengeInfo, teamId: string, start: ChallengeStart | undefined): ChallengeInfo {
   if (!start) return info;
-  const year = CHALLENGE_START_YEAR, team = seasonTeamName(teamId, year) ?? TEAMS[teamId]?.name ?? 'el equipo';
+  const year = CHALLENGE_START_YEAR, team = info.identity?.name ?? seasonTeamName(teamId, year) ?? TEAMS[teamId]?.name ?? 'el equipo';
   const perks = startPerks(start).map(id => ({ id, year, slot: 'inicio' as const, event: 'desbloqueo', since: 0 }));
   const items: ChronicleItem[] = [start.perk, ...(start.retos ?? [])].filter((id): id is string => Boolean(id)).map(id => ({
     id: `inicio-${id}`, kind: unlockById(id)?.kind === 'reto' ? 'reto' as const : 'desbloqueo' as const, year, round: 0, vars: { EQUIPO: team, VENTAJA: unlockById(id)?.name },
@@ -383,7 +401,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown; preseason?: unknown; identity?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -404,7 +422,9 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const votes = Array.isArray(data.votes) ? data.votes.filter(isVoteRecord) : [];
   // [MD13] Los agujeros, solo con ideas del catálogo.
   const loopholes = isLoopholeState(data.loopholes) ? data.loopholes : undefined;
-  return { seed: normalizeSeed(data.seed), ...(loopholes ? { loopholes } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+  const preseason = isPreseasonState(data.preseason) ? data.preseason : undefined;
+  const identity = isTeamIdentity(data.identity) ? data.identity : undefined;
+  return { seed: normalizeSeed(data.seed), ...(identity ? { identity } : {}), ...(loopholes ? { loopholes } : {}), ...(preseason ? { preseason } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
     ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
     ...(start && (start.perk || start.retos) ? { start } : {}) };
 }
@@ -474,4 +494,24 @@ export const LIVE_KEYS = [
 
 export function clearLiveKeys(storage: StorageLike): void {
   for (const key of LIVE_KEYS) storage.removeItem(key);
+}
+
+/** [MD16] Hace la pretemporada del año con ese reparto (si no vale o ya está hecha, nada cambia). */
+export function choosePreseason(challenge: ChallengeInfo, year: number, days: PreseasonDays): ChallengeInfo {
+  if (challenge.preseason?.year === year) return challenge;
+  const preseason = makePreseason(year, days);
+  return preseason ? { ...challenge, preseason } : challenge;
+}
+
+/** [MD16] ¿Falta la pretemporada de este año? */
+export function needsPreseason(challenge: ChallengeInfo | null | undefined, year: number): boolean {
+  return Boolean(challenge && !challenge.over && challenge.preseason?.year !== year);
+}
+
+/** [MD16] La semilla de la pretemporada de un año. */
+export const preseasonSeed = (challenge: ChallengeInfo, year: number): number => challengeSeed(challenge.seed, `pretemporada-${year}`);
+
+/** [MD16] Lo que cuenta ahora de la pretemporada (a cero sin Desafío, sin pretemporada de este año o desde el 5.º Gran Premio). */
+export function preseasonNow(challenge: ChallengeInfo | null | undefined, year: number, grandsPrixRun: number): PreseasonEffects {
+  return activeEffects(challenge?.preseason, year, grandsPrixRun, challenge ? preseasonSeed(challenge, year) : 0);
 }

@@ -215,7 +215,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const inspectedCircuit = OFFICIAL_CIRCUITS[inspectedCircuitId] || OFFICIAL_CIRCUITS[selectedCircuitId] || OFFICIAL_CIRCUITS['barcelona'];
 
   const selectedDriver = roster[selectedDriverId] || Object.values(roster)[0];
-  const selectedTeam = TEAMS[selectedDriver.teamId];
+  const selectedTeam = teamForm?.[selectedDriver.teamId] ? { ...TEAMS[selectedDriver.teamId], ...teamForm[selectedDriver.teamId] } : TEAMS[selectedDriver.teamId];
   const selectedCircuit = OFFICIAL_CIRCUITS[selectedCircuitId] || OFFICIAL_CIRCUITS['barcelona'];
 
   const trackDefinition = useMemo(() => {
@@ -496,7 +496,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {activeTab === 'drivers' ? (
               STARTING_GRID_ORDER.map((driverId) => {
                 const d = DRIVERS[driverId];
-                const t = TEAMS[d.teamId];
+                const t = teamForm?.[d.teamId] ? { ...TEAMS[d.teamId], ...teamForm[d.teamId] } : TEAMS[d.teamId];
                 const isSelected = selectedDriverId === driverId;
                 const isInspected = inspectedDriverId === driverId;
 

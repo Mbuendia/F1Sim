@@ -74,7 +74,7 @@ export interface SlotSummary {
   raceInProgress: { circuitId: string; lap: number; totalLaps: number; finished: boolean } | null;
   sizeChars: number;
   /** [T4.19] Equipo del jugador, temporada, puesto en constructores (null sin carreras) y saldo. Ausentes en los resúmenes anteriores. */
-  team?: { id: string; name: string };
+  team?: { id: string; name: string; /** [MD17] Tu color en el Desafío (sin él, el del equipo). */ color?: string };
   season?: number;
   /** [TL1] Año de la temporada y rondas que tiene (ausentes en los resúmenes anteriores). */
   year?: number;
@@ -187,7 +187,8 @@ function careerStatus(save: SaveGame): Pick<SlotSummary, 'team' | 'season' | 'po
   const teamId = management.playerTeamId;
   const place = constructorsChampionship(save.career.championship).findIndex(team => team.teamId === teamId);
   return {
-    team: { id: teamId, name: TEAMS[teamId]?.shortName ?? teamId }, season: save.career.archive.length + 1,
+    // [MD17] En el Desafío, con tu nombre corto y tu color.
+    team: { id: teamId, name: save.career.challenge?.identity?.shortName ?? TEAMS[teamId]?.shortName ?? teamId, ...(save.career.challenge?.identity ? { color: save.career.challenge.identity.colors[0] } : {}) }, season: save.career.archive.length + 1,
     position: place >= 0 ? place + 1 : null, balance: balanceOf(management.finance, teamId),
   };
 }

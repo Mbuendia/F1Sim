@@ -99,7 +99,7 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
   const options = menuOptions(current, slots);
   const hasCurrent = Boolean(current && options.includes('continuar'));
   const multiplayer = Boolean(onCreateRoom || onJoinRoom);
-  const teamColor = (current && TEAMS[current.team?.id ?? '']?.color) || '#e10600';
+  const teamColor = (current && (current.team?.color ?? TEAMS[current.team?.id ?? '']?.color)) || '#e10600';
   const saves = `${slots.length} ${slots.length === 1 ? 'guardada' : 'guardadas'}`;
   const inRace = current?.raceInProgress && !current.raceInProgress.finished ? current.raceInProgress : null;
 

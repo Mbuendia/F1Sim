@@ -79,6 +79,35 @@
 .go:hover:not(:disabled) { background: var(--accion-hover); }
 .go:disabled { opacity: .5; cursor: not-allowed; }
 
+/* [MD17, 29/11/2026] Paso «Identidad»: nombre y colores de tu equipo, con el coche pintado con ellos. */
+.identityShow { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 18px; background: color-mix(in srgb, var(--negro) 70%, transparent); border-left: 8px solid var(--c1); max-width: 720px; }
+.identityCar { display: grid; place-items: center; min-height: 180px; }
+.identityCar img { width: min(100%, 560px); height: auto; filter: drop-shadow(0 18px 24px color-mix(in srgb, var(--negro) 80%, transparent)); }
+.identityName { font-family: var(--font-titular); font-size: var(--letra-7); line-height: .95; text-transform: uppercase; overflow-wrap: anywhere; }
+.identityStripes { display: flex; height: 8px; }
+.identityStripes i { flex: 1; }
+.identityStripes i:nth-child(1) { background: var(--c1); }
+.identityStripes i:nth-child(2) { background: var(--c2); }
+.identityStripes i:nth-child(3) { background: var(--c3); }
+.identityShort { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.identityBack { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: var(--toque); padding: 0; background: none; border: 0; color: var(--panel-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.identityBack:focus-visible, .identitySkip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityField { display: flex; flex-direction: column; gap: 6px; }
+.identityField label { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.identityField label small { letter-spacing: .04em; text-transform: none; color: var(--line-strong); }
+.identityField input { min-height: var(--toque); padding: 0 12px; background: transparent; border: 1px dashed var(--negro); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); }
+.identityField input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityColors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.identityColors legend { margin-bottom: 6px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.identityColor { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.identityColor input { flex: none; width: var(--toque); height: var(--toque); padding: 0; border: 1px solid var(--negro); background: none; cursor: pointer; }
+.identityColor input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityColor span { display: grid; min-width: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); text-transform: uppercase; }
+.identityColor small { font-weight: 600; color: var(--line-strong); }
+.identityProblems { margin: 0; padding: 8px 10px 8px 26px; border-left: 3px solid var(--accion); background: color-mix(in srgb, var(--accion) 10%, transparent); color: var(--accion-oscuro); font-size: var(--letra-1); line-height: 1.4; }
+.identitySkip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--toque); background: transparent; border: 1px solid var(--negro); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.identitySkip:hover { background: color-mix(in srgb, var(--negro) 8%, transparent); }
+
 @media (max-width: 1180px) { .teams { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1023px) {
   .screen { overflow: visible; }
@@ -87,6 +116,8 @@
   @keyframes dosierPlano { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 }
 @media (max-width: 767px) {
+  .identityCar { min-height: 120px; }
+  .identityColors { grid-template-columns: 1fr; }
   .stage { position: absolute; height: 38vh; background-position: 72% 50%; }
   .stage::after { background: linear-gradient(0deg, var(--negro) 0, color-mix(in srgb, var(--negro) 40%, transparent) 70%); }
   .ui { padding: 12px 16px 20px; gap: 14px; }

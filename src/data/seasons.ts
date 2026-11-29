@@ -10,6 +10,8 @@ import { TEAMS } from './teams';
 import { mulberry32, streamSeed } from '../simulation/Random';
 import { seasonLivery, seasonTeamName } from './seasonLiveries';
 import type { SeasonLivery } from './seasonLiveries';
+import { identityLook } from './teamIdentity';
+import type { TeamIdentity } from './teamIdentity';
 
 export { seasonLivery, seasonTeamName };
 export type { SeasonLivery };
@@ -35,6 +37,12 @@ export interface TeamYear {
   /** [MD15] Años seguidos como el coche más rápido y como el más lento (equilibrio oculto; ausentes si no). */
   lead?: number;
   tail?: number;
+  /** [MD17] Tu nombre y tus colores en el Desafío (solo en tu equipo, con la identidad elegida al empezar). */
+  shortName?: string;
+  color?: string;
+  accentColor?: string;
+  textColor?: string;
+  identity?: TeamIdentity;
 }
 export type TeamForm = Record<string, TeamYear>;
 
@@ -221,7 +229,9 @@ export function evolveForm(form: TeamForm, nextYear: number, program: ProgramLik
       mean + (current.carPerformance - mean) * keep + (upgrades[id] - meanUpgrades) * EVOLUTION.PER_UPGRADE + noise + jackpot)));
     const engine = nextYear === 2026 ? engineFor(id, 2026) : {};
     // [TL3] Librea y nombre del año nuevo: hasta 2026 los de la tabla; después, la librea propia de la partida.
-    const look = { name: seasonTeamName(id, nextYear), livery: seasonLivery(id, nextYear, seed) };
+    const fresh = seasonLivery(id, nextYear, seed);
+    // [MD17] Con tu identidad, tu nombre y tus colores siguen todos los años (con los patrocinadores del año).
+    const look = current.identity ? identityLook(current.identity, id, nextYear, fresh.sponsors) : { name: seasonTeamName(id, nextYear), livery: fresh };
     const { lead: _l, tail: _t, ...rest } = current; void _l; void _t;
     return [id, { ...rest, ...engine, ...look, ...(lead ? { lead } : {}), ...(tail ? { tail } : {}), carPerformance, aerodynamics: round4(current.aerodynamics + (carPerformance - current.carPerformance)) }];
   }));
