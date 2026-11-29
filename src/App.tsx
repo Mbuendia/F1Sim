@@ -82,7 +82,7 @@ import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
 import { choosePreseason, needsPreseason, preseasonNow, preseasonSeed } from './simulation/Challenge';
-import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, answerPress, closePress, queuePress, resolvePique, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
 import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
@@ -94,6 +94,9 @@ import { accountOf, raceTrigger, readFeed, toggleLike } from './simulation/Rebuf
 import type { RebufoVars } from './simulation/Rebufo';
 import { RebufoPhone, RebufoStrip } from './components/Rebufo';
 import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
+import { ChallengePressScreen, type PressQuestionView } from './components/ChallengePressScreen';
+import { fillPress, toneTags } from './simulation/Press';
+import { PRESS_TONES, questionById, REPORTERS } from './data/press';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
 import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
 import { ChallengeEndScreen } from './components/ChallengeEndScreen';
@@ -955,7 +958,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [postRebufo, saveChallenge]);
 
   /** [MD4] Tras un Gran Premio del Desafío que no cierra la temporada, quizá un dilema para decidir antes de la ronda siguiente. */
-  const queueChallengeDilemma = useCallback((settled: SettledCareer, rows: { driverCode: string; position: number | null; points: number }[], round: number) => {
+  const queueChallengeDilemma = useCallback((settled: SettledCareer, rows: { driverCode: string; teamId?: string; driverName?: string; position: number | null; points: number }[], round: number) => {
     const playing = challengeRef.current;
     const after = settled.management;
     if (!playing || playing.over || settled.closed || !after) return;
@@ -1001,6 +1004,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         if (event.kind === 'copiado') next = postRebufo(next, `copia-${hole.id}-${year}`, ['copia'], 1, { DECISION: hole.name }, state);
       }
     }
+    // [MD19] El pique de la última rueda de prensa se decide en este Gran Premio: tu mejor coche contra el mejor del rival.
+    if (next.press?.pique) {
+      const bestOf = (id: string) => { const list = rows.filter(row => row.teamId === id).map(row => row.position ?? 99); return list.length ? Math.min(...list) : null; };
+      const settledPique = resolvePique(next, year, round, bestOf(teamId), bestOf(next.press.pique.rivalId), managed.board);
+      next = settledPique.challenge;
+      if (settledPique.board !== managed.board) managed = { ...managed, board: settledPique.board };
+      if (settledPique.result) next = postRebufo(next, `pique-${year}-${round}`, [settledPique.result.won ? 'piqueGanado' : 'piquePerdido'], 2, { RIVAL: settledPique.result.rival }, { management: managed, season: settled.season });
+    }
     if (managed !== after) saveManagement(managed);
     // [MD5] A mitad de temporada, su evento.
     const done = grandsPrixRun(settled.championship) + settled.season.skipped.length;
@@ -1008,6 +1019,13 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [MD6] Y los rumores del mercado.
     if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueRumors(next, year, managed, form, id => form[id]?.name ?? TEAMS[id]?.name ?? id, evolveForm(form, year + 1, settled.program, settled.season.weatherSeed ?? 1), seasonRounds(settled.season) - done);
     next = queueDilemma(next, year, round, { ...ctx, morale: [moraleOf(next.morale, pair[0]), moraleOf(next.morale, pair[1])] }, names, pair);
+    // [MD19] Y quizá una rueda de prensa (nunca en la misma ronda que un dilema): tu mejor piloto del domingo es {PILOTO}.
+    const byPlace = ctx.results[1].position !== null && (ctx.results[0].position === null || ctx.results[1].position < ctx.results[0].position) ? [1, 0] : [0, 1];
+    const lastCircuit = settled.championship.races.at(-1)?.circuitId ?? '';
+    next = queuePress(next, year, round, { results: ctx.results, done, rounds: seasonRounds(settled.season) },
+      { EQUIPO: form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, PILOTO: drivers[byPlace[0]].lastName, COMPANERO: drivers[byPlace[1]].lastName, RIVAL: names.RIVAL,
+        CIRCUITO: OFFICIAL_CIRCUITS[lastCircuit]?.name ?? 'la última carrera', PUESTO: ctx.results[byPlace[0]].position ?? '—' },
+      [pair[byPlace[0]], pair[byPlace[1]]], rival);
     if (next !== playing) saveChallenge(next);
   }, [saveChallenge, saveManagement, postRebufo]);
 
@@ -2036,6 +2054,34 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
+  // [MD19] Rueda de prensa pendiente del Desafío: después del evento de temporada y antes del dilema.
+  const pendingPress = challenge?.press?.pending && !challenge.over && !challenge.event ? challenge.press.pending : undefined;
+  if (currentView === 'home' && mode === 'career' && challenge && pendingPress) {
+    const press = pendingPress, pressNames = press.names;
+    const pressCircuit = OFFICIAL_CIRCUITS[seasonCalendar(season).find(r => r.round === press.round)?.circuitId ?? '']?.officialGpName ?? `GP de la ronda ${press.round}`;
+    const pressViews = press.questions.map(id => questionById(id)).filter(question => question !== undefined).map((question): PressQuestionView => ({
+      reporter: REPORTERS[question.reporter] ?? REPORTERS[0], text: fillPress(question.text, pressNames),
+      answers: PRESS_TONES.map(tone => ({ tone, text: fillPress(question.answers[tone], pressNames), tags: toneTags(question, tone, pressNames) })),
+    }));
+    return <ChallengePressScreen key={`prensa-${press.year}-${press.round}`} year={press.year} after={pressCircuit} moment={press.moment} team={pressNames.EQUIPO} questions={pressViews}
+      onFinish={answers => {
+        const hadPique = Boolean(challenge.press?.pique);
+        const answered = answerPress(challenge, answers, management.board);
+        const outcome = answered.outcome;
+        if (!outcome) return null;
+        saveManagement({ ...management, board: answered.board, wantsOut: wantsOutOf(withPerkMorale(answered.challenge, press.driverIds), press.driverIds) });
+        // [MD8] La crónica apunta el titular y [MD7] Rebufo lo comenta.
+        const told = withChronicle(answered.challenge, [{ id: `prensa-${press.year}-${press.round}`, kind: 'prensa', year: press.year, round: press.round,
+          vars: { DECISION: outcome.headline, EQUIPO: pressNames.EQUIPO, CIRCUITO: pressNames.CIRCUITO } }]);
+        saveChallenge(postRebufo(withPerkMorale(told, press.driverIds), `prensa-${press.year}-${press.round}`, ['prensa'], 2, { DECISION: outcome.headline }, { management, season }));
+        return {
+          headline: outcome.headline, board: outcome.board, followers: outcome.followers,
+          morale: Object.entries(outcome.morale).map(([id, delta]) => ({ name: id === press.driverIds[0] ? pressNames.PILOTO : pressNames.COMPANERO, delta })),
+          pique: outcome.pique && !hadPique ? pressNames.RIVAL : null,
+        };
+      }}
+      onDone={() => { if (challengeRef.current) saveChallenge(closePress(challengeRef.current)); }} />;
+  }
   // [MD4] Dilema pendiente del Desafío: se decide antes de volver al centro de gestión.
   // [MD5] El evento de temporada va antes que el dilema.
   const pendingDilemma = challenge?.pending && !challenge.over && !challenge.event ? dilemmaById(challenge.pending.id) : undefined;

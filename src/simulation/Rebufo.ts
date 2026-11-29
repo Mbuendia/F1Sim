@@ -35,6 +35,8 @@ const BUZZ: Record<RebufoTrigger, { followers: number; noise: number }> = {
   rumor: { followers: 0, noise: 8000 }, despido: { followers: -20000, noise: 50000 }, invierno: { followers: 0, noise: 5000 },
   votacion: { followers: 200, noise: 7000 },
   protesta: { followers: 800, noise: 20000 }, copia: { followers: 100, noise: 6000 },
+  // [MD19] Los seguidores de la prensa y del pique los mueven sus respuestas (Press.ts), no la publicación.
+  prensa: { followers: 0, noise: 15000 }, piqueGanado: { followers: 0, noise: 12000 }, piquePerdido: { followers: 0, noise: 9000 },
 };
 
 function seeded(seed: number): () => number {

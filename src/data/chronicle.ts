@@ -13,7 +13,9 @@ export type ChronicleKind =
   // [MD12] Lo que aprueba la federación para el año siguiente.
   | 'reglamento'
   // [MD13] Los agujeros del reglamento: el que encuentras y el que te prohíben o te sancionan.
-  | 'agujero' | 'prohibido' | 'sancion';
+  | 'agujero' | 'prohibido' | 'sancion'
+  // [MD19] La frase más sonada de una rueda de prensa ({DECISION}).
+  | 'prensa';
 
 export interface ChronicleTemplate { title: string; text: string }
 
@@ -21,7 +23,7 @@ export interface ChronicleTemplate { title: string; text: string }
 export const CHRONICLE_WEIGHT: Record<ChronicleKind, number> = {
   despido: 100, campeon: 95, campeonPiloto: 90, victoria: 85, mejorPuesto: 70, podio: 65, fichaje: 60, doblePodio: 58,
   fallado: 55, seVa: 50, maldicion: 45, riesgo: 42, puntos: 40, dobleAbandono: 38, objetivos: 35, rumor: 30, ventaja: 28, decision: 20,
-  reto: 33, desbloqueo: 25, reglamento: 22, agujero: 32, prohibido: 48, sancion: 52,
+  reto: 33, desbloqueo: 25, reglamento: 22, agujero: 32, prohibido: 48, sancion: 52, prensa: 26,
 };
 
 export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
@@ -144,5 +146,10 @@ export const CHRONICLE: Record<ChronicleKind, ChronicleTemplate[]> = {
     { title: 'Reto aceptado: «{VENTAJA}»', text: 'Empiezas con «{VENTAJA}» porque quieres. La junta no entiende nada, pero la puntuación sube.' },
     { title: 'Por gusto: «{VENTAJA}»', text: '{EQUIPO} arranca cuesta arriba con «{VENTAJA}». Más mérito, más puntos.' },
     { title: 'Modo difícil', text: '«{VENTAJA}» desde la primera carrera. En la fábrica alguien susurra «masoquista».' },
+  ],
+  prensa: [
+    { title: '«{DECISION}»', text: 'El jefe de {EQUIPO}, en la sala de prensa de {CIRCUITO}. La frase da la vuelta al paddock.' },
+    { title: 'Titular en {CIRCUITO}', text: '«{DECISION}», suelta el jefe de {EQUIPO} ante los micrófonos. El jefe de prensa pide una tila.' },
+    { title: 'Palabra de jefe', text: '«{DECISION}». Lo dice el jefe de {EQUIPO} y al día siguiente lo repite medio paddock.' },
   ],
 };

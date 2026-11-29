@@ -9,7 +9,9 @@ export type RebufoTrigger = 'victoria' | 'podio' | 'puntos' | 'cero' | 'abandono
   /** [MD12] La votación de la federación ({DECISION}: lo aprobado o «Todo sigue igual»). */
   | 'votacion'
   /** [MD13] Protesta contra un agujero del reglamento y copia de los rivales ({DECISION}: el agujero). */
-  | 'protesta' | 'copia';
+  | 'protesta' | 'copia'
+  /** [MD19] La rueda de prensa ({DECISION}: la frase más sonada) y el pique con el rival, ganado o perdido. */
+  | 'prensa' | 'piqueGanado' | 'piquePerdido';
 
 export interface RebufoTemplate { trigger: RebufoTrigger; author: RebufoAuthor; text: string; poll?: string[] }
 
@@ -133,6 +135,19 @@ export const REBUFO: RebufoTemplate[] = [
   { trigger: 'copia', author: 'memes', text: '{EQUIPO} inventando «{DECISION}» / el resto de la parrilla una semana después: 📸📸📸' },
   { trigger: 'copia', author: 'equipo', text: 'Nos halaga que copien «{DECISION}». Nos halagaría más que no lo hicieran.' },
   { trigger: 'votacion', author: 'equipo', text: 'Respetamos la decisión de la federación («{DECISION}»). Nuestros abogados también la respetan, de momento.' },
+  // [MD19] Ruedas de prensa y piques
+  { trigger: 'prensa', author: 'prensa', text: '«{DECISION}». El jefe de {EQUIPO}, hoy en la sala de prensa. Tomamos nota.' },
+  { trigger: 'prensa', author: 'memes', text: 'El jefe de {EQUIPO} en rueda de prensa: «{DECISION}». El jefe de prensa, detrás: 😐' },
+  { trigger: 'prensa', author: 'aficion', text: '«{DECISION}». Este hombre dice lo que todos pensamos. Que le den un programa de radio.' },
+  { trigger: 'prensa', author: 'aficion', text: 'Yo con el jefe de {EQUIPO} hasta el final, pero lo de «{DECISION}» no hacía falta decirlo en voz alta.' },
+  { trigger: 'prensa', author: 'federacion', text: 'Recordamos a todos los equipos que en la sala de prensa también hay normas. Lo decimos por nada. Por «{DECISION}».' },
+  { trigger: 'prensa', author: 'memes', text: '¿Qué te parece lo que ha dicho el jefe de {EQUIPO}?', poll: ['Un genio', 'Que se calle', 'Quiero más'] },
+  { trigger: 'piqueGanado', author: 'equipo', text: 'Dijimos que en pista se vería. Se ha visto. Saludos a {RIVAL}. 👋' },
+  { trigger: 'piqueGanado', author: 'prensa', text: '{EQUIPO} acaba por delante de {RIVAL} tras el pique de la rueda de prensa. El jefe tenía razón.' },
+  { trigger: 'piqueGanado', author: 'memes', text: '{RIVAL} tras perder el pique con {EQUIPO}: 🫠' },
+  { trigger: 'piquePerdido', author: 'rival', text: 'Mucho hablar en la sala de prensa. En pista, por delante estábamos nosotros. Saludos a {EQUIPO}.' },
+  { trigger: 'piquePerdido', author: 'prensa', text: '{RIVAL} acaba por delante y deja en mal lugar las palabras del jefe de {EQUIPO}.' },
+  { trigger: 'piquePerdido', author: 'memes', text: 'El jefe de {EQUIPO} el jueves: 🦁 El jefe de {EQUIPO} el domingo: 🐑' },
 ];
 
 /** Respuestas que pueden colgar de una publicación (de cualquier aficionado). */

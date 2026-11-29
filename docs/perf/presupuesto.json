@@ -11,7 +11,7 @@
     "carTriangles": 135000,
     "carLodTriangles": 10500,
     "raceSimulationLines": 1900,
-    "offlineCoreKB": 9100
+    "offlineCoreKB": 9150
   },
   "measured": {
     "fecha": "29/10/2026, al acabar PF2 a PF6; paquete inicial tras la mejora del LCP",
@@ -30,6 +30,7 @@
     "nota": "LCP de la portada en móvil (procesador 4× más lento y 4G lenta), medido con Chrome sin ventana; ver docs/perf/linea-base.md."
   },
   "offline": {
+    "notaMD19": "[29/11/2026] El usuario autoriza subir offlineCoreKB de 9.100 a 9.150 KB («Sí, a 9.150 KB»): MD19 añade las ruedas de prensa del Desafío (src/data/press.ts con 34 preguntas, src/simulation/Press.ts y la pantalla ChallengePressScreen); la imagen de la sala de prensa ya estaba en desafio/ y se baja la primera vez. La instalación medida es de 9.109 KB y se deja margen para MD20 y MD21.",
     "notaMD5": "[27/11/2026] El usuario autoriza subir offlineCoreKB de 9.050 a 9.100 KB («Sí, a 9.100 KB»): MD3, MD4 y MD5 añaden la simulación rápida, los dilemas y las ventajas del Desafío (src/simulation/QuickSim.ts, Dilemmas.ts, Perks.ts, sus datos y pantallas); las imágenes de las escenas van en desafio/ y se bajan la primera vez. La instalación medida es de 9.051 KB y se deja margen para el resto del Sprint 17.",
     "notaMD2": "[27/11/2026] El usuario autoriza subir offlineCoreKB de 9.030 a 9.050 KB («Sí, a 9.050 KB»): MD1 y MD2 añaden el modo Desafío (src/simulation/Challenge.ts y ChallengeBoard.ts, la pantalla de inicio, el panel de la directiva y la pantalla del despido); las imágenes de la sala de juntas van en desafio/ y se bajan la primera vez. La instalación medida es de 9.034 KB y se deja margen para el resto del Sprint 17.",
     "notaES10": "[26/11/2026] El usuario autoriza subir offlineCoreKB de 9.020 a 9.030 KB («Sí, a 9.030 KB»): ES7 y ES10 añaden el plan de lluvia (src/simulation/RainPlan.ts) y la pantalla de ajuste (pestañas, barra de tandas y tiempo del plan); la instalación medida es de 9.021 KB y se deja margen para ES11 y ES12.",

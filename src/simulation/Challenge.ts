@@ -38,6 +38,11 @@ import type { PreseasonDays, PreseasonEffects, PreseasonState } from './Preseaso
 import { cleanIdentity, identityProblems, isTeamIdentity, withIdentity } from '../data/teamIdentity';
 import type { TeamIdentity } from '../data/teamIdentity';
 import type { LoopholeEvent, LoopholeState } from './Loopholes';
+import { isPressState, pickPress, pressMoment, pressOutcome, PRESS_RULES } from './Press';
+import type { PendingPress, PressContext, PressNames, PressOutcome, PressState } from './Press';
+import type { PressTone } from '../data/press';
+import { REBUFO_RULES } from './Rebufo';
+import type { BoardState } from './Board';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
 import { COMPONENTS_STORAGE_KEY } from './ComponentPool';
@@ -87,6 +92,8 @@ export interface ChallengeInfo {
   preseason?: PreseasonState;
   /** [MD17] Tu nombre y tus colores, elegidos al empezar (sin ellos, el equipo original). */
   identity?: TeamIdentity;
+  /** [MD19] Las ruedas de prensa: la pendiente, las contestadas y el pique con un rival por decidir. */
+  press?: PressState;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -275,6 +282,72 @@ export function withChronicle(info: ChallengeInfo, items: ChronicleItem[]): Chal
   return chronicle === info.chronicle ? info : { ...info, chronicle };
 }
 
+/**
+ * [MD19] Tras un Gran Premio del Desafío, quizá una rueda de prensa (semilla de esa ronda y lo que ha pasado). Nunca en la
+ * misma ronda que un dilema, ni con otra pendiente, ni en dos rondas seguidas; las preguntas no se repiten en la temporada.
+ */
+export function queuePress(info: ChallengeInfo, year: number, round: number, ctx: PressContext, names: PressNames, driverIds: [string, string], rivalId: string): ChallengeInfo {
+  if (info.over || info.pending || info.press?.pending) return info;
+  const thisYear = (info.press?.log ?? []).filter(record => record.year === year);
+  const since = round - Math.max(0, ...thisYear.map(record => record.round));
+  const picked = pickPress(challengeSeed(info.seed, `prensa-${year}-${round}`), pressMoment(ctx), thisYear.flatMap(record => record.questions), since);
+  if (!picked) return info;
+  const pending: PendingPress = { year, round, moment: picked.moment, questions: picked.questions, names, driverIds, rivalId };
+  return { ...info, press: { log: info.press?.log ?? [], ...(info.press?.pique ? { pique: info.press.pique } : {}), pending } };
+}
+
+const clamp100 = (value: number) => Math.max(0, Math.min(100, value));
+
+/** [MD19] Mueve la junta (con su motivo) y los seguidores de Rebufo. */
+function pressMoves(info: ChallengeInfo, board: BoardState, round: number, boardDelta: number, followers: number, reason: string): { feed: ChallengeInfo['feed']; board: BoardState } {
+  const base = info.feed ?? { posts: [], unread: 0, followers: REBUFO_RULES.FOLLOWERS_START };
+  const feed = followers ? { ...base, followers: Math.max(PRESS_RULES.FOLLOWERS_MIN, base.followers + followers) } : info.feed;
+  const moved = boardDelta ? { ...board, confidence: clamp100(board.confidence + boardDelta), history: [...board.history, { round, delta: boardDelta, reason }].slice(-30) } : board;
+  return { feed, board: moved };
+}
+
+/**
+ * [MD19] Contesta la rueda de prensa pendiente (una respuesta por pregunta): mueve la junta, los seguidores y el ánimo,
+ * deja el pique si has picado al rival (uno solo a la vez) y la anota con su titular. Sigue pendiente hasta `closePress`
+ * (la pantalla enseña el titular); contestarla dos veces, o con respuestas que no cuadran, no cambia nada.
+ */
+export function answerPress(info: ChallengeInfo, answers: PressTone[], board: BoardState): { challenge: ChallengeInfo; board: BoardState; outcome: PressOutcome | null } {
+  const pending = info.press?.pending, outcome = pending ? pressOutcome(pending, answers) : null;
+  const done = pending && (info.press?.log ?? []).some(record => record.year === pending.year && record.round === pending.round);
+  if (!pending || !outcome || done) return { challenge: info, board, outcome: null };
+  const moves = pressMoves(info, board, pending.round, outcome.board, outcome.followers, 'Rueda de prensa');
+  const morale = { ...(info.morale ?? {}) };
+  for (const [id, delta] of Object.entries(outcome.morale)) morale[id] = clamp100((morale[id] ?? 70) + delta);
+  const keepPique = info.press?.pique;
+  const pique = keepPique ?? (outcome.pique ? { year: pending.year, round: pending.round, rivalId: pending.rivalId, rival: pending.names.RIVAL } : undefined);
+  const log = [...(info.press?.log ?? []), { year: pending.year, round: pending.round, moment: pending.moment, questions: pending.questions, answers, headline: outcome.headline }];
+  const press: PressState = { log, pending, ...(pique ? { pique } : {}) };
+  return { challenge: { ...info, ...(moves.feed ? { feed: moves.feed } : {}), ...(Object.keys(outcome.morale).length ? { morale } : {}), press }, board: moves.board, outcome };
+}
+
+/** [MD19] Cierra la rueda de prensa ya contestada. */
+export function closePress(info: ChallengeInfo): ChallengeInfo {
+  if (!info.press?.pending) return info;
+  const { pending: _done, ...rest } = info.press;
+  return { ...info, press: rest };
+}
+
+/**
+ * [MD19] El pique se decide en el Gran Premio siguiente: tu mejor coche por delante del mejor del rival gana seguidores y
+ * confianza; por detrás, se pierden. Un pique de otro año se olvida sin más.
+ */
+export function resolvePique(info: ChallengeInfo, year: number, round: number, mine: number | null, rival: number | null, board: BoardState): { challenge: ChallengeInfo; board: BoardState; result: { won: boolean; rival: string } | null } {
+  const pique = info.press?.pique;
+  if (!pique || (pique.year === year && round <= pique.round)) return { challenge: info, board, result: null };
+  const { pique: _done, ...rest } = info.press!;
+  if (pique.year !== year) return { challenge: { ...info, press: rest }, board, result: null };
+  const won = (mine ?? 99) < (rival ?? 99);
+  const fx = won ? PRESS_RULES.PIQUE_WIN : PRESS_RULES.PIQUE_LOSE;
+  const moves = pressMoves(info, board, round, fx.board, fx.followers, won ? `Pique ganado a ${pique.rival}` : `Pique perdido con ${pique.rival}`);
+  const log = rest.log.map(record => (record.year === pique.year && record.round === pique.round ? { ...record, pique: won ? 'ganado' as const : 'perdido' as const } : record));
+  return { challenge: { ...info, ...(moves.feed ? { feed: moves.feed } : {}), press: { ...rest, log } }, board: moves.board, result: { won, rival: pique.rival } };
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -401,7 +474,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown; preseason?: unknown; identity?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown; preseason?: unknown; identity?: unknown; press?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -424,7 +497,8 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const loopholes = isLoopholeState(data.loopholes) ? data.loopholes : undefined;
   const preseason = isPreseasonState(data.preseason) ? data.preseason : undefined;
   const identity = isTeamIdentity(data.identity) ? data.identity : undefined;
-  return { seed: normalizeSeed(data.seed), ...(identity ? { identity } : {}), ...(loopholes ? { loopholes } : {}), ...(preseason ? { preseason } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+  const press = isPressState(data.press) ? data.press : undefined;
+  return { seed: normalizeSeed(data.seed), ...(identity ? { identity } : {}), ...(press ? { press } : {}), ...(loopholes ? { loopholes } : {}), ...(preseason ? { preseason } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
     ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
     ...(start && (start.perk || start.retos) ? { start } : {}) };
 }
