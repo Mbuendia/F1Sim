@@ -19,6 +19,8 @@ interface Car3DViewerProps {
   livery?: { primary: string; secondary: string; sponsors: string[] };
   /** [TL7] Año del coche; sin él, el de la partida en curso. */
   year?: number | null;
+  /** [MD18] En el estudio del editor de liveries: llena su caja, el coche más cerca, reflejos del estudio hecho en Blender y una sombra suave en vez del disco. */
+  studio?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Car3DViewerProps {
  * geometría propia y, en cuanto carga, lo sustituye el modelo 3D con la librea del equipo y las ruedas girando; si el
  * modelo falta o falla, se queda el de geometría propia.
  */
-const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, number, compound, label = 'Monoplaza en 3D', teamId, sponsors, livery: yearLivery, year }) => {
+const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, number, compound, label = 'Monoplaza en 3D', teamId, sponsors, livery: yearLivery, year, studio = false }) => {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -42,6 +44,11 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 100);
     camera.position.set(4.3, 2.0, 4.5);
     camera.lookAt(0, 0.45, 0);
+    if (studio) {
+      camera.position.set(5.6, 2.1, 5.8); camera.lookAt(0, 0.35, 0);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      import('../renderer/liveryPaint').then(({ studioEnvironment }) => { scene.environment = studioEnvironment(); scene.environmentIntensity = 0.6; }).catch(() => { /* sin entorno: las luces de siempre */ });
+    }
     scene.add(new THREE.AmbientLight(0xffffff, 1.1));
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(5, 8, 4);
@@ -90,8 +97,15 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
     }
     disposables.push(texture, numberMaterial, numberGeometry);
 
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(4.2, 48), new THREE.MeshBasicMaterial({ color: 0x0b0f1a, transparent: true, opacity: 0.55 }));
+    // [MD18] En el estudio, una sombra suave bajo el coche (degradado) en vez del disco oscuro.
+    const shadow = document.createElement('canvas'); shadow.width = shadow.height = 128;
+    const sctx = shadow.getContext('2d');
+    if (sctx) { const gr = sctx.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sctx.fillStyle = gr; sctx.fillRect(0, 0, 128, 128); }
+    const ground = studio
+      ? new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadow), transparent: true, depthWrite: false }))
+      : new THREE.Mesh(new THREE.CircleGeometry(4.2, 48), new THREE.MeshBasicMaterial({ color: 0x0b0f1a, transparent: true, opacity: 0.55 }));
     ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0.002;
     scene.add(ground);
     disposables.push(ground.geometry, ground.material as THREE.Material);
     scene.add(car);
@@ -132,6 +146,12 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
     renderer.domElement.addEventListener('pointermove', move);
     renderer.domElement.addEventListener('pointerup', up);
     renderer.domElement.addEventListener('pointercancel', up);
+    // [MD18] Si cambia el tamaño de su caja (girar el móvil, el editor), el lienzo y la cámara se ajustan.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w > 0 && h > 0) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    });
+    resize?.observe(host);
     renderer.domElement.style.cursor = 'grab';
     renderer.domElement.style.touchAction = 'none';
 
@@ -139,6 +159,7 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
       const dt = Math.min(0.1, (now - previous) / 1000);
       previous = now;
       if (!dragging) active.rotation.y += spin * dt;
+      if (studio) ground.rotation.z = active.rotation.y;
       mixer?.update(dt);
       renderer.render(scene, camera);
       frame = requestAnimationFrame(loop);
@@ -149,6 +170,7 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
       cancelled = true;
       releaseModel?.();
       cancelAnimationFrame(frame);
+      resize?.disconnect();
       renderer.domElement.removeEventListener('pointerdown', down);
       renderer.domElement.removeEventListener('pointermove', move);
       renderer.domElement.removeEventListener('pointerup', up);
@@ -158,9 +180,9 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
       renderer.domElement.remove();
     };
     // Los patrocinadores llegan como lista nueva en cada pintado: se comparan por su contenido.
-  }, [teamColor, accentColor, number, compound, teamId, sponsors?.join('|'), yearLivery ? JSON.stringify(yearLivery) : '', year]);
+  }, [teamColor, accentColor, number, compound, teamId, sponsors?.join('|'), yearLivery ? JSON.stringify(yearLivery) : '', year, studio]);
 
-  return <div ref={hostRef} role="img" aria-label={label} style={{ width: '100%', height: 190 }} />;
+  return <div ref={hostRef} role="img" aria-label={label} style={{ width: '100%', height: studio ? '100%' : 190 }} />;
 };
 
 export default Car3DViewer;

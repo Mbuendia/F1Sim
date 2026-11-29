@@ -21,7 +21,14 @@ export type ArtShape =
   /** Emblema del equipo (logos.ts, EMBLEMS). */
   | { emblem: string; at: Pt; w: number; h: number }
   /** Texto propio (el nombre del equipo, por ejemplo). */
-  | { text: string; at: Pt; w: number; h: number; color: string; italic?: boolean };
+  | { text: string; at: Pt; w: number; h: number; color: string; italic?: boolean }
+  /** [MD18] Formas recortadas a una zona (el dibujo de una zona del editor no se sale de ella). */
+  | { clip: Pt[]; shapes: ArtShape[] };
+
+/** [MD18] Acabado de una parte del coche: rugosidad, metal y fibra de carbono a la vista (0 o 1). */
+export interface FinishShape { poly: Pt[]; roughness: number; metalness: number; carbon: number }
+/** [MD18] Acabados de la livery, proyectados como el dibujo; lo que no cubren se queda como el material del modelo. */
+export interface LiveryFinish { side: FinishShape[]; top: FinishShape[]; /** Los alerones, que son piezas aparte. */ wings?: { roughness: number; metalness: number; carbon: number } }
 
 export interface LiveryArt {
   base: string;
@@ -31,6 +38,8 @@ export interface LiveryArt {
   /** Vista desde arriba: (u, z) con z en metros desde el eje (se refleja al otro lado). */
   top: ArtShape[];
   topBase?: string;
+  /** [MD18] Acabados por zona (sin ellos, el material del modelo). */
+  finish?: LiveryFinish;
 }
 
 const L = (color: string, width: number, ...pts: Pt[]): ArtShape => ({ line: pts, width, color });

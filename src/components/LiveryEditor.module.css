@@ -9,7 +9,7 @@
 }
 .preview {
   min-height: 200px;
-  background: var(--panel-2);
+  background: var(--panel-2) 50% 60% / cover no-repeat;
   border: 1px solid var(--line);
   border-radius: var(--radio-m);
   overflow: hidden;
@@ -47,7 +47,22 @@
 .actions button { min-height: 40px; padding: 8px 16px; border-radius: var(--radio-s); border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text); cursor: pointer; }
 .actions .primary { background: var(--accion); border-color: var(--accion); color: var(--text); font-weight: 700; }
 
+/* [MD18] Zonas (pestañas y opciones); el coche, más grande y quieto a la vista al bajar. */
+.preview { position: sticky; top: 12px; aspect-ratio: 16 / 10; }
+.preview > * { width: 100%; height: 100%; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.tab { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: var(--radio-s); background: var(--panel-2); color: var(--text-2); cursor: pointer; font-weight: 700; }
+.tab[aria-selected='true'] { color: var(--text); border-color: var(--accion); box-shadow: inset 0 -2px 0 var(--accion); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.rowLabel { width: 64px; color: var(--text-3); font-size: var(--letra-1); text-transform: uppercase; letter-spacing: 0.04em; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--radio-s); background: var(--panel-2); color: var(--text); cursor: pointer; font-size: var(--letra-1); }
+.chip[aria-pressed='true'] { border-color: var(--accion); box-shadow: inset 0 0 0 1px var(--accion); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.tab:focus-visible, .chip:focus-visible, .template:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
 @media (max-width: 760px) {
+  .preview { position: relative; top: 0; }
+  .rowLabel { width: 100%; }
   .editor { grid-template-columns: 1fr; }
   .slots { grid-template-columns: 1fr; }
 }
