@@ -1,4 +1,5 @@
-import type { CircuitScenario, TrackType, RunoffSurface } from './scenarioTypes';
+import type { CircuitScenario, KerbZone, TrackType, RunoffSurface } from './scenarioTypes';
+import { CORNER_KERB_TABLE } from './cornerKerbTable';
 
 /**
  * Perfiles visuales del calendario. APPROX: calibración artística, no datos FIA.
@@ -10,7 +11,7 @@ interface VisualProfile {
   type: TrackType;
   ground: string;
   runoff: RunoffSurface;
-  /** Centros aproximados de grupos de curvas; nunca pianos en toda la vuelta. */
+  /** Centros aproximados de grupos de curvas (para las escapatorias; los pianos salen de la forma de cada curva, MD22). */
   bends: number[];
   /** Tramos con barrera; las calles mantienen continuidad a ambos lados. */
   barriers: [number, number][];
@@ -62,7 +63,15 @@ const profiles: Record<string, VisualProfile> = {
     bends: [0.0407, 0.1247, 0.2257, 0.3587, 0.4867, 0.5767, 0.6557, 0.7537, 0.8397], barriers: [[0.0127, 0.0807], [0.3257, 0.3957], [0.4557, 0.5267], [0.8057, 0.8837]] },
 };
 
-function buildProfile(profile: VisualProfile): CircuitScenario {
+/** [MD22] Pianos de la tabla compacta: «inicio-finL» con las posiciones en diezmilésimas de vuelta y el lado (L o R). */
+export function decodeKerbs(table: string, style: KerbZone['style']): KerbZone[] {
+  return table.split(' ').filter(Boolean).map(item => {
+    const [, a, b, s] = /^(\d+)-(\d+)([LR])$/.exec(item) ?? [];
+    return { startT: Number(a) / 10000, endT: Number(b) / 10000, side: s === 'L' ? 'left' as const : 'right' as const, style };
+  });
+}
+
+function buildProfile(id: string, profile: VisualProfile): CircuitScenario {
   const street = profile.type === 'street';
   return {
     trackType: profile.type,
@@ -73,10 +82,9 @@ function buildProfile(profile: VisualProfile): CircuitScenario {
       startT: Math.max(0, t - 0.025), endT: Math.min(1, t + 0.03),
       side: 'both', surface: profile.runoff, widthMultiplier: profile.width,
     })),
-    kerbs: profile.bends.map(t => ({
-      startT: Math.max(0, t - 0.012), endT: Math.min(1, t + 0.015),
-      side: 'both', style: street ? 'flat' : 'standard',
-    })),
+    // [MD22] Pianos en las curvas, no en las rectas: interior en el vértice y exterior a la salida de cada curva, calculados
+    // con la forma real del trazado (src/utils/cornerKerbs.ts, tabla de scripts/build-kerbs.mjs).
+    kerbs: decodeKerbs(CORNER_KERB_TABLE[id] ?? '', street ? 'flat' : 'standard'),
     barriers: profile.barriers.map(([startT, endT]) => ({
       startT, endT, side: 'both',
       type: profile.type === 'permanent' ? 'armco' : 'concrete',
@@ -86,5 +94,5 @@ function buildProfile(profile: VisualProfile): CircuitScenario {
 }
 
 export const calendarScenarios: Record<string, CircuitScenario> = Object.fromEntries(
-  Object.entries(profiles).map(([id, profile]) => [id, buildProfile(profile)]),
+  Object.entries(profiles).map(([id, profile]) => [id, buildProfile(id, profile)]),
 );

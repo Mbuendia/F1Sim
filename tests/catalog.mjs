@@ -700,6 +700,7 @@ export const modules = [
   { "id": "press-md19", "tasks": ["MD19"], "sprint": "17", "kind": "contract" },
   { "id": "scenes-md20", "tasks": ["MD20"], "sprint": "17", "kind": "contract" },
   { "id": "newspaper-md21", "tasks": ["MD21"], "sprint": "17", "kind": "contract" },
+  { "id": "kerbs-md22", "tasks": ["MD22"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },
