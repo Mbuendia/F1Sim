@@ -98,6 +98,7 @@ import { ChallengePressScreen, type PressQuestionView } from './components/Chall
 import { ChallengeNewspaperScreen } from './components/ChallengeNewspaperScreen';
 import { ChallengeKiosk } from './components/ChallengeKiosk';
 import { OwnTag } from './components/OwnTag';
+import { planCalibration, planCarOf } from './simulation/PlanCalibration';
 import type { NewsInput, NewsVars } from './simulation/Newspaper';
 import type { NewsKind } from './data/newspaper';
 import { fillPress, toneTags } from './simulation/Press';
@@ -2562,7 +2563,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       {planOpen && !autoRace && (
         <RacePlanScreen role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} field={simulation.cars.map(c => ({ code: c.driver.code, grid: c.currentPosition }))} weather={{ forecast: simulation.getRainForecast(), waterMm: simulation.weatherModel.meanDepth(), trackTempC: simulation.weather.trackTempCelsius }} onConfirm={handlePlanConfirm}
           look={teamCars[0] ? { team: teamCars[0].team, number: teamCars[0].driver.number, compound: teamCars[0].tires.compound } : undefined}
-          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0 }))} />
+          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0,
+            calibration: planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length) }))} />
       )}
       {leaveAsk && (
         <LeaveRaceDialog kind={sharedRef.current ? 'anfitrion' : mode === 'career' ? 'profesional' : 'libre'} saved={Boolean(saveStore)}
