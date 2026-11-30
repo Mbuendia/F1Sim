@@ -7,6 +7,7 @@ import type { ChallengeInfo } from '../simulation/Challenge';
 import { scoreFactor, unlockById } from '../simulation/Unlocks';
 import { challengeScore } from '../simulation/ChallengeBoard';
 import type { GoalKind } from '../simulation/ChallengeBoard';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengeEndScreen.module.css';
 
 const GOAL: Record<GoalKind, string> = { constructores: 'constructores', gasto: 'gasto', puntuar: 'puntuar', rival: 'el rival', mejoras: 'mejoras' };
@@ -55,7 +56,8 @@ export function ChallengeEndScreen({ challenge, teamId, newBest, onNew, onMenu }
   const initials = team.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/despido.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] Su escena con capas. */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="despido" /></div>
       <main className={s.ui}>
         <article className={s.letter} aria-label="Carta de la directiva">
           <h1>De la directiva de {team}</h1>

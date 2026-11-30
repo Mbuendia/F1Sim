@@ -2157,6 +2157,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const told = approved.length ? withChronicle(voted, [{ id: `reglamento-${record.year}`, kind: 'reglamento', year: record.year, round: 0, vars: { DECISION: decision, ANIO: record.year, EQUIPO: team } }]) : voted;
     saveChallenge(postRebufo(told, `votacion-${record.year}`, ['votacion'], 2, { DECISION: decision }, { management: managed, season: nextSeason }));
   };
+  // [MD20] Tu coche para las escenas del Desafío que lo tienen (túnel y paddock): el modelo de siempre, con tu livery.
+  const sceneCar = (() => {
+    if (!challenge) return undefined;
+    const year = seasonYear(season), teamId = management.playerTeamId;
+    const livery = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), teamId, year, management.livery)?.[teamId]?.livery;
+    const first = rosterOf(management.contracts)[pairOf(management.contracts, teamId)[0]];
+    return livery ? { livery, number: first?.number ?? 1, year } : undefined;
+  })();
   if (currentView === 'home' && mode === 'career' && winter) {
     const winterYear = seasonYear(season), winterVote = challenge?.vote?.year === winterYear ? challenge.vote : undefined;
     const winterRecord = challenge?.votes?.find(v => v.year === winterYear);
@@ -2166,7 +2174,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} onVote={voteFederation} /> : undefined}
       presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined}
       silly={challenge ? <ChallengeSillySeason report={winter} rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === (winter.year ?? 0))}
-        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} /> : undefined} />;
+        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} car={sceneCar} /> : undefined} />;
   }
   if (currentView === 'report' && roundReport) {
     return <RoundReportScreen report={roundReport} onContinue={() => { showRoundReport(null); setCurrentView('home'); }} />;
@@ -2202,7 +2210,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   if (currentView === 'home' && mode === 'career' && challenge?.event && !challenge.over) {
     const event = challenge.event;
-    return <ChallengeEventScreen key={`${event.year}-${event.slot}`} event={event} owned={perkIds(challenge)}
+    return <ChallengeEventScreen key={`${event.year}-${event.slot}`} event={event} owned={perkIds(challenge)} car={sceneCar}
       onChoose={index => {
         const chosen = chooseEventCard(challenge, index, grandsPrixRun(championship));
         if (chosen.money) saveManagement({ ...management, finance: credit(management.finance, management.playerTeamId, { round: 0, kind: 'ventaja', label: 'Evento de temporada', amount: chosen.money }) });

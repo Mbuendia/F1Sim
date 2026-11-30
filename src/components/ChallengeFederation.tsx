@@ -6,9 +6,17 @@ import { formatMoney } from '../simulation/Finance';
 import m from './Management.module.css';
 import silly from './ChallengeSillySeason.module.css';
 import s from './ChallengeFederation.module.css';
+import { ChallengeScene } from './ChallengeScene';
+import type { SceneVote } from '../renderer/challengeScene3d';
 
 const MY_VOTES: { id: MyVote; label: string }[] = [{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No' }, { id: 'abstencion', label: 'Me abstengo' }];
 const TEAM_VOTE: Record<TeamVote, string> = { si: 'Sí', no: 'No', duda: 'Duda' };
+
+/** [MD20] Las luces de voto de la sala: la postura de cada equipo en la primera propuesta (la duda y tu equipo, en gris). */
+export function sceneVotes(vote: PendingVote): Record<string, SceneVote> {
+  const first = vote.proposals[0];
+  return Object.fromEntries(Object.entries(first?.votes ?? {}).map(([teamId, v]) => [teamId, v === 'duda' ? 'pend' : v]));
+}
 
 /**
  * [MD12, 28/11/2026] Paso «Federación» del invierno del Desafío (desde el invierno de 2026): las dos o tres propuestas
@@ -30,6 +38,11 @@ export function ChallengeFederation({ vote, record, balance, teamName, onVote }:
   });
   return (
     <div className={silly.silly} data-federation>
+      {/* [MD20] La sala de votación en 3D: cada pupitre con la postura de su equipo en la primera propuesta. */}
+      <div className={s.banner} aria-hidden="true">
+        <ChallengeScene scene="voto" votes={vote ? sceneVotes(vote) : undefined} />
+        <p className={s.bannerTitle}><small>Despacho de la federación</small>Votación {year}</p>
+      </div>
       <section className={silly.headline} aria-label="Votación de la federación">
         <span className={silly.kicker}>Federación · reglamento de {year}</span>
         <h3>{FEDERATION_PRESIDENT.name} propone {count === 3 ? 'tres' : 'dos'} cambios</h3>

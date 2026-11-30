@@ -4,6 +4,7 @@ import { chronicleByYear, chronicleText, roundLabel } from '../simulation/Chroni
 import type { ChronicleEntry } from '../simulation/Chronicle';
 import type { ChallengeTopEntry } from '../simulation/Unlocks';
 import s from './ChallengeChronicle.module.css';
+import { ChallengeScene } from './ChallengeScene';
 
 /** Una partida para leer su crónica: la que se juega o una del historial. */
 export interface ChronicleGame { seed: string; team: string; from: number; to: number; score?: number; seasons?: number; chronicle: ChronicleEntry[]; live?: boolean }
@@ -57,7 +58,8 @@ export function ChallengeChronicleScreen({ games, title = 'Tu crónica', backLab
   const base = import.meta.env.BASE_URL ?? '/';
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/prensa.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] La sala de prensa con sus capas (la crónica es lectura: sin 3D). */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="prensa" layersOnly /></div>
       <main className={s.ui} data-list={games.length > 1 || top.length > 0 || undefined}>
         <div className={s.bar}>
           <button type="button" className={s.ghost} onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{backLabel}</button>

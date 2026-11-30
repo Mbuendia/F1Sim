@@ -2,6 +2,8 @@ import type { Rumor } from '../simulation/Challenge';
 import type { WinterReport } from '../simulation/Winter';
 import m from './Management.module.css';
 import s from './ChallengeSillySeason.module.css';
+import { ChallengeScene } from './ChallengeScene';
+import type { SceneCar } from '../renderer/challengeScene3d';
 
 /**
  * [MD6, 27/11/2026] Rumores del paddock en el centro de gestión del Desafío (desde la mitad de la temporada).
@@ -23,12 +25,19 @@ export function ChallengeRumorsPanel({ rumors }: { rumors: Rumor[] }) {
  * [MD6, 27/11/2026] Paso «Silly season» del invierno del Desafío: el fichaje sonado, las retiradas, los novatos de la
  * cantera y en qué quedó cada rumor del año.
  */
-export function ChallengeSillySeason({ report, rumors, bombazo, teamName }: {
+export function ChallengeSillySeason({ report, rumors, bombazo, teamName, car }: {
   report: WinterReport; rumors: Rumor[]; bombazo?: { name: string; from: string; to: string }; teamName: (teamId: string) => string;
+  /** [MD20] Tu coche para la escena del paddock. */
+  car?: SceneCar;
 }) {
   const { market } = report;
   return (
     <div className={s.silly}>
+      {/* [MD20] El paddock en 3D, con tu coche. */}
+      <div className={s.banner} aria-hidden="true">
+        <ChallengeScene scene="pista" car={car} />
+        <p className={s.bannerTitle}><small>Paddock · invierno {report.year ?? ''}</small>Silly season</p>
+      </div>
       {bombazo ? (
         <section className={s.headline} aria-label="Fichaje sonado">
           <span className={s.kicker}>Bombazo en el mercado</span>

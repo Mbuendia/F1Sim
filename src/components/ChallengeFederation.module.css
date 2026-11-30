@@ -16,3 +16,9 @@ button.team { cursor: pointer; border-style: dashed; border-color: var(--aviso);
 button.team[aria-pressed='true'] { border-style: solid; background: color-mix(in srgb, var(--aviso) 14%, transparent); }
 button.team:disabled { cursor: not-allowed; opacity: .55; }
 .mine { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* [MD20, 30/11/2026] Votación de la federación: la escena arriba, con el corte en diagonal y el título con las letras del menú. */
+.banner { position: relative; height: clamp(180px, 26vw, 300px); overflow: hidden; background: var(--negro); clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%); }
+.banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 85%, transparent) 0, transparent 55%); pointer-events: none; }
+.bannerTitle { position: absolute; left: clamp(14px, 3vw, 28px); bottom: clamp(26px, 5vw, 48px); z-index: 1; margin: 0; font-family: var(--font-titular); font-size: var(--letra-7); line-height: .9; text-transform: uppercase; color: var(--text); text-shadow: 0 3px 14px var(--negro); }
+.bannerTitle small { display: block; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .14em; color: var(--accion); }

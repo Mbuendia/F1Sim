@@ -698,6 +698,7 @@ export const modules = [
   { "id": "identity-md17", "tasks": ["MD17"], "sprint": "17", "kind": "contract" },
   { "id": "livery-editor-md18", "tasks": ["MD18"], "sprint": "17", "kind": "contract" },
   { "id": "press-md19", "tasks": ["MD19"], "sprint": "17", "kind": "contract" },
+  { "id": "scenes-md20", "tasks": ["MD20"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

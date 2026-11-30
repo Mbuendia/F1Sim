@@ -37,12 +37,12 @@ export function measureDist(dir) {
     ?? html.match(/<script[^>]*src=["']([^"']+)["'][^>]*type=["']module["']/i)?.[1] ?? null;
   const entry = entrySrc ? files.find(f => entrySrc.split('?')[0].endsWith(f.rel)) : undefined;
   // [TL7] Los coches de otros años (epoca/) no bajan con el juego: se bajan la primera vez que hacen falta
-  // (decisión del usuario, 18/11/2026). Se miden aparte, en `modelsOnDemand`, y no cuentan en `models`.
+  // (decisión del usuario, 18/11/2026). Se miden aparte, en `modelsOnDemand`, y no cuentan en `models`. [MD20, 30/11/2026] También las escenas del Desafío (desafio/escenas/), que se bajan igual.
   const result = { mainJs: entry ? gz(entry.path) : 0, totalJs: 0, css: 0, models: 0, modelsOnDemand: 0, textures: 0, audio: 0, other: 0, entry: entry?.rel ?? null };
   for (const f of files) {
     const kind = Object.keys(KINDS).find(k => KINDS[k].test(f.rel));
     const size = gz(f.path);
-    if (kind === 'models' && (f.rel.startsWith('epoca/') || f.rel.startsWith('mejoras/') || f.rel.startsWith('presentacion/') || f.rel.startsWith('estetica/'))) result.modelsOnDemand += size;
+    if (kind === 'models' && (f.rel.startsWith('epoca/') || f.rel.startsWith('mejoras/') || f.rel.startsWith('presentacion/') || f.rel.startsWith('estetica/') || f.rel.startsWith('desafio/'))) result.modelsOnDemand += size;
     else if (kind === 'js') result.totalJs += size;
     else if (kind) result[kind] += size;
     else result.other += size;

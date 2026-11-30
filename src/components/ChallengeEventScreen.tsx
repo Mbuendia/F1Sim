@@ -3,6 +3,9 @@ import { Check, Gem } from 'lucide-react';
 import { RARITY_LABEL } from '../data/perks';
 import { eventById, perkById } from '../simulation/Perks';
 import type { PendingEvent } from '../simulation/Perks';
+import { SCREEN_SCENES } from '../data/challengeScenes';
+import type { SceneCar } from '../renderer/challengeScene3d';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengePerks.module.css';
 
 const SLOT_LABEL = { inicio: 'Empieza la temporada', mitad: 'Mitad de temporada' } as const;
@@ -12,13 +15,14 @@ const SLOT_LABEL = { inicio: 'Empieza la temporada', mitad: 'Mitad de temporada'
  * prensa o túnel), el texto y tres cartas con sus ventajas, maldiciones o dinero. Se elige una y se firma; lo elegido
  * dura el resto de la partida y pasa a la colección.
  */
-export function ChallengeEventScreen({ event, owned, onChoose, onCollection }: { event: PendingEvent; owned: string[]; onChoose: (index: number) => void; onCollection: () => void }) {
+export function ChallengeEventScreen({ event, owned, onChoose, onCollection, car }: { event: PendingEvent; owned: string[]; onChoose: (index: number) => void; onCollection: () => void; /** [MD20] Tu coche en el túnel y en el paddock. */ car?: SceneCar }) {
   const [picked, setPicked] = useState<number | null>(null);
   const info = eventById(event.id);
   const base = import.meta.env.BASE_URL ?? '/';
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/${info?.scene ?? 'juntas'}.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] Su escena según el tipo: 3D en tiempo real o, en móviles flojos, sus capas. */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene={SCREEN_SCENES.evento[info?.scene ?? 'juntas']} car={car} /></div>
       <main className={s.ui}>
         <p className={s.bar}><span className={s.tag}>Evento</span>{SLOT_LABEL[event.slot]} · {event.year}<span className={s.spacer} />
           <button type="button" className={s.ghost} onClick={onCollection}><Gem size={16} aria-hidden="true" />Tu colección · {owned.length}</button></p>

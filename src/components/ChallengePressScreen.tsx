@@ -3,6 +3,7 @@ import { ArrowRight, Mic } from 'lucide-react';
 import { TONE_LABEL } from '../data/press';
 import type { PressMoment, PressReporter, PressTone } from '../data/press';
 import { compact } from '../simulation/Rebufo';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengePressScreen.module.css';
 
 export interface PressAnswerView { tone: PressTone; text: string; tags: { text: string; tone: 'up' | 'down' | 'risk' }[] }
@@ -35,7 +36,8 @@ export function ChallengePressScreen({ year, after, moment, team, questions, onF
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/prensa.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] La sala de prensa en 3D en tiempo real (o sus capas). */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="prensa" /></div>
       <main className={s.ui}>
         <p className={s.bar}><span className={s.tag}>Prensa</span>{MOMENT[moment]} · {after} · {year}</p>
         {summary ? (

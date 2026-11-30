@@ -18,6 +18,7 @@ import { F1CarSilhouette } from './F1CarSilhouette';
 import { teamCard } from './NewCareerScreen';
 import { defaultIdentity, identityLook, identityProblems, IDENTITY } from '../data/teamIdentity';
 import type { TeamIdentity } from '../data/teamIdentity';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengeStartScreen.module.css';
 
 const YEAR = CHALLENGE_START_YEAR;
@@ -91,7 +92,8 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed, unlocked = 
   const base = import.meta.env.BASE_URL ?? '/';
   return (
     <div className={s.screen} style={{ ['--c' as string]: team.color, ['--escena' as string]: `url("${base}desafio/juntas.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] Su escena con capas. */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="juntas" /></div>
       <div className={s.ui}>
         <header className={s.top}>
           <button type="button" className={s.back} onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Menú</button>

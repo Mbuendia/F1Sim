@@ -3,6 +3,7 @@ import { Check, Minus, Plus } from 'lucide-react';
 import type { TeamForm } from '../data/seasons';
 import { AREA_LABEL, AREA_TEXT, PRESEASON, PRESEASON_AREAS, emptyDays, preseasonRumors, testTimes, validDays } from '../simulation/Preseason';
 import type { PreseasonDays } from '../simulation/Preseason';
+import { ChallengeScene } from './ChallengeScene';
 import s from './Preseason.module.css';
 
 const lap = (sec: number) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(3).padStart(6, '0').replace('.', ',')}`;
@@ -22,7 +23,8 @@ export function PreseasonScreen({ year, form, playerTeamId, seed, onDone }: { ye
   const change = (area: keyof PreseasonDays, delta: number) => setDays(d => ({ ...d, [area]: Math.max(0, Math.min(d[area] + delta, d[area] + (delta > 0 ? left : 0))) }));
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/pista.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] Su escena con capas. */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="pista" /></div>
       <main className={s.ui}>
         <p className={s.bar}><span className={s.tag}>Pretemporada</span>Test de invierno · {year}</p>
         <header className={s.head}>

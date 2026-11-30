@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import type { Dilemma } from '../data/dilemmas';
 import { fill, optionTags, wantsOut } from '../simulation/Dilemmas';
 import type { DilemmaNames } from '../simulation/Dilemmas';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengeDecisionScreen.module.css';
 
 export interface DecisionDriver { name: string; number: number; color: string; morale: number }
@@ -22,7 +23,8 @@ export function ChallengeDecisionScreen({ dilemma, names, year, after, drivers, 
   const voices = dilemma.voices;
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/garaje.webp")` } as CSSProperties}>
-      <div className={s.stage} aria-hidden="true" />
+      {/* [MD20] El garaje con sus capas. */}
+      <div className={s.stage} aria-hidden="true"><ChallengeScene scene="garaje" /></div>
       <main className={s.ui}>
         <p className={s.bar}><span className={s.tag}>Decisión</span>{dilemma.place} · después del {after} · {year}</p>
         <header className={s.head}>

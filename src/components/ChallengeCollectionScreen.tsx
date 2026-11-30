@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { PERKS, RARITY_LABEL } from '../data/perks';
 import { eventById } from '../simulation/Perks';
 import type { PerkRecord } from '../simulation/Perks';
+import { ChallengeScene } from './ChallengeScene';
 import s from './ChallengePerks.module.css';
 
 type Filter = 'todas' | 'ventajas' | 'maldiciones';
@@ -23,7 +24,8 @@ export function ChallengeCollectionScreen({ perks, racesRun, onBack }: { perks: 
   const base = import.meta.env.BASE_URL ?? '/';
   return (
     <div className={s.screen} style={{ ['--escena' as string]: `url("${base}desafio/vitrina.webp")` } as CSSProperties}>
-      <div className={`${s.stage} ${s.collectionStage}`} aria-hidden="true" />
+      {/* [MD20] La vitrina con sus capas. */}
+      <div className={`${s.stage} ${s.collectionStage}`} aria-hidden="true"><ChallengeScene scene="vitrina" /></div>
       <main className={`${s.ui} ${s.collectionUi}`}>
         <div className={s.bar}>
           <button type="button" className={s.ghost} onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Volver a la sede</button>
