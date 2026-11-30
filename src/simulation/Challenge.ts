@@ -43,6 +43,8 @@ import type { PendingPress, PressContext, PressNames, PressOutcome, PressState }
 import type { PressTone } from '../data/press';
 import { REBUFO_RULES } from './Rebufo';
 import type { BoardState } from './Board';
+import { addIssue, isNewsState, makeIssue, nextNumber } from './Newspaper';
+import type { NewsInput, NewsState } from './Newspaper';
 import { CHAMPIONSHIP_STORAGE_KEY } from './Championship';
 import { MANAGEMENT_STORAGE_KEY } from './Management';
 import { COMPONENTS_STORAGE_KEY } from './ComponentPool';
@@ -94,6 +96,8 @@ export interface ChallengeInfo {
   identity?: TeamIdentity;
   /** [MD19] Las ruedas de prensa: la pendiente, las contestadas y el pique con un rival por decidir. */
   press?: PressState;
+  /** [MD21] El Pit Diario: la hemeroteca (las 20 últimas portadas) y las que están por ver. */
+  news?: NewsState;
 }
 
 /** [MD6] Un rumor del paddock: un piloto que acaba contrato y el equipo al que lo sitúan. */
@@ -348,6 +352,23 @@ export function resolvePique(info: ChallengeInfo, year: number, round: number, m
   return { challenge: { ...info, ...(moves.feed ? { feed: moves.feed } : {}), press: { ...rest, log } }, board: moves.board, result: { won, rival: pique.rival } };
 }
 
+/**
+ * [MD21] La portada de un momento de la partida (con la semilla de ese momento): a la hemeroteca y a la cola de las que
+ * están por ver. Como mucho una por momento (`kind-año-ronda`); con la partida acabada solo la del despido.
+ */
+export function withNewspaper(info: ChallengeInfo, input: NewsInput): ChallengeInfo {
+  if (info.over && input.kind !== 'despido') return info;
+  const id = `${input.kind}-${input.year}-${input.round}`;
+  if (info.news?.issues.some(issue => issue.id === id)) return info;
+  return { ...info, news: addIssue(info.news, makeIssue(challengeSeed(info.seed, `periodico-${id}`), nextNumber(info.news), input)) };
+}
+
+/** [MD21] La portada ya vista sale de la cola (sigue en la hemeroteca). */
+export function closeNewspaper(info: ChallengeInfo, id: string): ChallengeInfo {
+  if (!info.news?.queue.includes(id)) return info;
+  return { ...info, news: { ...info.news, queue: info.news.queue.filter(q => q !== id) } };
+}
+
 /** Nombre de la partida de Desafío. */
 export function challengeName(seed: string): string {
   return `Desafío ${normalizeSeed(seed)}`;
@@ -474,7 +495,7 @@ export function isChallengeSave(save: SaveGame | null | undefined): boolean {
 }
 
 /** [MD2] Desafío leído de un objeto (guardado o partida): la semilla, el balance de cada temporada y si acabó. */
-export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown; preseason?: unknown; identity?: unknown; press?: unknown }): ChallengeInfo {
+export function parseChallenge(data: { seed: string; seasons?: unknown; over?: unknown; morale?: unknown; decisions?: unknown; pending?: unknown; perks?: unknown; events?: unknown; event?: unknown; rumors?: unknown; feed?: unknown; chronicle?: unknown; start?: unknown; vote?: unknown; votes?: unknown; loopholes?: unknown; preseason?: unknown; identity?: unknown; press?: unknown; news?: unknown }): ChallengeInfo {
   const seasons = Array.isArray(data.seasons) ? data.seasons.filter(s => s && typeof s === 'object' && Number.isInteger((s as ChallengeSeasonRecord).year)) as ChallengeSeasonRecord[] : [];
   const over = data.over && typeof data.over === 'object' && Number.isFinite((data.over as ChallengeOver).score) ? data.over as ChallengeOver : undefined;
   const morale = data.morale && typeof data.morale === 'object' && !Array.isArray(data.morale)
@@ -498,7 +519,8 @@ export function parseChallenge(data: { seed: string; seasons?: unknown; over?: u
   const preseason = isPreseasonState(data.preseason) ? data.preseason : undefined;
   const identity = isTeamIdentity(data.identity) ? data.identity : undefined;
   const press = isPressState(data.press) ? data.press : undefined;
-  return { seed: normalizeSeed(data.seed), ...(identity ? { identity } : {}), ...(press ? { press } : {}), ...(loopholes ? { loopholes } : {}), ...(preseason ? { preseason } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
+  const news = isNewsState(data.news) ? data.news : undefined;
+  return { seed: normalizeSeed(data.seed), ...(identity ? { identity } : {}), ...(press ? { press } : {}), ...(news ? { news } : {}), ...(loopholes ? { loopholes } : {}), ...(preseason ? { preseason } : {}), ...(vote ? { vote } : {}), ...(votes.length ? { votes } : {}), ...(seasons.length ? { seasons } : {}), ...(over ? { over } : {}), ...(morale ? { morale } : {}), ...(decisions.length ? { decisions } : {}), ...(pending ? { pending } : {}),
     ...(perks.length ? { perks } : {}), ...(events.length ? { events } : {}), ...(event ? { event } : {}), ...(rumors.length ? { rumors } : {}), ...(feed ? { feed } : {}), ...(chronicle.length ? { chronicle } : {}),
     ...(start && (start.perk || start.retos) ? { start } : {}) };
 }

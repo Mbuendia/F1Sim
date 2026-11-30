@@ -1,0 +1,9 @@
+/* [MD21, 30/11/2026] El quiosco de la sede: titulares cortos y la hemeroteca de El Pit Diario. */
+.list, .archive { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  font-family: var(--font-titular); font-size: var(--letra-3); line-height: 1.15; text-transform: uppercase; }
+.list small { font-family: var(--font-datos); font-size: var(--letra-1); color: var(--text-3); }
+.link { padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-transform: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accion); text-underline-offset: 3px; }
+.link:hover { color: var(--accion-hover); }
+.link:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.archive { max-height: 260px; overflow-y: auto; font-size: var(--letra-1); }

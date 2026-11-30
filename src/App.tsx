@@ -82,7 +82,7 @@ import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
 import { ChallengeStartScreen } from './components/ChallengeStartScreen';
 import { choosePreseason, needsPreseason, preseasonNow, preseasonSeed } from './simulation/Challenge';
-import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, answerPress, closePress, queuePress, resolvePique, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, answerPress, closePress, queuePress, resolvePique, withNewspaper, closeNewspaper, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
 import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
 import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
 import { ChallengeEventScreen } from './components/ChallengeEventScreen';
@@ -95,6 +95,10 @@ import type { RebufoVars } from './simulation/Rebufo';
 import { RebufoPhone, RebufoStrip } from './components/Rebufo';
 import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
 import { ChallengePressScreen, type PressQuestionView } from './components/ChallengePressScreen';
+import { ChallengeNewspaperScreen } from './components/ChallengeNewspaperScreen';
+import { ChallengeKiosk } from './components/ChallengeKiosk';
+import type { NewsInput, NewsVars } from './simulation/Newspaper';
+import type { NewsKind } from './data/newspaper';
 import { fillPress, toneTags } from './simulation/Press';
 import { PRESS_TONES, questionById, REPORTERS } from './data/press';
 import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
@@ -248,6 +252,21 @@ const CAMERA_LABELS: Record<string, string> = {
 };
 
 /** [PF8, LCP] `startAt`: la portada la pinta Root antes de cargar el juego; al pulsar «Jugar», App empieza en el menú. */
+/** [MD21] El pueblo del circuito para los titulares (Montmeló, Monza, Silverstone…). */
+const townOf = (circuitId: string | undefined) => (circuitId ? OFFICIAL_CIRCUITS[circuitId]?.location.split(',')[0] : undefined);
+
+/**
+ * [MD21] Lo que una portada de El Pit Diario saca de la partida: la última rueda de prensa del año, la votación (en la
+ * de la votación), el rumor del momento o el fichaje, y lo más comentado en Rebufo.
+ */
+function newsInput(info: ChallengeInfo, kind: NewsKind, year: number, round: number, vars: NewsVars, next: string, extra: { rumor?: string; vote?: NewsInput['vote'] } = {}): NewsInput {
+  const press = [...(info.press?.log ?? [])].reverse().find(record => record.year === year)?.headline;
+  const rumor = extra.rumor ?? [...(info.rumors ?? [])].reverse().find(r => r.year === year)?.text;
+  const top = [...(info.feed?.posts ?? [])].slice(0, 24).filter(post => post.author !== 'equipo').sort((a, b) => b.likes - a.likes)[0];
+  return { kind, year, round, vars, next, ...(press ? { press } : {}), ...(rumor ? { rumor } : {}), ...(extra.vote ? { vote: extra.vote } : {}),
+    ...(top ? { comment: { handle: top.handle, text: top.text, likes: top.likes } } : {}) };
+}
+
 export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // Piloto y Circuito seleccionados
   const [selectedDriverId, setSelectedDriverId] = useState<string>('alonso');
@@ -285,6 +304,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [T4.11] Informe del invierno: se guarda hasta que se confirma, así que al reabrir el juego se vuelve a ver.
   // [TL5] Editor de tu librea: al crear la carrera profesional o desde la pretemporada.
   const [liveryEditor, setLiveryEditor] = useState<'new' | 'winter' | null>(null);
+  // [MD21] Una portada de la hemeroteca abierta desde el quiosco.
+  const [newsReopen, setNewsReopen] = useState<string | null>(null);
   // [TL6] Al crear la carrera, después de tu librea, la presentación de la temporada.
   const [openingPresentation, setOpeningPresentation] = useState(false);
   const [winter, setWinter] = useState<WinterReport | null>(() => { try { return parseWinter(localStorage.getItem(WINTER_KEY)); } catch { return null; } });
@@ -954,6 +975,16 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const vars = { PILOTO: best?.driverName.split(' ').slice(-1)[0], PUESTO: best?.position ?? '—', CIRCUITO: circuit, GANADOR: winner?.driverName, RIVAL: winner?.teamName };
     let next = postRebufo(playing, `gp-${year}-${round}`, [raceTrigger(mine)], 2 + (round % 2), vars, state);
     if (winner && winner.teamId !== after.playerTeamId) next = postRebufo(next, `gp-${year}-${round}-rival`, ['rivalGana'], 1, vars, state);
+    // [MD21] El Pit Diario: tu victoria, o tu primer podio del año.
+    const place = best?.position ?? 99;
+    const podiumBefore = (next.news?.issues ?? []).some(issue => issue.year === year && (issue.kind === 'podio' || issue.kind === 'victoria'));
+    const newsKind = place === 1 ? 'victoria' as const : place <= 3 && !podiumBefore ? 'podio' as const : null;
+    if (newsKind) {
+      const upcoming = seasonCalendar(state.season).find(r => r.round > round);
+      const teamName = seasonForm(state.season)?.[after.playerTeamId]?.name ?? TEAMS[after.playerTeamId]?.name ?? after.playerTeamId;
+      next = withNewspaper(next, newsInput(next, newsKind, year, round, { EQUIPO: teamName, PILOTO: vars.PILOTO, CIRCUITO: townOf(lastRace?.circuitId), PUESTO: place },
+        upcoming ? `Próxima: ${townOf(upcoming.circuitId) ?? 'la siguiente'}` : `Próxima: temporada ${year + 1}`));
+    }
     if (next !== playing) saveChallenge(next);
   }, [postRebufo, saveChallenge]);
 
@@ -1069,6 +1100,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             leavers: (final.management!.wantsOut ?? []).filter(id => contracts[id]?.teamId !== teamId && before[id])
               .map(id => ({ id, name: before[id].lastName, to: contracts[id] ? nameOf(contracts[id].teamId) : 'el paro' })),
           }));
+        }
+        // [MD21] El Pit Diario del invierno: el balance del año (o el despido) y el fichaje sonado.
+        if (record) {
+          const teamName = nameOf(settled.final.management!.playerTeamId), round = seasonRounds(settled.final.season);
+          posted = withNewspaper(posted, newsInput(posted, posted.over ? 'despido' : 'temporada', year, round, { EQUIPO: teamName, POSICION: record.position, ANIO: year }, posted.over ? 'Próxima: se busca jefe' : `Próxima: temporada ${year + 1}`));
+          if (bombazo && !posted.over) posted = withNewspaper(posted, newsInput(posted, 'fichaje', year, round + 1, { EQUIPO: teamName, ESTRELLA: bombazo.name, DESTINO: nameOf(bombazo.to) }, `Próxima: temporada ${year + 1}`, { rumor: `${bombazo.name} firma por ${nameOf(bombazo.to)}.` }));
         }
         closedChallenge = { ...closedChallenge, challenge: posted };
       }
@@ -1845,6 +1882,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }}
         chronicle={{ count: (challenge.chronicle ?? []).length, onOpen: () => { setChronicleOf('live'); setCurrentView('cronica'); } }} />
       <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
+      {/* [MD21] El quiosco: los últimos titulares y la hemeroteca de El Pit Diario. */}
+      <ChallengeKiosk issues={challenge.news?.issues ?? []} chronicle={challenge.chronicle ?? []} press={challenge.press?.log ?? []} onOpen={setNewsReopen} />
       {/* [MD13] Los agujeros del reglamento de la temporada. */}
       <ChallengeLoopholesPanel state={challengeLoopholes(challenge, seasonRegulation(season).ruleSetId)} label={seasonRegulation(season).label} grandPrix={grandsPrixRun(championship)}
         balance={balanceOf(management.finance, teamId)}
@@ -2054,6 +2093,23 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
+  // [MD20] Tu coche para las escenas del Desafío que lo tienen (túnel y paddock): el modelo de siempre, con tu livery.
+  const sceneCar = (() => {
+    if (!challenge) return undefined;
+    const year = seasonYear(season), teamId = management.playerTeamId;
+    const livery = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), teamId, year, management.livery)?.[teamId]?.livery;
+    const first = rosterOf(management.contracts)[pairOf(management.contracts, teamId)[0]];
+    return livery ? { livery, number: first?.number ?? 1, year } : undefined;
+  })();
+  // [MD21] El Pit Diario: la portada por ver (la de la votación espera a que acabe el invierno) o una de la hemeroteca.
+  const queuedIssue = challenge?.news?.queue.map(id => challenge.news!.issues.find(issue => issue.id === id)).find(issue => issue && !(winter && issue.kind === 'votacion'));
+  const shownIssue = newsReopen ? challenge?.news?.issues.find(issue => issue.id === newsReopen) : queuedIssue;
+  if (currentView === 'home' && mode === 'career' && challenge && shownIssue) {
+    const reopened = Boolean(newsReopen);
+    const more = !reopened && (challenge.news?.queue.length ?? 0) > 1;
+    return <ChallengeNewspaperScreen key={shownIssue.id} issue={shownIssue} car={sceneCar} doneLabel={reopened ? 'Volver a la sede' : more ? 'Siguiente portada' : 'Seguir'}
+      onDone={() => { if (reopened) setNewsReopen(null); else if (challengeRef.current) saveChallenge(closeNewspaper(challengeRef.current, shownIssue.id)); }} />;
+  }
   // [MD19] Rueda de prensa pendiente del Desafío: después del evento de temporada y antes del dilema.
   const pendingPress = challenge?.press?.pending && !challenge.over && !challenge.event ? challenge.press.pending : undefined;
   if (currentView === 'home' && mode === 'career' && challenge && pendingPress) {
@@ -2155,16 +2211,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const decision = approved.length ? approved.join(' · ') : 'Todo sigue igual';
     const team = seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
     const told = approved.length ? withChronicle(voted, [{ id: `reglamento-${record.year}`, kind: 'reglamento', year: record.year, round: 0, vars: { DECISION: decision, ANIO: record.year, EQUIPO: team } }]) : voted;
-    saveChallenge(postRebufo(told, `votacion-${record.year}`, ['votacion'], 2, { DECISION: decision }, { management: managed, season: nextSeason }));
+    const posted = postRebufo(told, `votacion-${record.year}`, ['votacion'], 2, { DECISION: decision }, { management: managed, season: nextSeason });
+    // [MD21] El Pit Diario de la votación: lo aprobado y los votos del cambio que más apoyos tuvo.
+    const most = [...record.results].sort((a, b) => b.yes - a.yes)[0];
+    saveChallenge(withNewspaper(posted, newsInput(posted, 'votacion', record.year, 0, { EQUIPO: team, DECISION: decision, ANIO: record.year }, `Próxima: temporada ${record.year}`,
+      { vote: { decision, yes: most?.yes ?? 0, no: 10 - (most?.yes ?? 0) } })));
   };
-  // [MD20] Tu coche para las escenas del Desafío que lo tienen (túnel y paddock): el modelo de siempre, con tu livery.
-  const sceneCar = (() => {
-    if (!challenge) return undefined;
-    const year = seasonYear(season), teamId = management.playerTeamId;
-    const livery = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), teamId, year, management.livery)?.[teamId]?.livery;
-    const first = rosterOf(management.contracts)[pairOf(management.contracts, teamId)[0]];
-    return livery ? { livery, number: first?.number ?? 1, year } : undefined;
-  })();
   if (currentView === 'home' && mode === 'career' && winter) {
     const winterYear = seasonYear(season), winterVote = challenge?.vote?.year === winterYear ? challenge.vote : undefined;
     const winterRecord = challenge?.votes?.find(v => v.year === winterYear);
