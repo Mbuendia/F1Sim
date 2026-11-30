@@ -4,6 +4,27 @@ Lee AGENTS.md: es la fuente común de las tres reglas de tests y de la política
 
 Reutiliza decisiones y evidencia, lee fragmentos relevantes y valida módulos afectados. No cambies tests acordados para obtener verde ni amplíes alcance, planificación o checks sin autorización. La autonomía no elimina el contrato previo de tests. Perfiles opcionales y límites en .ai/README.md.
 
+## Uso de tokens: aplicar en cada tarea
+
+Cada respuesta vuelve a leer toda la conversación, así que el coste crece con su longitud. Ahorrar nunca justifica saltarse el contrato de tests, la validación ni las capturas de prueba: si falta información para hacerlo bien, se lee.
+
+**Arranque de una tarea (contexto suficiente sin historial previo):**
+1. `git fetch`, `git status`, rama y PRs abiertos (otras sesiones trabajan en este checkout).
+2. La nota de memoria del sprint en curso (estado, siguiente tarea, trampas de tests de texto exacto) y la línea de la tarea en `DASHBOARD.md`, buscada por su ID con grep.
+3. `graphify query` para localizar el código; leer solo los fragmentos que señale.
+4. El módulo de tests de la tarea o de sus vecinas (`tests/README.md`, grep del ID) y, si sirve de patrón, el `docs/` de una tarea parecida, solo las secciones útiles.
+
+**Durante la tarea:**
+- Una sesión por tarea. Tras el commit de una tarea, recomendar al usuario seguir en una sesión nueva (o `/clear`); si una tarea se alarga mucho, `/compact`.
+- Juntar en un mismo mensaje las llamadas que no dependen entre sí.
+- Leer con grep -n, offset/limit o `sed -n`; no leer enteros los archivos grandes ni volcar salidas largas: cortar con head/tail y contar con wc. No releer lo ya leído en la sesión.
+- Tests por módulo (`--module`, `--task`). La suite completa, en segundo plano y leyendo solo las líneas FAIL y los totales.
+- Navegador: preferir `read_page` o `get_page_text`; capturas solo las que prueban el resultado, con escala reducida, y sin reabrirlas.
+- Búsquedas amplias en un agente auxiliar que devuelva conclusiones, no volcados.
+- Mensajes al usuario breves y en castellano.
+
+**Al cerrar la tarea:** actualizar la nota de memoria del sprint (estado, siguiente tarea, trampas nuevas) y dejar las decisiones en el `docs/` de la tarea, para que la siguiente sesión arranque sin reconstruir nada.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
