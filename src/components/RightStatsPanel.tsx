@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './RightStatsPanel.module.css';
+import { OwnTag } from './OwnTag';
 import { CarState, TrackWeatherState } from '../types/f1';
 import { Timer, History, TrendingDown, Gauge, Wind, CloudRain, Thermometer, Droplets, Radio, Compass, Zap, Sun, CircleDot } from 'lucide-react';
 import { StintTimeline } from './StintTimeline';
@@ -26,6 +27,8 @@ export interface RightStatsPanelProps {
   circuit?: CircuitSpec;
   /** [MJ3, 19/11/2026] Pestaña con la que se abre (la pantalla del invitado lo usa para el tiempo). */
   initialTab?: RightPanelTab;
+  /** [MD23] Tus coches: la pestaña del coche dice «Tu piloto» o «Rival». */
+  ownCarIds?: number[];
 }
 
 export type RightPanelTab = 'car_telemetry' | 'track_weather';
@@ -41,6 +44,7 @@ export const RightStatsPanel: React.FC<RightStatsPanelProps> = ({
   circuit,
   rainForecast,
   initialTab = 'car_telemetry',
+  ownCarIds,
 }) => {
   const [activeTab, setActiveTab] = useState<RightPanelTab>(initialTab);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -295,6 +299,7 @@ export const RightStatsPanel: React.FC<RightStatsPanelProps> = ({
       {/* ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'car_telemetry' && (
         <>
+          {ownCarIds && <div className={styles.ownLine} data-own-line><OwnTag own={ownCarIds.includes(activeCar.id)} code={activeCar.driver.code} color={activeCar.team.color} /></div>}
           {/* 1. SECTORES EN DIRECTO */}
           <div className={styles.sectionCard}>
             <div className={styles.cardHeader}>

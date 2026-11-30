@@ -1,0 +1,8 @@
+/* [MD23, 30/11/2026] «Tu piloto» (franja del color de tu equipo) o «Rival» (gris). El texto, siempre legible: claro sobre
+   el panel oscuro, sea cual sea el color del equipo. */
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 6px; border-left: 4px solid color-mix(in srgb, var(--c) 60%, var(--text)); background: var(--panel-2); color: var(--text);
+  font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.tag b { font-weight: 800; color: var(--text); }
+.tag[data-ownership='rival'] { border-left-color: var(--line-strong); color: var(--text-3); background: transparent; border: 1px solid var(--line); border-left-width: 4px; }
+.tag[data-ownership='rival'] b { color: var(--text-2); }
+.compact { padding: 0 6px 0 4px; border-left-width: 3px; letter-spacing: .06em; }

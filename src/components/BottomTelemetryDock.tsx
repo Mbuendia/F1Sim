@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import styles from './BottomTelemetryDock.module.css';
+import { OwnTag } from './OwnTag';
 import { CarState } from '../types/f1';
 import { Zap, Gauge, Battery, ChevronUp, ChevronDown, MousePointerClick, Crown, Flag } from 'lucide-react';
 import { animate } from 'animejs';
@@ -14,12 +15,15 @@ export interface BottomTelemetryDockProps {
   onSelectCar: (carId: number | null) => void;
   /** R31: dentro del panel de detalle, en columna. */
   compact?: boolean;
+  /** [MD23] ¿Es uno de tus pilotos? Sale «Tu piloto» o «Rival» junto al nombre (sin dato, nada). */
+  own?: boolean;
 }
 
 export const BottomTelemetryDock: React.FC<BottomTelemetryDockProps> = ({
   car,
   onSelectCar,
-  compact = false
+  compact = false,
+  own,
 }) => {
   const dockRef = useRef<HTMLDivElement>(null);
   const prevCarIdRef = useRef<number | null>(null);
@@ -96,6 +100,7 @@ export const BottomTelemetryDock: React.FC<BottomTelemetryDockProps> = ({
               </button>
             </div>
             <span className={styles.pilotTeam}>{team.name}</span>
+            {own !== undefined && <OwnTag own={own} code={driver.code} color={team.color} />}
           </div>
         </div>
 

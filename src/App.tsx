@@ -97,6 +97,7 @@ import { ChallengeDecisionScreen, type DecisionDriver } from './components/Chall
 import { ChallengePressScreen, type PressQuestionView } from './components/ChallengePressScreen';
 import { ChallengeNewspaperScreen } from './components/ChallengeNewspaperScreen';
 import { ChallengeKiosk } from './components/ChallengeKiosk';
+import { OwnTag } from './components/OwnTag';
 import type { NewsInput, NewsVars } from './simulation/Newspaper';
 import type { NewsKind } from './data/newspaper';
 import { fillPress, toneTags } from './simulation/Press';
@@ -2584,6 +2585,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             fastestLapDriverName={fastestLapDriver}
             leaderLap={leaderLap}
             rejoin={rejoinEstimate}
+            ownCarIds={teamCars.map(c => c.id)}
           />
         </aside>
 
@@ -2724,7 +2726,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             {detailReplacesPositions ? (
               <button className={styles.barBtn} onClick={() => setDetailOpen(false)}>← Volver a posiciones</button>
             ) : (
-              <span className={styles.detailTitle}>Detalle · {detailCar.driver.code}</span>
+              <span className={styles.detailTitle}>Detalle · {detailCar.driver.code} <OwnTag own={!detailIsRival} code={detailCar.driver.code} color={detailCar.team.color} /></span>
             )}
             {!detailReplacesPositions && (
               <button className={styles.barBtn} onClick={() => setDetailOpen(false)} aria-label="Cerrar detalle">✕</button>
@@ -2735,11 +2737,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               Solo consulta: las órdenes siguen siendo para {teamCars.map(c => c.driver.code).join(' y ')}.
             </div>
           )}
-          <BottomTelemetryDock car={detailCar} onSelectCar={handleSelectCar} compact />
+          <BottomTelemetryDock car={detailCar} onSelectCar={handleSelectCar} compact own={!detailIsRival} />
           {/* [V4] La estrategia en una línea: tandas, vuelta actual y ventana de parada. */}
           <StintTimeline stints={detailCar.pitStop.stints ?? []} currentLap={detailCar.currentLap} totalLaps={simulation.totalLaps} />
           {/* [R24] Lectura del muro del coche en detalle. */}
-          <WallPanel reading={detailCar ? ((ownView(detailCar.id)?.reading as WallReading | null | undefined) ?? null) : null} />
+          <WallPanel reading={detailCar ? ((ownView(detailCar.id)?.reading as WallReading | null | undefined) ?? null) : null} ownColor={detailCar.team.color} rival={detailIsRival ? { code: detailCar.driver.code } : null} />
           <div className={styles.detailStats}>
             <RightStatsPanel
               car={selectedCar}
@@ -2750,6 +2752,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               overallBestS3={bestS3}
               weather={weather}
               circuit={activeCircuitSpec}
+              ownCarIds={teamCars.map(c => c.id)}
               rainForecast={(slowView?.forecast as RainForecast | null | undefined) ?? null}
             />
           </div>

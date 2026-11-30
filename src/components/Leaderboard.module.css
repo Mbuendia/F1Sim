@@ -12,6 +12,7 @@
 }
 
 .header {
+  order: -2;
   padding: 14px 16px;
   background: linear-gradient(135deg, var(--line) 0%, var(--panel-2) 100%);
   border-bottom: 2px solid color-mix(in srgb, var(--text) 12%, transparent);
@@ -279,3 +280,19 @@
 .posNum, .driverCode, .gapText { font-family: var(--font-datos); }
 .driverCode { font-size: var(--letra-3); letter-spacing: 0.02em; }
 .posChange { font-family: var(--font-datos); scale: 0.72; transform-origin: 50% 100%; }
+
+/* [MD23, 30/11/2026] Tus pilotos: cabecera con los dos y sus filas marcadas (franja ancha, tinte de tu equipo y «Tuyo»). */
+.ownBar { order: -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.ownBarLabel { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.ownChip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid var(--line-strong); border-left: 4px solid color-mix(in srgb, var(--c) 60%, var(--text)); background: var(--panel); color: var(--text);
+  font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); cursor: pointer; }
+.ownChip b { font-weight: 800; letter-spacing: .04em; }
+.ownChip[aria-pressed='true'] { border-color: var(--text); border-left-color: color-mix(in srgb, var(--c) 60%, var(--text)); }
+.ownChip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.ownRow { --cb: color-mix(in srgb, var(--c) 60%, var(--text)); border-left-width: 6px !important; border-left-color: var(--cb) !important; background: color-mix(in srgb, var(--cb) 14%, var(--panel)); }
+.ownRow:hover { background: color-mix(in srgb, var(--cb) 22%, var(--panel)); }
+@media (pointer: coarse) { .ownChip { min-height: var(--toque); } }
+/* En tus filas, «Tuyo» ocupa el sitio de la bandera (la franja y la etiqueta ya dicen quién es) y no se encoge. */
+.ownRow .driverNameRow > :first-child { display: none !important; }
+.ownRow .driverCell { overflow: hidden; }
+.ownRow .driverNameRow [data-ownership] { flex-shrink: 0; }

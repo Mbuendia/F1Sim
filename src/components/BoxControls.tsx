@@ -11,6 +11,7 @@ import type { Ack } from '../engine/RaceSession';
 import type { WallProposal, WallReading } from '../simulation/Wall';
 import type { PaceStatus } from './PaceControls';
 import styles from './BoxControls.module.css';
+import { OwnTag } from './OwnTag';
 import { PaceControls, paceNote } from './PaceControls';
 import { CompoundBadge } from './CompoundBadge';
 import { COMPOUND_STYLES, TIRE_COMPOUNDS } from '../utils/compounds';
@@ -215,6 +216,8 @@ export function BoxControls({ car, teamCars, team, race, send, slow, focusId, on
                 <span className={styles.pilotCode} {...(onSelectCar ? { role: 'button', tabIndex: 0, 'data-select-car': p.id, title: `Remarcar a ${p.driver.code} en la pista`,
                   onClick: () => onSelectCar(p.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectCar(p.id); } } } : {})}>{p.driver.code} #{p.driver.number}</span>
                 <span className={styles.pilotPos}>P{p.currentPosition}</span>
+                {/* [MD23] Las órdenes son para tus pilotos: lo dice cada tarjeta. */}
+                <OwnTag own compact color={p.team.color} />
                 {statusBadge && <span className={`${styles.badge} ${statusClass}`}>{statusBadge}</span>}
                 <button type="button" data-radio className={styles.radioButton} onClick={() => setRadioCar(p.id)} title="Hablar por radio con el piloto (tecla R)"
                   aria-label={`Radio con ${p.driver.code}`} aria-pressed={radioCar === p.id}>
