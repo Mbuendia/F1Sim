@@ -5,6 +5,9 @@
 // pintar zonas sueltas del modelo (ver data/liveryArt.ts y renderer/liveryPaint.ts).
 import type { ArtShape, LiveryArt, Pt } from './liveryArt';
 import type { SeasonLivery } from './seasonLiveries';
+import { DEFAULT_ZONE, FINISHES, FINISH_VALUES, LIVERY_ZONES, PATTERNS, ZONE_PATTERNS, ZONE_REGIONS, patternShapes } from './liveryZones';
+import type { LiveryZone, ZoneStyle } from './liveryZones';
+import type { FinishShape, LiveryFinish } from './liveryArt';
 
 /** Huecos para patrocinadores: el costado del pontón, la tapa motor, el lateral del morro y las placas del alerón. */
 export const LIVERY_SLOTS = ['ponton', 'tapa', 'morro', 'placas'] as const;
@@ -20,6 +23,8 @@ export interface PlayerLivery {
   numberColor: string;
   /** Patrocinador de cada hueco (uno de los firmados por el equipo); sin él, el hueco va vacío. */
   slots: Partial<Record<LiverySlot, string>>;
+  /** [MD18] Color, dibujo y acabado de cada zona (sin anotar: la plantilla, liso y con brillo, como en TL5). */
+  zones?: Partial<Record<LiveryZone, ZoneStyle>>;
 }
 
 const P = (color: string, ...pts: Pt[]): ArtShape => ({ poly: pts, color });
@@ -77,13 +82,25 @@ export function liveryWarnings(l: PlayerLivery): string[] {
   return out;
 }
 
+/** [MD18] ¿Son válidos el color, el dibujo y el acabado de cada zona anotada? */
+function isZones(data: unknown): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  return Object.entries(data as Record<string, unknown>).every(([zone, v]) => {
+    if (!(LIVERY_ZONES as readonly string[]).includes(zone) || !v || typeof v !== 'object') return false;
+    const st = v as Record<string, unknown>;
+    return (st.color === 'plantilla' || st.color === 0 || st.color === 1 || st.color === 2)
+      && (PATTERNS as readonly unknown[]).includes(st.pattern) && ZONE_PATTERNS[zone as LiveryZone].includes(st.pattern as never)
+      && (FINISHES as readonly unknown[]).includes(st.finish);
+  });
+}
 /** Comprueba una librea leída de una partida guardada. */
 export function isPlayerLivery(data: unknown): data is PlayerLivery {
   if (!data || typeof data !== 'object') return false;
   const l = data as Record<string, unknown>;
   return l.version === 1 && LIVERY_TEMPLATES.some(t => t.id === l.template) && Array.isArray(l.colors) && l.colors.length === 3
     && l.colors.every(c => typeof c === 'string' && hex.test(c)) && typeof l.numberColor === 'string' && hex.test(l.numberColor)
-    && !!l.slots && typeof l.slots === 'object' && Object.entries(l.slots as object).every(([k, v]) => (LIVERY_SLOTS as readonly string[]).includes(k) && typeof v === 'string');
+    && !!l.slots && typeof l.slots === 'object' && Object.entries(l.slots as object).every(([k, v]) => (LIVERY_SLOTS as readonly string[]).includes(k) && typeof v === 'string')
+    && (l.zones === undefined || isZones(l.zones));
 }
 
 /** Motor de cada equipo y año encima de la joroba (el mismo que llevan las libreas de los equipos). */
@@ -101,25 +118,68 @@ function engineTag(teamId: string, year: number): string {
 }
 
 /** El dibujo de la librea del jugador, listo para proyectar (con los patrocinadores en sus huecos y el motor del año). */
+/** [MD18] Lo que una zona tiene de verdad (lo no anotado, como en TL5). */
+export function zoneStyle(l: PlayerLivery, zone: LiveryZone): ZoneStyle {
+  return { ...DEFAULT_ZONE, ...(l.zones?.[zone] ?? {}) };
+}
+
+/** [MD18] El dibujo de las zonas que se han tocado: su color y su dibujo, recortados a cada zona. */
+function zoneShapes(l: PlayerLivery, view: 'side' | 'top'): ArtShape[] {
+  const out: ArtShape[] = [];
+  for (const zone of ['tapa', 'pontones', 'morro'] as const) {
+    const st = zoneStyle(l, zone);
+    if (st.color === 'plantilla' && st.pattern === 'liso') continue;
+    const base = st.color === 'plantilla' ? l.colors[0] : l.colors[st.color];
+    const mark = st.color === 'plantilla' ? l.colors[2] : l.colors[(st.color + 1) % 3];
+    for (const region of ZONE_REGIONS[zone][view]) {
+      const shapes: ArtShape[] = st.color === 'plantilla' ? [] : [{ poly: region, color: base }];
+      shapes.push(...patternShapes(st.pattern, region, mark, base));
+      if (shapes.length) out.push({ clip: region, shapes });
+    }
+  }
+  return out;
+}
+
+/** [MD18] Los acabados de las zonas que no son de brillo (el brillo es el del material del modelo). */
+function liveryFinish(l: PlayerLivery): LiveryFinish | undefined {
+  const side: FinishShape[] = [], top: FinishShape[] = [];
+  for (const zone of ['tapa', 'pontones', 'morro'] as const) {
+    const st = zoneStyle(l, zone);
+    if (st.finish === 'brillo') continue;
+    const v = FINISH_VALUES[st.finish], value = { roughness: v.roughness, metalness: v.metalness, carbon: v.carbon ? 1 : 0 };
+    for (const poly of ZONE_REGIONS[zone].side) side.push({ poly, ...value });
+    for (const poly of ZONE_REGIONS[zone].top) top.push({ poly, ...value });
+  }
+  const w = zoneStyle(l, 'alerones');
+  const wings = w.finish === 'brillo' ? undefined : { roughness: FINISH_VALUES[w.finish].roughness, metalness: FINISH_VALUES[w.finish].metalness, carbon: FINISH_VALUES[w.finish].carbon ? 1 : 0 };
+  if (!side.length && !wings) return undefined;
+  return { side, top, ...(wings ? { wings } : {}) };
+}
+
 export function playerLiveryArt(l: PlayerLivery, teamId: string, year: number): LiveryArt {
   const t = LIVERY_TEMPLATES.find(x => x.id === l.template) ?? LIVERY_TEMPLATES[0];
   const [p, s, a] = l.colors;
+  const finish = liveryFinish(l);
   const logo = (slot: LiverySlot, u: number, y: number, w: number, h: number): ArtShape[] => (l.slots[slot] ? [{ logo: l.slots[slot]!, at: [u, y], w, h }] : []);
   return {
     base: p, halo: s,
-    side: [...t.side(p, s, a), ...logo('ponton', 0.4, 0.4, 1.0, 0.2), ...logo('tapa', 0.33, 0.76, 0.85, 0.16), ...logo('morro', 1.0, 0.42, 0.42, 0.09)],
-    top: [...t.top(p, s, a), { text: engineTag(teamId, year), at: [0.2, 0], w: 0.7, h: 0.09, color: colorDistance(p, '#ffffff') < 120 ? '#141414' : '#ffffff' }],
+    side: [...t.side(p, s, a), ...zoneShapes(l, 'side'), ...logo('ponton', 0.4, 0.4, 1.0, 0.2), ...logo('tapa', 0.33, 0.76, 0.85, 0.16), ...logo('morro', 1.0, 0.42, 0.42, 0.09)],
+    top: [...t.top(p, s, a), ...zoneShapes(l, 'top'), { text: engineTag(teamId, year), at: [0.2, 0], w: 0.7, h: 0.09, color: colorDistance(p, '#ffffff') < 120 ? '#141414' : '#ffffff' }],
+    ...(finish ? { finish } : {}),
   };
 }
 
 /** Clave estable de una librea (para la caché de los lienzos proyectados). */
-const keyOf = (l: PlayerLivery, teamId: string, year: number) => `jugador-${teamId}-${year}-${l.template}-${l.colors.join('')}-${l.numberColor}-${LIVERY_SLOTS.map(s => l.slots[s] ?? '').join('|')}`;
+const keyOf = (l: PlayerLivery, teamId: string, year: number) => `jugador-${teamId}-${year}-${l.template}-${l.colors.join('')}-${l.numberColor}-${LIVERY_SLOTS.map(s => l.slots[s] ?? '').join('|')}${l.zones && Object.keys(l.zones).length ? `-${JSON.stringify(l.zones)}` : ''}`;
 
 /** La librea del jugador como librea de temporada: colores, piezas, patrocinadores y dibujo proyectado. */
 export function playerSeasonLivery(l: PlayerLivery, teamId: string, year: number): SeasonLivery {
   const t = LIVERY_TEMPLATES.find(x => x.id === l.template) ?? LIVERY_TEMPLATES[0];
   const [p, s, a] = l.colors;
-  const [alerones, placas] = t.wings(p, s, a);
+  const [tplAlerones, tplPlacas] = t.wings(p, s, a);
+  // [MD18] Los alerones, con el color de su zona si se ha elegido.
+  const wing = zoneStyle(l, 'alerones');
+  const [alerones, placas] = wing.color === 'plantilla' ? [tplAlerones, tplPlacas] : [l.colors[wing.color], l.colors[wing.color]];
   const sponsors = LIVERY_SLOTS.map(slot => l.slots[slot] ?? '');
   return {
     primary: p, secondary: s, sponsors,

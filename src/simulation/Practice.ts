@@ -59,6 +59,8 @@ export interface PracticeDriver {
   tyreWear: number;
   /** [T4.5] Vueltas o puestos de margen que quita su jefe de estrategia (negativo: los añade). */
   strategyBonus?: number;
+  /** [MD16] Vueltas de margen que quitan a la vida estimada de los neumáticos los días de test de la pretemporada. */
+  tyreBonus?: number;
 }
 
 export interface PracticeLearning {
@@ -146,7 +148,7 @@ export function runPractice(input: PracticeInput): PracticeResult {
     if (program === 'setup') {
       entry.setupCandidates = setupCandidates(driver, sessions);
     } else if (program === 'tanda-larga') {
-      const margin = Math.max(1, (PRACTICE.LIFE_MARGIN_LAPS[sessions] ?? PRACTICE.LIFE_MARGIN_LAPS[1]) - (driver.strategyBonus ?? 0));
+      const margin = Math.max(1, (PRACTICE.LIFE_MARGIN_LAPS[sessions] ?? PRACTICE.LIFE_MARGIN_LAPS[1]) - (driver.strategyBonus ?? 0) - (driver.tyreBonus ?? 0));
       entry.tyreLifeMargin = margin;
       // La estimación se desvía de la vida real del coche, siempre dentro del margen que se anuncia.
       entry.tyreLife = Object.fromEntries(SLICKS.map(compound => {

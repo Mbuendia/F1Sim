@@ -103,6 +103,8 @@ interface HomeScreenProps {
   onSelectFormat?: (format: RaceFormatId) => void;
   /** [R52] El circuito elegido admite el formato sprint ahora mismo. */
   sprintAvailable?: boolean;
+  /** [MD11] Reglamento con el que se correrá (en la carrera profesional, el del año). */
+  rulesLabel?: string;
   /** [R49] Setup de los coches del jugador. */
   setup?: { setups: Record<string, CarSetup | undefined>; onChange: (driverId: string, setup: CarSetup) => void };
   /** [R48] Partidas guardadas y sus acciones. */
@@ -112,7 +114,7 @@ interface HomeScreenProps {
     onImport: (text: string) => void; onDelete: (id: string) => void;
   };
   /** [R51] Temporada: calendario, Gran Premio que toca, salto de ronda e historial de temporadas cerradas. */
-  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void };
+  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void; onQuickSimulate?: () => void };
   /** [R51] Atributos actuales de un piloto (R45), para su ficha. */
   driverAttributes?: (driver: Driver) => DriverAttributes;
   /** [TL2] Fuerza y motor de cada equipo el año de la temporada (carrera profesional); sin ella, los de teams.ts. */
@@ -123,6 +125,8 @@ interface HomeScreenProps {
   facilities?: { state: FacilitiesState; teamId: string; canAfford: (cost: number) => boolean; onUpgrade: (facility: FacilityId) => void };
   /** [T4.10] Junta del equipo del jugador. */
   board?: BoardState;
+  /** [MD2] En el Desafío, el panel de la directiva (objetivos del año): va en el inicio y en la sede, en lugar de la junta. */
+  directive?: React.ReactNode;
   /** [T4.6] Equipo de boxes del equipo del jugador. */
   pitCrew?: { crew: PitCrew; onPlan: (plan: CrewPlan) => void };
   /** [T4.5] Personal técnico del equipo y mercado de la temporada. */
@@ -165,6 +169,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   driverAttributes,
   teamForm = null,
   sprintAvailable,
+  rulesLabel,
   finance,
   facilities,
   pitCrew,
@@ -173,7 +178,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   contracts,
   reserve,
   sponsors,
-  board
+  board,
+  directive
 }) => {
   const nextRound = season?.rounds.find(round => round.status === 'siguiente');
   const freeRace = Boolean(nextRound) && nextRound?.circuitId !== selectedCircuitId;
@@ -209,7 +215,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const inspectedCircuit = OFFICIAL_CIRCUITS[inspectedCircuitId] || OFFICIAL_CIRCUITS[selectedCircuitId] || OFFICIAL_CIRCUITS['barcelona'];
 
   const selectedDriver = roster[selectedDriverId] || Object.values(roster)[0];
-  const selectedTeam = TEAMS[selectedDriver.teamId];
+  const selectedTeam = teamForm?.[selectedDriver.teamId] ? { ...TEAMS[selectedDriver.teamId], ...teamForm[selectedDriver.teamId] } : TEAMS[selectedDriver.teamId];
   const selectedCircuit = OFFICIAL_CIRCUITS[selectedCircuitId] || OFFICIAL_CIRCUITS['barcelona'];
 
   const trackDefinition = useMemo(() => {
@@ -303,6 +309,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </HubHeader>
       )}
       {hub && section === 'inicio' && hub.inicio(setSection)}
+      {section === 'inicio' && directive}
       {/* [UX9] Fin de semana: primero la carrera que toca (libres, espionaje, formato y salida) y después el calendario. */}
       {hub && section === 'finde' && hub.correr}
       {!hub && (
@@ -352,7 +359,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span>Temporada {season.seasonYear ?? season.seasonNumber}{nextRound ? ` · ronda ${nextRound.round} de ${season.rounds.length || SEASON_RACES}` : ''}</span>
           </h2>
           <SeasonCalendar rounds={season.rounds} seasonNumber={season.seasonYear ?? season.seasonNumber} selectedCircuitId={selectedCircuitId}
-            onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} />
+            onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} onQuickSimulate={season.onQuickSimulate} />
         </section>
       )}
 
@@ -392,7 +399,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'sede' && board && <BoardPanel board={board} />}
+      {section === 'sede' && (directive ?? (board && <BoardPanel board={board} />))}
 
       {section === 'sede' && sponsors && (
         <section className={styles.sectionBlock}>
@@ -489,7 +496,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {activeTab === 'drivers' ? (
               STARTING_GRID_ORDER.map((driverId) => {
                 const d = DRIVERS[driverId];
-                const t = TEAMS[d.teamId];
+                const t = teamForm?.[d.teamId] ? { ...TEAMS[d.teamId], ...teamForm[d.teamId] } : TEAMS[d.teamId];
                 const isSelected = selectedDriverId === driverId;
                 const isInspected = inspectedDriverId === driverId;
 
@@ -1264,7 +1271,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {/* R01: perfil de reglas con el que se correrá */}
           <div className={styles.rulesProfile} title={getRuleSet(DEFAULT_RULE_SET_ID).id}>
-            Reglas: <strong>{getRuleSet(DEFAULT_RULE_SET_ID).label}</strong>
+            Reglas: <strong>{rulesLabel ?? getRuleSet(DEFAULT_RULE_SET_ID).label}</strong>
           </div>
 
           {onSelectFormat && (

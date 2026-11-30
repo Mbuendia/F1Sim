@@ -1,0 +1,25 @@
+/* [MD2, 27/11/2026] Panel de la directiva del Desafío: objetivos del año, confianza y temporadas falladas. */
+.goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.goal { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.goal::before { content: ''; grid-row: 1 / span 2; align-self: stretch; background: var(--line-strong); }
+.goal[data-status='en-camino']::before, .goal[data-status='cumplido']::before { background: var(--positivo); }
+.goal[data-status='en-riesgo']::before { background: var(--aviso); }
+.goal[data-status='fallado']::before { background: var(--negativo); }
+.goalLabel { font-weight: 700; font-size: var(--letra-2); }
+.goalDetail { grid-column: 2; color: var(--text-3); font-size: var(--letra-1); }
+.goalState { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-family: var(--font-datos); font-size: var(--letra-1); }
+.goalState b { display: block; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.goal[data-status='en-camino'] .goalState b, .goal[data-status='cumplido'] .goalState b { color: var(--positivo); }
+.goal[data-status='en-riesgo'] .goalState b { color: var(--aviso); }
+.goal[data-status='fallado'] .goalState b { color: var(--negativo); }
+.trust { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bars { display: inline-flex; gap: 4px; }
+.bars i { width: 22px; height: 10px; background: var(--positivo); }
+.bars i[data-off] { background: var(--panel-2); }
+.trust[data-risk] .bars i:not([data-off]) { background: var(--aviso); }
+.collection { align-self: flex-start; min-height: var(--toque); padding: 0 16px; background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.collection:hover { border-color: var(--text-2); }
+.collection:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* [MD8] La colección y la crónica, juntas. */
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.strike { padding: 8px 12px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 10%, transparent); font-size: var(--letra-2); }

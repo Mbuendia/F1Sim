@@ -21,6 +21,11 @@ import { safetyCarOdds } from '../data/safetyCarOdds';
 import { startEffect } from '../data/startGains';
 import { FuelModel } from './FuelModel';
 import { ALLOCATION, MONACO_SETS_REQUIRED } from './TireInventory';
+import { activeRegulation } from '../rules/regulations';
+import { getRuleSet, ruleValue } from '../rules/ruleSets';
+
+/** [MD11] Sin decirlo, los juegos de Mónaco del reglamento de la carrera en marcha (el plan de carrera del jugador). */
+const activeMonacoSets = () => ruleValue(getRuleSet(activeRegulation().ruleSetId), 'monacoSetsRequired');
 import type { CompoundCurve } from './TyreCurves';
 import type { TireCompound } from '../types/f1';
 
@@ -89,6 +94,8 @@ export interface OptimizerInput {
   usedCompounds?: DryCompound[];
   /** [ES6] Paradas como mínimo (por ejemplo, una más que las que quedan en el plan). */
   minStops?: number;
+  /** [MD11] Juegos mínimos en Mónaco del reglamento de la carrera (sin él, los de 2025). */
+  monacoSets?: number;
   /**
    * [ES12] Lo que el modelo no cuenta, medido en el motor para un coche (StrategyBench.calibrate): su ritmo frente al coche
    * con el que se midieron las curvas (s por vuelta), la salida parada (s, una vez) y la vuelta de salida de boxes con el
@@ -232,7 +239,8 @@ export function expectedSecOf(st: Pick<Strategy, 'stints' | 'stopLaps' | 'totalS
 }
 
 /** Mínimo de paradas por las reglas: dos compuestos (una parada); en Mónaco, tres juegos (dos paradas). */
-export const minStopsFor = (circuitId: string) => (circuitId === 'monaco' ? MONACO_SETS_REQUIRED - 1 : 1);
+// [MD11] En Mónaco, según los juegos que pida el reglamento del año (0: una parada, como en los demás).
+export const minStopsFor = (circuitId: string, monacoSets = MONACO_SETS_REQUIRED) => (circuitId === 'monaco' && monacoSets > 1 ? monacoSets - 1 : 1);
 
 /** Las estrategias de seco de un circuito, de la mejor a la peor, con la óptima marcada y los puntos de cruce. */
 export function optimizeStrategy(input: OptimizerInput): OptimizerResult {
@@ -253,7 +261,7 @@ export function optimizeStrategy(input: OptimizerInput): OptimizerResult {
   const pool = setAges(input.inventory, Boolean(cur));
   // [ES6] A mitad de carrera, sin paradas si ya se han usado dos compuestos; si no, como al principio.
   // Sin juego montado pero con compuestos ya usados (se acaba de parar): la regla la cumple el resto, y puede no haber más paradas.
-  const ruleStops = cur ? (new Set<DryCompound>([...used, cur.compound]).size >= 2 ? 0 : 1) : used.length ? 0 : minStopsFor(circuitId);
+  const ruleStops = cur ? (new Set<DryCompound>([...used, cur.compound]).size >= 2 ? 0 : 1) : used.length ? 0 : minStopsFor(circuitId, input.monacoSets ?? activeMonacoSets());
   const fromStops = Math.max(ruleStops, input.minStops ?? 0);
   const found: Omit<Strategy, 'deltaSec' | 'optimal' | 'tied' | 'expectedSec'>[] = [];
   // [ES12] Ritmo del coche, salida parada y vuelta de salida fría (si se dan).

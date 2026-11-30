@@ -44,7 +44,7 @@ export function SavesScreen({ slots, message, onLoad, onExport, onImport, onDele
           {slots.map(slot => {
             const race = slot.raceInProgress;
             return (
-              <article key={slot.id} className={s.save} style={{ ['--c' as string]: TEAMS[slot.team?.id ?? '']?.color }}>
+              <article key={slot.id} className={s.save} style={{ ['--c' as string]: slot.team?.color ?? TEAMS[slot.team?.id ?? '']?.color }}>
                 <div className={s.row} style={{ justifyContent: 'space-between' }}>
                   <span className={s.label}>{slot.team?.name ?? 'Partida'}</span>
                   <span className={s.dim}>{formatSavedAt(slot.savedAt)}</span>

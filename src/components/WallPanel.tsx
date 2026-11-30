@@ -9,9 +9,14 @@ import { pitWindowText } from '../simulation/PitWindow';
 import type { PitWindow, TyreInfo } from '../simulation/PitWindow';
 import { Meter, meterTone } from './ui/Meter';
 import { Chip } from './ui/Tile';
+import { OwnTag } from './OwnTag';
 
 interface WallPanelProps {
   reading: WallReading | null;
+  /** [MD23] Color de tu equipo, para la marca «Tuyo» del muro de tus pilotos. */
+  ownColor?: string;
+  /** [MD23] Si el coche que ves es de un rival: el muro lo dice (solo lee tus coches). */
+  rival?: { code: string } | null;
 }
 
 const decimal = (value: number, digits = 1) => value.toFixed(digits).replace('.', ',');
@@ -52,8 +57,15 @@ const TyreRow: React.FC<{ who: string; tyre: TyreInfo }> = ({ who, tyre }) => {
  * [V4] En imagen: huecos y neumáticos como barras, energía y combustible como medidores, la ventana de parada como una
  * ficha con el puesto en grande y los avisos como fichas. El detalle escrito queda al pasar el ratón.
  */
-export const WallPanel: React.FC<WallPanelProps> = ({ reading }) => {
-  if (!reading) return null;
+export const WallPanel: React.FC<WallPanelProps> = ({ reading, ownColor, rival = null }) => {
+  if (!reading) {
+    return rival ? (
+      <section className={styles.wall} aria-label={`Muro: ${rival.code} es un rival`} data-wall-rival>
+        <h3 className={styles.title}><span>Muro</span><OwnTag own={false} code={rival.code} /></h3>
+        <p className={styles.rivalNote}>El muro solo lee tus coches: de un rival ves lo que da la tele.</p>
+      </section>
+    ) : null;
+  }
   const { fuel, energy, tyres, moves, paceLaps } = reading;
   // La misma marca que usan la torre de posiciones y el minimapa.
   const flags = carFlags({ drsStatus: reading.drs, isInPitLane: reading.pit, pitStop: { isPitting: false }, penaltyNote: reading.penalties[0] ?? null });
@@ -63,6 +75,7 @@ export const WallPanel: React.FC<WallPanelProps> = ({ reading }) => {
     <section className={styles.wall} aria-label={`Muro de ${reading.code}`} data-flag-drs={flags.drs ?? undefined} data-flag-pit={flags.inPit ? 'true' : undefined}>
       <h3 className={styles.title}>
         <span>Muro · {reading.code} P{reading.position}{flags.inPit ? ' · en boxes' : ''}</span>
+        <OwnTag own compact color={ownColor} />
         <DrsStatusBadge status={reading.drs} uses={reading.drsUses} />
       </h3>
 

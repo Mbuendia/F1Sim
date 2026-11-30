@@ -1,0 +1,127 @@
+/* [MD1, 26/11/2026] Inicio del Desafío en la sala de juntas (maqueta docs/design/md-maquetas/inicio-desafio.html). */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 70% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--negro) 96%, transparent) 0, color-mix(in srgb, var(--negro) 84%, transparent) 46%, color-mix(in srgb, var(--negro) 30%, transparent) 100%); }
+@keyframes acerca { from { transform: scale(1.12); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
+
+.ui { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); grid-template-rows: auto 1fr; gap: 20px 36px; padding: 22px clamp(16px, 4vw, 56px) 28px; align-items: center; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 14px; background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.back:hover { border-color: var(--text-2); }
+.kicker { display: inline-block; padding: 4px 12px; background: var(--text); color: var(--negro); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; }
+
+.pick { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.title { font-family: var(--font-titular); font-size: var(--letra-8); line-height: .9; text-transform: uppercase; border-bottom: 3px solid var(--accion); padding-bottom: 8px; align-self: flex-start; }
+.lead { color: var(--text-2); font-size: var(--letra-2); line-height: 1.45; max-width: 56ch; }
+.teams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.team { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 12px 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); border-bottom: 3px solid var(--line-strong); color: var(--text-2); text-align: left; cursor: pointer; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transition: transform var(--t-rapido) ease, border-color var(--t-rapido) ease, background var(--t-rapido) ease; }
+.team:hover { border-color: var(--line-strong); color: var(--text); }
+.team[aria-checked='true'] { background: color-mix(in srgb, var(--c) 22%, var(--panel)); border-color: var(--c); border-bottom-color: var(--c); color: var(--text); transform: translateY(-3px); }
+.team:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.teamCar { display: block; width: 100%; height: 54px; }
+.teamCar img, .teamCar svg { width: 100%; height: 100%; object-fit: contain; }
+.teamName { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); line-height: 1.05; text-transform: uppercase; max-width: 100%; min-height: 2.1em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.teamDrivers { font-family: var(--font-datos); font-size: var(--letra-1); letter-spacing: .08em; color: var(--text-3); }
+.team[aria-checked='true'] .teamDrivers { color: var(--text-2); }
+
+/* El dosier de la partida: papel, sello y la línea de los años. */
+.dossier { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px 20px; background: var(--text); color: var(--negro); box-shadow: 0 30px 70px color-mix(in srgb, var(--negro) 70%, transparent); transform: rotate(1deg); animation: dosier var(--t-pausado) var(--t-lento) cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes dosier { from { opacity: 0; transform: translateY(40px) rotate(5deg); } to { opacity: 1; transform: rotate(1deg); } }
+.dossierStamp { position: absolute; right: 16px; top: -14px; padding: 2px 8px; background: var(--text); border: 2px solid var(--accion); color: var(--accion-oscuro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; transform: rotate(5deg); }
+.dossierTeam { font-family: var(--font-titular); font-size: var(--letra-6); line-height: .95; text-transform: uppercase; border-left: 8px solid var(--c); padding-left: 10px; }
+.facts { display: grid; gap: 0; margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--text-2); }
+.facts dt { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--panel-2); }
+.facts dd { margin: 0; font-weight: 600; font-size: var(--letra-2); text-align: right; }
+.facts dd[data-hard] { color: var(--accion-oscuro); }
+.road { list-style: none; margin: 4px 0 0; padding: 10px 0 0; border-top: 2px solid var(--negro); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.road li { display: flex; flex-direction: column; align-items: center; gap: 0; color: var(--panel-2); }
+.road b { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); }
+.road small { font-size: var(--letra-1); color: var(--line-strong); }
+.road li[data-first] b { color: var(--accion-oscuro); }
+.roadInfinity b { color: var(--accion); font-family: var(--font-ui); font-size: var(--letra-5); line-height: .8; }
+/* [MD2] Objetivos de la directiva en el dosier. */
+.goals h3 { margin: 0 0 4px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.goals ul { list-style: none; margin: 0; padding: 0; }
+.goals li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--text-2); }
+.goals li span { font-weight: 600; font-size: var(--letra-2); line-height: 1.25; }
+.goals li small { display: block; font-weight: 400; font-size: var(--letra-1); color: var(--line-strong); }
+.goals li b { flex: none; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--line-strong); }
+.goals li b[data-required] { color: var(--accion-oscuro); }
+.trust { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--panel-2); }
+.trust em { font-style: normal; letter-spacing: 0; text-transform: none; color: var(--line-strong); }
+/* [MD9] Desbloqueos: la ventaja inicial y los retos. */
+.unlocks { border-top: 2px solid var(--negro); padding-top: 8px; }
+.unlocks summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; cursor: pointer; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.unlocks summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.unlocks summary em { font-style: normal; padding: 1px 8px; background: var(--accion); color: var(--text); letter-spacing: .06em; }
+.unlockGroup { border: 0; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.unlockGroup legend { padding: 0; margin-bottom: 4px; font-size: var(--letra-1); font-weight: 600; color: var(--line-strong); }
+.unlock { display: grid; gap: 1px; min-height: var(--toque); padding: 6px 8px; text-align: left; background: transparent; border: 1px solid var(--text-2); border-left: 3px solid var(--text-2); color: var(--negro); font: inherit; cursor: pointer; }
+.unlock b { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); line-height: 1.2; }
+.unlock b i { font-style: normal; color: var(--accion-oscuro); }
+.unlock small { font-size: var(--letra-1); line-height: 1.25; color: var(--line-strong); }
+.unlock[aria-pressed='true'] { background: color-mix(in srgb, var(--positivo) 22%, transparent); border-color: var(--negro); border-left-color: var(--positivo); }
+.unlock[data-kind='reto'][aria-pressed='true'] { background: color-mix(in srgb, var(--accion) 16%, transparent); border-left-color: var(--accion); }
+.unlock:hover:not(:disabled) { border-color: var(--negro); }
+.unlock:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.unlock[data-locked] { cursor: not-allowed; opacity: .7; border-style: dashed; }
+.seed { display: flex; flex-direction: column; gap: 6px; }
+.seed label { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.seedRow { display: flex; gap: 8px; }
+.seedRow input { flex: 1; min-width: 0; min-height: var(--toque); padding: 0 12px; background: transparent; border: 1px dashed var(--negro); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-4); letter-spacing: .1em; text-transform: uppercase; }
+.seedRow input[aria-invalid] { border-color: var(--accion); }
+.seedRow input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.dice { width: var(--toque); height: var(--toque); display: grid; place-items: center; background: var(--negro); color: var(--text); border: 0; cursor: pointer; }
+.dice:hover { background: var(--panel-2); }
+.seedNote { font-size: var(--letra-1); color: var(--line-strong); }
+.go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 4px; background: var(--accion); color: var(--text); border: 0; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; cursor: pointer; }
+.go:hover:not(:disabled) { background: var(--accion-hover); }
+.go:disabled { opacity: .5; cursor: not-allowed; }
+
+/* [MD17, 29/11/2026] Paso «Identidad»: nombre y colores de tu equipo, con el coche pintado con ellos. */
+.identityShow { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 18px; background: color-mix(in srgb, var(--negro) 70%, transparent); border-left: 8px solid var(--c1); max-width: 720px; }
+.identityCar { display: grid; place-items: center; min-height: 180px; }
+.identityCar img { width: min(100%, 560px); height: auto; filter: drop-shadow(0 18px 24px color-mix(in srgb, var(--negro) 80%, transparent)); }
+.identityName { font-family: var(--font-titular); font-size: var(--letra-7); line-height: .95; text-transform: uppercase; overflow-wrap: anywhere; }
+.identityStripes { display: flex; height: 8px; }
+.identityStripes i { flex: 1; }
+.identityStripes i:nth-child(1) { background: var(--c1); }
+.identityStripes i:nth-child(2) { background: var(--c2); }
+.identityStripes i:nth-child(3) { background: var(--c3); }
+.identityShort { font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.identityBack { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: var(--toque); padding: 0; background: none; border: 0; color: var(--panel-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.identityBack:focus-visible, .identitySkip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityField { display: flex; flex-direction: column; gap: 6px; }
+.identityField label { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.identityField label small { letter-spacing: .04em; text-transform: none; color: var(--line-strong); }
+.identityField input { min-height: var(--toque); padding: 0 12px; background: transparent; border: 1px dashed var(--negro); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); }
+.identityField input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityColors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.identityColors legend { margin-bottom: 6px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--panel-2); }
+.identityColor { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.identityColor input { flex: none; width: var(--toque); height: var(--toque); padding: 0; border: 1px solid var(--negro); background: none; cursor: pointer; }
+.identityColor input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.identityColor span { display: grid; min-width: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); text-transform: uppercase; }
+.identityColor small { font-weight: 600; color: var(--line-strong); }
+.identityProblems { margin: 0; padding: 8px 10px 8px 26px; border-left: 3px solid var(--accion); background: color-mix(in srgb, var(--accion) 10%, transparent); color: var(--accion-oscuro); font-size: var(--letra-1); line-height: 1.4; }
+.identitySkip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--toque); background: transparent; border: 1px solid var(--negro); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.identitySkip:hover { background: color-mix(in srgb, var(--negro) 8%, transparent); }
+
+@media (max-width: 1180px) { .teams { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1023px) {
+  .screen { overflow: visible; }
+  .ui { grid-template-columns: 1fr; align-items: start; }
+  .dossier { transform: none; animation-name: dosierPlano; }
+  @keyframes dosierPlano { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 767px) {
+  .identityCar { min-height: 120px; }
+  .identityColors { grid-template-columns: 1fr; }
+  .stage { position: absolute; height: 38vh; background-position: 72% 50%; }
+  .stage::after { background: linear-gradient(0deg, var(--negro) 0, color-mix(in srgb, var(--negro) 40%, transparent) 70%); }
+  .ui { padding: 12px 16px 20px; gap: 14px; }
+  .title { margin-top: 18vh; }
+  .teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier { padding: 20px 16px 16px; }
+}

@@ -17,8 +17,11 @@ const Row = ({ label, value, tone }: { label: string; value: string; tone?: stri
  * completa con barra de progreso: cierre y premios, junta, mercado, parrilla y coche nuevo con su objetivo. Se puede
  * volver atrás hasta confirmar; al confirmar empieza la temporada nueva.
  */
-export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, presentation }: { report: WinterReport; onConfirm: () => void; initialStep?: number; /** [TL5] Abre el editor de tu librea (solo en la pretemporada). */ onLivery?: () => void; /** [TL6] Presentación de la temporada: con ella, un paso más antes del coche nuevo. */ presentation?: ReactNode }) {
-  const steps: readonly string[] = presentation ? [...STEPS.slice(0, 4), 'Presentación', STEPS[4]] : STEPS;
+export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, presentation, silly, federation }: { report: WinterReport; onConfirm: () => void; initialStep?: number; /** [TL5] Abre el editor de tu librea (solo en la pretemporada). */ onLivery?: () => void; /** [TL6] Presentación de la temporada: con ella, un paso más antes del coche nuevo. */ presentation?: ReactNode; /** [MD6] Desafío: el paso «Silly season» tras el mercado. */ silly?: ReactNode; /** [MD12] Desafío: el paso «Federación» tras la silly season. */ federation?: ReactNode }) {
+  const base: readonly string[] = presentation ? [...STEPS.slice(0, 4), 'Presentación', STEPS[4]] : STEPS;
+  // [MD6] En el Desafío, tras el mercado, la silly season.
+  // [MD12] Y desde el invierno de 2026, la votación de la federación.
+  const steps: readonly string[] = silly ? [...base.slice(0, 3), 'Silly season', ...(federation ? ['Federación'] : []), ...base.slice(3)] : base;
   const [step, setStep] = useState(Math.max(0, Math.min(steps.length - 1, initialStep)));
   const current = steps[step];
   const tone = (amount: number) => (amount > 0 ? m.pos : amount < 0 ? m.neg : '');
@@ -38,7 +41,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
         <div className={m.stack} style={{ gap: 14, maxWidth: 980, margin: '0 auto', width: '100%' }}>
           <h2 className={m.title} style={{ fontSize: 22 }}>{current}</h2>
 
-          {step === 0 && (
+          {current === STEPS[0] && (
             <section className={m.card}>
               <span className={m.label}>Temporada {report.year ?? report.season} · {report.teamName}</span>
               <div className={m.lines}>
@@ -51,7 +54,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
             </section>
           )}
 
-          {step === 1 && (
+          {current === STEPS[1] && (
             <section className={`${m.card} ${m.stack}`}>
               <span className={m.label}>Balance de la junta de {report.teamName}</span>
               <p>Objetivo: <b>{board.objective}.º</b> en constructores · conseguido: <b>{board.position}.º</b> · <span className={board.met ? m.pos : m.neg}>{board.met ? 'objetivo cumplido' : 'objetivo no cumplido'}</span></p>
@@ -67,7 +70,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
             </section>
           )}
 
-          {step === 2 && (
+          {current === STEPS[2] && (
             <section className={`${m.card} ${m.stack}`}>
               <span className={m.label}>Mercado de pilotos</span>
               {quiet && <p className={m.muted}>Invierno tranquilo: todos los pilotos siguen en su equipo.</p>}
@@ -78,7 +81,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
             </section>
           )}
 
-          {step === 3 && (
+          {current === STEPS[3] && (
             <section className={m.card}>
               <span className={m.label}>Parrilla de la temporada {report.nextSeason}</span>
               <div className={m.lines}>
@@ -98,6 +101,8 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
             </section>
           )}
 
+          {current === 'Silly season' && silly}
+          {current === 'Federación' && federation}
           {current === 'Presentación' && presentation}
           {current === STEPS[4] && (
             <section className={`${m.card} ${m.stack}`}>

@@ -64,7 +64,12 @@ export function pendingDecisions(input: { teamId: string; management: Management
     items.push({ id: 'deuda-limite', title: 'El equipo está en el límite de deuda', detail: 'No se pueden empezar gastos nuevos hasta bajar la deuda', section: 'sede', effect: 'Sin gastos nuevos: ni proyectos, ni obras, ni piezas fuera de cupo', visual: { kind: 'instalacion', id: 'sede' }, priority: 1 });
   }
   if (management.board.confidence < BOARD.WARNING) {
-    items.push({ id: 'junta-baja', title: 'La junta está perdiendo la confianza', detail: `Confianza al ${Math.round(management.board.confidence)}: a cero, destitución al acabar la temporada`, section: 'sede', effect: `Pide acabar ${management.board.objective}.º en constructores; si la confianza llega a cero, te destituyen`, visual: { kind: 'instalacion', id: 'sede' }, priority: 1 });
+    const confidence = Math.round(management.board.confidence);
+    // [MD2] En el Desafío, la confianza a cero hace fallar la temporada; dos falladas seguidas son el despido.
+    const warning = management.board.noTransfer
+      ? { detail: `Confianza al ${confidence}: a cero, la temporada cuenta como fallada`, effect: 'Dos temporadas falladas seguidas y la directiva te despide' }
+      : { detail: `Confianza al ${confidence}: a cero, destitución al acabar la temporada`, effect: `Pide acabar ${management.board.objective}.º en constructores; si la confianza llega a cero, te destituyen` };
+    items.push({ id: 'junta-baja', title: 'La junta está perdiendo la confianza', detail: warning.detail, section: 'sede', effect: warning.effect, visual: { kind: 'instalacion', id: 'sede' }, priority: 1 });
   }
   const running = activeProjects(program, teamId);
   for (const project of running) {

@@ -1,0 +1,80 @@
+/* [MD5, 27/11/2026] Eventos de temporada y colección de ventajas del Desafío (maqueta docs/design/md-maquetas/ventajas.html). */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 40% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 95%, transparent) 0, color-mix(in srgb, var(--negro) 55%, transparent) 50%, color-mix(in srgb, var(--negro) 25%, transparent) 75%), linear-gradient(90deg, color-mix(in srgb, var(--negro) 75%, transparent), transparent 55%); }
+.collectionStage::after { background: linear-gradient(90deg, transparent 40%, color-mix(in srgb, var(--negro) 92%, transparent) 66%), linear-gradient(0deg, color-mix(in srgb, var(--negro) 85%, transparent), transparent 30%); }
+@keyframes acerca { from { transform: scale(1.1); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
+@keyframes entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.ui { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 24px clamp(16px, 4vw, 56px); }
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.tag { background: var(--aviso); color: var(--negro); padding: 4px 12px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.spacer { flex: 1; }
+.head { max-width: 760px; }
+.kicker { margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--aviso); }
+.head h1 { margin: 6px 0 8px; font-family: var(--font-titular); font-size: var(--letra-8); line-height: .92; text-transform: uppercase; }
+.head p { margin: 0; color: var(--text-2); font-size: var(--letra-3); line-height: 1.45; text-shadow: 0 2px 10px var(--negro); }
+
+/* Rareza: el color de su canto. */
+.r-comun { --c: var(--text-3); }
+.r-poco-comun { --c: var(--positivo); }
+.r-rara { --c: var(--foco); }
+.r-legendaria { --c: var(--aviso); }
+.r-maldicion { --c: var(--negativo); }
+
+.cards { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line-strong); color: var(--text); text-align: left; cursor: pointer; animation: entra var(--t-lento) var(--t-pausado) both; transition: transform var(--t-medio) ease, border-color var(--t-medio) ease; }
+.card:hover { transform: translateY(-5px); border-color: var(--text-2); }
+.card[aria-pressed='true'] { transform: translateY(-8px); border-color: var(--aviso); box-shadow: 0 0 30px color-mix(in srgb, var(--aviso) 30%, transparent); }
+.card:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.card h2 { margin: 0; font-family: var(--font-titular); font-size: var(--letra-5); line-height: 1; text-transform: uppercase; }
+.card > p { margin: 0; color: var(--text-2); font-size: var(--letra-2); line-height: 1.4; }
+.perk { display: grid; grid-template-columns: 26px 1fr; gap: 2px 10px; padding: 8px 10px; background: color-mix(in srgb, var(--text) 4%, transparent); border-left: 3px solid var(--c); }
+.medal { grid-row: span 2; width: 22px; height: 22px; align-self: center; background: var(--c); clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+.perk b { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); }
+.perk b small { margin-left: 8px; color: var(--c); font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; }
+.perk span { color: var(--text-2); font-size: var(--letra-1); }
+.money { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); color: var(--positivo); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.primary, .ghost { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.primary { background: var(--accion); color: var(--text); border: 0; }
+.primary:hover:not(:disabled) { background: var(--accion-hover); }
+.primary:disabled { opacity: .5; cursor: not-allowed; }
+.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); }
+.primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* Colección. */
+.collectionUi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); grid-template-rows: auto 1fr auto; gap: 18px; }
+.collectionUi .bar { grid-column: 1 / -1; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { min-height: 36px; padding: 0 12px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-3); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.filters button[aria-pressed='true'] { color: var(--text); border-color: var(--text); }
+.detail { grid-column: 2; grid-row: 2; align-self: center; position: relative; padding: 22px; background: color-mix(in srgb, var(--panel) 96%, transparent); border: 1px solid var(--line-strong); border-top: 5px solid var(--c); animation: entra var(--t-lento) var(--t-lento) both; }
+.rarity { margin: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .16em; text-transform: uppercase; color: var(--c); }
+.detail h1 { margin: 6px 0 10px; font-family: var(--font-titular); font-size: var(--letra-7); line-height: .92; text-transform: uppercase; }
+.detail p { margin: 0; color: var(--text-2); font-size: var(--letra-2); line-height: 1.45; }
+.effects { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; padding: 0; list-style: none; }
+.effects li { padding: 8px 12px; background: color-mix(in srgb, var(--text) 4%, transparent); border-left: 3px solid var(--c); font-size: var(--letra-2); }
+.origin { font-size: var(--letra-1); color: var(--text-3); font-style: italic; }
+.list { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.chip { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--text); }
+.chip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.chip b { display: block; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); }
+.chip small { display: block; color: var(--text-3); font-size: var(--letra-1); }
+.chip[data-owned='false'] { opacity: .45; }
+.chip[data-owned='false'] .medal { background: var(--line-strong); }
+
+@media (prefers-reduced-motion: reduce) { .stage, .card, .detail { animation: none; } }
+@media (max-width: 900px) { .collectionUi { grid-template-columns: 1fr; } .detail { grid-column: 1; } }
+@media (max-width: 767px) {
+  .screen { overflow: visible; }
+  .stage { position: absolute; height: 42vh; }
+  .stage::after, .collectionStage::after { background: linear-gradient(0deg, var(--negro) 0, transparent 70%); }
+  .ui { padding: 14px 16px 24px; }
+  .head { margin-top: 22vh; }
+  .cards { grid-template-columns: 1fr; }
+  .collectionUi { grid-template-rows: auto auto auto; }
+  .detail { margin-top: 26vh; grid-row: 2; }
+  .list { grid-row: 3; }
+}

@@ -1,0 +1,49 @@
+/* [MD21, 30/11/2026] El Pit Diario (maqueta docs/design/md-maquetas/periodico-final.webp): la portada en papel sobre fondo
+   oscuro; entra girando (3D o plano) y se queda de frente para leerla. */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 24px 16px 32px; background: radial-gradient(ellipse at 50% 30%, var(--panel-2), var(--negro) 70%); color: var(--tinta); overflow-x: hidden; }
+.spin { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.spin canvas { width: 100% !important; height: 100% !important; }
+
+.paper { width: min(760px, 100%); padding: clamp(18px, 4vw, 40px); background: var(--papel); color: var(--tinta); box-shadow: 0 24px 60px var(--negro), 6px 6px 0 var(--papel-2), 12px 12px 0 var(--papel-2);
+  font-family: var(--font-prensa); transition: opacity var(--t-lento) ease; }
+.screen[data-spinning] .paper { opacity: 0; }
+.screen[data-mode='plano'] .paper { animation: gira var(--t-pausado) cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes gira { from { transform: rotate(-900deg) scale(.08); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+.dateline { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--tinta);
+  font-family: var(--font-datos); font-weight: 600; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+.mast { text-align: center; padding: 10px 0 12px; border-bottom: 2px solid var(--tinta); }
+.name { margin: 0; font-family: var(--font-prensa); font-weight: 700; font-size: var(--letra-8); line-height: 1; text-transform: uppercase; }
+.name em { font-style: normal; color: var(--accion); }
+.motto { margin: 4px 0 0; font-style: italic; font-size: var(--letra-2); color: var(--tinta-2); }
+.kicker { display: inline-block; margin: 16px 0 6px; padding: 3px 10px; background: var(--accion); color: var(--papel);
+  font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; }
+.headline { margin: 0; font-family: var(--font-titular); font-size: var(--letra-8); line-height: .95; text-transform: uppercase; color: var(--tinta); }
+.standfirst { margin: 10px 0 14px; font-size: var(--letra-3); line-height: 1.35; color: var(--tinta-2); }
+.photo { margin: 0; background: var(--panel); }
+.photo img, .photo span { display: block; width: 100%; aspect-ratio: 900 / 470; object-fit: cover; }
+.photo figcaption { padding: 6px 10px; background: var(--tinta); color: var(--papel); font-style: italic; font-weight: 700; font-size: var(--letra-1); }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
+.column { border-top: 2px solid var(--tinta); padding-top: 8px; }
+.column h2 { margin: 0 0 6px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); line-height: 1.15; text-transform: uppercase; color: var(--tinta); }
+.column p { margin: 0; font-size: var(--letra-1); line-height: 1.45; color: var(--tinta-2); }
+.votes { display: flex; gap: 4px; margin: 0 0 8px !important; }
+.votes i { flex: 1; height: 10px; background: var(--negativo); }
+.votes i[data-yes] { background: var(--positivo); }
+.foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 8px; border-top: 2px solid var(--tinta);
+  font-family: var(--font-datos); font-weight: 600; font-size: var(--letra-1); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+
+.actions { width: min(760px, 100%); display: flex; justify-content: flex-end; }
+.go { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; background: var(--accion); color: var(--text); border: 0;
+  font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.go:hover { background: var(--accion-hover); }
+.go:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .paper { animation: none !important; transition: none; } }
+@media (max-width: 767px) {
+  .columns { grid-template-columns: 1fr; gap: 14px; }
+  .dateline, .foot { flex-direction: column; gap: 4px; }
+  .name { font-size: var(--letra-6); }
+  .headline { font-size: var(--letra-7); }
+}

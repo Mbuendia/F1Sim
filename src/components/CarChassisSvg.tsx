@@ -1,4 +1,5 @@
 import React from 'react';
+import { activeRegulation } from '../rules/regulations';
 import type { TireCompound } from '../types/f1';
 import { compoundStyle } from '../utils/compounds';
 import { tireHealthColor, tireHealthLevel } from '../utils/tireHealth';
@@ -89,7 +90,7 @@ export function CarChassisSvg({
         <path d="M22 226 H98 V234 H22 Z" fill={CARBON} stroke={EDGE} strokeWidth="1.2" />
         <path d={drsActive ? 'M22 211 H98 V217 H22 Z' : 'M22 219 H98 V225 H22 Z'} fill={drsActive ? '#22c55e' : accentColor} />
         <path d="M22 209 V236 M98 209 V236" stroke={EDGE} strokeWidth="2.5" strokeLinecap="round" />
-        {drsActive && <text x="60" y="246" textAnchor="middle" fontSize="10" fontWeight="800" fill="#22c55e" fontFamily="Arial, sans-serif">DRS</text>}
+        {drsActive && <text x="60" y="246" textAnchor="middle" fontSize="10" fontWeight="800" fill="#22c55e" fontFamily="Arial, sans-serif">{activeRegulation().overtakeName === 'DRS' ? 'DRS' : 'ADEL'}</text>}
       </g>
       {(Object.keys(WHEELS) as WheelId[]).map(wheel)}
     </svg>

@@ -7,9 +7,11 @@ import { LeaveRaceDialog } from './components/LeaveRaceDialog';
 import { useLeaveGuard } from './utils/leaveRace';
 import { LapCounter } from './components/LapCounter';
 import { defaultPlayerLivery, withPlayerLivery } from './data/playerLivery';
+import { identityAccent, renameTeam, shortNameOf, withIdentity } from './data/teamIdentity';
+import type { TeamIdentity } from './data/teamIdentity';
 import { RotateNotice } from './components/RotateNotice';
 import { seasonPresentation } from './data/presentation';
-import { teamFormFor } from './data/seasons';
+import { evolveForm, teamFormFor } from './data/seasons';
 import styles from './App.module.css';
 import { RaceTabs, raceLayout, mobileRaceView } from './components/RaceTabs';
 import { LapStrip } from './components/LapStrip';
@@ -78,6 +80,35 @@ import { leaveRoom } from './net/RoomService';
 import { codeFromLink } from './net/roomCode';
 import { SavesScreen } from './components/SavesScreen';
 import { NewCareerScreen } from './components/NewCareerScreen';
+import { ChallengeStartScreen } from './components/ChallengeStartScreen';
+import { choosePreseason, needsPreseason, preseasonNow, preseasonSeed } from './simulation/Challenge';
+import { castVote, challengeLoopholes, exploitLoophole, loopholesAfterGrandPrix, researchLoophole, CHALLENGE_KEY, CHALLENGE_SLOTS, challengeGoals, challengeSeason, challengeSeed, clearLiveKeys, chooseEventCard, closeChallengeSeason, closeDilemma, decideDilemma, newChallenge, perkIds, queueRumors, queueSeasonEvent, wantsOutOf, withPerkMorale, withRebufo, withChronicle, parkLive, parseChallenge, queueDilemma, answerPress, closePress, queuePress, resolvePique, withNewspaper, closeNewspaper, readChallenge, readParked, takeParked, unparkLive } from './simulation/Challenge';
+import { dilemmaById, fill, moraleOf } from './simulation/Dilemmas';
+import { perkById, perkForm, perkRain, perRound } from './simulation/Perks';
+import { ChallengeEventScreen } from './components/ChallengeEventScreen';
+import { PreseasonScreen } from './components/PreseasonScreen';
+import { shortenFirstProject, withPreseason } from './simulation/Preseason';
+import { ChallengeCollectionScreen } from './components/ChallengeCollectionScreen';
+import { ChallengeRumorsPanel, ChallengeSillySeason } from './components/ChallengeSillySeason';
+import { accountOf, raceTrigger, readFeed, toggleLike } from './simulation/Rebufo';
+import type { RebufoVars } from './simulation/Rebufo';
+import { RebufoPhone, RebufoStrip } from './components/Rebufo';
+import { ChallengeDecisionScreen, type DecisionDriver } from './components/ChallengeDecisionScreen';
+import { ChallengePressScreen, type PressQuestionView } from './components/ChallengePressScreen';
+import { ChallengeNewspaperScreen } from './components/ChallengeNewspaperScreen';
+import { ChallengeKiosk } from './components/ChallengeKiosk';
+import { OwnTag } from './components/OwnTag';
+import { planCalibration, planCarOf } from './simulation/PlanCalibration';
+import type { NewsInput, NewsVars } from './simulation/Newspaper';
+import type { NewsKind } from './data/newspaper';
+import { fillPress, toneTags } from './simulation/Press';
+import { PRESS_TONES, questionById, REPORTERS } from './data/press';
+import { goalProgress, readBest, recordBest, strikes } from './simulation/ChallengeBoard';
+import { ChallengeBoardPanel } from './components/ChallengeBoardPanel';
+import { ChallengeEndScreen } from './components/ChallengeEndScreen';
+import { ChallengeChronicleScreen } from './components/ChallengeChronicle';
+import type { ChronicleGame } from './components/ChallengeChronicle';
+import type { ChallengeInfo, GameKind } from './simulation/Challenge';
 import { GameMenu } from './components/GameMenu';
 import { HubHome } from './components/HubHome';
 import { RoundReportScreen } from './components/RoundReportScreen';
@@ -103,21 +134,36 @@ import { RaceMenu } from './components/RaceMenu';
 import { LiveAiStatusBadge } from './components/AiStatusBadge';
 import { RaceNotices, RaceNotice, RaceNoticeTone } from './components/RaceNotices';
 import { OFFICIAL_CIRCUITS } from './data/circuits';
-import { buildWeatherScenario, type WeatherScenarioId } from './data/weatherScenarios';
+import { buildWeatherScenario, isRainScenario, type WeatherScenarioId } from './data/weatherScenarios';
 import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
-import { seasonForm, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
+import { raceSeasonForm, seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
+import { getRuleSet, DEFAULT_RULE_SET_ID } from './rules/ruleSets';
+import { regulationFor, regulationByRuleSet, setActiveRegulation } from './rules/regulations';
+import { bigChangeIn, compressForm, FEDERATION, votedRegulation } from './simulation/Federation';
+import { afterBigChange, eraLine } from './simulation/CarYear';
+import type { MyVote } from './simulation/Federation';
+import { ruleChangeById } from './data/federation';
+import { ChallengeFederation } from './components/ChallengeFederation';
+import { ChallengeLoopholesPanel } from './components/ChallengeLoopholes';
+import { LOOPHOLE, loopholePace, withPace } from './simulation/Loopholes';
+import { loopholeById } from './data/loopholes';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
-import { carryTyres, isSprintVenue, podiumHomeLabel, sprintWeekendTyres } from './simulation/Weekend';
+import { carryTyres, isSprintVenue, podiumHomeLabel, sprintLaps, sprintWeekendTyres } from './simulation/Weekend';
+import { quickCars, quickRace } from './simulation/QuickSim';
 import type { SeasonState, SeasonSummary, SettledCareer } from './simulation/Season';
 import { SeasonEndScreen } from './components/SeasonEndScreen';
 import { GridPenaltyNotice } from './components/GridPenaltyNotice';
-import { addRace, constructorsChampionship } from './simulation/Championship';
+import { addRace, constructorsChampionship, driverStandings } from './simulation/Championship';
+import { raceMilestones, readHistory, recordHistory, seasonMilestones } from './simulation/Chronicle';
+import { readTop, readUnlocks, recordTop, recordUnlocks } from './simulation/Unlocks';
+import type { ChallengeStart } from './simulation/Unlocks';
+import type { ChallengeHistoryEntry } from './simulation/Chronicle';
 import { addDistance, refitUsed, applyGridPenalties, emptyComponents, ensureDriver, gridPenaltyLines, hazardFactor, markRaceStart, parseComponents, raceStartGate, COMPONENTS_STORAGE_KEY } from './simulation/ComponentPool';
 import type { ComponentState, GridChange, PenaltyLine } from './simulation/ComponentPool';
 import type { QualifyingResult } from './simulation/Qualifying';
@@ -135,7 +181,7 @@ import { MANAGEMENT_STORAGE_KEY, parseManagement, startManagement } from './simu
 import type { ManagementState } from './simulation/Management';
 import { aiDevelopPaying, aiReplaceComponents, buyComponent, buyProject, componentCost, projectCost, projectLeadTime, projectShortfall, raceDamages, refundComponent } from './simulation/Costs';
 import { aiInvestFacilities, benchHazard, gainOf, levelOf, maxProjects, simulatorBonus, startWork } from './simulation/Facilities';
-import { balanceOf, canSpend, formatMoney, roundForecast } from './simulation/Finance';
+import { balanceOf, canSpend, charge, credit, formatMoney, roundForecast } from './simulation/Finance';
 import { aiCrewPlans, crewEffect, setCrewPlan } from './simulation/PitCrew';
 import { aiSignSponsors, carSponsors, signSponsor } from './simulation/Sponsors';
 import type { SaveGame, SlotSummary } from './simulation/SaveGame';
@@ -145,7 +191,7 @@ import { NEUTRAL_SETUP, normalizeSetup, parcFermeCheck, pitLaneReason, withPitLa
 import type { CarSetup } from './simulation/Setup';
 import { DRIVERS } from './data/drivers';
 import { lineupOf, offerContract, pairOf, rosterOf } from './simulation/Contracts';
-import { agreePromotion, setStandIn, signReserve, standInDrivers } from './simulation/Academy';
+import { agreePromotion, reserveOf, setStandIn, signReserve, standInDrivers } from './simulation/Academy';
 import type { Driver } from './types/f1';
 import { TEAMS } from './data/teams';
 import { RaceResultHistory, StartLightState, CarState, RaceFlagState, SafetyCarState, DnfNotification, D20LuckEvent, TrackWeatherState, RejoinEstimate } from './types/f1';
@@ -208,6 +254,21 @@ const CAMERA_LABELS: Record<string, string> = {
 };
 
 /** [PF8, LCP] `startAt`: la portada la pinta Root antes de cargar el juego; al pulsar «Jugar», App empieza en el menú. */
+/** [MD21] El pueblo del circuito para los titulares (Montmeló, Monza, Silverstone…). */
+const townOf = (circuitId: string | undefined) => (circuitId ? OFFICIAL_CIRCUITS[circuitId]?.location.split(',')[0] : undefined);
+
+/**
+ * [MD21] Lo que una portada de El Pit Diario saca de la partida: la última rueda de prensa del año, la votación (en la
+ * de la votación), el rumor del momento o el fichaje, y lo más comentado en Rebufo.
+ */
+function newsInput(info: ChallengeInfo, kind: NewsKind, year: number, round: number, vars: NewsVars, next: string, extra: { rumor?: string; vote?: NewsInput['vote'] } = {}): NewsInput {
+  const press = [...(info.press?.log ?? [])].reverse().find(record => record.year === year)?.headline;
+  const rumor = extra.rumor ?? [...(info.rumors ?? [])].reverse().find(r => r.year === year)?.text;
+  const top = [...(info.feed?.posts ?? [])].slice(0, 24).filter(post => post.author !== 'equipo').sort((a, b) => b.likes - a.likes)[0];
+  return { kind, year, round, vars, next, ...(press ? { press } : {}), ...(rumor ? { rumor } : {}), ...(extra.vote ? { vote: extra.vote } : {}),
+    ...(top ? { comment: { handle: top.handle, text: top.text, likes: top.likes } } : {}) };
+}
+
 export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // Piloto y Circuito seleccionados
   const [selectedDriverId, setSelectedDriverId] = useState<string>('alonso');
@@ -228,7 +289,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [N7] Un enlace de invitación (?sala=CÓDIGO) abre directamente la pantalla de unirse a esa sala.
   const [linkedRoom, setLinkedRoom] = useState<string | null>(() => (typeof location === 'undefined' ? null : codeFromLink(location.href)));
   const [firstRunDone, setFirstRunDone] = useState(() => isFirstRunDone(browserSettingsStorage()));
-  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
+  const [currentView, setCurrentView] = useState<'landing' | 'menu' | 'settings' | 'saves' | 'new' | 'home' | 'race' | 'report' | 'room' | 'desafio' | 'vitrina' | 'cronica'>(() => (linkedRoom ? 'room' : startAt ?? 'landing'));
   const [roomIntent, setRoomIntent] = useState<'create' | 'join'>('join');
   // [N8] Carrera compartida del anfitrión: la sala y su transporte (desde «Empezar» hasta salir de la carrera).
   const sharedRef = useRef<HostStart | null>(null);
@@ -245,6 +306,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [T4.11] Informe del invierno: se guarda hasta que se confirma, así que al reabrir el juego se vuelve a ver.
   // [TL5] Editor de tu librea: al crear la carrera profesional o desde la pretemporada.
   const [liveryEditor, setLiveryEditor] = useState<'new' | 'winter' | null>(null);
+  // [MD21] Una portada de la hemeroteca abierta desde el quiosco.
+  const [newsReopen, setNewsReopen] = useState<string | null>(null);
   // [TL6] Al crear la carrera, después de tu librea, la presentación de la temporada.
   const [openingPresentation, setOpeningPresentation] = useState(false);
   const [winter, setWinter] = useState<WinterReport | null>(() => { try { return parseWinter(localStorage.getItem(WINTER_KEY)); } catch { return null; } });
@@ -320,14 +383,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     try { localStorage.setItem(DEVELOPMENT_STORAGE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
   }, []);
   /** Mejora que dará la carrera terminada con el resultado actual (se guarda al volver al inicio). */
-  const developmentAfter = useCallback((result: RaceResult) => developAfterRace(development, Object.values(mode === 'career' ? rosterOf(management.contracts) : DRIVERS).filter(driver => roster[driver.id]?.code === driver.code), driver => {
+  const developmentAfter = useCallback((result: RaceResult, laps: number = simulation.totalLaps) => developAfterRace(development, Object.values(mode === 'career' ? rosterOf(management.contracts) : DRIVERS).filter(driver => roster[driver.id]?.code === driver.code), driver => {
     const row = result.rows.find(r => r.driverCode === driver.code);
     return row ? { position: row.position, status: row.status, points: row.points } : undefined;
-  }, simulation.totalLaps,
+  }, laps,
   // [T4.4] El simulador de cada equipo puede dar a sus pilotos un punto de mejora extra.
   // [T4.5] Y su ingeniero de carrera, otro (si es mejor que el de la casa).
-  driver => simulatorBonus(gainOf(management.facilities, driver.teamId, 'simulador'), simulation.totalLaps + development.races, driver.id)
-    + engineerPoint(staffEffects(management.staff, driver.teamId).engineerBonus[Math.max(0, pairOf(management.contracts, driver.teamId).indexOf(driver.id)) % 2], simulation.totalLaps + development.races, driver.id)),
+  driver => simulatorBonus(gainOf(management.facilities, driver.teamId, 'simulador'), laps + development.races, driver.id)
+    + engineerPoint(staffEffects(management.staff, driver.teamId).engineerBonus[Math.max(0, pairOf(management.contracts, driver.teamId).indexOf(driver.id)) % 2], laps + development.races, driver.id)),
   [development, simulation, management, roster, mode]);
 
   // [R19] Componentes de la unidad de potencia de todos los pilotos, guardados en el navegador
@@ -358,13 +421,32 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [seasonArchive, setSeasonArchive] = useState<SeasonSummary[]>(() => {
     try { return parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)); } catch { return []; }
   });
+  // [MD1] Semilla del Desafío activo: si la hay, la partida activa del navegador es un Desafío (la otra, aparcada).
+  // [MD7] Móvil del director abierto.
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  // [MD8] La crónica que se lee: la de la partida en curso (desde la sede) o las del historial (desde el menú).
+  const [chronicleOf, setChronicleOf] = useState<'live' | 'historial'>('live');
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(() => { try { return readChallenge(localStorage); } catch { return null; } });
+  const challengeRef = useRef(challenge);
+  // [MD17] Con tu identidad en el Desafío, el acento de la aplicación sale de tus colores (va después del de T4.3).
+  useEffect(() => {
+    if (mode === 'career' && challenge?.identity) document.documentElement.style.setProperty('--equipo', identityAccent(challenge.identity));
+  }, [mode, challenge?.identity, management.playerTeamId]);
+  const saveChallenge = useCallback((next: ChallengeInfo | null) => {
+    challengeRef.current = next;
+    setChallenge(next);
+    try { if (next) localStorage.setItem(CHALLENGE_KEY, JSON.stringify(next)); else localStorage.removeItem(CHALLENGE_KEY); } catch (e) { console.error(e); }
+  }, []);
+  const liveKind: GameKind = challenge ? 'desafio' : 'career';
   // [R51] Rondas saltadas de la temporada, si la carrera en curso cuenta para ella, el cierre pendiente de ver y el
   // aviso de sanciones previo a la salida en GP directo.
   const [season, setSeason] = useState<SeasonState>(() => {
     // [TL1] Una temporada guardada antes de TL1 no tiene año: la partida empezó en 2026 y cada temporada cerrada suma uno.
     try { return withLegacyYear(parseSeason(localStorage.getItem(SEASON_STATE_KEY)), parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)).length); } catch { return emptySeason(); }
   });
-  const saveSeason = useCallback((next: SeasonState) => {
+  const saveSeason = useCallback((value: SeasonState) => {
+    // [MD1] En el Desafío cada temporada lleva la semilla de su año (el tiempo de cada ronda y el coche del año siguiente).
+    const next = challengeRef.current ? challengeSeason(value, challengeRef.current.seed) : value;
     setSeason(next);
     try { localStorage.setItem(SEASON_STATE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
   }, []);
@@ -378,12 +460,15 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [championship]);
 
   // [R48] Partidas guardadas. `raceLive`: hay en el motor una carrera empezada cuyo resultado aún no se ha anotado.
-  const saveStore = useMemo(() => {
-    try { return new SaveStore(window.localStorage); } catch { return null; }
+  // [MD1] Cada modo tiene sus ranuras: el almacén es el del modo de la partida activa.
+  const storeOf = useCallback((kind: GameKind) => {
+    try { return new SaveStore(window.localStorage, kind === 'desafio' ? CHALLENGE_SLOTS : ''); } catch { return null; }
   }, []);
+  const saveStore = useMemo(() => storeOf(liveKind), [storeOf, liveKind]);
   const [slots, setSlots] = useState<SlotSummary[]>(() => {
     try { return saveStore ? saveStore.list() : []; } catch { return []; }
   });
+  useEffect(() => { try { setSlots(saveStore ? saveStore.list() : []); } catch { setSlots([]); } }, [saveStore]);
   const [saveName, setSaveName] = useState<string>(() => {
     try { return localStorage.getItem(SAVE_NAME_KEY) ?? ''; } catch { return ''; }
   });
@@ -398,9 +483,20 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [TL2] En la carrera profesional, la fuerza y el motor de cada equipo son los del año de la temporada.
     // [TL5] Con tu librea en tu equipo.
     simulation.setTeamForm(mode === 'career' ? withPlayerLivery(seasonForm(season), management.playerTeamId, seasonYear(season), management.livery) : null);
+    // [MD14] Con el agarre que han ganado todos los coches desde 2026 (o perdido con un reglamento nuevo).
+    if (mode === 'career' && season.era) simulation.setTeamForm(withPlayerLivery(raceSeasonForm(season), management.playerTeamId, seasonYear(season), management.livery));
+    // [MD5] En el Desafío, el coche de tu equipo lleva además tus ventajas de ritmo y fiabilidad.
+    const raceForm = raceSeasonForm(season), perks = perkIds(challengeRef.current);
+    if (mode === 'career' && raceForm && perks.length) simulation.setTeamForm(withPlayerLivery(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, seasonYear(season), management.livery));
+    // [MD13] Y el ritmo de los agujeros del reglamento que explotas (la mitad si te los han copiado).
+    const holes = mode === 'career' && raceForm ? loopholePace(challengeRef.current?.loopholes, seasonRegulation(season).ruleSetId) : 0;
+    if (holes && raceForm) simulation.setTeamForm(withPlayerLivery(withPace(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, holes), management.playerTeamId, seasonYear(season), management.livery));
+    // [MD16] Y en los 4 primeros Grandes Premios, el ritmo y la fiabilidad de la pretemporada.
+    const testing = mode === 'career' && raceForm ? preseasonNow(challengeRef.current, seasonYear(season), grandsPrixRun(championship)) : null;
+    if (testing && raceForm && (testing.pace || testing.reliability)) simulation.setTeamForm(withPlayerLivery(withPreseason(withPace(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, holes), management.playerTeamId, testing), management.playerTeamId, seasonYear(season), management.livery));
     // [TL7] Y el coche, el de ese año (el de 2025 en la carrera libre y el multijugador).
     setActiveCarYear(mode === 'career' ? seasonYear(season) : null);
-  }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season]);
+  }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season, challenge, championship]);
   // [TL4] Las piezas de las mejoras que lleva cada coche del jugador (solo en la carrera profesional).
   useEffect(() => {
     if (mode !== 'career') { setPlayerCarUpgrades(null); return; }
@@ -696,7 +792,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   const handleStartRaceFromHome = useCallback(() => {
     // [R48] Cada carrera lleva su semilla (se guarda con ella): cargarla da siempre la misma continuación.
-    simulation.setSeed(newRaceSeed());
+    // [MD1] En el Desafío, la de esa ronda sale de la semilla de la partida.
+    const challengeRound = challengeRef.current && mode === 'career' && isSeasonRace(selectedCircuitId, championship, season) ? nextRound(championship, season) : null;
+    simulation.setSeed(challengeRef.current && challengeRound
+      ? challengeSeed(challengeRef.current.seed, `carrera-${seasonYear(season)}-${challengeRound.round}-${effectiveFormat === 'sprint' ? 'sprint' : 'gp'}`)
+      : newRaceSeed());
     // [T4.19] Una carrera libre no es de ninguna partida: ni se autoguarda ni borra el autoguardado.
     setRaceLive(mode === 'career');
     setSaveMessage(null);
@@ -712,6 +812,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const format = effectiveFormat, sprintRace = format === 'sprint';
     const seasonRace = mode === 'career' && isSeasonRace(selectedCircuitId, championship, season);
     simulation.setRaceFormat(sprintRace ? 'sprint' : 'gp');
+    // [MD11, 28/11/2026] El reglamento del año en la carrera profesional y el Desafío; la carrera libre, el de siempre.
+    simulation.setRuleSet(getRuleSet(mode === 'career' ? regulationFor(seasonYear(season)).ruleSetId : DEFAULT_RULE_SET_ID));
+    // [MD12] En el Desafío desde 2027, el reglamento que ha votado la federación para la temporada.
+    if (mode === 'career' && season.rules) simulation.setRuleSet(getRuleSet(season.rules));
+    setActiveRegulation(regulationByRuleSet(simulation.rules.id));
     const weekendNow = season.weekend;
     // [T4.13] Tras los libres, cada piloto llega con los juegos que gastó ya usados.
     simulation.setWeekendTyres(!sprintRace && seasonRace && weekendNow && weekendNow.round === nextRound(championship, season)?.round ? weekendNow.tyres
@@ -776,7 +881,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // con la probabilidad de lluvia del circuito y la semilla de la temporada (la misma ronda da siempre el mismo
     // tiempo); en carrera libre es la elegida en el paddock.
     const weatherRound = seasonRace ? nextRound(championship, season) : null;
-    const seededSeason = weatherRound ? withWeatherSeed(season, newRaceSeed()) : season;
+    const seededSeason = weatherRound ? withWeatherSeed(season, challengeRef.current ? challengeSeed(challengeRef.current.seed, `temporada-${seasonYear(season)}`) : newRaceSeed()) : season;
     if (seededSeason !== season) saveSeason(seededSeason);
     // [UX3] En carrera libre, el tiempo elegido solo vale con el modo desarrollador; sin él se sortea según el circuito.
     const scenarioId = weatherRound ? roundWeather(seededSeason, weatherRound, sprintRace ? 'sprint' : 'gp')
@@ -807,12 +912,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const setups = allSetups();
     const mine = playerDriverIds(roster, selectedDriverId);
     const result = runPractice({
-      round: round.round, seed: newRaceSeed(), sprintWeekend: isSprintVenue(round.circuitId), lapLengthMeters: simulation.activeTrack.lapLengthMeters, circuitId: round.circuitId,
+      round: round.round, seed: challengeRef.current ? challengeSeed(challengeRef.current.seed, `libres-${seasonYear(season)}-${round.round}`) : newRaceSeed(), sprintWeekend: isSprintVenue(round.circuitId), lapLengthMeters: simulation.activeTrack.lapLengthMeters, circuitId: round.circuitId,
       programs: Object.fromEntries(mine.map(id => [id, practicePrograms[id] ?? 'setup'])),
       drivers: simulation.cars.map(car => ({
         driverId: car.driver.id, code: car.driver.code, teamId: car.driver.teamId, simulatorLevel: levelOf(management.facilities, car.driver.teamId, 'simulador'),
         lapTable: simulation.setupLapTable(car.driver.id, setups), tyreWear: car.technical?.tyreWear ?? 1,
         strategyBonus: staffEffects(management.staff, car.driver.teamId).practiceMargin,
+        // [MD16] Los días de neumáticos de la pretemporada (solo tu equipo, en los 4 primeros Grandes Premios).
+        tyreBonus: car.driver.teamId === management.playerTeamId ? preseasonNow(challengeRef.current, seasonYear(season), raceIndex).tyreLaps : 0,
       })),
     });
     saveSeason(withPractice(season, result));
@@ -843,17 +950,204 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (sessionRef.current) restartEngine();
   }, [simulation, restartEngine]);
 
+  /** [MD7] Publica en Rebufo un momento de la partida (con tu equipo, tus pilotos y un rival como cuentas). */
+  const postRebufo = useCallback((info: ChallengeInfo, key: string, triggers: Parameters<typeof withRebufo>[2], count: number, vars: Partial<RebufoVars>, state: { management: typeof management; season: SeasonState }) => {
+    const teamId = state.management.playerTeamId;
+    const form = seasonForm(state.season) ?? teamFormFor(seasonYear(state.season));
+    const team = form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const roster = rosterOf(state.management.contracts), pair = pairOf(state.management.contracts, teamId).map(id => roster[id]).filter(Boolean);
+    const rivalId = vars.RIVAL ? Object.keys(form).find(id => (form[id]?.name ?? TEAMS[id]?.name) === vars.RIVAL) : undefined;
+    const driver = vars.PILOTO ?? pair[0]?.lastName;
+    return withRebufo(info, key, triggers, count, { EQUIPO: team, PILOTO: driver, COMPANERO: pair[1]?.lastName, ANIO: seasonYear(state.season), ...vars },
+      { team: accountOf(team), driver: driver ? accountOf(driver) : undefined, rival: vars.RIVAL ? accountOf(vars.RIVAL) : rivalId ? accountOf(form[rivalId]?.name ?? '') : undefined },
+      [team, ...pair.map(d => d.lastName)]);
+  }, []);
+  /** [MD7] Tras un Gran Premio del Desafío (corrido o simulado), Rebufo habla de él. */
+  const postRaceRebufo = useCallback((settled: SettledCareer, rows: { driverCode: string; driverName: string; teamId: string; teamName: string; position: number | null; points: number; retired?: boolean }[], round: number) => {
+    const playing = challengeRef.current, after = settled.management;
+    if (!playing || playing.over || !after) return;
+    const year = seasonYear(settled.final?.season ?? settled.season);
+    const roster = rosterOf(after.contracts), codes = pairOf(after.contracts, after.playerTeamId).map(id => roster[id]?.code);
+    const mine = rows.filter(row => row.teamId === after.playerTeamId || codes.includes(row.driverCode));
+    const best = [...mine].sort((a, b) => (a.position ?? 99) - (b.position ?? 99))[0];
+    const winner = rows[0];
+    const lastRace = (settled.final ?? settled).championship.races.at(-1);
+    const circuit = OFFICIAL_CIRCUITS[lastRace?.circuitId ?? '']?.name;
+    const state = { management: after, season: settled.final?.season ?? settled.season };
+    const vars = { PILOTO: best?.driverName.split(' ').slice(-1)[0], PUESTO: best?.position ?? '—', CIRCUITO: circuit, GANADOR: winner?.driverName, RIVAL: winner?.teamName };
+    let next = postRebufo(playing, `gp-${year}-${round}`, [raceTrigger(mine)], 2 + (round % 2), vars, state);
+    if (winner && winner.teamId !== after.playerTeamId) next = postRebufo(next, `gp-${year}-${round}-rival`, ['rivalGana'], 1, vars, state);
+    // [MD21] El Pit Diario: tu victoria, o tu primer podio del año.
+    const place = best?.position ?? 99;
+    const podiumBefore = (next.news?.issues ?? []).some(issue => issue.year === year && (issue.kind === 'podio' || issue.kind === 'victoria'));
+    const newsKind = place === 1 ? 'victoria' as const : place <= 3 && !podiumBefore ? 'podio' as const : null;
+    if (newsKind) {
+      const upcoming = seasonCalendar(state.season).find(r => r.round > round);
+      const teamName = seasonForm(state.season)?.[after.playerTeamId]?.name ?? TEAMS[after.playerTeamId]?.name ?? after.playerTeamId;
+      next = withNewspaper(next, newsInput(next, newsKind, year, round, { EQUIPO: teamName, PILOTO: vars.PILOTO, CIRCUITO: townOf(lastRace?.circuitId), PUESTO: place },
+        upcoming ? `Próxima: ${townOf(upcoming.circuitId) ?? 'la siguiente'}` : `Próxima: temporada ${year + 1}`));
+    }
+    if (next !== playing) saveChallenge(next);
+  }, [postRebufo, saveChallenge]);
+
+  /** [MD4] Tras un Gran Premio del Desafío que no cierra la temporada, quizá un dilema para decidir antes de la ronda siguiente. */
+  const queueChallengeDilemma = useCallback((settled: SettledCareer, rows: { driverCode: string; teamId?: string; driverName?: string; position: number | null; points: number }[], round: number) => {
+    const playing = challengeRef.current;
+    const after = settled.management;
+    if (!playing || playing.over || settled.closed || !after) return;
+    const teamId = after.playerTeamId, pair = pairOf(after.contracts, teamId) as [string, string];
+    const drivers = pair.map(id => rosterOf(after.contracts)[id]);
+    if (pair.length < 2 || drivers.some(driver => !driver)) return;
+    const form = seasonForm(settled.season) ?? teamFormFor(seasonYear(settled.season));
+    const order = Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance);
+    const rival = order[Math.max(0, order.indexOf(teamId) - 1)] === teamId ? order[1] : order[Math.max(0, order.indexOf(teamId) - 1)];
+    const reserve = reserveOf(after.academy, teamId)?.driver;
+    const ctx = {
+      results: drivers.map(driver => { const row = rows.find(r => r.driverCode === driver.code); return { position: row?.position ?? null, points: row?.points ?? 0 }; }),
+      balance: balanceOf(after.finance, teamId), activeProjects: activeProjects(settled.program, teamId).length, reserve: reserve ? reserve.lastName : null,
+      confidence: after.board.confidence, morale: [moraleOf(playing.morale, pair[0]), moraleOf(playing.morale, pair[1])] as [number, number],
+    };
+    const names = { A: drivers[0].lastName, B: drivers[1].lastName, RIVAL: form[rival]?.name ?? TEAMS[rival]?.name ?? rival, RESERVA: reserve ? `${reserve.firstName} ${reserve.lastName}` : 'El reserva' };
+    const year = seasonYear(settled.season);
+    // [MD5] Lo que tus ventajas y maldiciones hacen en cada Gran Premio: dinero, junta y ánimo.
+    const effects = perRound(perkIds(playing));
+    let managed = after;
+    if (effects.money) {
+      const movement = { round, kind: 'ventaja' as const, label: effects.money > 0 ? 'Ventajas del equipo' : 'Maldiciones del equipo', amount: Math.abs(effects.money) };
+      managed = { ...managed, finance: effects.money > 0 ? credit(managed.finance, teamId, movement) : charge(managed.finance, teamId, movement) };
+    }
+    if (effects.board) managed = { ...managed, board: { ...managed.board, confidence: Math.max(0, Math.min(100, managed.board.confidence + effects.board)), history: [...managed.board.history, { round, delta: effects.board, reason: effects.board > 0 ? 'Ventaja: amigo en la directiva' : 'Maldición: directiva impaciente' }].slice(-30) } };
+    let next = withPerkMorale(playing, pair, true);
+    // [MD6] Tus pilotos con el ánimo por debajo de 20 piden salir: se van en el invierno.
+    const leaving = wantsOutOf(next, pair);
+    if (JSON.stringify(leaving) !== JSON.stringify(managed.wantsOut ?? [])) managed = { ...managed, wantsOut: leaving };
+    // [MD13] Los agujeros del reglamento tras el Gran Premio: la investigación, las copias y las protestas.
+    const holes = loopholesAfterGrandPrix(next, seasonRegulation(settled.season).ruleSetId, grandsPrixRun(settled.championship));
+    next = holes.challenge;
+    if (holes.fine) managed = { ...managed, finance: charge(managed.finance, teamId, { round, kind: 'agujeros', label: 'Multa de la federación', amount: holes.fine }) };
+    if (holes.board) managed = { ...managed, board: { ...managed.board, confidence: Math.max(0, Math.min(100, managed.board.confidence + holes.board)), history: [...managed.board.history, { round, delta: holes.board, reason: 'Sanción de la federación' }].slice(-30) } };
+    if (holes.events.length) {
+      const team = form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, state = { management: managed, season: settled.season };
+      for (const event of holes.events) {
+        const hole = event.id ? loopholeById(event.id) : undefined;
+        if (!hole) continue;
+        const kind = event.kind === 'encontrado' ? 'agujero' as const : event.kind === 'prohibido' ? 'prohibido' as const : event.kind === 'sancionado' ? 'sancion' as const : null;
+        if (kind) next = withChronicle(next, [{ id: `${kind}-${hole.id}-${year}`, kind, year, round, vars: { DECISION: hole.name, EQUIPO: team } }]);
+        if (event.kind === 'legal' || event.kind === 'prohibido' || event.kind === 'sancionado') next = postRebufo(next, `protesta-${hole.id}-${year}`, ['protesta'], 2, { DECISION: hole.name, RIVAL: names.RIVAL }, state);
+        if (event.kind === 'copiado') next = postRebufo(next, `copia-${hole.id}-${year}`, ['copia'], 1, { DECISION: hole.name }, state);
+      }
+    }
+    // [MD19] El pique de la última rueda de prensa se decide en este Gran Premio: tu mejor coche contra el mejor del rival.
+    if (next.press?.pique) {
+      const bestOf = (id: string) => { const list = rows.filter(row => row.teamId === id).map(row => row.position ?? 99); return list.length ? Math.min(...list) : null; };
+      const settledPique = resolvePique(next, year, round, bestOf(teamId), bestOf(next.press.pique.rivalId), managed.board);
+      next = settledPique.challenge;
+      if (settledPique.board !== managed.board) managed = { ...managed, board: settledPique.board };
+      if (settledPique.result) next = postRebufo(next, `pique-${year}-${round}`, [settledPique.result.won ? 'piqueGanado' : 'piquePerdido'], 2, { RIVAL: settledPique.result.rival }, { management: managed, season: settled.season });
+    }
+    if (managed !== after) saveManagement(managed);
+    // [MD5] A mitad de temporada, su evento.
+    const done = grandsPrixRun(settled.championship) + settled.season.skipped.length;
+    if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueSeasonEvent(next, year, 'mitad');
+    // [MD6] Y los rumores del mercado.
+    if (done >= Math.floor(seasonRounds(settled.season) / 2)) next = queueRumors(next, year, managed, form, id => form[id]?.name ?? TEAMS[id]?.name ?? id, evolveForm(form, year + 1, settled.program, settled.season.weatherSeed ?? 1), seasonRounds(settled.season) - done);
+    next = queueDilemma(next, year, round, { ...ctx, morale: [moraleOf(next.morale, pair[0]), moraleOf(next.morale, pair[1])] }, names, pair);
+    // [MD19] Y quizá una rueda de prensa (nunca en la misma ronda que un dilema): tu mejor piloto del domingo es {PILOTO}.
+    const byPlace = ctx.results[1].position !== null && (ctx.results[0].position === null || ctx.results[1].position < ctx.results[0].position) ? [1, 0] : [0, 1];
+    const lastCircuit = settled.championship.races.at(-1)?.circuitId ?? '';
+    next = queuePress(next, year, round, { results: ctx.results, done, rounds: seasonRounds(settled.season) },
+      { EQUIPO: form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, PILOTO: drivers[byPlace[0]].lastName, COMPANERO: drivers[byPlace[1]].lastName, RIVAL: names.RIVAL,
+        CIRCUITO: OFFICIAL_CIRCUITS[lastCircuit]?.name ?? 'la última carrera', PUESTO: ctx.results[byPlace[0]].position ?? '—' },
+      [pair[byPlace[0]], pair[byPlace[1]]], rival);
+    if (next !== playing) saveChallenge(next);
+  }, [saveChallenge, saveManagement, postRebufo]);
+
   /** [R51] Guarda la carrera profesional tras una carrera o un salto; si la temporada se ha cerrado, lo enseña. */
   const applyCareer = useCallback((settled: SettledCareer) => {
+    // [MD2] En el Desafío, al cerrar la temporada, el balance de la directiva; con dos falladas seguidas, despedido.
+    let closedChallenge: ReturnType<typeof closeChallengeSeason> | null = null;
+    let playing = challengeRef.current;
+    // [MD8] Tu crónica apunta los hitos en pista del año (también los del Gran Premio que cierra la temporada).
+    if (playing && !playing.over && settled.management) {
+      const done = settled.final ?? settled, teamId = settled.management.playerTeamId, calendar = seasonCalendar(done.season);
+      const team = seasonForm(done.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+      const chronicled = withChronicle(playing, raceMilestones(done.championship.races, seasonYear(done.season), teamId,
+        (race, index) => calendar.find(r => r.circuitId === race.circuitId)?.round ?? index + 1, id => OFFICIAL_CIRCUITS[id]?.name, team));
+      if (chronicled !== playing) { saveChallenge(chronicled); playing = chronicled; }
+    }
+    if (playing && !playing.over && settled.closed && settled.final) {
+      closedChallenge = closeChallengeSeason(playing, settled.final, { season: challengeSeason(settled.season, playing.seed), management: settled.management });
+      // [MD7] Rebufo despide el año: el invierno, el fichaje sonado, un rumor cumplido y, si llega, el despido.
+      if (closedChallenge.management && settled.final.management) {
+        const year = seasonYear(settled.final.season), state = { management: settled.final.management, season: settled.final.season };
+        let posted = postRebufo(closedChallenge.challenge, `invierno-${year}`, ['invierno'], 2, {}, state);
+        const bombazo = closedChallenge.management.lastBombazo, nameOf = (id: string) => seasonForm(settled.final!.season)?.[id]?.name ?? TEAMS[id]?.name ?? id;
+        if (bombazo) posted = postRebufo(posted, `fichaje-${year}`, ['fichaje'], 2, { ESTRELLA: bombazo.name, DESTINO: nameOf(bombazo.to), RIVAL: nameOf(bombazo.to) }, state);
+        const rumor = (posted.rumors ?? []).find(r => r.year === year && r.result === 'cumplido');
+        if (rumor) posted = postRebufo(posted, `rumor-${year}`, ['rumor'], 1, { ESTRELLA: rumor.name, DESTINO: nameOf(rumor.to) }, state);
+        if (posted.over) posted = postRebufo(posted, `despido-${year}`, ['despido'], 3, {}, state);
+        // [MD8] Y la crónica cierra el año: títulos, mejor puesto, objetivos, despido, el fichaje sonado, quien se fue y el rumor.
+        const final = settled.final, teamId = final.management!.playerTeamId, seasons = posted.seasons ?? [], record = seasons[seasons.length - 1];
+        if (record) {
+          const contracts = closedChallenge.management.contracts.contracts, before = rosterOf(final.management!.contracts);
+          const champion = driverStandings(final.championship)[0];
+          const championRow = champion && final.championship.races.flatMap(race => race.rows).find(row => row.driverCode === champion.driverCode && row.teamId === teamId);
+          const previous = seasons.slice(0, -1).map(s => s.position);
+          posted = withChronicle(posted, seasonMilestones({
+            year, team: nameOf(teamId), position: record.position, failed: record.failed, over: Boolean(posted.over), seasons: seasons.length,
+            bestBefore: previous.length ? Math.min(...previous) : undefined,
+            driverChampion: championRow ? championRow.driverName.split(' ').slice(-1)[0] : undefined,
+            bombazo: bombazo ? { name: bombazo.name, to: nameOf(bombazo.to) } : undefined,
+            rumor: rumor ? { name: rumor.name, to: nameOf(rumor.to) } : undefined,
+            leavers: (final.management!.wantsOut ?? []).filter(id => contracts[id]?.teamId !== teamId && before[id])
+              .map(id => ({ id, name: before[id].lastName, to: contracts[id] ? nameOf(contracts[id].teamId) : 'el paro' })),
+          }));
+        }
+        // [MD21] El Pit Diario del invierno: el balance del año (o el despido) y el fichaje sonado.
+        if (record) {
+          const teamName = nameOf(settled.final.management!.playerTeamId), round = seasonRounds(settled.final.season);
+          posted = withNewspaper(posted, newsInput(posted, posted.over ? 'despido' : 'temporada', year, round, { EQUIPO: teamName, POSICION: record.position, ANIO: year }, posted.over ? 'Próxima: se busca jefe' : `Próxima: temporada ${year + 1}`));
+          if (bombazo && !posted.over) posted = withNewspaper(posted, newsInput(posted, 'fichaje', year, round + 1, { EQUIPO: teamName, ESTRELLA: bombazo.name, DESTINO: nameOf(bombazo.to) }, `Próxima: temporada ${year + 1}`, { rumor: `${bombazo.name} firma por ${nameOf(bombazo.to)}.` }));
+        }
+        closedChallenge = { ...closedChallenge, challenge: posted };
+      }
+      // [MD9] Al acabar la partida, lo que desbloquea para las siguientes (solo lo nuevo) queda en su final.
+      const ended = closedChallenge.challenge.over;
+      if (ended && !ended.unlocked) {
+        try {
+          const unlocked = recordUnlocks(localStorage, { score: ended.score, seasons: closedChallenge.challenge.seasons ?? [] });
+          closedChallenge = { ...closedChallenge, challenge: { ...closedChallenge.challenge, over: { ...ended, unlocked } } };
+        } catch (e) { console.error(e); }
+      }
+      saveChallenge(closedChallenge.challenge);
+      const over = closedChallenge.challenge.over;
+      if (over) {
+        try {
+          recordBest(localStorage, { score: over.score, seasons: over.seasons, seed: playing.seed, teamId: settled.final.management?.playerTeamId ?? '',
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year });
+          // [MD8] La partida acabada pasa al historial con su crónica.
+          const teamId = settled.final.management?.playerTeamId ?? '';
+          recordHistory(localStorage, { seed: playing.seed, teamId, team: seasonForm(settled.final.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId,
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year, score: over.score, seasons: over.seasons,
+            endedAt: new Date().toISOString(), chronicle: closedChallenge.challenge.chronicle ?? [] });
+          // [MD9] Y, si le llega, a las 5 mejores partidas.
+          recordTop(localStorage, { score: over.score, seasons: over.seasons, seed: playing.seed, teamId, team: seasonForm(settled.final.season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId,
+            from: closedChallenge.challenge.seasons?.[0]?.year ?? over.year, to: over.year, endedAt: new Date().toISOString(), ...(closedChallenge.challenge.start?.retos ? { retos: closedChallenge.challenge.start.retos } : {}) });
+        } catch (e) { console.error(e); }
+      }
+    }
     saveChampionship(settled.championship);
     saveComponents(settled.components);
     saveProgram(settled.program);
     saveSeason(settled.season);
-    if (settled.management) saveManagement(settled.management);
+    const management = closedChallenge ? closedChallenge.management : settled.management;
+    if (management) saveManagement(management);
     setSeasonArchive(settled.archive);
     try { localStorage.setItem(SEASONS_STORAGE_KEY, JSON.stringify(settled.archive)); } catch (e) { console.error(e); }
     // [T4.11] Con gestión, el cierre se cuenta en el invierno por pasos; sin ella, la pantalla de cierre de siempre.
-    if (settled.winter) showWinter(settled.winter);
+    // [MD2] Despedido: no hay invierno; la partida acaba en la pantalla del despido.
+    if (closedChallenge?.challenge.over) { /* fin de la partida */ }
+    else if (settled.winter) showWinter(renameTeam(settled.winter, settled.winter.teamId, (closedChallenge?.challenge ?? challengeRef.current)?.identity));
     else if (settled.closed) setSeasonEnd(settled.closed);
     // La temporada elige el Gran Premio siguiente.
     const next = nextRound(settled.championship, settled.season);
@@ -861,7 +1155,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [R52] En una ronda sprint se propone el sprint; corrido el sprint, la clasificación del Gran Premio.
     const proposeSprint = sprintPending(settled.championship, settled.season);
     setRaceFormat(current => (proposeSprint ? 'sprint' : current === 'sprint' ? 'clasificacion' : current));
-  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter]);
+  }, [saveChampionship, saveComponents, saveProgram, saveSeason, saveManagement, showWinter, saveChallenge, postRebufo]);
 
   const playerCodes = useMemo(() => {
     const team = (roster[selectedDriverId] ?? Object.values(roster)[0]).teamId;
@@ -944,11 +1238,16 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         // [T4.11] En el invierno los pilotos cumplen un año y sus atributos siguen la curva de edad.
         if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed ?? development, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
         applyCareer(settled);
+        // [MD4] Tras un Gran Premio del Desafío, quizá un dilema.
+        if (raceCounts && simulation.raceFormat !== 'sprint') {
+          postRaceRebufo(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
+          queueChallengeDilemma(settled, finalResult.rows, nextRound(championship, season)?.round ?? 0);
+        }
         // [T4.20] Informe de la ronda con la gestión de antes y de después de liquidarla.
         if (raceCounts && settled.management) {
           report = buildRoundReport({
             before: management, after: settled.management, championship: settled.closed ? addRace(championship, newHistoryItem.id, selectedCircuitId, finalResult, simulation.raceFormat) : settled.championship,
-            round: nextRound(championship, season)?.round ?? SEASON_RACES, circuitName: circuit.name, format: simulation.raceFormat, rows: finalResult.rows,
+            round: nextRound(championship, season)?.round ?? SEASON_RACES, circuitName: circuit.name, teamName: shortNameOf(management.playerTeamId, seasonForm(season)), format: simulation.raceFormat, rows: finalResult.rows,
             gains: developed ? Object.values(roster).filter(driver => driver.teamId === management.playerTeamId).flatMap(driver => {
               const keys = Object.keys(developed.lastGains[driver.id] ?? {}) as AttributeKey[];
               return keys.length ? [{ code: driver.code, text: keys.map(key => `+1 ${ATTRIBUTE_LABEL[key].toLowerCase()}`).join(', ') }] : [];
@@ -973,7 +1272,73 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
     if (report) showRoundReport(report);
     setCurrentView(report ? 'report' : 'home');
-  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster]);
+  }, [development, showRoundReport, simulation, selectedDriverId, selectedCircuitId, raceHistory, championship, saveDevelopment, developmentAfter, components, program, seasonArchive, saveStore, season, management, raceCounts, applyCareer, playerCodes, mode, roster, queueChallengeDilemma, postRaceRebufo]);
+
+  /**
+   * [MD3, 27/11/2026] Desafío: simula la ronda que toca en un instante (sin el motor de carrera) y la liquida por el
+   * mismo camino que una carrera corrida: campeonato, dinero, junta, objetivos, componentes, pilotos e informe. En
+   * una ronda sprint se simulan el sprint (si falta) y el Gran Premio.
+   */
+  const handleQuickSimulate = useCallback(() => {
+    const playing = challengeRef.current;
+    const round = nextRound(championship, season);
+    const circuit = round && OFFICIAL_CIRCUITS[round.circuitId];
+    if (!playing || playing.over || !round || !circuit) return;
+    const year = seasonYear(season);
+    // [MD5] Con tus ventajas: ritmo y fiabilidad en el coche, y la lluvia aparte.
+    const form = perkForm(seasonForm(season) ?? teamFormFor(year), perkIds(playing), management.playerTeamId);
+    // [MD13] Con el ritmo de los agujeros que explotas.
+    const stock = quickCars(Object.values(roster), driver => attributesOf(development, driver), withPace(form, management.playerTeamId, loopholePace(playing.loopholes, seasonRegulation(season).ruleSetId)), teamId => program.teams[teamId]?.installed.length ?? 0, driver => playing.morale?.[driver.id]);
+    // [MD16] Y con el ritmo y la fiabilidad de la pretemporada en los 4 primeros Grandes Premios (solo tu coche).
+    const testing = preseasonNow(playing, year, grandsPrixRun(championship)), mine = management.playerTeamId;
+    const cars = stock.map(car => (car.driver.teamId === mine ? { ...car, team: withPreseason({ [mine]: car.team }, mine, testing)[mine] } : car));
+    const teamName = (teamId: string) => form[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const run = (format: 'gp' | 'sprint') => {
+      const laps = format === 'sprint' ? sprintLaps(circuit.lapLengthMeters) : circuit.totalLaps;
+      const result = quickRace({ cars, seed: challengeSeed(playing.seed, `carrera-${year}-${round.round}-${format}`), format, totalLaps: laps, lapLengthMeters: circuit.lapLengthMeters,
+        rain: isRainScenario(roundWeather(season, round, format)), teamName, points: seasonRegulation(season).points, wetBonus: { [management.playerTeamId]: perkRain(perkIds(playing)) } });
+      return { result, laps, km: laps * circuit.lapLengthMeters / 1000 };
+    };
+    let career = { championship, components, program, season, archive: seasonArchive, management };
+    let history = raceHistory;
+    const note = (result: RaceResult, format: 'gp' | 'sprint', id: string) => {
+      const [winner, p2, p3] = result.rows;
+      const mine = result.rows.find(row => roster[selectedDriverId]?.code === row.driverCode) ?? winner;
+      history = [{ id, dateFormatted: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        trackName: `${circuit.name}${format === 'sprint' ? ' · sprint' : ''} · simulada`, winnerName: winner.driverName, winnerTeam: winner.teamName, winnerTeamColor: TEAMS[winner.teamId]?.color ?? '#888888',
+        p2Name: p2?.driverName ?? '', p3Name: p3?.driverName ?? '', userDriverName: mine.driverName, userDriverPos: mine.position ?? 20, winnerStrategy: 'Simulada', totalRaceTime: '—' }, ...history].slice(0, 10);
+    };
+    if (round.sprint && season.weekend?.round !== round.round) {
+      const sprint = run('sprint'), id = `sim_${Date.now()}_s`;
+      const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: sprint.result, format: 'sprint', raceKm: sprint.km, playerCodes });
+      career = { championship: settled.championship, components: settled.components, program: settled.program, season: settled.season, archive: settled.archive, management: settled.management ?? management };
+      note(sprint.result, 'sprint', id);
+    }
+    const gp = run('gp'), id = `sim_${Date.now()}`;
+    const developed = developmentAfter(gp.result, gp.laps);
+    saveDevelopment(developed);
+    const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: gp.result, format: 'gp', raceKm: gp.km, playerCodes });
+    if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
+    applyCareer(settled);
+    // [MD4] Tras el Gran Premio, quizá un dilema.
+    postRaceRebufo(settled, gp.result.rows, round.round);
+    queueChallengeDilemma(settled, gp.result.rows, round.round);
+    note(gp.result, 'gp', id);
+    setRaceHistory(history);
+    try { localStorage.setItem('f1_race_history', JSON.stringify(history)); } catch (e) { console.error(e); }
+    if (settled.management) {
+      const report = buildRoundReport({
+        before: management, after: settled.management, championship: settled.closed ? addRace(career.championship, id, round.circuitId, gp.result, 'gp') : settled.championship,
+        round: round.round, circuitName: circuit.name, teamName: shortNameOf(management.playerTeamId, seasonForm(season)), format: 'gp', rows: gp.result.rows,
+        gains: Object.values(roster).filter(driver => driver.teamId === management.playerTeamId).flatMap(driver => {
+          const keys = Object.keys(developed.lastGains[driver.id] ?? {}) as AttributeKey[];
+          return keys.length ? [{ code: driver.code, text: keys.map(key => `+1 ${ATTRIBUTE_LABEL[key].toLowerCase()}`).join(', ') }] : [];
+        }),
+      });
+      showRoundReport({ ...report, totalRounds: seasonRounds(season) });
+      setCurrentView('report');
+    }
+  }, [championship, season, roster, development, program, components, seasonArchive, management, raceHistory, selectedDriverId, playerCodes, developmentAfter, saveDevelopment, applyCareer, showRoundReport, queueChallengeDilemma, postRaceRebufo]);
 
   // [UX6] En 3D se recorren solo las cámaras del dispositivo (la libre, solo con ratón; en el móvil, cinco).
   const handleCycleCameraMode = useCallback(() => {
@@ -1126,10 +1491,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const buildSave = useCallback((name: string): SaveGame => createSave({
     name,
     savedAt: new Date().toISOString(),
-    career: { championship, development, components, program, archive: seasonArchive, history: raceHistory, season, management },
+    career: { championship, development, components, program, archive: seasonArchive, history: raceHistory, season, management, ...(challenge ? { challenge } : {}) },
     selection: { driverId: selectedDriverId, circuitId: selectedCircuitId, raceFormat, weatherScenarioId, luckVariant: luckVariantEnabled, setups, counts: raceCounts },
     race: raceLive ? createSnapshot(simulation) : null,
-  }), [setups, championship, development, components, program, seasonArchive, raceHistory, selectedDriverId, selectedCircuitId, raceFormat, weatherScenarioId, luckVariantEnabled, raceLive, simulation, season, management, raceCounts]);
+  }), [setups, championship, development, components, program, seasonArchive, raceHistory, selectedDriverId, selectedCircuitId, raceFormat, weatherScenarioId, luckVariantEnabled, raceLive, simulation, season, management, raceCounts, challenge]);
 
   // [N3] Guardar durante la carrera pide antes el estado al motor.
   const handleSaveGame = useCallback((name: string) => { void syncFromEngineRef.current().then(() => saveGameRef.current(name)); }, []);
@@ -1161,6 +1526,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       simulation.setCircuit(OFFICIAL_CIRCUITS[save.selection.circuitId] ? save.selection.circuitId : 'barcelona');
     }
     const career = save.career, selection = save.selection;
+    // [MD1] La partida dice si es de Desafío (y con qué semilla); va antes que la temporada, que la usa.
+    saveChallenge(career.challenge && typeof career.challenge.seed === 'string' ? parseChallenge(career.challenge) : null);
     saveChampionship(career.championship);
     saveDevelopment(career.development);
     saveComponents(Object.keys(DRIVERS).reduce((s, id) => ensureDriver(s, id), career.components));
@@ -1201,7 +1568,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [N3] La carrera cargada arranca en el motor (si ya se estaba en carrera, se sustituye).
     if (save.race) restartEngine();
     return null;
-  }, [restartEngine, simulation, camera, saveChampionship, saveDevelopment, saveComponents, saveProgram, saveManagement, clearNotices, saveSetups]);
+  }, [restartEngine, simulation, camera, saveChampionship, saveDevelopment, saveComponents, saveProgram, saveManagement, clearNotices, saveSetups, saveChallenge]);
 
   const handleLoadGame = useCallback((id: string) => {
     if (!saveStore) return;
@@ -1343,7 +1710,6 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       if (sharedHost) sharedHost.stop(); else session.stop();
     };
     // Solo al entrar o salir de la carrera, al rearrancarla y al empezar o acabar la simulación del Gran Premio.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentView, engineEpoch, autoRace]);
 
   // [N8] «Empezar» en la sala: carrera libre con el circuito y el tiempo de la sala y el equipo del anfitrión; se arranca
@@ -1484,6 +1850,96 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const keepCurrentCareer = () => {
     if (careerActive && saveStore) { saveStore.save(buildSave(careerName)); refreshSlots(); }
   };
+  /** Pone en marcha una partida recién creada (carrera profesional o Desafío). */
+  const startFresh = (fresh: { name: string; career: SaveGame['career']; selection: SaveGame['selection'] }) => {
+    if (applySave(createSave({ name: fresh.name, savedAt: new Date().toISOString(), career: fresh.career, selection: fresh.selection, race: null })) === null) markCareer(fresh.name);
+    // [TL5] Paso que se puede saltar: tu librea.
+    setLiveryEditor('new');
+  };
+  // ── [MD1] Desafío: una sola partida activa; la del otro modo, aparcada entera hasta que se vuelve a él ──
+  const other: GameKind = liveKind === 'career' ? 'desafio' : 'career';
+  const parkedOther = useMemo(() => { try { return readParked(localStorage, other); } catch { return null; } },
+    // Se vuelve a leer al volver al menú (es cuando puede haber cambiado).
+    [other, currentView]);
+  const parkedSummary = parkedOther ? summarize(parkedOther.save, 'aparcada', false, 0) : null;
+  const careerSummary = liveKind === 'career' ? currentSummary : parkedSummary;
+  const challengeSummary = liveKind === 'desafio' ? currentSummary : parkedSummary;
+  // [MD2] Si la partida del Desafío ya acabó (despedido) y tu mejor partida.
+  const challengeOver = Boolean(liveKind === 'desafio' ? challenge?.over : parkedOther?.save.career.challenge?.over);
+  const challengeBest = useMemo(() => { try { return readBest(localStorage); } catch { return null; } }, [currentView, challenge]);
+  // [MD8] Las partidas del Desafío acabadas, con su crónica.
+  const challengeHistory = useMemo((): ChallengeHistoryEntry[] => { try { return readHistory(localStorage); } catch { return []; } }, [currentView, challenge]);
+  // [MD9] Lo desbloqueado en partidas anteriores y las 5 mejores partidas.
+  const challengeUnlocks = useMemo((): string[] => { try { return readUnlocks(localStorage); } catch { return []; } }, [currentView, challenge]);
+  const challengeTop = useMemo(() => { try { return readTop(localStorage); } catch { return []; } }, [currentView, challenge]);
+  // [MD2] La directiva del Desafío en el centro de gestión: los objetivos del año y cómo va cada uno.
+  const directive = useMemo(() => {
+    if (!challenge || challenge.over) return undefined;
+    const teamId = management.playerTeamId, rounds = seasonRounds(season);
+    const evidence = { teamId, championship, finance: management.finance, program, rounds, roundsDone: Math.min(rounds, grandsPrixRun(championship) + season.skipped.length) };
+    const goals = challengeGoals(challenge.seed, season, teamId).map(goal => goalProgress(goal, evidence));
+    return <>
+      {challenge.feed && <RebufoStrip feed={challenge.feed} onOpen={() => { setPhoneOpen(true); if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: readFeed(challengeRef.current.feed) }); }} />}
+      <ChallengeBoardPanel year={seasonYear(season)} goals={goals} confidence={management.board.confidence} strikes={strikes(challenge.seasons ?? [])}
+        collection={{ count: (challenge.perks ?? []).length, onOpen: () => setCurrentView('vitrina') }}
+        chronicle={{ count: (challenge.chronicle ?? []).length, onOpen: () => { setChronicleOf('live'); setCurrentView('cronica'); } }} />
+      <ChallengeRumorsPanel rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === seasonYear(season) && !rumor.result)} />
+      {/* [MD21] El quiosco: los últimos titulares y la hemeroteca de El Pit Diario. */}
+      <ChallengeKiosk issues={challenge.news?.issues ?? []} chronicle={challenge.chronicle ?? []} press={challenge.press?.log ?? []} onOpen={setNewsReopen} />
+      {/* [MD13] Los agujeros del reglamento de la temporada. */}
+      <ChallengeLoopholesPanel state={challengeLoopholes(challenge, seasonRegulation(season).ruleSetId)} label={seasonRegulation(season).label} grandPrix={grandsPrixRun(championship)}
+        balance={balanceOf(management.finance, teamId)}
+        onResearch={() => {
+          const started = researchLoophole(challenge, seasonRegulation(season).ruleSetId, grandsPrixRun(championship));
+          if (!started) return;
+          saveManagement({ ...management, finance: charge(management.finance, teamId, { round: grandsPrixRun(championship), kind: 'agujeros', label: 'Investigar agujeros del reglamento', amount: LOOPHOLE.COST }) });
+          saveChallenge(started);
+        }}
+        onExploit={(id, on) => saveChallenge(exploitLoophole(challenge, seasonRegulation(season).ruleSetId, id, on))} />
+    </>;
+  }, [challenge, management, season, championship, program, saveChallenge, saveManagement]);
+  const careerSlots = useMemo(() => (liveKind === 'career' ? namedSlots : (storeOf('career')?.list() ?? []).filter(slot => !slot.auto)), [liveKind, namedSlots, storeOf, currentView]);
+  /** Aparca la partida activa (si la hay) y vacía sus claves: el navegador queda sin partida activa. */
+  const parkCurrent = () => {
+    if (careerActive) parkLive(localStorage, liveKind, buildSave(careerName));
+    showRoundReport(null);
+    showWinter(null);
+    clearLiveKeys(localStorage);
+    challengeRef.current = null;
+    setChallenge(null);
+    setCareerActive(false);
+    setRaceLive(false);
+  };
+  /** Pasa al otro modo: aparca la partida activa y saca la aparcada de ese modo (si la hay). Devuelve si la había. */
+  const switchLive = (kind: GameKind): boolean => {
+    if (kind === liveKind) return careerActive;
+    parkCurrent();
+    const restored = unparkLive(localStorage, kind);
+    if (!restored || applySave(restored) !== null) return false;
+    try {
+      showRoundReport(parseRoundReport(localStorage.getItem(ROUND_REPORT_KEY)));
+      showWinter(parseWinter(localStorage.getItem(WINTER_KEY)));
+    } catch { /* sin almacenamiento */ }
+    markCareer(restored.name);
+    return true;
+  };
+  const handleContinueChallenge = () => {
+    if (liveKind === 'desafio') { handleContinueCareer(); return; }
+    if (switchLive('desafio')) { try { if (parseRoundReport(localStorage.getItem(ROUND_REPORT_KEY))) setCurrentView('report'); } catch { /* sin almacenamiento */ } }
+  };
+  const handleNewChallenge = (teamId: string, seed: string, choice?: ChallengeStart, identity?: TeamIdentity) => {
+    // La partida que se deja se guarda en su ranura (la de Desafío anterior, en las del Desafío): no se pierde nada.
+    if (liveKind === 'desafio') keepCurrentCareer();
+    else {
+      const previous = takeParked(localStorage, 'desafio');
+      if (previous) storeOf('desafio')?.save(previous);
+    }
+    parkCurrent();
+    const fresh = newChallenge(teamId, seed, choice, challengeUnlocks, identity);
+    storeOf('desafio')?.remove(AUTOSAVE_ID);
+    // Como en la carrera profesional: tu livery (se puede saltar) y la presentación de la temporada.
+    startFresh(fresh);
+  };
   const handleContinueCareer = () => {
     setMode('career');
     // Si la partida se dejó en mitad de una carrera, se retoma ahí (en pausa).
@@ -1503,17 +1959,29 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (mode !== 'career') return null;
     const year = seasonYear(season);
     const form = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), management.playerTeamId, year, management.livery);
-    return seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts) });
-  }, [mode, season, management.playerTeamId, management.livery, management.contracts]);
+    // [MD12] En el Desafío desde 2027, el reglamento votado con lo aprobado ese año (o, sin votar todavía, la votación).
+    const voted = challenge && year >= FEDERATION.FIRST_YEAR
+      ? (challenge.vote?.year === year ? { label: `FAI ${year}`, changes: ['La federación vota los cambios este invierno'] } : votedRegulation(challenge.votes, year))
+      : seasonRegulation(season);
+    const rules = { label: voted.label, changes: voted.changes };
+    // [MD14] Y cómo cambian los tiempos por vuelta frente al año anterior.
+    // [MD17] El año anterior también con tu identidad: la presentación no dice que tu equipo ha cambiado de nombre.
+    const previousForm = challenge?.identity && year - 1 >= 2023 ? withIdentity(teamFormFor(year - 1), management.playerTeamId, year - 1, challenge.identity) : undefined;
+    const shown = seasonPresentation(year, management.playerTeamId, { form, lineup: lineupOf(management.contracts), previousForm, drivers: roster, rules }), pace = eraLine(season.era);
+    return pace ? { ...shown, pace } : shown;
+  }, [mode, season, management.playerTeamId, management.livery, management.contracts, roster, challenge]);
   const handleNewCareer = (teamId: string, name: string, startYear?: number) => {
-    keepCurrentCareer();
+    // [MD1] Con un Desafío activo, se aparca; la carrera profesional aparcada que hubiera pasa a su ranura.
+    if (liveKind === 'desafio') {
+      parkCurrent();
+      const previous = takeParked(localStorage, 'career');
+      if (previous) storeOf('career')?.save(previous);
+    } else keepCurrentCareer();
     const fresh = newCareer(teamId, name, newRaceSeed(), startYear);
-    if (saveStore) { saveStore.remove(AUTOSAVE_ID); refreshSlots(); }
+    storeOf('career')?.remove(AUTOSAVE_ID);
     showRoundReport(null);
     showWinter(null);
-    if (applySave(createSave({ name: fresh.name, savedAt: new Date().toISOString(), career: fresh.career, selection: fresh.selection, race: null })) === null) markCareer(fresh.name);
-    // [TL5] Paso que se puede saltar: tu librea.
-    setLiveryEditor('new');
+    startFresh(fresh);
   };
   const gameMenu = (
     <GameMenu savedAt={savedAt} now={clock} name={careerName}
@@ -1527,7 +1995,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const hubRound = nextRound(championship, season);
   const hubCircuit = hubRound ? OFFICIAL_CIRCUITS[hubRound.circuitId] : undefined;
   const hubNext = hubRound && hubCircuit
-    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint) }
+    ? { round: hubRound.round, circuitName: hubCircuit.name, laps: hubCircuit.totalLaps, rainPercent: hubCircuit.rainProbabilityPercent, sprint: Boolean(hubRound.sprint), rules: seasonRegulation(season).label }
     : null;
   const hubPending = pendingDecisions({ teamId: management.playerTeamId, management, program, components, raceIndex: grandsPrixRun(championship), round: hubRound?.round });
   const hubBadges: Partial<Record<HubSection, number>> = {};
@@ -1540,7 +2008,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const sprintDone = Boolean(hubRound && season.weekend?.round === hubRound.round);
   const teamDrivers = pairOf(management.contracts, management.playerTeamId).map(id => roster[id]).filter(Boolean);
   const hub = mode === 'career' && hubTeam ? {
-    teamName: hubTeam.shortName, accent: teamAccent(hubTeam.id), seasonNumber: seasonArchive.length + 1, seasonYear: seasonYear(season), totalRounds: seasonRounds(season), round: hubRound?.round ?? null,
+    teamName: shortNameOf(hubTeam.id, seasonForm(season)), accent: challenge?.identity ? identityAccent(challenge.identity) : teamAccent(hubTeam.id), seasonNumber: seasonArchive.length + 1, seasonYear: seasonYear(season), totalRounds: seasonRounds(season), round: hubRound?.round ?? null,
     kpis: [{ label: hubBalance < 0 ? 'deuda' : 'saldo', value: formatMoney(Math.abs(hubBalance)) }, { label: 'constructores', value: teamStanding >= 0 ? `P${teamStanding + 1}` : '—' }, { label: 'junta', value: String(Math.round(management.board.confidence)) }],
     badges: hubBadges,
     inicio: (go: (section: HubSection) => void) => (
@@ -1556,7 +2024,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code, name: driver.lastName, number: driver.number }))}
         followedId={selectedDriverId} onFollow={setSelectedDriverId}
         launchLabel={effectiveFormat === 'sprint' ? 'Clasificación sprint y sprint' : effectiveFormat === 'clasificacion' ? 'Clasificación y Gran Premio' : 'Entrar a pista'}
-        onStart={handleStartRaceFromHome}>
+        onStart={handleStartRaceFromHome} onQuick={challenge && !challenge.over ? handleQuickSimulate : undefined}>
         <section className={managementStyles.card}>
           <RaceFormatSelect value={effectiveFormat} onChange={setRaceFormat} sprintAvailable={sprintAvailable} />
         </section>
@@ -1587,8 +2055,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // ── [T4.19] Menú de partidas, partidas guardadas y partida nueva ──
   if (currentView === 'menu') {
     return (
-      <GameMenuScreen current={currentSummary} slots={namedSlots}
-        onContinue={handleContinueCareer} onNew={() => setCurrentView('new')} onLoad={() => { setSaveMessage(null); setCurrentView('saves'); }}
+      <GameMenuScreen current={careerSummary} slots={careerSlots}
+        onContinue={() => { if (liveKind === 'desafio') switchLive('career'); else handleContinueCareer(); }}
+        onNew={() => setCurrentView('new')}
+        onLoad={() => { setSaveMessage(null); if (liveKind === 'desafio') switchLive('career'); setCurrentView('saves'); }}
+        challenge={challengeSummary} onChallenge={() => setCurrentView('desafio')} onChallengeContinue={handleContinueChallenge}
+        challengeOver={challengeOver} challengeBest={challengeBest}
+        challengeUnlocks={challengeUnlocks.length}
+        challengeHistory={challengeHistory.length} onChallengeHistory={() => { setChronicleOf('historial'); setCurrentView('cronica'); }}
         onFree={() => { setMode('free'); setCurrentView('home'); }}
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
         onJoinRoom={() => { setRoomIntent('join'); setCurrentView('room'); }}
@@ -1621,15 +2095,92 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   // [T4.11] Tras la última ronda (y su informe), el invierno: cinco pasos antes de volver al centro de gestión.
   // [TL5] Tu librea: al crear la carrera (se puede saltar) y en la pretemporada.
+  // [MD20] Tu coche para las escenas del Desafío que lo tienen (túnel y paddock): el modelo de siempre, con tu livery.
+  const sceneCar = (() => {
+    if (!challenge) return undefined;
+    const year = seasonYear(season), teamId = management.playerTeamId;
+    const livery = withPlayerLivery(seasonForm(season) ?? teamFormFor(year), teamId, year, management.livery)?.[teamId]?.livery;
+    const first = rosterOf(management.contracts)[pairOf(management.contracts, teamId)[0]];
+    return livery ? { livery, number: first?.number ?? 1, year } : undefined;
+  })();
+  // [MD21] El Pit Diario: la portada por ver (la de la votación espera a que acabe el invierno) o una de la hemeroteca.
+  const queuedIssue = challenge?.news?.queue.map(id => challenge.news!.issues.find(issue => issue.id === id)).find(issue => issue && !(winter && issue.kind === 'votacion'));
+  const shownIssue = newsReopen ? challenge?.news?.issues.find(issue => issue.id === newsReopen) : queuedIssue;
+  if (currentView === 'home' && mode === 'career' && challenge && shownIssue) {
+    const reopened = Boolean(newsReopen);
+    const more = !reopened && (challenge.news?.queue.length ?? 0) > 1;
+    return <ChallengeNewspaperScreen key={shownIssue.id} issue={shownIssue} car={sceneCar} doneLabel={reopened ? 'Volver a la sede' : more ? 'Siguiente portada' : 'Seguir'}
+      onDone={() => { if (reopened) setNewsReopen(null); else if (challengeRef.current) saveChallenge(closeNewspaper(challengeRef.current, shownIssue.id)); }} />;
+  }
+  // [MD19] Rueda de prensa pendiente del Desafío: después del evento de temporada y antes del dilema.
+  const pendingPress = challenge?.press?.pending && !challenge.over && !challenge.event ? challenge.press.pending : undefined;
+  if (currentView === 'home' && mode === 'career' && challenge && pendingPress) {
+    const press = pendingPress, pressNames = press.names;
+    const pressCircuit = OFFICIAL_CIRCUITS[seasonCalendar(season).find(r => r.round === press.round)?.circuitId ?? '']?.officialGpName ?? `GP de la ronda ${press.round}`;
+    const pressViews = press.questions.map(id => questionById(id)).filter(question => question !== undefined).map((question): PressQuestionView => ({
+      reporter: REPORTERS[question.reporter] ?? REPORTERS[0], text: fillPress(question.text, pressNames),
+      answers: PRESS_TONES.map(tone => ({ tone, text: fillPress(question.answers[tone], pressNames), tags: toneTags(question, tone, pressNames) })),
+    }));
+    return <ChallengePressScreen key={`prensa-${press.year}-${press.round}`} year={press.year} after={pressCircuit} moment={press.moment} team={pressNames.EQUIPO} questions={pressViews}
+      onFinish={answers => {
+        const hadPique = Boolean(challenge.press?.pique);
+        const answered = answerPress(challenge, answers, management.board);
+        const outcome = answered.outcome;
+        if (!outcome) return null;
+        saveManagement({ ...management, board: answered.board, wantsOut: wantsOutOf(withPerkMorale(answered.challenge, press.driverIds), press.driverIds) });
+        // [MD8] La crónica apunta el titular y [MD7] Rebufo lo comenta.
+        const told = withChronicle(answered.challenge, [{ id: `prensa-${press.year}-${press.round}`, kind: 'prensa', year: press.year, round: press.round,
+          vars: { DECISION: outcome.headline, EQUIPO: pressNames.EQUIPO, CIRCUITO: pressNames.CIRCUITO } }]);
+        saveChallenge(postRebufo(withPerkMorale(told, press.driverIds), `prensa-${press.year}-${press.round}`, ['prensa'], 2, { DECISION: outcome.headline }, { management, season }));
+        return {
+          headline: outcome.headline, board: outcome.board, followers: outcome.followers,
+          morale: Object.entries(outcome.morale).map(([id, delta]) => ({ name: id === press.driverIds[0] ? pressNames.PILOTO : pressNames.COMPANERO, delta })),
+          pique: outcome.pique && !hadPique ? pressNames.RIVAL : null,
+        };
+      }}
+      onDone={() => { if (challengeRef.current) saveChallenge(closePress(challengeRef.current)); }} />;
+  }
+  // [MD4] Dilema pendiente del Desafío: se decide antes de volver al centro de gestión.
+  // [MD5] El evento de temporada va antes que el dilema.
+  const pendingDilemma = challenge?.pending && !challenge.over && !challenge.event ? dilemmaById(challenge.pending.id) : undefined;
+  if (currentView === 'home' && mode === 'career' && challenge?.pending && pendingDilemma) {
+    const pending = challenge.pending;
+    const circuitName = OFFICIAL_CIRCUITS[seasonCalendar(season).find(r => r.round === pending.round)?.circuitId ?? '']?.officialGpName ?? `GP de la ronda ${pending.round}`;
+    const decisionDrivers = pending.driverIds.map((id): DecisionDriver => {
+      const driver = rosterOf(management.contracts)[id] ?? roster[id];
+      return { name: driver ? driver.lastName : id, number: driver?.number ?? 0, color: challenge.identity ? identityAccent(challenge.identity) : teamAccent(management.playerTeamId), morale: moraleOf(challenge.morale, id) };
+    }) as [DecisionDriver, DecisionDriver];
+    return <ChallengeDecisionScreen key={`${pending.year}-${pending.round}`} dilemma={pendingDilemma} names={pending.names} year={pending.year} after={circuitName} drivers={decisionDrivers}
+      onChoose={optionId => {
+        const decided = decideDilemma(challenge, optionId, { finance: management.finance, board: management.board, program, teamId: management.playerTeamId, round: pending.round, raceIndex: grandsPrixRun(championship) });
+        if (decided.target) {
+          saveManagement({ ...management, finance: decided.target.finance, board: decided.target.board, wantsOut: wantsOutOf(withPerkMorale(decided.challenge, pending.driverIds), pending.driverIds) });
+          saveProgram(decided.target.program);
+        }
+        // [MD7] Y Rebufo lo comenta.
+        // [MD8] La crónica apunta la decisión, con su riesgo si salió mal.
+        const option = pendingDilemma.options.find(o => o.id === optionId);
+        const told = withChronicle(decided.challenge, [{ id: `decision-${pending.year}-${pending.round}`, kind: decided.hit.length ? 'riesgo' : 'decision', year: pending.year, round: pending.round,
+          vars: { DECISION: fill(pendingDilemma.title, pending.names), OPCION: option ? fill(option.label, pending.names) : optionId, RIESGO: decided.hit[0] } }]);
+        saveChallenge(postRebufo(withPerkMorale(told, pending.driverIds), `decision-${pending.year}-${pending.round}`, ['decision'], 2, { DECISION: fill(pendingDilemma.title, pending.names) }, { management, season }));
+        return decided.hit;
+      }}
+      onDone={() => { if (challengeRef.current) saveChallenge(closeDilemma(challengeRef.current)); }} />;
+  }
+  // [MD2] Despedido: la partida del Desafío acaba aquí.
+  if (currentView === 'home' && mode === 'career' && challenge?.over) {
+    const newBest = challengeBest?.seed === challenge.seed && challengeBest.score === challenge.over.score;
+    return <ChallengeEndScreen challenge={challenge} teamId={management.playerTeamId} newBest={newBest} onNew={() => setCurrentView('desafio')} onMenu={() => setCurrentView('menu')} />;
+  }
   if (currentView === 'home' && mode === 'career' && liveryEditor) {
-    const teamId = management.playerTeamId, team = TEAMS[teamId];
+    const teamId = management.playerTeamId, team = { ...TEAMS[teamId], ...seasonForm(season)?.[teamId] };
     const firstDriver = Object.values(roster).find(d => d.teamId === teamId);
     const signed = carSponsors(management.sponsors, teamId);
     return (
       <div className={styles.liveryScreen}>
         <h1>Tu livery · {team.name}</h1>
         <Suspense fallback={null}><LiveryEditor teamId={teamId} year={seasonYear(season)} number={firstDriver?.number ?? 1} sponsors={signed}
-          value={management.livery ?? defaultPlayerLivery(team.color, team.accentColor, signed)}
+          value={management.livery ?? (challenge?.identity ? { ...defaultPlayerLivery(challenge.identity.colors[0], challenge.identity.colors[1], signed), colors: challenge.identity.colors } : defaultPlayerLivery(team.color, team.accentColor, signed))}
           skipLabel={liveryEditor === 'new' ? 'Saltar' : 'Cancelar'}
           onSkip={() => { if (liveryEditor === 'new') setOpeningPresentation(true); setLiveryEditor(null); }}
           onSave={livery => { saveManagement({ ...management, livery }); if (liveryEditor === 'new') setOpeningPresentation(true); setLiveryEditor(null); }} /></Suspense>
@@ -1639,15 +2190,55 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   if (currentView === 'home' && mode === 'career' && openingPresentation && !winter && presentation) {
     return <div className={styles.presentationScreen}><Suspense fallback={null}><SeasonPresentation presentation={presentation} doneLabel="Empezar la temporada" onDone={() => setOpeningPresentation(false)} /></Suspense></div>;
   }
+  /**
+   * [MD12] Se vota en el invierno del Desafío: lo pagado sale del saldo, lo aprobado entra en el reglamento de la
+   * temporada que empieza (con el reglamento nuevo, los coches se acercan) y la crónica y Rebufo lo cuentan.
+   */
+  const voteFederation = (mine: Record<string, MyVote>, bought: Record<string, string[]>) => {
+    if (!challenge?.vote) return;
+    const { challenge: voted, record } = castVote(challenge, mine, bought);
+    if (!record) return;
+    const teamId = management.playerTeamId;
+    const managed = record.spent ? { ...management, finance: charge(management.finance, teamId, { round: 0, kind: 'federacion', label: 'Votación de la federación', amount: record.spent }) } : management;
+    let nextSeason = season;
+    if (seasonYear(season) === record.year) {
+      nextSeason = { ...season, rules: votedRegulation(voted.votes, record.year).ruleSetId };
+      if (bigChangeIn(voted.votes, record.year) && season.form) nextSeason = { ...nextSeason, form: compressForm(season.form) };
+      // [MD14] Y el reglamento nuevo frena los coches: el año no suma agarre y pierden algo.
+      if (bigChangeIn(voted.votes, record.year)) nextSeason = { ...nextSeason, era: afterBigChange(season.era) };
+      saveSeason(nextSeason);
+    }
+    if (managed !== management) saveManagement(managed);
+    const approved = record.results.filter(r => r.approved).map(r => ruleChangeById(r.id)?.title ?? r.id);
+    const decision = approved.length ? approved.join(' · ') : 'Todo sigue igual';
+    const team = seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId;
+    const told = approved.length ? withChronicle(voted, [{ id: `reglamento-${record.year}`, kind: 'reglamento', year: record.year, round: 0, vars: { DECISION: decision, ANIO: record.year, EQUIPO: team } }]) : voted;
+    const posted = postRebufo(told, `votacion-${record.year}`, ['votacion'], 2, { DECISION: decision }, { management: managed, season: nextSeason });
+    // [MD21] El Pit Diario de la votación: lo aprobado y los votos del cambio que más apoyos tuvo.
+    const most = [...record.results].sort((a, b) => b.yes - a.yes)[0];
+    saveChallenge(withNewspaper(posted, newsInput(posted, 'votacion', record.year, 0, { EQUIPO: team, DECISION: decision, ANIO: record.year }, `Próxima: temporada ${record.year}`,
+      { vote: { decision, yes: most?.yes ?? 0, no: 10 - (most?.yes ?? 0) } })));
+  };
   if (currentView === 'home' && mode === 'career' && winter) {
-    return <WinterScreen report={winter} onConfirm={() => showWinter(null)} onLivery={() => setLiveryEditor('winter')}
-      presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined} />;
+    const winterYear = seasonYear(season), winterVote = challenge?.vote?.year === winterYear ? challenge.vote : undefined;
+    const winterRecord = challenge?.votes?.find(v => v.year === winterYear);
+    // [MD12] Sin votar, al empezar la temporada se vota igual: te abstienes.
+    return <WinterScreen report={winter} onConfirm={() => { if (winterVote) voteFederation({}, {}); showWinter(null); }} onLivery={() => setLiveryEditor('winter')}
+      federation={challenge && (winterVote || winterRecord) ? <ChallengeFederation key={winterYear} vote={winterVote} record={winterRecord} balance={balanceOf(management.finance, management.playerTeamId)}
+        teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} onVote={voteFederation} /> : undefined}
+      presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined}
+      silly={challenge ? <ChallengeSillySeason report={winter} rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === (winter.year ?? 0))}
+        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} car={sceneCar} /> : undefined} />;
   }
   if (currentView === 'report' && roundReport) {
     return <RoundReportScreen report={roundReport} onContinue={() => { showRoundReport(null); setCurrentView('home'); }} />;
   }
   if (currentView === 'new') {
     return <NewCareerScreen onBack={() => setCurrentView('menu')} onStart={handleNewCareer} />;
+  }
+  // [MD1] Inicio del Desafío: equipo y semilla; siempre en 2023.
+  if (currentView === 'desafio') {
+    return <ChallengeStartScreen onBack={() => setCurrentView('menu')} onStart={handleNewChallenge} unlocked={challengeUnlocks} />;
   }
 
   // [UX12] La carrera libre se elige por pasos: equipo, circuito y resumen. Al elegir equipo, la cámara seguirá al
@@ -1664,9 +2255,45 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     );
   }
 
+  // [MD5] Evento de temporada del Desafío: se elige una carta antes de volver al centro de gestión.
+  // [MD16] Pretemporada del Desafío: tras la presentación y antes de la primera carta de evento, al empezar cada temporada.
+  if (currentView === 'home' && mode === 'career' && challenge && !winter && grandsPrixRun(championship) === 0 && needsPreseason(challenge, seasonYear(season))) {
+    const year = seasonYear(season);
+    return <PreseasonScreen key={year} year={year} form={perkForm(seasonForm(season) ?? teamFormFor(year), perkIds(challenge), management.playerTeamId)} playerTeamId={management.playerTeamId}
+      seed={preseasonSeed(challenge, year)} onDone={days => { if (challengeRef.current) saveChallenge(choosePreseason(challengeRef.current, year, days)); }} />;
+  }
+  if (currentView === 'home' && mode === 'career' && challenge?.event && !challenge.over) {
+    const event = challenge.event;
+    return <ChallengeEventScreen key={`${event.year}-${event.slot}`} event={event} owned={perkIds(challenge)} car={sceneCar}
+      onChoose={index => {
+        const chosen = chooseEventCard(challenge, index, grandsPrixRun(championship));
+        if (chosen.money) saveManagement({ ...management, finance: credit(management.finance, management.playerTeamId, { round: 0, kind: 'ventaja', label: 'Evento de temporada', amount: chosen.money }) });
+        // [MD8] Las ventajas y las maldiciones de la carta, a la crónica.
+        const team = seasonForm(season)?.[management.playerTeamId]?.name ?? TEAMS[management.playerTeamId]?.name;
+        const told = withChronicle(chosen.challenge, event.cards[index].perks.map(id => perkById(id)).filter(perk => perk !== undefined).map(perk => ({
+          id: `ventaja-${perk.id}`, kind: perk.rarity === 'maldicion' ? 'maldicion' as const : 'ventaja' as const, year: event.year, round: event.slot === 'inicio' ? 0 : grandsPrixRun(championship), vars: { VENTAJA: perk.name, EQUIPO: team } })));
+        saveChallenge(postRebufo(withPerkMorale(told, pairOf(management.contracts, management.playerTeamId)), `evento-${event.year}-${event.slot}`, ['evento'], 2, { CARTA: event.cards[index].label }, { management, season }));
+      }}
+      onCollection={() => setCurrentView('vitrina')} />;
+  }
+  // [MD8] Tu crónica: la de la partida en curso o las de las partidas anteriores.
+  if (currentView === 'cronica') {
+    const teamId = management.playerTeamId, liveYear = seasonYear(season);
+    const games: ChronicleGame[] = chronicleOf === 'live' && challenge
+      ? [{ seed: challenge.seed, team: seasonForm(season)?.[teamId]?.name ?? TEAMS[teamId]?.name ?? teamId, from: challenge.seasons?.[0]?.year ?? 2023, to: challenge.over?.year ?? liveYear, chronicle: challenge.chronicle ?? [], live: !challenge.over }]
+      : challengeHistory.map(g => ({ seed: g.seed, team: g.team, from: g.from, to: g.to, score: g.score, seasons: g.seasons, chronicle: g.chronicle }));
+    return <ChallengeChronicleScreen games={games} title={chronicleOf === 'live' ? 'Tu crónica' : 'Partidas anteriores'} backLabel={chronicleOf === 'live' ? 'Volver a la sede' : 'Volver al menú'}
+      onBack={() => setCurrentView(chronicleOf === 'live' ? 'home' : 'menu')} top={chronicleOf === 'live' ? [] : challengeTop} />;
+  }
+  if (currentView === 'vitrina' && challenge) {
+    return <ChallengeCollectionScreen perks={challenge.perks ?? []} racesRun={grandsPrixRun(championship)} onBack={() => setCurrentView('home')} />;
+  }
   if (currentView === 'home') {
     return (
       <>
+      {/* [MD7] El móvil del director, sobre la sede. */}
+      {phoneOpen && challenge?.feed && <RebufoPhone feed={challenge.feed} after={`${seasonYear(season)} · ronda ${Math.min(seasonRounds(season), grandsPrixRun(championship) + 1)} de ${seasonRounds(season)}`}
+        onLike={id => { if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: toggleLike(challengeRef.current.feed, id) }); }} onClose={() => setPhoneOpen(false)} />}
       <HomeScreen
         key={mode}
         hub={hub}
@@ -1697,11 +2324,13 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             if (sprintPending(championship, season)) setRaceFormat('sprint');
           },
           onSkip: handleSkipRound,
-          onSimulate: handleSimulateRound,
+          // [MD3] En el Desafío, simular es la simulación rápida; en la carrera profesional, la de V8 con el motor.
+          ...(challenge && !challenge.over ? { onQuickSimulate: handleQuickSimulate } : { onSimulate: handleSimulateRound }),
         }}
         driverAttributes={driver => attributesOf(development, driver)}
         finance={{ state: management.finance, teamId: management.playerTeamId }}
         board={management.board}
+        directive={directive}
         sponsors={{
           team: management.sponsors.teams[management.playerTeamId],
           onSign: offerId => {
@@ -1764,7 +2393,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           // [T4.2] El proyecto se paga al empezarlo; sin dinero no empieza.
           onStart: key => {
             const bought = buyProject(management, program, management.playerTeamId, key, grandsPrixRun(championship), constructorsPosition(management.playerTeamId), nextRound(championship, season)?.round ?? SEASON_RACES);
-            if (bought.ok) { saveProgram(bought.program); saveManagement(bought.management); }
+            if (!bought.ok) return;
+            // [MD16] La correlación de la pretemporada: el primer proyecto de la temporada tarda un Gran Premio menos.
+            const playing = challengeRef.current, raceIndex = grandsPrixRun(championship);
+            const sooner = playing ? shortenFirstProject(bought.program, management.playerTeamId, preseasonNow(playing, seasonYear(season), raceIndex), playing.preseason?.correlationUsed, raceIndex) : null;
+            saveProgram(sooner?.program ?? bought.program); saveManagement(bought.management);
+            if (playing?.preseason && sooner?.used) saveChallenge({ ...playing, preseason: { ...playing.preseason, correlationUsed: true } });
           },
           costs: {
             costOf: projectCost, shortfallOf: key => projectShortfall(management, management.playerTeamId, key),
@@ -1786,6 +2420,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         componentCostOf={(driverId, type) => componentCost(components, driverId, type)}
         raceFormat={effectiveFormat}
         sprintAvailable={sprintAvailable}
+        rulesLabel={mode === 'career' ? seasonRegulation(season).label : undefined}
         onSelectFormat={setRaceFormat}
         weatherScenarioId={weatherScenarioId}
         onSelectWeather={devMode ? setWeatherScenarioId : undefined}
@@ -1928,7 +2563,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       {planOpen && !autoRace && (
         <RacePlanScreen role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} field={simulation.cars.map(c => ({ code: c.driver.code, grid: c.currentPosition }))} weather={{ forecast: simulation.getRainForecast(), waterMm: simulation.weatherModel.meanDepth(), trackTempC: simulation.weather.trackTempCelsius }} onConfirm={handlePlanConfirm}
           look={teamCars[0] ? { team: teamCars[0].team, number: teamCars[0].driver.number, compound: teamCars[0].tires.compound } : undefined}
-          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0 }))} />
+          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0,
+            calibration: planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length) }))} />
       )}
       {leaveAsk && (
         <LeaveRaceDialog kind={sharedRef.current ? 'anfitrion' : mode === 'career' ? 'profesional' : 'libre'} saved={Boolean(saveStore)}
@@ -1951,6 +2587,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             fastestLapDriverName={fastestLapDriver}
             leaderLap={leaderLap}
             rejoin={rejoinEstimate}
+            ownCarIds={teamCars.map(c => c.id)}
           />
         </aside>
 
@@ -2091,7 +2728,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             {detailReplacesPositions ? (
               <button className={styles.barBtn} onClick={() => setDetailOpen(false)}>← Volver a posiciones</button>
             ) : (
-              <span className={styles.detailTitle}>Detalle · {detailCar.driver.code}</span>
+              <span className={styles.detailTitle}>Detalle · {detailCar.driver.code} <OwnTag own={!detailIsRival} code={detailCar.driver.code} color={detailCar.team.color} /></span>
             )}
             {!detailReplacesPositions && (
               <button className={styles.barBtn} onClick={() => setDetailOpen(false)} aria-label="Cerrar detalle">✕</button>
@@ -2102,11 +2739,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               Solo consulta: las órdenes siguen siendo para {teamCars.map(c => c.driver.code).join(' y ')}.
             </div>
           )}
-          <BottomTelemetryDock car={detailCar} onSelectCar={handleSelectCar} compact />
+          <BottomTelemetryDock car={detailCar} onSelectCar={handleSelectCar} compact own={!detailIsRival} />
           {/* [V4] La estrategia en una línea: tandas, vuelta actual y ventana de parada. */}
           <StintTimeline stints={detailCar.pitStop.stints ?? []} currentLap={detailCar.currentLap} totalLaps={simulation.totalLaps} />
           {/* [R24] Lectura del muro del coche en detalle. */}
-          <WallPanel reading={detailCar ? ((ownView(detailCar.id)?.reading as WallReading | null | undefined) ?? null) : null} />
+          <WallPanel reading={detailCar ? ((ownView(detailCar.id)?.reading as WallReading | null | undefined) ?? null) : null} ownColor={detailCar.team.color} rival={detailIsRival ? { code: detailCar.driver.code } : null} />
           <div className={styles.detailStats}>
             <RightStatsPanel
               car={selectedCar}
@@ -2117,6 +2754,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               overallBestS3={bestS3}
               weather={weather}
               circuit={activeCircuitSpec}
+              ownCarIds={teamCars.map(c => c.id)}
               rainForecast={(slowView?.forecast as RainForecast | null | undefined) ?? null}
             />
           </div>

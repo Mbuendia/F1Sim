@@ -478,3 +478,6 @@
 .between { display: flex; justify-content: space-between; align-items: center; }
 .sectionTitle, .tabBtn { font-family: var(--font-titular); letter-spacing: 0.02em; }
 .sectorTime, .miniBoxVal, .weatherBoxVal, .lapTimeCell { font-family: var(--font-datos); font-variant-numeric: tabular-nums; }
+
+/* [MD23, 30/11/2026] De quién es el coche que se ve: «Tu piloto» o «Rival». */
+.ownLine { display: flex; padding: 0 0 8px; }

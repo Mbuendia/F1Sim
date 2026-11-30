@@ -31,6 +31,7 @@ import { EngineModel } from './EngineModel';
 import { DrsPermissions, drsStatus } from './DRSModel';
 import { EnergyModel, EnergyLimits, energyLimitsFor } from './EnergyModel';
 import { DEFAULT_RULE_SET_ID, DEFAULT_RULES, getRuleSet, ruleValue, validateRuleSet, RuleSet } from '../rules/ruleSets';
+import { regulationByRuleSet, setActiveRegulation } from '../rules/regulations';
 import { depositRubber } from '../utils/racingLine';
 import { PitStopModel } from './PitStopModel';
 import { commitmentT, nextCrossing, orderIsActive, updateOrderCommitment } from './BoxOrders';
@@ -766,6 +767,8 @@ export class RaceSimulation {
     this.rules = set;
     this.energyLimits = energyLimitsFor(set);
     this.drsPermissions.gapThresholdSec = ruleValue(set, 'drsGapSec');
+    // [MD11] La interfaz de la carrera nombra la ayuda para adelantar según el reglamento (también al cargar una guardada).
+    setActiveRegulation(regulationByRuleSet(set.id));
   }
 
   /** @internal [PF5] lo usan los módulos de race/. */ rule(key: Parameters<typeof ruleValue>[1]): number {

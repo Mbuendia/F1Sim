@@ -389,7 +389,7 @@ export function stopDecision(sim: RaceSimulation, car: CarState, st: StrategySta
   // [R53] Con la previsión del radar, la IA decide con el agua que habrá en una vuelta, no solo con la de ahora.
   const rainForecast = sim.strategyUsesForecast ? sim.getRainForecast() : null;
   const depth = rainForecast ? anticipatedDepth(sim.weatherModel.meanDepth(), rainForecast, STRATEGY.FORECAST_LOOKAHEAD_SEC) : sim.weatherModel.meanDepth();
-  const compliance = car.tireInventory ? tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint') : { satisfied: true, slickSpecs: [], usedWetWeather: false, setsUsed: 0, setsRequired: 0, warning: null };
+  const compliance = car.tireInventory ? tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint', sim.rule('monacoSetsRequired')) : { satisfied: true, slickSpecs: [], usedWetWeather: false, setsUsed: 0, setsRequired: 0, warning: null };
   // Agua actual: compuesto claramente mejor para la pista de ahora.
   const current = tyreWaterGrip(car.tires.compound, depth);
   const weatherChoice = chooseCompound(lapsToEnd, car.tireInventory, compliance, depth, sim.circuitId);

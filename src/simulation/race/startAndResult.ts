@@ -36,6 +36,7 @@ import { EngineModel } from '../EngineModel';
 import { DrsPermissions, drsStatus } from '../DRSModel';
 import { EnergyModel, EnergyLimits, energyLimitsFor } from '../EnergyModel';
 import { DEFAULT_RULE_SET_ID, DEFAULT_RULES, getRuleSet, ruleValue, validateRuleSet, RuleSet } from '../../rules/ruleSets';
+import { regulationByRuleSet } from '../../rules/regulations';
 import { depositRubber } from '../../utils/racingLine';
 import { PitStopModel } from '../PitStopModel';
 import { commitmentT, nextCrossing, orderIsActive, updateOrderCommitment } from '../BoxOrders';
@@ -385,7 +386,7 @@ export function assignRivalPlans(sim: RaceSimulation) {
     // Con tráfico el neumático dura menos que en las curvas (medidas con el coche solo): los de atrás planean con margen.
     const third = gridThird(grid.get(car.id) ?? 1, sim.cars.length), base = TYRE_CURVES[sim.circuitId]?.compounds;
     const curves = base && RIVAL_PLAN.TRAFFIC_LIFE[third] < 1 ? fasterWear(base, RIVAL_PLAN.TRAFFIC_LIFE[third]) : undefined;
-    const result = optimizeStrategy({ circuitId: sim.circuitId, totalLaps: sim.totalLaps, inventory: car.tireInventory ?? null, gridPosition: grid.get(car.id), curves });
+    const result = optimizeStrategy({ circuitId: sim.circuitId, totalLaps: sim.totalLaps, inventory: car.tireInventory ?? null, gridPosition: grid.get(car.id), curves, monacoSets: sim.rule('monacoSetsRequired') });
     const plan = rivalPlanFor(styles.get(teamId)!, result, rng);
     if (!plan) continue;
     if (plan.compound !== car.tires.compound && !sim.mountStartTyre(car, plan.compound)) continue;
@@ -665,7 +666,7 @@ export function updateLeaderboardPositions(sim: RaceSimulation) {
 export function getTireCompliance(sim: RaceSimulation, carId: number): TireCompliance {
   const car = sim.getCarById(carId);
   if (!car?.tireInventory) return { slickSpecs: [], usedWetWeather: false, setsUsed: 0, setsRequired: 0, satisfied: true, warning: null };
-  return tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint');
+  return tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint', sim.rule('monacoSetsRequired'));
 }
 
 /** [R07] Carrera terminada normalmente sin cumplir S30.5m → DSQ (el juego no cambia neumáticos para evitarlo). */
@@ -674,7 +675,7 @@ export function applyTireRules(sim: RaceSimulation, car: CarState) {
   // [R13] Lo pendiente se suma al final (convertido si es drive-through o stop-and-go).
   sim.stewards.finalize(car.id);
   if (!car.tireInventory || car.classification) return;
-  const compliance = tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint');
+  const compliance = tireCompliance(car.tireInventory, sim.circuitId, sim.raceFormat !== 'sprint', sim.rule('monacoSetsRequired'));
   if (!compliance.satisfied) sim.imposePenalty(car.id, 'dsq', 'S30.5m', compliance.warning ?? 'Incumplimiento de S30.5m');
 }
 
@@ -746,7 +747,8 @@ export function resultEntries(sim: RaceSimulation, refLap: number | null): Resul
 }
 
 export function buildResult(sim: RaceSimulation, status: RaceResult['status']): RaceResult {
-  const ctx = { totalLaps: sim.totalLaps, suspended: sim.endReason === 'suspendida', greenLaps: sim.greenLapsLed, format: sim.raceFormat };
+  // [MD11] Los puntos, los del reglamento de la carrera.
+  const ctx = { totalLaps: sim.totalLaps, suspended: sim.endReason === 'suspendida', greenLaps: sim.greenLapsLed, format: sim.raceFormat, points: regulationByRuleSet(sim.rules.id).points };
   const rows = classify(sim.resultEntries(sim.suspendedRefLap), ctx);
   return {
     status, endReason: sim.endReason, rows,

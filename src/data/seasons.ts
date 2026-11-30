@@ -10,6 +10,8 @@ import { TEAMS } from './teams';
 import { mulberry32, streamSeed } from '../simulation/Random';
 import { seasonLivery, seasonTeamName } from './seasonLiveries';
 import type { SeasonLivery } from './seasonLiveries';
+import { identityLook } from './teamIdentity';
+import type { TeamIdentity } from './teamIdentity';
 
 export { seasonLivery, seasonTeamName };
 export type { SeasonLivery };
@@ -32,6 +34,15 @@ export interface TeamYear {
   /** [TL3] Nombre largo del equipo ese año y su librea (ausentes en las partidas guardadas con TL2). */
   name?: string;
   livery?: SeasonLivery;
+  /** [MD15] Años seguidos como el coche más rápido y como el más lento (equilibrio oculto; ausentes si no). */
+  lead?: number;
+  tail?: number;
+  /** [MD17] Tu nombre y tus colores en el Desafío (solo en tu equipo, con la identidad elegida al empezar). */
+  shortName?: string;
+  color?: string;
+  accentColor?: string;
+  textColor?: string;
+  identity?: TeamIdentity;
 }
 export type TeamForm = Record<string, TeamYear>;
 
@@ -166,12 +177,22 @@ interface ProgramLike { legacy?: Record<string, unknown[]> }
 export const EVOLUTION = {
   /** Parte de la diferencia con la media que conserva el coche nuevo (el resto se lo come la parrilla). */
   KEEP: 0.85,
+  /** [MD14] Con el reglamento nuevo de 2026 la herencia pesa menos: la parrilla se aprieta y el orden se mezcla. */
+  KEEP_NEW_RULES: 0.6,
+  /** [MD15] El coche más rápido del año se gasta más: conserva menos de su ventaja (sin que el jugador lo vea). */
+  KEEP_LEADER: 0.8,
+  /** [MD15, opción A del 29/11/2026] Cansancio de dinastía: desde el 4.º año seguido como el más rápido conserva el 40 %. */
+  KEEP_DYNASTY: 0.4,
+  /** [MD15] Años seguidos arriba (cansancio) o abajo (rescate: pelotazo seguro) a partir de los que actúa. */
+  STREAK: 4,
   /** Fuerza que suma cada mejora heredada, frente a la media de la parrilla. */
   PER_UPGRADE: 0.0005,
   /** Azar de un año a otro (más o menos). */
   NOISE: 0.0012,
   /** Probabilidad y tamaño del pelotazo de un equipo de mitad de tabla o de abajo. */
   JACKPOT_CHANCE: 0.07,
+  /** [MD15] Probabilidad del pelotazo según el puesto del coche (5.º-6.º, 7.º-8.º, 9.º-10.º): más cuanto más abajo. */
+  JACKPOT_BY_PLACE: [0.07, 0.09, 0.12] as const,
   JACKPOT: 0.004,
   MIN: 0.978,
   MAX: 1,
@@ -182,6 +203,11 @@ export const EVOLUTION = {
  * la media y un poco de azar; de vez en cuando un equipo de la mitad de abajo pega el pelotazo. Al llegar a 2026 cada
  * equipo monta el motor de 2026; después los motores se quedan. Con la misma semilla, el mismo resultado.
  */
+/** [MD15] Probabilidad del pelotazo de un coche según su puesto en la parrilla (1 el más rápido); 0 del 1.º al 4.º. */
+export function jackpotChance(place: number): number {
+  return place <= 4 ? 0 : EVOLUTION.JACKPOT_BY_PLACE[Math.min(2, Math.floor((place - 5) / 2))];
+}
+
 export function evolveForm(form: TeamForm, nextYear: number, program: ProgramLike, seed: number): TeamForm {
   const rng = mulberry32(streamSeed(seed, `forma-${nextYear}`));
   const ids = Object.keys(form);
@@ -193,13 +219,21 @@ export function evolveForm(form: TeamForm, nextYear: number, program: ProgramLik
   return Object.fromEntries(ids.map(id => {
     const current = form[id];
     const noise = (rng() * 2 - 1) * EVOLUTION.NOISE;
-    const jackpot = ranked.indexOf(id) >= 4 && rng() < EVOLUTION.JACKPOT_CHANCE ? EVOLUTION.JACKPOT : 0;
+    // [MD15] Equilibrio oculto: el pelotazo es más probable cuanto más abajo está el coche y seguro tras 4 años el
+    // último; el más rápido se gasta más, y mucho más desde su 4.º año seguido arriba.
+    const place = ranked.indexOf(id);
+    const lead = place === 0 ? (current.lead ?? 0) + 1 : 0, tail = place === ids.length - 1 ? (current.tail ?? 0) + 1 : 0;
+    const jackpot = place >= 4 && (rng() < jackpotChance(place + 1) || tail >= EVOLUTION.STREAK) ? EVOLUTION.JACKPOT : 0;
+    const keep = nextYear === 2026 ? EVOLUTION.KEEP_NEW_RULES : place === 0 ? (lead >= EVOLUTION.STREAK ? EVOLUTION.KEEP_DYNASTY : EVOLUTION.KEEP_LEADER) : EVOLUTION.KEEP;
     const carPerformance = round4(Math.min(EVOLUTION.MAX, Math.max(EVOLUTION.MIN,
-      mean + (current.carPerformance - mean) * EVOLUTION.KEEP + (upgrades[id] - meanUpgrades) * EVOLUTION.PER_UPGRADE + noise + jackpot)));
+      mean + (current.carPerformance - mean) * keep + (upgrades[id] - meanUpgrades) * EVOLUTION.PER_UPGRADE + noise + jackpot)));
     const engine = nextYear === 2026 ? engineFor(id, 2026) : {};
     // [TL3] Librea y nombre del año nuevo: hasta 2026 los de la tabla; después, la librea propia de la partida.
-    const look = { name: seasonTeamName(id, nextYear), livery: seasonLivery(id, nextYear, seed) };
-    return [id, { ...current, ...engine, ...look, carPerformance, aerodynamics: round4(current.aerodynamics + (carPerformance - current.carPerformance)) }];
+    const fresh = seasonLivery(id, nextYear, seed);
+    // [MD17] Con tu identidad, tu nombre y tus colores siguen todos los años (con los patrocinadores del año).
+    const look = current.identity ? identityLook(current.identity, id, nextYear, fresh.sponsors) : { name: seasonTeamName(id, nextYear), livery: fresh };
+    const { lead: _l, tail: _t, ...rest } = current; void _l; void _t;
+    return [id, { ...rest, ...engine, ...look, ...(lead ? { lead } : {}), ...(tail ? { tail } : {}), carPerformance, aerodynamics: round4(current.aerodynamics + (carPerformance - current.carPerformance)) }];
   }));
 }
 

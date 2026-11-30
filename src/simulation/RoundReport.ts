@@ -35,6 +35,8 @@ export interface RoundReport {
 export function buildRoundReport(input: {
   before: ManagementState; after: ManagementState; championship: ChampionshipState;
   round: number; circuitName: string; format: 'gp' | 'sprint';
+  /** [MD17] Nombre corto de tu equipo (con tu identidad en el Desafío); sin él, el de siempre. */
+  teamName?: string;
   rows: { driverCode: string; driverName: string; teamId: string; position: number | null; points: number }[];
   gains?: { code: string; text: string }[];
 }): RoundReport {
@@ -50,7 +52,7 @@ export function buildRoundReport(input: {
   const goals = (before.sponsors.teams[teamId]?.deals ?? []).filter(deal => deal.goal !== null).length;
   return {
     version: 1, season: before.finance.season, round: input.round, circuitName: input.circuitName, format: input.format,
-    teamId, teamName: TEAMS[teamId]?.shortName ?? teamId,
+    teamId, teamName: input.teamName ?? TEAMS[teamId]?.shortName ?? teamId,
     cars: input.rows.filter(row => row.teamId === teamId).map(row => ({ code: row.driverCode, name: row.driverName, position: row.position, points: row.points })),
     standing: { position: place >= 0 ? place + 1 : null, points: place >= 0 ? standings[place].points : 0 },
     money, moneyTotal: money.reduce((sum, line) => sum + line.amount, 0),

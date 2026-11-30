@@ -1,0 +1,58 @@
+/* [MD4, 27/11/2026] Decisión entre carreras en el garaje de Blender (maqueta docs/design/md-maquetas/decision.html). */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 55% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 96%, transparent) 0, color-mix(in srgb, var(--negro) 60%, transparent) 45%, color-mix(in srgb, var(--negro) 20%, transparent) 70%), linear-gradient(90deg, color-mix(in srgb, var(--negro) 70%, transparent), transparent 50%); }
+@keyframes acerca { from { transform: scale(1.12); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
+@keyframes entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.ui { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 24px clamp(16px, 4vw, 56px); }
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.tag { background: var(--accion); color: var(--text); padding: 4px 12px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.head { max-width: 720px; }
+.kicker { margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--accion); }
+.head h1 { margin: 6px 0 8px; font-family: var(--font-titular); font-size: var(--letra-8); line-height: .92; text-transform: uppercase; }
+.head p { margin: 0; color: var(--text-2); font-size: var(--letra-3); line-height: 1.45; text-shadow: 0 2px 10px var(--negro); }
+
+.sides { position: relative; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.side { position: relative; padding: 14px 16px 14px 74px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-top: 3px solid var(--c); animation: entra var(--t-lento) var(--t-pausado) both; }
+.side + .side { animation-delay: calc(var(--t-pausado) + var(--t-medio)); }
+.avatar { position: absolute; left: 14px; top: 14px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--c); box-shadow: 0 0 0 2px var(--c); color: var(--negro); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); }
+.side b { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); letter-spacing: .04em; text-transform: uppercase; }
+.side b small { margin-left: 6px; color: var(--text-3); font-weight: 600; font-size: var(--letra-1); letter-spacing: .06em; }
+.side q { display: block; margin-top: 4px; font-size: var(--letra-3); line-height: 1.4; }
+.mood { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.mood i { position: relative; width: 80px; height: 6px; background: var(--line); }
+.mood i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--m); background: var(--c); }
+.mood em { font-style: normal; color: var(--aviso); letter-spacing: .04em; text-transform: none; }
+.vs { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%) rotate(-8deg); font-family: var(--font-titular); font-size: var(--letra-6); color: var(--accion); pointer-events: none; }
+
+.options { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
+.optionsAlone { margin-top: auto; }
+.option { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line-strong); color: var(--text); text-align: left; cursor: pointer; animation: entra var(--t-lento) var(--t-pausado) both; transition: transform var(--t-medio) ease, border-color var(--t-medio) ease; }
+.option:hover { transform: translateY(-5px); border-color: var(--text); }
+.option:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.option h2 { margin: 0; font-family: var(--font-titular); font-size: var(--letra-5); line-height: 1; text-transform: uppercase; }
+.option p { margin: 0; color: var(--text-2); font-size: var(--letra-2); line-height: 1.4; }
+.fx { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fx li { padding: 2px 8px; border: 1px solid var(--line-strong); color: var(--text-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); }
+.fx li[data-tone='up'] { color: var(--positivo); border-color: color-mix(in srgb, var(--positivo) 40%, transparent); }
+.fx li[data-tone='down'], .fx li[data-tone='risk'] { color: var(--negativo); border-color: color-mix(in srgb, var(--negativo) 40%, transparent); }
+
+/* Resultado de la decisión. */
+.outcome { max-width: 720px; padding: 16px 18px; background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line-strong); border-left: 4px solid var(--accion); animation: entra var(--t-lento) both; }
+.outcome h2 { margin: 0 0 6px; font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; }
+.outcome p { margin: 0 0 10px; color: var(--text-2); }
+.go { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; background: var(--accion); color: var(--text); border: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.go:hover { background: var(--accion-hover); }
+.go:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .stage, .side, .option, .outcome { animation: none; } }
+@media (max-width: 767px) {
+  .screen { overflow: visible; }
+  .stage { position: absolute; height: 42vh; }
+  .stage::after { background: linear-gradient(0deg, var(--negro) 0, transparent 70%); }
+  .ui { padding: 14px 16px 24px; }
+  .head { margin-top: 22vh; }
+  .sides, .options { grid-template-columns: 1fr; }
+  .vs { display: none; }
+}

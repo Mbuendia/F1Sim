@@ -16,6 +16,9 @@ import type { RaceResult } from './RaceResult';
 import { constructorStandings } from './RaceResult';
 import type { TireSet } from './TireInventory';
 import { calendarFor, DEFAULT_SEASON_YEAR, fastestLapPoint } from '../data/calendar';
+import { regulationByRuleSet, regulationFor } from '../rules/regulations';
+import type { Regulation } from '../rules/regulations';
+import { ruleSetExists } from '../rules/ruleSets';
 import type { CalendarRound } from '../data/calendar';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { drawWeatherScenario } from '../data/weatherScenarios';
@@ -23,6 +26,8 @@ import type { WeatherScenarioId } from '../data/weatherScenarios';
 import { streamSeed } from './Random';
 import { evolveForm, isTeamForm } from '../data/seasons';
 import type { TeamForm } from '../data/seasons';
+import { isEra, nextEra, withEra as withEraForm } from './CarYear';
+import type { Era } from './CarYear';
 import { closeManagementSeason, settleManagementRound } from './Management';
 import type { ManagementState, RoundSettlement } from './Management';
 
@@ -63,13 +68,33 @@ export interface SeasonState {
   year?: number;
   /** [TL2] Fuerza y motor de cada equipo este año; sin ella (partidas de antes de TL2), los de teams.ts. */
   form?: TeamForm;
+  /** [MD12] Perfil de reglas votado de ese año (Desafío desde 2027); sin él, el reglamento del año (MD11). */
+  rules?: string;
+  /** [MD14] Agarre que han ganado todos los coches desde 2026 y cuánto cambió frente al año anterior (desde 2027). */
+  era?: Era;
 }
 
 /** [T4.12] La semilla del tiempo (y [TL1] el año) pasan de un estado de la temporada al siguiente. */
-const keepSeed = (season: SeasonState): { weatherSeed?: number; year?: number; form?: TeamForm } => ({
+const keepSeed = (season: SeasonState): { weatherSeed?: number; year?: number; form?: TeamForm; rules?: string; era?: Era } => ({
   ...(season.weatherSeed === undefined ? {} : { weatherSeed: season.weatherSeed }), ...(season.year === undefined ? {} : { year: season.year }),
-  ...(season.form === undefined ? {} : { form: season.form }),
+  ...(season.form === undefined ? {} : { form: season.form }), ...(season.rules === undefined ? {} : { rules: season.rules }),
+  ...(season.era === undefined ? {} : { era: season.era }),
 });
+
+/** [MD12] El reglamento de la temporada: el votado (Desafío desde 2027) o el del año (MD11). */
+export function seasonRegulation(season: SeasonState = emptySeason()): Regulation {
+  return season.rules ? regulationByRuleSet(season.rules) : regulationFor(seasonYear(season));
+}
+
+/** [MD14] La temporada con el agarre del año (sin él, tal cual). */
+export function withEra(season: SeasonState, era: Era | undefined): SeasonState {
+  return era ? { ...season, era } : season;
+}
+
+/** [MD14] Fuerza del año para la carrera: la de la temporada con el agarre de la época; null sin fuerza guardada. */
+export function raceSeasonForm(season: SeasonState = emptySeason()): TeamForm | null {
+  return season.form ? withEraForm(season.form, season.era) : null;
+}
 
 /** [TL2] Fuerza y motor de cada equipo en la temporada; null en las partidas de antes de TL2 (los de teams.ts). */
 export function seasonForm(season: SeasonState = emptySeason()): TeamForm | null {
@@ -139,7 +164,7 @@ export function parseSeason(text: string | null): SeasonState {
       const valid = weekend && typeof weekend === 'object' && Number.isInteger(weekend.round) && weekend.round >= 1 && weekend.round <= SEASON_RACES
         && weekend.tyres && typeof weekend.tyres === 'object' && !Array.isArray(weekend.tyres);
       const practice = readPractice(data.practice);
-      const seed = { ...(Number.isInteger(data.weatherSeed) ? { weatherSeed: data.weatherSeed as number } : {}), ...(practice ? { practice } : {}), ...(Number.isInteger(data.year) ? { year: data.year as number } : {}), ...(isTeamForm(data.form) ? { form: data.form as TeamForm } : {}) };
+      const seed = { ...(Number.isInteger(data.weatherSeed) ? { weatherSeed: data.weatherSeed as number } : {}), ...(practice ? { practice } : {}), ...(Number.isInteger(data.year) ? { year: data.year as number } : {}), ...(isTeamForm(data.form) ? { form: data.form as TeamForm } : {}), ...(typeof data.rules === 'string' && ruleSetExists(data.rules) ? { rules: data.rules as string } : {}), ...(isEra(data.era) ? { era: data.era as Era } : {}) };
       return valid ? { version: 1, skipped: validRounds(data.skipped), weekend: { round: weekend.round, tyres: weekend.tyres }, ...seed } : { version: 1, skipped: validRounds(data.skipped), ...seed };
     }
   } catch { /* guardado ilegible */ }
@@ -249,7 +274,8 @@ export function closeSeason({ championship, components, program, archive, season
     archive: [...archive, summary],
     // [TL1] La temporada siguiente es la del año siguiente, con su calendario. [TL2] Y con el coche nuevo de cada
     // equipo, hecho con el de este año y su desarrollo (antes de que el coche nuevo herede la mitad).
-    season: emptySeason(seasonYear(season) + 1, season.form ? evolveForm(season.form, seasonYear(season) + 1, program, season.weatherSeed ?? archive.length + 1) : undefined),
+    // [MD14] Y desde 2027, con el agarre que ganan todos los coches cada año (hasta un techo).
+    season: withEra(emptySeason(seasonYear(season) + 1, season.form ? evolveForm(season.form, seasonYear(season) + 1, program, season.weatherSeed ?? archive.length + 1) : undefined), nextEra(season.era, seasonYear(season) + 1)),
     summary,
   };
 }
@@ -269,6 +295,8 @@ export type SettledCareer = CareerProgress & {
   closed: SeasonSummary | null;
   /** [T4.11] Informe del invierno, si la temporada se ha cerrado y la carrera profesional lleva gestión. */
   winter?: WinterReport;
+  /** [MD2] Si la temporada se ha cerrado: cómo estaba justo antes de cerrarla (para el balance de la directiva del Desafío). */
+  final?: CareerProgress;
 };
 
 /** [T4.1] Puntos que suma cada equipo en un resultado. */
@@ -289,8 +317,8 @@ function settledManagement(career: CareerProgress, round: number | undefined, fo
  * [TL1] Reglamento del año: en 2023 y 2024 quien marca la vuelta rápida suma un punto si acaba entre los diez primeros
  * (nunca en el sprint). Desde 2025, el resultado no cambia.
  */
-export function withFastestLapPoint(result: RaceResult, format: 'gp' | 'sprint', year: number): RaceResult {
-  if (format !== 'gp' || !fastestLapPoint(year) || !result.fastestLap) return result;
+export function withFastestLapPoint(result: RaceResult, format: 'gp' | 'sprint', year: number, point = fastestLapPoint(year)): RaceResult {
+  if (format !== 'gp' || !point || !result.fastestLap) return result;
   const name = result.fastestLap.driverName;
   const row = result.rows.find(r => r.driverName === name);
   if (!row || row.position === null || row.position > 10 || row.status !== 'clasificado') return result;
@@ -303,10 +331,13 @@ function closeIfComplete(career: CareerProgress, playerCodes: string[]): Settled
   const { summary, ...next } = closeSeason({ ...career, playerCodes });
   // [T4.1] El premio de constructores se reparte con la clasificación de la temporada que se cierra.
   const order = constructorsChampionship(career.championship).map(team => team.teamId);
-  if (!career.management) return { ...next, closed: summary };
+  if (!career.management) return { ...next, closed: summary, final: career };
   // [T4.11] Con la gestión de antes y de después del cierre se cuenta el invierno.
-  const management = closeManagementSeason(career.management, order);
-  return { ...next, management, closed: summary, winter: buildWinter({ before: career.management, after: management, summary, program: next.program }) };
+  // [MD6] En el Desafío, los equipos eligen pilotos por el orden de su coche del año que empieza.
+  const form = next.season.form;
+  const teamOrder = career.management.marketByForm && form ? Object.keys(form).sort((a, b) => form[b].carPerformance - form[a].carPerformance || a.localeCompare(b)) : undefined;
+  const management = closeManagementSeason(career.management, order, teamOrder ? { teamOrder } : {});
+  return { ...next, management, closed: summary, final: career, winter: buildWinter({ before: career.management, after: management, summary, program: next.program }) };
 }
 
 /**
@@ -325,7 +356,7 @@ export function settleRace(career: CareerProgress, race: {
   stops?: RoundSettlement['stops'];
 }): SettledCareer {
   if (!race.counts || race.result.status !== 'final') return { ...career, closed: null };
-  race = { ...race, result: withFastestLapPoint(race.result, race.format, seasonYear(career.season)) };
+  race = { ...race, result: withFastestLapPoint(race.result, race.format, seasonYear(career.season), seasonRegulation(career.season).fastestLapPoint) };
   const championship = addRace(career.championship, race.id, race.circuitId, race.result, race.format);
   const round = nextRound(career.championship, career.season)?.round;
   // [T4.1] El dinero de la ronda se liquida con el resultado: una sola vez por ronda y formato.

@@ -34,7 +34,11 @@ export interface BoardOutcome {
   /** No había equipo de menor nivel: la junta da otra temporada. */
   lastChance?: boolean;
 }
-export interface BoardState { objective: number; confidence: number; history: BoardMove[]; lastOutcome?: BoardOutcome }
+export interface BoardState {
+  objective: number; confidence: number; history: BoardMove[]; lastOutcome?: BoardOutcome;
+  /** [MD2] En el Desafío no hay paso a otro equipo: con la confianza a cero la temporada cuenta como fallada. */
+  noTransfer?: boolean;
+}
 
 /** Equipos del coche más rápido al más lento. */
 const levelOrder = (): string[] => Object.values(TEAMS).sort((a, b) => b.carPerformance - a.carPerformance).map(team => team.id);
@@ -91,12 +95,13 @@ export function settleBoard(board: BoardState, round: { round: number; format: '
 export function closeBoard(board: BoardState, teamId: string, position: number, season: number): { board: BoardState; money: number; teamId: string } {
   const met = position <= board.objective, gap = Math.max(0, position - board.objective);
   const base = { season, objective: board.objective, position, met };
+  const keep = board.noTransfer ? { noTransfer: true } : {};
   if (board.confidence <= 0) {
-    const order = levelOrder(), lower = order[order.indexOf(teamId) + 1];
+    const order = levelOrder(), lower = board.noTransfer ? undefined : order[order.indexOf(teamId) + 1];
     if (lower) {
       return { teamId: lower, money: 0, board: { ...startBoard(lower), lastOutcome: { ...base, money: 0, dismissed: true, fromTeamId: teamId, toTeamId: lower } } };
     }
-    return { teamId, money: 0, board: { objective: board.objective, confidence: BOARD.LAST_CHANCE, history: [], lastOutcome: { ...base, money: 0, dismissed: false, lastChance: true } } };
+    return { teamId, money: 0, board: { objective: board.objective, confidence: BOARD.LAST_CHANCE, history: [], lastOutcome: { ...base, money: 0, dismissed: false, lastChance: true }, ...keep } };
   }
   const money = met ? BOARD.BONUS : -BOARD.CUT_PER_PLACE * gap;
   return {
@@ -104,7 +109,7 @@ export function closeBoard(board: BoardState, teamId: string, position: number, 
     board: {
       objective: Math.min(10, Math.max(1, Math.round((board.objective + position) / 2))),
       confidence: clamp(board.confidence + (met ? BOARD.CLOSE_STEP : -BOARD.CLOSE_STEP * gap)), history: [],
-      lastOutcome: { ...base, money, dismissed: false },
+      lastOutcome: { ...base, money, dismissed: false }, ...keep,
     },
   };
 }

@@ -15,8 +15,9 @@ import { advancePitCrews, isPitCrews, resetCrewSeason, startPitCrews } from './P
 import type { PitCrewState } from './PitCrew';
 import { isSponsors, renewSponsors, roundSponsorship, startSponsors } from './Sponsors';
 import type { ResultLine, SponsorsState } from './Sponsors';
-import { isContracts, resolveMarket, roundSalaries, startContracts } from './Contracts';
-import type { ContractsState } from './Contracts';
+import { driverValue, isContracts, resolveMarket, rosterOf, roundSalaries, startContracts } from './Contracts';
+import type { Contract, ContractsState } from './Contracts';
+import { mulberry32, streamSeed } from './Random';
 import { advanceAcademy, entrantsOf, isAcademy, reserveSalary, startAcademy, winterAcademy } from './Academy';
 import type { AcademyState } from './Academy';
 import { advanceAges, agesFor, isAges, retirementsOf, startAges } from './Aging';
@@ -47,6 +48,12 @@ export interface ManagementState {
   staff?: StaffState;
   /** [TL5] Tu librea (ausente en las partidas anteriores o si no la has hecho: la de tu equipo). */
   livery?: PlayerLivery;
+  /** [MD6] Desafío: el mercado mira el coche de cada año y cada invierno puede haber un fichaje sonado. */
+  marketByForm?: boolean;
+  /** [MD6] Tus pilotos que piden salir (ánimo por debajo de 20): dejan el equipo en el invierno. */
+  wantsOut?: string[];
+  /** [MD6] Fichaje sonado del último invierno. */
+  lastBombazo?: { driverId: string; name: string; from: string; to: string; season: number };
 }
 
 export const MANAGEMENT_STORAGE_KEY = 'f1_management';
@@ -159,19 +166,12 @@ export function settleManagementRound(state: ManagementState, round: RoundSettle
 }
 
 /** Cierra la temporada con la clasificación final de constructores (del primero al último). */
-export function closeManagementSeason(state: ManagementState, constructorsOrder: string[]): ManagementState {
+export function closeManagementSeason(state: ManagementState, constructorsOrder: string[], extra: { teamOrder?: string[] } = {}): ManagementState {
   // [T4.10] Balance de la junta: prima o recorte y, con la confianza a cero, destitución y paso a otro equipo.
   const place = constructorsOrder.indexOf(state.playerTeamId);
   const verdict = closeBoard(state.board, state.playerTeamId, place >= 0 ? place + 1 : 10, state.finance.season);
   let finance = closeFinanceSeason(state.finance, constructorsOrder);
-  // [T4.7] Mercado de invierno: los equipos en el límite de deuda solo pueden pagar sueldos bajos. [T4.8] Entran los
-  // jóvenes que han firmado un asiento y los reservas rivales que ya están listos; después se repone la cantera.
-  const poor = Object.keys(TEAMS).filter(teamId => atDebtLimit(state.finance, teamId));
-  // [T4.11] Los veteranos que se retiran dejan su asiento; si faltan pilotos, sube quien más nivel tenga en la cantera.
-  const entrants = entrantsOf(state.academy, state.contracts, state.playerTeamId);
-  const fillers = Object.values(state.academy.juniors).map(junior => ({ ...junior.driver, teamId: '' })).sort((a, b) => b.talentRating - a.talentRating || a.id.localeCompare(b.id));
-  const contracts = resolveMarket(state.contracts, state.finance.season, state.seed, poor, entrants,
-    { retiring: retirementsOf(state.ages, state.contracts, state.finance.season, state.seed), fillers });
+  const { contracts, signedBombazo } = winterMarket(state, extra.teamOrder);
   const movement = { round: 0, kind: 'junta' as const, amount: Math.abs(verdict.money) };
   if (verdict.money > 0) finance = credit(finance, state.playerTeamId, { ...movement, label: 'Prima de la junta: objetivo cumplido' });
   if (verdict.money < 0) finance = charge(finance, state.playerTeamId, { ...movement, label: 'Recorte de la junta: objetivo no cumplido' });
@@ -182,5 +182,69 @@ export function closeManagementSeason(state: ManagementState, constructorsOrder:
     // [T4.9] Vencen los contratos de patrocinio que llegaban hasta esta temporada y llegan ofertas nuevas.
     sponsors: renewSponsors(state.sponsors, state.finance.season, state.seed),
     contracts, academy: winterAcademy(state.academy, contracts, state.finance.season, state.seed), ages: advanceAges(state.ages, contracts, state.academy),
+    ...(state.marketByForm ? { wantsOut: [], lastBombazo: signedBombazo } : {}),
   };
+}
+
+/**
+ * Mercado de invierno de la gestión (T4.7, T4.8, T4.11 y, en el Desafío, MD6): la alineación de la temporada siguiente y
+ * el fichaje sonado si lo hubo. [MD6] Los rumores lo usan a mitad de temporada como previsión.
+ */
+export function winterMarket(state: ManagementState, teamOrder?: string[], poorTeams?: string[]): { contracts: ContractsState; signedBombazo?: ManagementState['lastBombazo'] } {
+  // [T4.7] Mercado de invierno: los equipos en el límite de deuda solo pueden pagar sueldos bajos. [T4.8] Entran los
+  // jóvenes que han firmado un asiento y los reservas rivales que ya están listos; después se repone la cantera.
+  const poor = poorTeams ?? Object.keys(TEAMS).filter(teamId => atDebtLimit(state.finance, teamId));
+  // [T4.11] Los veteranos que se retiran dejan su asiento; si faltan pilotos, sube quien más nivel tenga en la cantera.
+  const entrants = entrantsOf(state.academy, state.contracts, state.playerTeamId);
+  const fillers = Object.values(state.academy.juniors).map(junior => ({ ...junior.driver, teamId: '' })).sort((a, b) => b.talentRating - a.talentRating || a.id.localeCompare(b.id));
+  // [MD6] Desafío: un fichaje sonado (una estrella rival que cambia pagando su cláusula), el orden del coche de cada año y
+  // la salida de tus pilotos que la pidieron.
+  // [MD6] En el Desafío, a partir de 41 años se retiran sí o sí (con contrato o sin él), para que la parrilla se renueve.
+  const retiring = [...new Set([...retirementsOf(state.ages, state.contracts, state.finance.season, state.seed),
+    ...(state.marketByForm ? Object.keys(state.contracts.contracts).filter(id => (state.ages[id] ?? 0) >= CHALLENGE_RETIRE_AGE) : [])])];
+  const bombazo = state.marketByForm ? pickBombazo(state, retiring) : null;
+  const market = bombazo ? { ...state.contracts, agreed: { ...state.contracts.agreed, [bombazo.driverId]: bombazo.contract } } : state.contracts;
+  const resolved = resolveMarket(market, state.finance.season, state.seed, poor, entrants,
+    { retiring, fillers, ...(state.marketByForm ? { teamOrder: teamOrder, leaving: (state.wantsOut ?? []).filter(id => state.contracts.contracts[id]?.teamId === state.playerTeamId) } : {}) });
+  // [MD6] En el Desafío, ningún dorsal repetido: el que llega con uno ocupado recibe uno libre.
+  const contracts = state.marketByForm ? uniqueNumbers(resolved) : resolved;
+  const signedBombazo = bombazo && contracts.contracts[bombazo.driverId]?.teamId === bombazo.contract.teamId
+    ? { driverId: bombazo.driverId, name: bombazo.name, from: bombazo.from, to: bombazo.contract.teamId, season: state.finance.season } : undefined;
+  return { contracts, ...(signedBombazo ? { signedBombazo } : {}) };
+}
+
+/** [MD6] Edad a la que un piloto se retira seguro en el Desafío. */
+export const CHALLENGE_RETIRE_AGE = 41;
+
+/** [MD6] Da un dorsal libre a los pilotos que llegan (extra) con uno que ya lleva otro de la parrilla. */
+export function uniqueNumbers(contracts: ContractsState): ContractsState {
+  const roster = rosterOf(contracts), ids = Object.keys(contracts.contracts).sort((a, b) => Number(Boolean(contracts.extra?.[a])) - Number(Boolean(contracts.extra?.[b])) || a.localeCompare(b));
+  const used = new Set<number>(), extra = { ...(contracts.extra ?? {}) };
+  for (const id of ids) {
+    let number = roster[id]?.number ?? 0;
+    if (used.has(number) && extra[id]) { number = 2; while (used.has(number) || number === 17) number++; extra[id] = { ...extra[id], number }; }
+    used.add(number);
+  }
+  return Object.keys(extra).length ? { ...contracts, extra } : contracts;
+}
+
+/**
+ * [MD6] Fichaje sonado del invierno (la mitad de los inviernos, con la semilla): el piloto más valorado de un rival con
+ * contrato en vigor ficha por otro rival que tiene un asiento libre, pagando su cláusula. Nunca un piloto tuyo ni hacia tu
+ * equipo, ni quien se retira o ya tiene acuerdo.
+ */
+export function pickBombazo(state: ManagementState, retiring: string[] = []): { driverId: string; name: string; from: string; contract: Contract } | null {
+  const season = state.finance.season, all = state.contracts.contracts;
+  const rng = mulberry32(streamSeed(state.seed, `bombazo-${season}`));
+  if (rng() >= 0.5) return null;
+  const stars = Object.keys(all).filter(id => all[id].teamId !== state.playerTeamId && all[id].until > season && !state.contracts.agreed[id] && !retiring.includes(id))
+    .sort((a, b) => driverValue(b, state.contracts) - driverValue(a, state.contracts) || a.localeCompare(b)).slice(0, 4);
+  const star = stars[Math.floor(rng() * stars.length)];
+  if (!star) return null;
+  const open = Object.keys(TEAMS).filter(teamId => teamId !== state.playerTeamId && teamId !== all[star].teamId
+    && Object.values(all).some(contract => contract.teamId === teamId && contract.until <= season)).sort();
+  const to = open[Math.floor(rng() * open.length)];
+  if (!to) return null;
+  const driver = rosterOf(state.contracts)[star];
+  return { driverId: star, name: driver ? `${driver.firstName} ${driver.lastName}` : star, from: all[star].teamId, contract: { teamId: to, salary: Math.round(all[star].salary * 1.3), until: season + 3 } };
 }

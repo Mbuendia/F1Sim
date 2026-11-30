@@ -142,12 +142,13 @@ export function mountSet(inventory: TireInventory, set: TireSet, dismounted: Tir
  * S30.5m: dos especificaciones slick salvo inter/wet; en Mónaco además tres juegos. [R52] La obligación es de la
  * carrera: en el sprint (`required` falso) no hay que parar ni usar dos compuestos.
  */
-export function tireCompliance(inventory: TireInventory, circuitId: string, required = true): TireCompliance {
+export function tireCompliance(inventory: TireInventory, circuitId: string, required = true, monacoSets = MONACO_SETS_REQUIRED): TireCompliance {
   const used = inventory.usedIds.map(id => inventory.sets.find(s => s.id === id)!).filter(Boolean);
   const slickSpecs = [...new Set(used.filter(s => SLICKS.includes(s.compound)).map(s => s.compound))];
   const usedWetWeather = used.some(s => s.compound === 'intermediate' || s.compound === 'wet');
   if (!required) return { slickSpecs, usedWetWeather, setsUsed: used.length, setsRequired: 0, satisfied: true, warning: null };
-  const setsRequired = circuitId === 'monaco' ? MONACO_SETS_REQUIRED : 0;
+  // [MD11] Los juegos de Mónaco, los del reglamento del año (0 en 2023 y 2024).
+  const setsRequired = circuitId === 'monaco' ? monacoSets : 0;
   const specsOk = usedWetWeather || slickSpecs.length >= 2;
   const setsOk = used.length >= setsRequired;
   const missing: string[] = [];

@@ -1,0 +1,72 @@
+/* [MD2, 27/11/2026] Fin de la partida del Desafío en la sala de juntas vacía (maqueta docs/design/md-maquetas/despido.html). */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 50% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
+.stage::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 45%, transparent, color-mix(in srgb, var(--negro) 85%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--negro) 85%, transparent), transparent 45%, color-mix(in srgb, var(--negro) 85%, transparent)); }
+@keyframes acerca { from { transform: scale(1.15); filter: brightness(.3) saturate(.5); } to { transform: scale(1.03); filter: saturate(.8); } }
+
+.ui { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 400px) 1fr minmax(0, 400px); gap: 26px; padding: 26px clamp(16px, 4vw, 56px); align-items: center; }
+
+.letter { position: relative; padding: 26px 26px 22px; background: var(--text); color: var(--negro); box-shadow: 0 30px 80px color-mix(in srgb, var(--negro) 80%, transparent); transform: rotate(-2deg); font-family: var(--font-ui); font-size: var(--letra-2); line-height: 1.5; animation: carta var(--t-pausado) var(--t-lento) cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes carta { from { opacity: 0; transform: translateY(-60px) rotate(-14deg); } to { opacity: 1; transform: rotate(-2deg); } }
+.letter h1 { margin: 0 0 10px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .16em; text-transform: uppercase; color: var(--accion-oscuro); }
+.letter p { margin: 0; }
+.letter p + p { margin-top: 10px; }
+.sign { margin-top: 16px; font-style: italic; font-size: var(--letra-4); color: var(--panel-2); }
+.seal { position: absolute; right: -14px; bottom: -18px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, var(--accion), var(--accion-oscuro)); color: var(--text); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); animation: sello var(--t-medio) var(--t-pausado) cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes sello { from { transform: scale(2.6) rotate(-20deg); opacity: 0; } }
+
+.center { text-align: center; align-self: end; padding-bottom: 6vh; }
+.kicker { margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-2); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
+.center h2 { margin: 6px 0; font-family: var(--font-titular); font-size: var(--letra-8); line-height: .9; text-transform: uppercase; text-shadow: 0 4px 30px var(--negro); }
+.score { margin: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-7); color: var(--aviso); font-variant-numeric: tabular-nums; }
+.score small { font-size: var(--letra-2); color: var(--text-2); letter-spacing: .1em; text-transform: uppercase; margin-left: 8px; }
+.best { margin: 2px 0 0; color: var(--aviso); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; }
+.stats { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; padding: 0; list-style: none; }
+.stats li { padding: 7px 14px; background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line); border-top: 2px solid var(--accion); color: var(--text-3); font-size: var(--letra-1); }
+.stats b { display: block; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-4); color: var(--text); }
+.actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.primary, .ghost { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.primary { background: var(--accion); color: var(--text); border: 0; }
+.primary:hover { background: var(--accion-hover); }
+.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); }
+.primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* [MD8] Guardar la crónica. */
+.save { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; min-height: var(--toque); padding: 0 14px; background: transparent; border: 0; color: var(--text-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .1em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.save:hover { color: var(--text); }
+.save:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* [MD9] Lo desbloqueado para la próxima partida (maqueta despido) y los retos con los que se jugó. */
+.retos { margin: 4px 0 0; color: var(--text-2); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; }
+.unlock { margin: 14px auto 0; max-width: 460px; padding: 12px 14px; text-align: left; background: linear-gradient(120deg, color-mix(in srgb, var(--aviso) 16%, transparent), color-mix(in srgb, var(--aviso) 4%, transparent)); border: 1px solid color-mix(in srgb, var(--aviso) 50%, transparent); animation: desbloqueo var(--t-medio) 2.4s ease both; }
+@keyframes desbloqueo { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.unlock small { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--aviso); }
+.unlock p { margin: 6px 0 0; }
+.unlock b { display: block; font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; line-height: 1; }
+.unlock span { color: var(--text-2); font-size: var(--letra-2); }
+.unlockNames { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.unlockNames li { padding: 4px 10px; background: color-mix(in srgb, var(--aviso) 14%, transparent); border: 1px solid color-mix(in srgb, var(--aviso) 45%, transparent); font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); }
+.unlockNames li[data-kind='reto'] { border-color: color-mix(in srgb, var(--negativo) 60%, transparent); }
+.unlockNote { display: block; margin-top: 8px; color: var(--text-2); font-size: var(--letra-1); }
+@media (prefers-reduced-motion: reduce) { .unlock { animation: none; } }
+
+.seasons { max-height: 82vh; overflow: auto; padding: 16px 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); }
+.seasons h3 { margin: 0 0 4px; font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; }
+.seasons > p { margin: 0 0 10px; color: var(--text-3); font-size: var(--letra-1); }
+.seasons ol { list-style: none; margin: 0; padding: 0; }
+.season { display: grid; grid-template-columns: 58px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.season time { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-4); color: var(--positivo); }
+.season[data-failed] time { color: var(--negativo); }
+.season b { display: block; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-3); }
+.season span { color: var(--text-2); font-size: var(--letra-1); line-height: 1.35; }
+
+@media (prefers-reduced-motion: reduce) { .stage, .letter, .seal { animation: none; } }
+@media (max-width: 1100px) { .ui { grid-template-columns: 1fr 1fr; } .center { grid-column: 1 / -1; grid-row: 1; padding: 0; } }
+@media (max-width: 767px) {
+  .screen { overflow: visible; }
+  .stage { position: absolute; height: 46vh; }
+  .stage::after { background: linear-gradient(0deg, var(--negro) 0, transparent 70%); }
+  .ui { grid-template-columns: 1fr; padding: 14px 16px 24px; }
+  .center { margin-top: 22vh; }
+  .letter { transform: none; animation: none; }
+  .seasons { max-height: none; }
+  .actions > * { flex: 1; justify-content: center; }
+}

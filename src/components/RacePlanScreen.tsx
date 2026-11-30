@@ -21,6 +21,7 @@ import { rainPlan, rainPlanText } from '../simulation/RainPlan';
 import type { RainForecast } from '../simulation/WeatherForecast';
 import { TYRE_CURVES } from '../data/tyreCurves';
 import { pitLossSecFor } from '../data/pitLoss';
+import { calibrationText, trafficCurves, type PlanCalibration } from '../simulation/PlanCalibration';
 
 export interface PlanCar {
   id: number;
@@ -33,6 +34,8 @@ export interface PlanCar {
   grid?: number;
   /** [ES7] Puntos de lluvia del piloto. */
   wetPoints?: number;
+  /** [MD24] Lo que el plan cuenta para este coche: su ritmo, la salida parada, la vuelta fría y el tráfico (sin él, como antes). */
+  calibration?: PlanCalibration | null;
 }
 
 /** [ES3] Cuántas estrategias se enseñan. */
@@ -107,7 +110,11 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
 function CarCard({ car, plan, totalLaps, circuitId, field, weather, onChange }: { car: PlanCar; plan: CarPlan; totalLaps: number; circuitId?: string; field: { code: string; grid: number }[]; weather: { forecast: RainForecast; waterMm: number; trackTempC: number } | null; onChange: (change: (plan: CarPlan) => CarPlan) => void }) {
   const options = useMemo(() => availableCompounds(car.inventory), [car.inventory]);
   // [ES5] Con su posición de salida: el neumático de salida suma lo que gana o pierde en el tráfico de las primeras vueltas.
-  const optimized = useMemo(() => (circuitId ? optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid }) : null), [circuitId, totalLaps, car.inventory, car.grid]);
+  // [MD24] Con tu coche y con tráfico: su ritmo, la salida parada, la vuelta fría de cada parada y el desgaste en grupo.
+  const cal = car.calibration ?? null;
+  const tuned = useMemo(() => (cal && circuitId ? { paceOffsetSec: cal.paceOffsetSec, startLossSec: cal.startLossSec, outLapSec: cal.outLapSec, curves: trafficCurves(circuitId, cal.trafficLife) } : {}), [cal, circuitId]);
+  // Sin calibración (sin tabla del circuito), como antes.
+  const optimized = useMemo(() => (!circuitId ? null : cal ? optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, ...tuned }) : optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid })), [circuitId, totalLaps, car.inventory, car.grid, cal, tuned]);
   const start = useMemo(() => (circuitId && car.grid ? startText(circuitId, car.grid) : null), [circuitId, car.grid]);
   // [ES6] Ventana de cada parada y planes B, C y D del plan de este coche.
   const windows = useMemo(() => (circuitId ? planWindows(circuitId, plan.compound, plan.stops, totalLaps) : []), [circuitId, plan.compound, plan.stops, totalLaps]);
@@ -119,7 +126,9 @@ function CarCard({ car, plan, totalLaps, circuitId, field, weather, onChange }: 
   }, [circuitId, weather, plan.compound, totalLaps, car.wetPoints]);
   const backups = useMemo(() => (circuitId ? backupPlansFor(circuitId, totalLaps, plan.compound, plan.stops, car.inventory) : []), [circuitId, totalLaps, plan.compound, plan.stops, car.inventory]);
   // [ES10] Tiempo del plan al momento, con el cálculo del optimizador.
-  const evaluation = useMemo(() => (circuitId ? evaluatePlan({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, compound: plan.compound, stops: plan.stops }) : null), [circuitId, totalLaps, car.inventory, car.grid, plan.compound, plan.stops]);
+  // [MD24] La calibración solo cambia con la posición de salida (car.grid, ya en la lista).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const evaluation = useMemo(() => (!circuitId ? null : cal ? evaluatePlan({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, compound: plan.compound, stops: plan.stops, ...tuned }) : evaluatePlan({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, compound: plan.compound, stops: plan.stops })), [circuitId, totalLaps, car.inventory, car.grid, plan.compound, plan.stops]);
   const [tab, setTab] = useState<PlanTab>('plan');
   const off = plan.delegated;
   return (
@@ -177,6 +186,7 @@ function CarCard({ car, plan, totalLaps, circuitId, field, weather, onChange }: 
             <>
               {optimized && optimized.strategies.length > 0 && <Strategies result={optimized} plan={plan} code={car.code} onUse={st => onChange(p => applyStrategy(p, st))} />}
               {start && <p className={s.dim} data-plan-start>{start}</p>}
+              {cal && <p className={s.dim} data-plan-calibration>{calibrationText(cal)}</p>}
             </>
           )}
           {tab === 'reserva' && (

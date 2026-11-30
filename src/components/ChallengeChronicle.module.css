@@ -1,0 +1,70 @@
+/* [MD8, 27/11/2026] «Tu crónica» del Desafío (maqueta docs/design/md-maquetas/despido.html, columna «Tu crónica»). */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 50% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--negro) 35%, transparent), color-mix(in srgb, var(--negro) 92%, transparent) 60%), linear-gradient(0deg, color-mix(in srgb, var(--negro) 85%, transparent), transparent 40%); }
+@keyframes acerca { from { transform: scale(1.1); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
+@keyframes entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.ui { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); grid-template-rows: auto 1fr; gap: 18px; padding: 24px clamp(16px, 4vw, 56px); }
+.ui[data-list] { grid-template-columns: minmax(0, 1fr) minmax(0, 320px) minmax(0, 620px); }
+.bar { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 14px; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.tag { background: var(--aviso); color: var(--negro); padding: 4px 12px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.spacer { flex: 1; }
+.primary, .ghost { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 16px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.primary { background: var(--accion); color: var(--text); border: 0; }
+.primary:hover { background: var(--accion-hover); }
+.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); }
+.primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* [MD9] La columna de la izquierda: las mejores partidas y la lista de partidas anteriores. */
+.side { grid-column: 2; display: flex; flex-direction: column; gap: 14px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; min-width: 0; }
+.top { padding: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-top: 3px solid var(--aviso); }
+.top h2 { margin: 0 0 8px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--aviso); }
+.top ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.top li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.top li > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.place { display: grid; place-items: center; height: 28px; background: var(--panel-2); font-family: var(--font-titular); font-size: var(--letra-4); }
+.top li[data-top='1'] .place { background: var(--aviso); color: var(--negro); }
+.top b { font-family: var(--font-datos); font-size: var(--letra-3); }
+.top small { color: var(--text-3); font-size: var(--letra-1); overflow-wrap: anywhere; }
+.games { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.games button { width: 100%; display: grid; gap: 2px; padding: 12px 14px; text-align: left; background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--line-strong); color: var(--text); font: inherit; cursor: pointer; }
+.games button[aria-pressed='true'] { border-left-color: var(--accion); background: var(--panel-2); }
+.games button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.games b { font-family: var(--font-datos); font-size: var(--letra-3); }
+.games span, .games small { color: var(--text-3); font-size: var(--letra-1); }
+
+.paper { grid-column: -2; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 20px 22px; background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-top: 3px solid var(--accion); animation: entra var(--t-medio) ease both; }
+.paper header { margin-bottom: 10px; }
+.kicker { margin: 0; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--aviso); }
+.paper h1 { margin: 4px 0; font-family: var(--font-titular); font-size: var(--letra-7); line-height: .95; text-transform: uppercase; }
+.sub { margin: 0; color: var(--text-3); font-size: var(--letra-1); }
+.empty { color: var(--text-3); font-size: var(--letra-2); }
+
+/* La lista, también en la columna del fin de partida. */
+.years { list-style: none; margin: 0; padding: 0; }
+.year { padding: 12px 0; border-top: 1px solid var(--line); }
+.year h4 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-3); }
+.year time { font-size: var(--letra-4); color: var(--positivo); }
+.year h4 span { text-transform: uppercase; letter-spacing: .04em; }
+.entries { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.entry { display: grid; gap: 1px; }
+.entry small { color: var(--text-3); font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; }
+.entry b { font-family: var(--font-datos); font-size: var(--letra-2); }
+.entry span { color: var(--text-2); font-size: var(--letra-1); line-height: 1.4; }
+.entry[data-headline] b { color: var(--aviso); }
+.entry[data-kind='despido'] b, .entry[data-kind='fallado'] b, .entry[data-kind='maldicion'] b, .entry[data-kind='dobleAbandono'] b, .entry[data-kind='riesgo'] b { color: var(--negativo); }
+.years[data-compact] .year:first-child { border-top: 0; }
+
+@media (prefers-reduced-motion: reduce) { .stage, .paper { animation: none; } }
+@media (max-width: 1100px) { .ui, .ui[data-list] { grid-template-columns: 1fr; } .side, .paper { grid-column: 1; max-height: none; } .games { flex-direction: row; overflow-x: auto; } .games li { min-width: 220px; } }
+@media (max-width: 767px) {
+  .screen { overflow: visible; }
+  .stage { position: absolute; height: 40vh; }
+  .ui { padding: 14px 16px 24px; }
+  .paper { margin-top: 18vh; padding: 16px; }
+  /* [MD9] Con la lista de partidas encima, la crónica va justo debajo (sin el hueco del fondo). */
+  .ui[data-list] .paper { margin-top: 0; }
+  .ui[data-list] .side { margin-top: 18vh; }
+  .bar .primary { width: 100%; justify-content: center; }
+}

@@ -1,0 +1,22 @@
+/* [MD6, 27/11/2026] Rumores y silly season del Desafío. */
+.rumors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rumors li { padding: 8px 12px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 6%, transparent); font-size: var(--letra-2); line-height: 1.4; }
+.rumors q { font-style: italic; }
+
+.silly { display: flex; flex-direction: column; gap: 14px; }
+.headline { position: relative; padding: 18px 20px; background: var(--text); color: var(--negro); border-left: 8px solid var(--accion); }
+.kicker { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .14em; text-transform: uppercase; color: var(--accion-oscuro); }
+.headline h3 { margin: 4px 0 6px; font-family: var(--font-titular); font-size: var(--letra-6); line-height: .95; text-transform: uppercase; }
+.headline p { margin: 0; font-size: var(--letra-2); line-height: 1.4; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rumor { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+.rumor q { font-style: italic; color: var(--text-2); }
+.rumor b { flex: none; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.rumor[data-result='cumplido'] b { color: var(--positivo); }
+@media (max-width: 767px) { .columns { grid-template-columns: 1fr; } }
+
+/* [MD20, 30/11/2026] Silly season: la escena arriba, con el corte en diagonal y el título con las letras del menú. */
+.banner { position: relative; height: clamp(180px, 26vw, 300px); overflow: hidden; background: var(--negro); clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%); }
+.banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 85%, transparent) 0, transparent 55%); pointer-events: none; }
+.bannerTitle { position: absolute; left: clamp(14px, 3vw, 28px); bottom: clamp(26px, 5vw, 48px); z-index: 1; margin: 0; font-family: var(--font-titular); font-size: var(--letra-7); line-height: .9; text-transform: uppercase; color: var(--text); text-shadow: 0 3px 14px var(--negro); }
+.bannerTitle small { display: block; font-family: var(--font-datos); font-weight: 700; font-size: var(--letra-1); letter-spacing: .14em; color: var(--accion); }

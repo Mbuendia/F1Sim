@@ -1,0 +1,21 @@
+/* [MD20, 30/11/2026] La escena de una pantalla del Desafío: dos capas de Blender con algo de profundidad y, encima, la
+   escena 3D en tiempo real cuando está lista. Entra con el corte en diagonal del menú. */
+.scene { position: absolute; inset: 0; overflow: hidden; animation: corte var(--t-pausado) cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes corte {
+  from { clip-path: polygon(0 0, 0 0, -18% 100%, -18% 100%); }
+  to { clip-path: polygon(0 0, 118% 0, 100% 100%, -18% 100%); }
+}
+.fondo, .frente { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; object-position: 50% 45%; pointer-events: none; user-select: none;
+  transition: transform var(--t-pausado) cubic-bezier(.2, .7, .2, 1), opacity var(--t-pausado) ease; will-change: transform; }
+.fondo { transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -4px), 0); }
+.frente { transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -10px), 0); }
+.live { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-pausado) ease; }
+.live canvas { width: 100% !important; height: 100% !important; }
+.scene[data-live] .live { opacity: 1; }
+.scene[data-live] .fondo, .scene[data-live] .frente { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene { animation: none; }
+  .fondo, .frente { transform: none; transition: none; }
+  .live { transition: none; }
+}

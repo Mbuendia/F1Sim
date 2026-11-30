@@ -5,7 +5,7 @@
 // que no haber guardado (misma semilla y mismos pasos).
 import type { RaceSimulation } from './RaceSimulation';
 import type { CarState, D20LuckEvent, DnfNotification, RaceFlagState, SafetyCarState, StartLightState, TrackIncident, TrackWeatherState } from '../types/f1';
-import { RULE_SETS } from '../rules/ruleSets';
+import { RULE_SETS, ruleSetExists } from '../rules/ruleSets';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { DRY_WEATHER_STATE } from './WeatherModel';
 
@@ -262,7 +262,7 @@ export function validateSnapshot(snapshot: unknown): string[] {
   if (s.version !== SNAPSHOT_VERSION) {
     errors.push(`Versión ${String(s.version)} no soportada: esta versión del juego lee la ${SNAPSHOT_VERSION} y migra la 1`);
   }
-  if (typeof s.ruleSetId !== 'string' || !RULE_SETS[s.ruleSetId]) {
+  if (typeof s.ruleSetId !== 'string' || !ruleSetExists(s.ruleSetId)) {
     errors.push(`Perfil de reglas «${String(s.ruleSetId)}» inexistente. Disponibles: ${Object.keys(RULE_SETS).join(', ')}`);
   }
   if (typeof s.circuitId !== 'string' || !OFFICIAL_CIRCUITS[s.circuitId]) errors.push(`Circuito «${String(s.circuitId)}» inexistente`);

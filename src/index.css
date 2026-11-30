@@ -42,12 +42,19 @@
   --info: #5aa9ff;
   --morado: #b678ff;
   --equipo: #5aa9ff;
+  /* [MD21] El Pit Diario: papel de periódico, su sombra, la tinta y la tinta gastada */
+  --papel: #efe9dc;
+  --papel-2: #d9cfba;
+  --tinta: #161412;
+  --tinta-2: #4a4540;
 
   /* Tipografías: títulos, texto y cifras */
   --font-marca: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-ui: 'Barlow', system-ui, sans-serif;
   --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-titular: 'F-Uno Titular', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  /* [MD21] La letra de imprenta del periódico */
+  --font-prensa: Georgia, 'Times New Roman', serif;
 
   /* Escala de letra cerrada: ocho tamaños, ninguno por debajo de 14 px */
   --letra-1: 14px;

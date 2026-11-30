@@ -7,6 +7,8 @@ import { detectPositionChanges } from './positionChanges';
 import { FlagIcon } from './FlagIcon';
 import { CompoundBadge } from './CompoundBadge';
 import { carFlags } from '../simulation/Wall';
+import { activeRegulation } from '../rules/regulations';
+import { OwnTag } from './OwnTag';
 
 interface LeaderboardProps {
   cars: CarState[];
@@ -16,6 +18,8 @@ interface LeaderboardProps {
   leaderLap: number;
   // [Q13] Estimación de reincorporación del piloto objetivo (motor), o motivo por el que no hay.
   rejoin?: RejoinEstimate | null;
+  /** [MD23] Tus coches: sus filas van marcadas («Tuyo», franja y tinte de tu equipo) y salen en la cabecera «Tus pilotos». */
+  ownCarIds?: number[];
 }
 
 export const Leaderboard: React.FC<LeaderboardProps> = ({
@@ -23,7 +27,8 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
   selectedCarId,
   onSelectCar,
   fastestLapDriverName,
-  rejoin = null
+  rejoin = null,
+  ownCarIds = [],
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // Q23: el motor solo conserva previousPosition durante el paso del adelantamiento; la torre recuerda
@@ -71,6 +76,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
   };
 
   const sortedCars = [...cars].sort((a, b) => a.currentPosition - b.currentPosition);
+  const ownCars = sortedCars.filter(car => ownCarIds.includes(car.id));
   const leader = sortedCars.find(c => c.status !== 'out') || sortedCars[0];
   const leaderProgress = leader ? leader.progress : 0;
   const leaderFloorLap = Math.max(0, Math.floor(leaderProgress));
@@ -138,6 +144,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
           const isFastest = fastestLapDriverName === `${car.driver.firstName} ${car.driver.lastName}`;
           const isLeader = idx === 0 && car.status !== 'out';
           const isOut = car.status === 'out';
+          const isOwn = ownCarIds.includes(car.id);
           const delta = isOut ? 0 : positionDelta(car);
           const pitStatus = isOut ? null : car.pitStop.waitingForBox ? 'queue' : (car.pitStop.isPitting || car.isInPitLane) ? 'pitting' : null;
           // [R24] La misma marca que el panel y el minimapa: DRS, boxes y sanción pendiente.
@@ -146,11 +153,12 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
           return (
             <React.Fragment key={car.id}>
             <div
-              className={`${styles.row} ${isSelected ? styles.selected : ''} ${isLeader ? styles.leaderRow : ''} ${isOut ? styles.outRow : ''}`}
+              className={`${styles.row} ${isSelected ? styles.selected : ''} ${isLeader ? styles.leaderRow : ''} ${isOut ? styles.outRow : ''} ${isOwn ? styles.ownRow : ''}`}
+              data-own={isOwn ? 'true' : undefined}
               onClick={() => onSelectCar(isSelected ? null : car.id)}
               data-flag-drs={!isOut && flags.drs ? flags.drs : undefined} data-flag-pit={!isOut && flags.inPit ? 'true' : undefined}
               data-flag-penalty={!isOut && flags.penalty ? flags.penalty : undefined}
-              style={{ borderLeftColor: isOut ? '#64748b' : car.team.color, opacity: isOut ? 0.6 : 1 }}
+              style={{ borderLeftColor: isOut ? '#64748b' : car.team.color, opacity: isOut ? 0.6 : 1, '--c': car.team.color } as React.CSSProperties}
               title={isOut ? `ABANDONO: ${car.dnfReason || 'Fallo mecánico'}` : isSelected ? `Clic para deseleccionar y volver a vista general (Overview)` : `Clic para seguir a ${car.driver.firstName} ${car.driver.lastName}`}
             >
               {/* Posición */}
@@ -176,6 +184,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                   <FlagIcon country={car.driver.country} emoji={car.driver.countryFlag} size={11} />
                   <span className={styles.driverCode}>{car.driver.code}</span>
                   <span className={styles.driverLastName}>{car.driver.lastName}</span>
+                  {isOwn && <OwnTag own compact color={car.team.color} />}
                   {isFastest && !isOut && (
                     <span className={styles.fastestLapBadge} title="Vuelta rápida de carrera">
                       <Timer size={9} color="#c084fc" />
@@ -201,7 +210,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                     {car.pitStop.totalPitStops > 0 && (
                       <span className={styles.pitCountBadge}>{car.pitStop.totalPitStops}P</span>
                     )}
-                    {flags.drs === 'abierto' && <span className={styles.pitCountBadge} style={{ color: '#22c55e' }} title="DRS abierto">DRS</span>}
+                    {flags.drs === 'abierto' && <span className={styles.pitCountBadge} style={{ color: '#22c55e' }} title={activeRegulation().overtakeName === 'DRS' ? 'DRS abierto' : 'Adelantamiento activo'}>{activeRegulation().overtakeName === 'DRS' ? 'DRS' : 'ADEL'}</span>}
                     {flags.penalty && <span className={styles.pitCountBadge} style={{ color: '#fbbf24' }} title={`Sanción pendiente: ${flags.penalty}`}>SAN</span>}
                   </>
                 )}
@@ -233,6 +242,19 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
           data-rejoin-reason={rejoin.reason}
         >
           {`Reincorporación ${rejoinCar?.driver.code ?? ''}: no disponible · ${rejoin.reason}`}
+        </div>
+      )}
+      {/* [MD23] Tus pilotos, siempre a la vista: con su puesto; pulsando, los sigues. Va detrás de la lista en el código
+          (los tiempos se leen empezando por el líder) y arriba en pantalla (order en el CSS). */}
+      {ownCars.length > 0 && (
+        <div className={styles.ownBar} data-own-bar>
+          <span className={styles.ownBarLabel}>Tus pilotos</span>
+          {ownCars.map(car => (
+            <button key={car.id} type="button" className={styles.ownChip} data-own-car={car.id} aria-pressed={car.id === selectedCarId}
+              style={{ '--c': car.team.color } as React.CSSProperties} onClick={() => onSelectCar(car.id)} title={`Seguir a ${car.driver.firstName} ${car.driver.lastName}`}>
+              <b>{car.driver.code}</b>{car.status === 'out' ? 'DNF' : `P${car.currentPosition}`}
+            </button>
+          ))}
         </div>
       )}
     </div>

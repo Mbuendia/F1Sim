@@ -10,7 +10,7 @@ import { SAFETY_CAR_LIVERY } from '../data/liveries';
 import { brandStyle } from '../data/brands';
 import type { BrandEmblem } from '../data/brands';
 import { EMBLEMS, LOGOS } from './logos';
-import { liveryTextures, projectedMaterial } from './liveryPaint';
+import { carbonWeave, liveryTextures, projectedMaterial, studioEnvironment } from './liveryPaint';
 import type { CarFrame } from './liveryPaint';
 import type { LiveryArt } from '../data/liveryArt';
 
@@ -635,6 +635,8 @@ export function dressCar(
   root: THREE.Object3D, livery: { primary: string; secondary: string; sponsors: string[]; zones?: Partial<Record<string, string>>; emblem?: string; art?: LiveryArt; artKey?: string; numberColor?: string; decalSlots?: Partial<Record<string, string>> }, number: number, compoundColor: string,
 ): () => void {
   applyLivery(root, liveryColors(livery, compoundColor));
+  // [MD18] Acabado de los alerones (son piezas aparte del modelo; la livery no añade ninguna).
+  finishWings(root, livery.art?.finish?.wings);
   // [TL4] Librea dibujada: la carrocería lee el dibujo proyectado y los rótulos sueltos se apagan (salvo los dorsales).
   const frame = root.userData.carFrame as CarFrame | undefined;
   if (livery.art && frame) {
@@ -677,6 +679,26 @@ export function dressCar(
     }
   });
   return () => { for (const texture of textures) texture.dispose(); };
+}
+
+/** [MD18] Materiales de los alerones: el acabado elegido (o el del modelo, guardado la primera vez). */
+const WING_ZONES = new Set(['zona_alerones', 'zona_placas']);
+function finishWings(root: THREE.Object3D, finish: { roughness: number; metalness: number; carbon: number } | undefined): void {
+  root.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of materialsOf(mesh)) {
+      if (!WING_ZONES.has(m.name)) continue;
+      const mat = m as THREE.MeshStandardMaterial;
+      const saved = (mat.userData.original ??= { roughness: mat.roughness, metalness: mat.metalness, map: mat.map, envMap: mat.envMap });
+      mat.roughness = finish ? finish.roughness : saved.roughness;
+      mat.metalness = finish ? finish.metalness : saved.metalness;
+      mat.envMap = finish ? studioEnvironment() : saved.envMap;
+      mat.map = finish?.carbon ? carbonWeave() : saved.map;
+      if (finish?.carbon) mat.color.set('#ffffff');
+      mat.needsUpdate = true;
+    }
+  });
 }
 
 /** [TL4] Zonas de la carrocería que pinta la librea dibujada. */

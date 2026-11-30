@@ -20,6 +20,8 @@ import { RightStatsPanel } from './RightStatsPanel';
 import { BottomTelemetryDock } from './BottomTelemetryDock';
 import { StintTimeline } from './StintTimeline';
 import { WallPanel } from './WallPanel';
+import { OwnTag } from './OwnTag';
+import { planCalibration, planCarOf } from '../simulation/PlanCalibration';
 import type { WallReading } from '../simulation/Wall';
 import type { RaceFlagState, SafetyCarState, CarState, TrackWeatherState, StartLightState } from '../types/f1';
 import type { RainForecast } from '../simulation/WeatherForecast';
@@ -135,7 +137,8 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
       {/* [MJ11, 20/11/2026] Antes de la salida, el invitado planifica sus coches; la salida la da el anfitrión. */}
       {player && slow?.light === 'idle' && own.length > 0 && (
         <RacePlanScreen role="invitado" totalLaps={slow.totalLaps} circuitId={circuitId} look={{ team: own[0].team, number: own[0].driver.number, compound: own[0].tires.compound }}
-          cars={own.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: null, grid: c.currentPosition || undefined }))}
+          cars={own.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: null, grid: c.currentPosition || undefined,
+            calibration: circuitId ? planCalibration(circuitId, planCarOf(c as unknown as Parameters<typeof planCarOf>[0], circuitId), c.currentPosition || 1, cars.length) : null }))}
           onConfirm={async plans => { for (const [id, plan] of Object.entries(plans)) for (const order of planOrders(Number(id), plan)) await onOrder(order); }} />
       )}
       {leaveAsk && <LeaveRaceDialog kind={player ? 'invitado' : 'espectador'} roomCode={roomCode} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); onLeave(); }} />}
@@ -169,15 +172,18 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
               <header className={s.detailHead}>
                 <b style={{ borderLeft: `4px solid ${detail.team.color}`, paddingLeft: 8 }}>{detail.driver.code} · P{detail.currentPosition}</b>
                 <span className={s.dim}>{detail.team.name}</span>
+                {player && <OwnTag own={detailOwn} code={detail.driver.code} color={detail.team.color} />}
                 <button type="button" className={s.ghost} onClick={() => onSelectCar?.(null)} aria-label="Cerrar detalle"><X size={16} aria-hidden="true" /></button>
               </header>
               {detailOwn ? (
                 <>
-                  <BottomTelemetryDock car={detail as unknown as CarState} onSelectCar={id => onSelectCar?.(id)} compact />
+                  <BottomTelemetryDock car={detail as unknown as CarState} onSelectCar={id => onSelectCar?.(id)} compact own />
                   <StintTimeline stints={(detail as unknown as CarState).pitStop?.stints ?? []} currentLap={detail.currentLap} totalLaps={slow?.totalLaps ?? 0} />
                   <WallPanel reading={reading} />
                 </>
               ) : (
+                <>
+                {player && <WallPanel reading={null} rival={{ code: detail.driver.code }} />}
                 <dl className={s.facts} data-rival>
                   <div><dt>Última vuelta</dt><dd>{detail.lastLapTime ? formatLapTime(detail.lastLapTime) : '—'}</dd></div>
                   <div><dt>Mejor vuelta</dt><dd>{detail.bestLapTime ? formatLapTime(detail.bestLapTime) : '—'}</dd></div>
@@ -186,6 +192,7 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
                   <div><dt>Paradas</dt><dd>{(detail as unknown as CarState).pitStop?.totalPitStops ?? 0}</dd></div>
                   <div><dt>A líder</dt><dd>{detail.currentPosition === 1 ? 'Líder' : `+${detail.gapToLeaderSec.toFixed(1)} s`}</dd></div>
                 </dl>
+                </>
               )}
             </section>
           )}
@@ -198,14 +205,14 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
             </div>
           )}
           <section className={s.timing} data-timing hidden={player && tab !== 'tiempos'}>
-            <Leaderboard cars={cars} selectedCarId={selectedCarId} onSelectCar={id => onSelectCar?.(id)} fastestLapDriverName={slow?.fastestLap?.driverName ?? null} leaderLap={slow?.lap ?? 0} />
+            <Leaderboard cars={cars} selectedCarId={selectedCarId} onSelectCar={id => onSelectCar?.(id)} fastestLapDriverName={slow?.fastestLap?.driverName ?? null} leaderLap={slow?.lap ?? 0} ownCarIds={own.map(car => car.id)} />
           </section>
           {/* [MJ3, 19/11/2026] El tiempo, con el mismo panel que el anfitrión (cielo, temperaturas, agua, radar y previsión). */}
           <section className={s.weather} data-weather hidden={player && tab !== 'tiempo'}>
             {(!player || tab === 'tiempo') && (
               <RightStatsPanel car={null} defaultCar={(own[0] ?? cars[0] ?? null) as unknown as CarState | null} totalLaps={slow?.totalLaps ?? 0}
                 overallBestS1={slow?.bestSectors?.[0] ?? null} overallBestS2={slow?.bestSectors?.[1] ?? null} overallBestS3={slow?.bestSectors?.[2] ?? null}
-                weather={(slow?.weatherState as TrackWeatherState | undefined) ?? undefined} rainForecast={(slow?.forecast as RainForecast | null | undefined) ?? null} initialTab="track_weather" />
+                weather={(slow?.weatherState as TrackWeatherState | undefined) ?? undefined} rainForecast={(slow?.forecast as RainForecast | null | undefined) ?? null} initialTab="track_weather" ownCarIds={own.map(car => car.id)} />
             )}
           </section>
           {player && (

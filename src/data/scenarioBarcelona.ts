@@ -53,30 +53,34 @@ export const barcelonaScenario: CircuitScenario = {
 
   // ── PIANOS LOCALIZADOS EN CURVAS ──
   // Solo en entradas, ápices y salidas — nunca en rectas
+  // [MD22] Pianos en las curvas (generado con scripts/build-kerbs.mjs): interior en el vértice, exterior a la salida.
   kerbs: [
-    // T1 entrada/salida
-    { startT: 0.086, endT: 0.126, side: 'both', style: 'standard' },
-    // T3 gran arco peraltado
-    { startT: 0.166, endT: 0.206, side: 'both', style: 'standard' },
-    // T4 Repsol
-    { startT: 0.236, endT: 0.276, side: 'both', style: 'standard' },
-    // T5 Seat (chicana lenta)
-    { startT: 0.316, endT: 0.356, side: 'both', style: 'sausage' },
-    // T7/T8
-    { startT: 0.426, endT: 0.476, side: 'both', style: 'standard' },
-    // T9
-    { startT: 0.506, endT: 0.536, side: 'left', style: 'standard' },
-    // T10 La Caixa
-    { startT: 0.576, endT: 0.616, side: 'both', style: 'standard' },
-    // T12 chicana
-    { startT: 0.696, endT: 0.726, side: 'both', style: 'sausage' },
-    // T13
-    { startT: 0.736, endT: 0.766, side: 'both', style: 'standard' },
-    // T14/T15
-    { startT: 0.816, endT: 0.866, side: 'right', style: 'standard' },
-    // T16 última curva
-    { startT: 0.926, endT: 0.976, side: 'both', style: 'standard' },
+    { startT: 0.1721, endT: 0.1835, side: 'left', style: 'standard' }, // curva 1, interior
+    { startT: 0.1815, endT: 0.1929, side: 'right', style: 'standard' }, // curva 1, exterior
+    { startT: 0.1884, endT: 0.1998, side: 'right', style: 'standard' }, // curva 2, interior
+    { startT: 0.2002, endT: 0.2133, side: 'left', style: 'standard' }, // curva 2, exterior
+    { startT: 0.2174, endT: 0.2369, side: 'left', style: 'standard' }, // curva 3, interior
+    { startT: 0.2639, endT: 0.3136, side: 'right', style: 'standard' }, // curva 3, exterior
+    { startT: 0.3524, endT: 0.3719, side: 'left', style: 'standard' }, // curva 4, interior
+    { startT: 0.383, endT: 0.4168, side: 'right', style: 'standard' }, // curva 4, exterior
+    { startT: 0.4445, endT: 0.46, side: 'right', style: 'standard' }, // curva 5, interior
+    { startT: 0.4592, endT: 0.4768, side: 'left', style: 'standard' }, // curva 5, exterior
+    { startT: 0.5371, endT: 0.5485, side: 'right', style: 'standard' }, // curva 6, interior
+    { startT: 0.5477, endT: 0.5595, side: 'left', style: 'standard' }, // curva 6, exterior
+    { startT: 0.5575, endT: 0.5657, side: 'left', style: 'standard' }, // curva 7, interior
+    { startT: 0.5653, endT: 0.5738, side: 'right', style: 'standard' }, // curva 7, exterior
+    { startT: 0.6032, endT: 0.6211, side: 'left', style: 'standard' }, // curva 8, interior
+    { startT: 0.6236, endT: 0.6464, side: 'right', style: 'standard' }, // curva 8, exterior
+    { startT: 0.7369, endT: 0.7565, side: 'right', style: 'standard' }, // curva 9, interior
+    { startT: 0.7651, endT: 0.7961, side: 'left', style: 'standard' }, // curva 9, exterior
+    { startT: 0.7965, endT: 0.8161, side: 'left', style: 'standard' }, // curva 10, interior
+    { startT: 0.8181, endT: 0.8426, side: 'right', style: 'standard' }, // curva 10, exterior
+    { startT: 0.8532, endT: 0.8719, side: 'left', style: 'standard' }, // curva 11, interior
+    { startT: 0.8752, endT: 0.8997, side: 'right', style: 'standard' }, // curva 11, exterior
+    { startT: 0.9213, endT: 0.9409, side: 'left', style: 'standard' }, // curva 12, interior
+    { startT: 0.9384, endT: 0.9588, side: 'right', style: 'standard' }, // curva 12, exterior
   ],
+  // [MD22] Fin de los pianos generados.
 
   // ── BARRERAS ──
   barriers: [

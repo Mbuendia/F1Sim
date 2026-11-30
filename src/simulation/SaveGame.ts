@@ -1,6 +1,7 @@
 // [R48] Partida guardada: la carrera profesional completa, la selección del paddock y, si la hay, la carrera en curso.
 // Las ranuras viven en el almacenamiento del navegador; el mismo formato se exporta e importa como archivo.
 import type { ChampionshipState } from './Championship';
+import type { ChallengeInfo } from './Challenge';
 import type { DevelopmentState } from './DriverDevelopment';
 import type { ComponentState } from './ComponentPool';
 import type { DevelopmentProgram } from './Development';
@@ -33,6 +34,8 @@ export interface CareerData {
   season?: SeasonState;
   /** [T4.1] Gestión del equipo: dinero y demás (ausente en las partidas anteriores: saldos iniciales). */
   management?: ManagementState;
+  /** [MD1] Partida del modo Desafío, con su semilla (ausente en la carrera profesional). */
+  challenge?: ChallengeInfo;
 }
 
 export interface SaveSelection {
@@ -71,7 +74,7 @@ export interface SlotSummary {
   raceInProgress: { circuitId: string; lap: number; totalLaps: number; finished: boolean } | null;
   sizeChars: number;
   /** [T4.19] Equipo del jugador, temporada, puesto en constructores (null sin carreras) y saldo. Ausentes en los resúmenes anteriores. */
-  team?: { id: string; name: string };
+  team?: { id: string; name: string; /** [MD17] Tu color en el Desafío (sin él, el del equipo). */ color?: string };
   season?: number;
   /** [TL1] Año de la temporada y rondas que tiene (ausentes en los resúmenes anteriores). */
   year?: number;
@@ -184,7 +187,8 @@ function careerStatus(save: SaveGame): Pick<SlotSummary, 'team' | 'season' | 'po
   const teamId = management.playerTeamId;
   const place = constructorsChampionship(save.career.championship).findIndex(team => team.teamId === teamId);
   return {
-    team: { id: teamId, name: TEAMS[teamId]?.shortName ?? teamId }, season: save.career.archive.length + 1,
+    // [MD17] En el Desafío, con tu nombre corto y tu color.
+    team: { id: teamId, name: save.career.challenge?.identity?.shortName ?? TEAMS[teamId]?.shortName ?? teamId, ...(save.career.challenge?.identity ? { color: save.career.challenge.identity.colors[0] } : {}) }, season: save.career.archive.length + 1,
     position: place >= 0 ? place + 1 : null, balance: balanceOf(management.finance, teamId),
   };
 }
@@ -214,7 +218,13 @@ const NO_SPACE = 'No queda espacio en el navegador para esta partida: borra o ex
 
 /** Ranuras de partida: con nombre (una por nombre) y una automática. El índice guarda los resúmenes para listarlas. */
 export class SaveStore {
-  constructor(private storage: StorageLike) {}
+  private indexKey: string;
+  private slotPrefix: string;
+  /** [MD1] `namespace` separa las ranuras de otro modo (el Desafío): cada uno solo ve las suyas y su autoguardado. */
+  constructor(private storage: StorageLike, namespace = '') {
+    this.indexKey = namespace ? `${INDEX_KEY}:${namespace}` : INDEX_KEY;
+    this.slotPrefix = namespace ? `${SLOT_PREFIX}${namespace}:` : SLOT_PREFIX;
+  }
 
   /** Identificador de la ranura de un nombre (no distingue mayúsculas ni espacios de los extremos). */
   static slotId(name: string): string {
@@ -224,7 +234,7 @@ export class SaveStore {
   /** Ranuras guardadas, la más reciente primero. */
   list(): SlotSummary[] {
     let index: unknown;
-    try { index = JSON.parse(this.storage.getItem(INDEX_KEY) ?? '[]'); } catch { index = []; }
+    try { index = JSON.parse(this.storage.getItem(this.indexKey) ?? '[]'); } catch { index = []; }
     const slots = (Array.isArray(index) ? index : []).filter((slot): slot is SlotSummary => isObject(slot) && typeof slot.id === 'string' && typeof slot.savedAt === 'string');
     return slots.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
   }
@@ -234,20 +244,20 @@ export class SaveStore {
     const auto = Boolean(options.auto);
     if (!auto && !save.name.trim()) return { ok: false, error: 'Escribe un nombre para la partida' };
     const id = auto ? AUTOSAVE_ID : SaveStore.slotId(save.name);
-    const key = SLOT_PREFIX + id;
+    const key = this.slotPrefix + id;
     const text = JSON.stringify(save);
     const previous = this.storage.getItem(key);
-    const previousIndex = this.storage.getItem(INDEX_KEY);
+    const previousIndex = this.storage.getItem(this.indexKey);
     try {
       this.storage.setItem(key, text);
       const index = this.list().filter(slot => slot.id !== id);
       index.push(summarize(save, id, auto, text.length));
-      this.storage.setItem(INDEX_KEY, JSON.stringify(index));
+      this.storage.setItem(this.indexKey, JSON.stringify(index));
     } catch {
       // Sin espacio (o almacenamiento bloqueado): se deja todo como estaba.
       try {
         if (previous === null) this.storage.removeItem(key); else this.storage.setItem(key, previous);
-        if (previousIndex === null) this.storage.removeItem(INDEX_KEY); else this.storage.setItem(INDEX_KEY, previousIndex);
+        if (previousIndex === null) this.storage.removeItem(this.indexKey); else this.storage.setItem(this.indexKey, previousIndex);
       } catch { /* el contenido anterior ya cabía; si aun así falla no hay nada más que hacer */ }
       return { ok: false, error: NO_SPACE };
     }
@@ -255,14 +265,14 @@ export class SaveStore {
   }
 
   load(id: string): SaveOutcome {
-    const text = this.storage.getItem(SLOT_PREFIX + id);
+    const text = this.storage.getItem(this.slotPrefix + id);
     if (text === null) return { save: null, errors: ['La partida ya no está guardada en este navegador'], diagnostics: [] };
     return importSave(text);
   }
 
   remove(id: string): void {
-    this.storage.removeItem(SLOT_PREFIX + id);
+    this.storage.removeItem(this.slotPrefix + id);
     const index = this.list().filter(slot => slot.id !== id);
-    try { this.storage.setItem(INDEX_KEY, JSON.stringify(index)); } catch { /* el índice solo se acorta */ }
+    try { this.storage.setItem(this.indexKey, JSON.stringify(index)); } catch { /* el índice solo se acorta */ }
   }
 }

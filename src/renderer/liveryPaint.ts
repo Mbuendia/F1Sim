@@ -2,14 +2,15 @@
 // uno de arriba, y la carrocería los lee según su posición en el coche (attribute carPos, que deja paintZones). Así las
 // líneas finas y los cambios de color salen rectos, sin depender de los triángulos del modelo.
 import * as THREE from 'three';
-import type { ArtShape, LiveryArt } from '../data/liveryArt';
+import type { ArtShape, FinishShape, LiveryArt } from '../data/liveryArt';
 import { EMBLEMS, LOGOS } from './logos';
 
 /** Medidas del coche que necesita la proyección (las deja paintZones en root.userData.carFrame). */
 export interface CarFrame { x0: number; x1: number; xr: number; xf: number; top: number; half: number }
 
 const SIDE_W = 2048, SIDE_H = 512, TOP_H = 512;
-const cache = new Map<string, { sideR: THREE.Texture; sideL: THREE.Texture; top: THREE.Texture }>();
+type LiveryTextures = { sideR: THREE.Texture; sideL: THREE.Texture; top: THREE.Texture; finish?: { sideR: THREE.Texture; sideL: THREE.Texture; top: THREE.Texture } };
+const cache = new Map<string, LiveryTextures>();
 
 const luminance = (hex: string) => {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
@@ -19,7 +20,12 @@ const luminance = (hex: string) => {
 function drawShapes(ctx: CanvasRenderingContext2D, shapes: ArtShape[], X: (u: number) => number, Y: (y: number) => number, pxU: number, pxY: number, under: string, frame: CarFrame) {
   const base = frame.xf - frame.xr;
   for (const s of shapes) {
-    if ('poly' in s) {
+    if ('clip' in s) {
+      // [MD18] El dibujo de una zona, recortado a ella.
+      ctx.save(); ctx.beginPath(); s.clip.forEach(([u, y], i) => (i ? ctx.lineTo(X(u), Y(y)) : ctx.moveTo(X(u), Y(y)))); ctx.closePath(); ctx.clip();
+      drawShapes(ctx, s.shapes, X, Y, pxU, pxY, under, frame);
+      ctx.restore();
+    } else if ('poly' in s) {
       ctx.fillStyle = s.color; ctx.beginPath(); s.poly.forEach(([u, y], i) => (i ? ctx.lineTo(X(u), Y(y)) : ctx.moveTo(X(u), Y(y)))); ctx.closePath(); ctx.fill();
     } else if ('line' in s) {
       ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(1.5, s.width * pxY); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -79,7 +85,7 @@ function sideCanvas(art: LiveryArt, f: CarFrame, mirror: boolean): HTMLCanvasEle
   drawShapes(ctx, shapes, X, Y, SIDE_W / len, SIDE_H / f.top, art.base, f);
   // Logotipos: en su sitio, pero sin reflejar (se leen bien desde los dos lados).
   for (const s of art.side) {
-    if (!('at' in s)) continue;
+    if ('clip' in s || !('at' in s)) continue;
     drawShapes(ctx, [s], X, Y, SIDE_W / len, SIDE_H / f.top, colorUnder(art, s.at[0], s.at[1]), f);
   }
   return c;
@@ -98,6 +104,51 @@ function topCanvas(art: LiveryArt, f: CarFrame): HTMLCanvasElement {
   return c;
 }
 
+/** [MD18] Lienzo de acabados: rugosidad en rojo, metal en verde, carbono en azul; transparente = el material del modelo. */
+function finishCanvas(shapes: FinishShape[], f: CarFrame, view: 'right' | 'left' | 'top'): HTMLCanvasElement {
+  const H = view === 'top' ? TOP_H : SIDE_H;
+  const c = document.createElement('canvas'); c.width = SIDE_W; c.height = H;
+  const ctx = c.getContext('2d')!;
+  const len = f.x1 - f.x0, base = f.xf - f.xr;
+  const nx = (u: number) => (f.xr + u * base - f.x0) / len;
+  const X = (u: number) => (view === 'left' ? 1 - nx(u) : nx(u)) * SIDE_W;
+  const paint = (Y: (y: number) => number) => {
+    for (const s of shapes) {
+      ctx.fillStyle = `rgb(${Math.round(s.roughness * 255)}, ${Math.round(s.metalness * 255)}, ${Math.round(s.carbon * 255)})`;
+      ctx.beginPath(); s.poly.forEach(([u, y], i) => (i ? ctx.lineTo(X(u), Y(y)) : ctx.moveTo(X(u), Y(y)))); ctx.closePath(); ctx.fill();
+    }
+  };
+  if (view === 'top') for (const sign of [1, -1]) paint(z => (0.5 - (sign * z) / (2 * f.half)) * TOP_H);
+  else paint(y => (1 - y / f.top) * SIDE_H);
+  return c;
+}
+
+function dataTexture(c: HTMLCanvasElement): THREE.Texture {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+/** [MD18] Materiales hechos en Blender: el entorno de estudio (reflejos del cromado y del brillo) y la sarga de carbono. */
+let envTexture: THREE.Texture | null = null, carbonTexture: THREE.Texture | null = null;
+function finishMaps(): { env: THREE.Texture; carbon: THREE.Texture } {
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  if (!envTexture) {
+    envTexture = new THREE.TextureLoader().load(`${base}estetica/estudio-entorno.webp`);
+    envTexture.mapping = THREE.EquirectangularReflectionMapping; envTexture.colorSpace = THREE.SRGBColorSpace;
+  }
+  if (!carbonTexture) {
+    carbonTexture = new THREE.TextureLoader().load(`${base}estetica/carbono-sarga.webp`);
+    carbonTexture.wrapS = carbonTexture.wrapT = THREE.RepeatWrapping; carbonTexture.colorSpace = THREE.SRGBColorSpace; carbonTexture.anisotropy = 8;
+  }
+  return { env: envTexture, carbon: carbonTexture };
+}
+
+/** [MD18] Entorno de estudio hecho en Blender, para los materiales de tu coche y de sus piezas estéticas. */
+export function studioEnvironment(): THREE.Texture { return finishMaps().env; }
+/** [MD18] La sarga de carbono hecha en Blender. */
+export function carbonWeave(): THREE.Texture { return finishMaps().carbon; }
+
 function texture(c: HTMLCanvasElement): THREE.Texture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -108,17 +159,29 @@ function texture(c: HTMLCanvasElement): THREE.Texture {
 export function liveryTextures(key: string, art: LiveryArt, f: CarFrame) {
   const k = `${key}|${f.x0.toFixed(2)}|${f.x1.toFixed(2)}|${f.top.toFixed(2)}`;
   let t = cache.get(k);
-  if (!t) { t = { sideR: texture(sideCanvas(art, f, false)), sideL: texture(sideCanvas(art, f, true)), top: texture(topCanvas(art, f)) }; cache.set(k, t); }
+  if (!t) {
+    t = { sideR: texture(sideCanvas(art, f, false)), sideL: texture(sideCanvas(art, f, true)), top: texture(topCanvas(art, f)) };
+    // [MD18] Con acabados, sus lienzos (proyectados igual que el dibujo).
+    if (art.finish) t.finish = { sideR: dataTexture(finishCanvas(art.finish.side, f, 'right')), sideL: dataTexture(finishCanvas(art.finish.side, f, 'left')), top: dataTexture(finishCanvas(art.finish.top, f, 'top')) };
+    cache.set(k, t);
+  }
   return t;
 }
 
 /** Material de carrocería que lee la librea proyectada. */
-export function projectedMaterial(src: THREE.Material, tex: ReturnType<typeof liveryTextures>, f: CarFrame): THREE.Material {
+export function projectedMaterial(src: THREE.Material, tex: LiveryTextures, f: CarFrame): THREE.Material {
   const m = (src as THREE.MeshStandardMaterial).clone();
   m.name = src.name;
   m.color = new THREE.Color('#ffffff');
   const frame = new THREE.Vector4(f.x0, f.x1 - f.x0, f.top, f.half);
+  const fin = tex.finish;
+  // [MD18] Acabados: el entorno de estudio hecho en Blender da los reflejos del cromado y del brillo.
+  if (fin) { m.envMap = finishMaps().env; m.envMapIntensity = 1; }
   m.onBeforeCompile = shader => {
+    if (fin) {
+      shader.uniforms.lvFinR = { value: fin.sideR }; shader.uniforms.lvFinL = { value: fin.sideL }; shader.uniforms.lvFinT = { value: fin.top };
+      shader.uniforms.lvCarbon = { value: finishMaps().carbon };
+    }
     shader.uniforms.lvSideR = { value: tex.sideR };
     shader.uniforms.lvSideL = { value: tex.sideL };
     shader.uniforms.lvTop = { value: tex.top };
@@ -138,7 +201,15 @@ export function projectedMaterial(src: THREE.Material, tex: ReturnType<typeof li
         float lvWs = pow(lvA.z, 4.0) + 0.6 * pow(lvA.x, 4.0);
         float lvWt = pow(lvA.y, 16.0);
         diffuseColor.rgb *= (lvS.rgb * lvWs + lvT.rgb * lvWt) / max(lvWs + lvWt, 1e-4);`);
+    if (fin) {
+      // [MD18] El acabado de cada zona: rugosidad y metal, y la sarga de carbono a la vista (proyectada en tres planos).
+      shader.fragmentShader = shader.fragmentShader
+        .replace('uniform vec4 lvFrame;', 'uniform vec4 lvFrame;\nuniform sampler2D lvFinR;\nuniform sampler2D lvFinL;\nuniform sampler2D lvFinT;\nuniform sampler2D lvCarbon;')
+        .replace("diffuseColor.rgb *= (lvS.rgb * lvWs + lvT.rgb * lvWt) / max(lvWs + lvWt, 1e-4);", "diffuseColor.rgb *= (lvS.rgb * lvWs + lvT.rgb * lvWt) / max(lvWs + lvWt, 1e-4);\n        vec4 lvFS = vCarPos.z >= 0.0 ? texture2D(lvFinR, vec2(lvU, lvV)) : texture2D(lvFinL, vec2(1.0 - lvU, lvV));\n        vec4 lvFT = texture2D(lvFinT, vec2(lvU, 0.5 + vCarPos.z / (2.0 * lvFrame.w)));\n        vec4 lvF = (lvFS * lvWs + lvFT * lvWt) / max(lvWs + lvWt, 1e-4);\n        vec3 lvTw = pow(lvA, vec3(4.0)); lvTw /= max(lvTw.x + lvTw.y + lvTw.z, 1e-4);\n        vec3 lvCarbonRGB = texture2D(lvCarbon, vCarPos.zy * 9.0).rgb * lvTw.x + texture2D(lvCarbon, vCarPos.xz * 9.0).rgb * lvTw.y + texture2D(lvCarbon, vCarPos.xy * 9.0).rgb * lvTw.z;\n        diffuseColor.rgb = mix(diffuseColor.rgb, lvCarbonRGB, lvF.b * lvF.a);")
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, lvF.r, lvF.a);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, lvF.g, lvF.a);');
+    }
   };
-  m.customProgramCacheKey = () => 'livery-proyectada';
+  m.customProgramCacheKey = () => (fin ? 'livery-proyectada-acabados' : 'livery-proyectada');
   return m;
 }
