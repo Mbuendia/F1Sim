@@ -30,16 +30,17 @@ paradas y las ordena de la mejor a la peor:
 
 ## Lo que sale con las curvas de ahora
 
-| Circuito | Óptima | Cruce |
-|---|---|---|
-| Barcelona | 3 paradas: blando 15 → blando 15 → blando 15 → medio 21 | 3 compensan frente a 2 por debajo de 35,6 s (la parada cuesta 22,4 s) |
-| Monza | 2 paradas: blando 14 → blando 14 → medio 25 | 2 frente a 1 por debajo de 28,9 s; 3 frente a 2 por debajo de 11,2 s |
-| Mónaco | 3 paradas: medio 24 → medio 24 → blando 15 → blando 15 | 3 frente a 2 por debajo de 54,5 s |
+*Puesto al día con MD25 (03/12/2026): diferencia de ritmo real entre compuestos y estrés de neumáticos de cada circuito.*
 
-En 22 de los 23 circuitos la óptima es de tres paradas. Es lo que dice el motor: en sus curvas el blando es más de
-1 s por vuelta más rápido que el medio y apenas se degrada (unos 0,09 s por vuelta en Barcelona) hasta la caída, así
-que compensa parar mucho. En la realidad el salto entre compuestos es menor y la degradación mayor, y lo normal es
-una o dos paradas. Ajustar el modelo de neumáticos a la realidad queda fuera de ES3.
+| Circuito | Óptima |
+|---|---|
+| Barcelona | 2 paradas: medio 22 → medio 21 → duro 23 |
+| Monza | 1 parada: blando 18 → duro 35 |
+| Mónaco | 2 paradas: blando 19 → medio 30 → medio 29 (tres juegos obligatorios) |
+
+Con las curvas de antes, la óptima era de tres paradas en 22 de los 23 circuitos (el blando iba más de 1 s por vuelta
+más rápido que el medio). Desde MD25 salen 11 circuitos a una parada, 11 a dos y uno a tres: Hungría, donde la de dos
+paradas queda a 1,1 s. La tabla de los 23 está en `docs/md25-neumaticos.md`.
 
 ## Cómo se prueba
 

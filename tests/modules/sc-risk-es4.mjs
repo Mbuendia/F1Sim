@@ -67,12 +67,14 @@ export default async function run({ server, assert, test }) {
   });
 
   await test('ES4.3: la óptima esperada y su frase', () => {
-    const many = run1('las-vegas', { scPercent: 100, vscPercent: 100 });
+    // [MD25, autorizado por el usuario el 03/12/2026 («Si»)] Bahréin en vez de Las Vegas: con estrés «Baja» Las Vegas va
+    // a una parada y el Safety Car ya no le cambia la óptima.
+    const many = run1('bahrain', { scPercent: 100, vscPercent: 100 });
     const differs = many.expectedBest && many.best && many.expectedBest !== many.best && many.expectedBest.expectedSec < many.best.expectedSec;
     const says = /compensa/.test(O.riskText(many) ?? '') && O.riskText(many).includes(O.strategyText(many.expectedBest)) && /10 de cada 10/.test(O.riskText(many));
     const same = run1('barcelona');
     const one = same.expectedBest === same.best && /sigue siendo la misma/.test(O.riskText(same) ?? '');
-    assert(differs && says && one, 'ES4: con Safety Car en todas las carreras de Las Vegas, la óptima esperada no es la de sin incidencias y la frase dice cuál compensa y por qué; en Barcelona coinciden y se dice que la óptima sigue siendo la misma',
+    assert(differs && says && one, 'ES4: con Safety Car en todas las carreras de Bahréin, la óptima esperada no es la de sin incidencias y la frase dice cuál compensa y por qué; en Barcelona coinciden y se dice que la óptima sigue siendo la misma',
       JSON.stringify({ differs, says, one, frase: O.riskText(many) }));
   });
 

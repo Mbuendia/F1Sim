@@ -703,6 +703,7 @@ export const modules = [
   { "id": "kerbs-md22", "tasks": ["MD22"], "sprint": "17", "kind": "contract" },
   { "id": "own-drivers-md23", "tasks": ["MD23"], "sprint": "17", "kind": "contract" },
   { "id": "plan-md24", "tasks": ["MD24"], "sprint": "17", "kind": "contract" },
+  { "id": "tyres-md25", "tasks": ["MD25"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

@@ -19,10 +19,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // son las de antes de VS3 con el pit lane de ES2. Monza, sin paradas, sigue idéntica.
 // [ES7, autorizado por el usuario el 26/11/2026 («Sí, cámbialas»)] Con las propuestas «Plan lluvia» en el estado, cambia la de Mónaco forzando 38,5 °C (antes 16a3bcf8…); la
 // carrera es la misma.
+// [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Con la diferencia real entre compuestos y el estrés de cada circuito cambian las
+// tres, forzando 38,5 °C (antes 3382658b…, c7b7692a… y 9561b090…).
 const BEFORE_VS3 = {
-  'monza-seco': '3382658b1c9db1acd54b9eb48a29cc79c9ad99212858fcf0edae9e80bcdd05db',
-  'monaco-lluvia-sc': 'c7b7692a094d2e8d5ca4979feb1501da1f8686b99aab053767440ad14807c67a',
-  'spa-vsc-roja-ordenes': '9561b0909a04f29c418ffa336aee529eff232991c1f43e50ccd759f37b6b5730',
+  'monza-seco': '1ea13f0e8d8cc747fd45cebfcc55524879637168fbee9b004d3373bee5698784',
+  'monaco-lluvia-sc': '594b8b56f3a44d3c8340f6732a9bf6c8587b0749e237c53dd0ba86ec51156088',
+  'spa-vsc-roja-ordenes': '46b639419345d379cb5f07250e7e5974fb42a5886b100d22cb32c5752429c23a',
 };
 const LAP_S = 90, DT = 0.25;
 

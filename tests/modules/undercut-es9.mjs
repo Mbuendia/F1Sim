@@ -20,7 +20,9 @@ export default async function run({ server, assert, test }) {
   const lapT = (id, c, age) => O.tyreLapSec(curves(id)[c], age);
 
   await test('ES9.1: la ganancia cuadra con la suma a mano', () => {
-    const id = 'barcelona', rival = { compound: 'medium', stopLap: 21, next: 'soft' }, own = { compound: 'medium', next: 'soft' };
+    // [MD25, autorizado por el usuario el 03/12/2026 («Si»)] El rival para en la vuelta 17 (antes, 21): con el estrés
+    // «Alta» de Barcelona el medio cae en la vuelta 22 y parar 5 vueltas después de la 21 ya no se puede.
+    const id = 'barcelona', rival = { compound: 'medium', stopLap: 17, next: 'soft' }, own = { compound: 'medium', next: 'soft' };
     const table = U.undercutTable(id, own, rival, 66);
     const hand = off => {
       if (off < 0) {

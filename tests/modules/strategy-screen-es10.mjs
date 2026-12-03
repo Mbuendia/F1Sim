@@ -29,8 +29,10 @@ export default async function run({ server, assert, test }) {
       const e = O.evaluatePlan({ ...opts, ...asPlan(st) });
       return Math.abs(e.totalSec - st.totalSec) < 1e-6 && Math.abs(e.expectedSec - st.expectedSec) < 1e-6 && Math.abs(e.deltaSec - st.deltaSec) < 1e-6 && !e.overCliff;
     });
-    const over = O.evaluatePlan({ circuitId: 'barcelona', totalLaps: 66, compound: 'medium', stops: [{ lap: 30, compound: 'hard' }] });
-    const warns = over.overCliff?.compound === 'medium' && over.overCliff.lap === 30 && over.overCliff.life === 27 && !Number.isFinite(over.totalSec);
+    // [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Con estrés «Alta» el medio dura 22 vueltas en Barcelona (antes 27): la tanda
+    // que se pasa para en la vuelta 25 (antes, 30).
+    const over = O.evaluatePlan({ circuitId: 'barcelona', totalLaps: 66, compound: 'medium', stops: [{ lap: 25, compound: 'hard' }] });
+    const warns = over.overCliff?.compound === 'medium' && over.overCliff.lap === 25 && over.overCliff.life === 22 && !Number.isFinite(over.totalSec);
     const html = renderToStaticMarkup(createElement(Screen.RacePlanScreen, { cars: [{ id: 1, code: 'NOR', number: 4, color: '#f80', compound: 'medium' }], totalLaps: 66, role: 'solo', onConfirm: () => {}, circuitId: 'barcelona' }));
     const shown = /data-plan-time="over"/.test(html) && html.includes('El medio no llega a la vuelta 30');
     assert(same && warns && shown, 'ES10: el tiempo de un plan (total, esperado y diferencia con la óptima) es el mismo que da el optimizador para esa estrategia; si una tanda pasa de la vida de su neumático, se avisa en la pantalla',

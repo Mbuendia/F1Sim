@@ -56,11 +56,11 @@ de sus 7 últimas carreras (29 %), aunque sí VSC en 3.
 
 ## Lo que sale con las curvas de ahora
 
-Con las probabilidades reales, la óptima esperada coincide con la óptima sin incidencias en los 23 circuitos: las
-estrategias de tres paradas que salen con las curvas del motor (ES3) ya tienen una parada cerca de cualquier vuelta y
-aprovechan casi cualquier neutralización. Solo con mucho más riesgo cambia: en Las Vegas con Safety Car y VSC en todas
-las carreras, compensa una de dos paradas. Si el modelo de neumáticos se ajusta a la realidad (menos diferencia entre
-compuestos y más degradación), las estrategias de una y dos paradas se acercan y el riesgo pesará más.
+*Puesto al día con MD25 (03/12/2026).* Con las probabilidades reales, la óptima esperada coincide con la óptima sin
+incidencias en 22 de los 23 circuitos; en Suzuka, contando con el Safety Car, compensa otra de dos paradas (medio →
+duro → medio). Con Safety Car y VSC en todas las carreras cambia en más circuitos: en Baréin compensa medio → duro →
+duro, y de media gana 1,7 s a la óptima sin incidencias. (Antes de MD25, con tres paradas en casi todos, coincidían
+en los 23 y el ejemplo de mucho riesgo era Las Vegas, que ahora va a una parada.)
 
 ## Dónde se ve
 

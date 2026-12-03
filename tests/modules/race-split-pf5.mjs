@@ -24,10 +24,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // sin paradas, sigue idéntica.
 // [ES7, autorizado por el usuario el 26/11/2026 («Sí, cámbialas»)] En la carrera con lluvia el muro propone «Plan lluvia» a los coches del jugador y esas propuestas van en el
 // estado: cambia la huella de Mónaco (antes b3afbbef…). Sin las propuestas la carrera sale idéntica (comprobado). Monza y Spa, igual.
+// [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Diferencia real entre compuestos y estrés de neumáticos de cada circuito:
+// cambian las tres huellas (antes 465b6e28…, b8c8c890… y 51788a0c…).
 const BEFORE = {
-  'monza-seco': '465b6e28f76606f87867681b3f8f791afba70903750f0ef3b65a71a29c83c674',
-  'monaco-lluvia-sc': 'b8c8c890ae6853296ec899701db7d2956b7c3f6600c75d42f77a174350809045',
-  'spa-vsc-roja-ordenes': '51788a0cccfa0877a0c7e495e349ce67c42c4fa705c121a2315bffb0a6c414be',
+  'monza-seco': '4801e1198af8318210c316760e6b62e204fe13db008b1e94e5a69dfcefb90c3e',
+  'monaco-lluvia-sc': 'ee34422b42a1452fdb39a9713e4b9ac534901069c02eb097ee94c9b88c3e9fb0',
+  'spa-vsc-roja-ordenes': '43f346f0541fce3c1025221fa8089c7f153ad02c39515bce0347452a5d385bbb',
 };
 const MODULES = ['carStep', 'neutralization', 'weather', 'teamOrders', 'wall', 'startAndResult'];
 
