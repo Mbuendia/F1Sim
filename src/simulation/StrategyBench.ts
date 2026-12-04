@@ -32,6 +32,8 @@ export function benchRace(circuitId: string, plan: BenchPlan, opts: { alone: boo
   const grid = opts.grid ?? BENCH_GRID;
   const sim = new RaceSimulation(circuitId);
   sim.seededPreparation = true;
+  // [MD26] Sin errores de pilotaje: el banco mide la previsión de la estrategia, no el Safety Car.
+  sim.driverErrors = false;
   sim.setSeed(opts.seed);
   // La preparación (reparto de la carrera) se rehace con la semilla, como en las huellas de carrera: si no, usa azar sin semilla.
   sim.setCircuit(circuitId);

@@ -21,10 +21,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // carrera es la misma.
 // [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Con la diferencia real entre compuestos y el estrés de cada circuito cambian las
 // tres, forzando 38,5 °C (antes 3382658b…, c7b7692a… y 9561b090…).
+// [MD26, autorizado por el usuario el 03/12/2026 («Sí, actualízalas»)] Con los errores de pilotaje y la nueva decisión de Safety Car o VSC cambian las
+// tres, forzando 38,5 °C (antes 1ea13f0e…, 594b8b56… y 46b63941…).
 const BEFORE_VS3 = {
-  'monza-seco': '1ea13f0e8d8cc747fd45cebfcc55524879637168fbee9b004d3373bee5698784',
-  'monaco-lluvia-sc': '594b8b56f3a44d3c8340f6732a9bf6c8587b0749e237c53dd0ba86ec51156088',
-  'spa-vsc-roja-ordenes': '46b639419345d379cb5f07250e7e5974fb42a5886b100d22cb32c5752429c23a',
+  'monza-seco': '786a0ca2e1d5fa099baa5fb89c9ea53c736061b7d5ff63e01012754ef184e182',
+  'monaco-lluvia-sc': 'c6b4e74ce2bcb0c8c1ba02cd4e8884b37b8e969cec137ca8edd8e8ebfde14198',
+  'spa-vsc-roja-ordenes': '46ad34aa271227e196ae173261ebd808554fbc3e7d16e7355ae582473b291ae3',
 };
 const LAP_S = 90, DT = 0.25;
 

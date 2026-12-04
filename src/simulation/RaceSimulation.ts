@@ -781,6 +781,8 @@ export class RaceSimulation {
    * Apagado, la preparación sortea como siempre.
    */
   seededPreparation = false;
+  /** [MD26] Errores de pilotaje con la frecuencia del circuito (el banco de estrategia los quita). */
+  driverErrors = true;
 
   /** Prepara la carrera. */
   initRace() {
@@ -1217,6 +1219,8 @@ export class RaceSimulation {
       if (!this.lapNeutralized) this.greenLapsLed += leadLap - this.lastLeaderLap;
       this.lastLeaderLap = leadLap;
       this.lapNeutralized = false;
+      // [MD26] Error de pilotaje con la frecuencia del circuito (una tirada por vuelta del líder).
+      neutralization.rollDriverError(this);
     }
     if (this.isNeutralized()) this.lapNeutralized = true;
 
@@ -1524,7 +1528,8 @@ export class RaceSimulation {
       : benefit.kind === 'none' ? 'Sin efecto.' : 'Solo información para el muro; no cambia nada en el coche.';
 
     const event: D20LuckEvent = {
-      id: `d20_${Date.now()}_${++this.luckEventSeq}_${roll}`,
+      // [MD26] Con el reloj de la carrera y no con Date.now: misma semilla, misma carrera.
+      id: `d20_${Math.round(this.raceTimeSec * 1000)}_${++this.luckEventSeq}_${roll}`,
       variant: RaceSimulation.LUCK_VARIANT_LABEL,
       cause: `Tirada ${roll} tras ${triggerType === 'sc' ? 'Safety Car' : triggerType === 'vsc' ? 'Virtual Safety Car' : 'bandera roja'}`,
       scope,
@@ -1542,7 +1547,8 @@ export class RaceSimulation {
       optimalCompound,
       benefit,
       applied: false,
-      timestamp: Date.now(),
+      // [MD27] Con el reloj de la carrera y no con Date.now: el evento va en el snapshot (misma semilla, misma carrera).
+      timestamp: Math.round(this.raceTimeSec * 1000),
     };
 
     this.luckLog.push({ eventId: event.id, time: this.raceTimeSec, lap: luckyCar.currentLap, trigger: triggerType, roll, carId: luckyCar.id,

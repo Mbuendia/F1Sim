@@ -89,6 +89,14 @@ export interface QualifyingOptions {
   format?: QualiFormat;
 }
 
+/**
+ * [MD27, 04/12/2026] Semilla de la clasificación: sale de la de la carrera y del formato (antes, la hora del ordenador), así
+ * que la misma carrera (también la del Desafío) tiene la misma parrilla, y el sprint y el GP de un fin de semana, distinta.
+ */
+export function qualifyingSeed(raceSeed: number, format: QualiFormat): number {
+  return streamSeed(raceSeed, `clasificacion-${format}`);
+}
+
 export function runQualifying(entrants: QualiEntrant[], seed: number, options: QualifyingOptions = {}): QualifyingResult {
   const byId = new Map(entrants.map(e => [e.driverId, e]));
   const format = options.format ?? 'gp', compounds = QUALIFYING.COMPOUNDS[format];

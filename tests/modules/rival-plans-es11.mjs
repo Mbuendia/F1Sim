@@ -61,6 +61,9 @@ export default async function run({ server, assert, test }) {
 
   await test('ES11.3: la IA cumple su plan', () => {
     const sim = game('silverstone', 37);
+    // [MD26, autorizado por el usuario el 03/12/2026 («Carrera sin errores de pilotaje»)] Sin los errores de pilotaje de
+    // MD26 (las averías siguen como antes): con ellos sale Safety Car y la IA aprovecha para parar antes de su plan.
+    sim.driverErrors = false;
     const plans = sim.cars.map(c => ({ start: c.tires.compound, stops: c.pitStop.plannedStops.map(s => ({ ...s })) }));
     for (let i = 0; i < 40000 && sim.lightState !== 'grid-ready'; i++) sim.update(0.05);
     sim.confirmRaceStart();

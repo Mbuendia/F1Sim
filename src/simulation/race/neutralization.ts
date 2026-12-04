@@ -4,6 +4,7 @@
  * llama desde un método de una línea con el mismo nombre. Misma semilla, misma carrera (tests/modules/race-split-pf5.mjs).
  */
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { neutralizationRates, referenceRaceSec, driverErrorPerLap, FULL_GRID } from '../IncidentRates';
 import { 
   CarState, 
   StartLightState, 
@@ -130,6 +131,43 @@ export function endRaceSuspended(sim: RaceSimulation): boolean {
   return true;
 }
 
+/**
+ * [MD26] Errores de pilotaje: en cada vuelta del líder, con la probabilidad que falta para llegar a los accidentes y a los
+ * coches parados que pide el circuito (IncidentRates) tras contar las averías que ya da la fiabilidad, un coche al azar
+ * tiene un accidente (se prefieren los que están en un punto sin escapatoria de asfalto; si no hay ninguno, como casi
+ * siempre en Interlagos, en la escapatoria) o hace un trompo y se queda calado. Flujo de azar propio («errores»): misma
+ * semilla y circuito, mismos incidentes. El banco de estrategia (StrategyBench) los quita para medir solo la previsión.
+ */
+export function rollDriverError(sim: RaceSimulation) {
+  if (!sim.driverErrors || sim.lightState !== 'racing' || sim.raceFlagState === 'red' || sim.isFinished || (sim.lastLeaderLap ?? 0) > sim.totalLaps) return;
+  const running = sim.cars.filter(c => c.status === 'running');
+  if (!running.length) return;
+  // El flujo depende también del circuito: con la misma semilla, otro circuito no repite los accidentes en las mismas vueltas.
+  const rng = sim.stream(`errores-${sim.circuitId}`) ?? random;
+  // Por vuelta, el ritmo de un Gran Premio entero entre sus vueltas oficiales: una sprint o una prueba corta no se lleva
+  // los errores de una carrera entera.
+  const gpLaps = OFFICIAL_CIRCUITS[sim.circuitId]?.totalLaps ?? sim.totalLaps;
+  const raceSec = referenceRaceSec(sim.circuitId, gpLaps);
+  // El ritmo del circuito es para una parrilla completa: con menos coches inscritos (pruebas con uno o pocos coches), las
+  // averías esperadas se escalan a la parrilla completa y los errores se reparten en proporción.
+  const mechanical = running.reduce((a, c) => a + sim.failureHazardPerSec({ ...c, engineTempCelsius: 100 }) * raceSec, 0) * FULL_GRID / sim.cars.length;
+  const p = driverErrorPerLap(sim.circuitId, gpLaps, mechanical, sim.cars.length), roll = rng();
+  if (!(roll < p.crash + p.stop)) return;
+  const onTrack = running.filter(c => !c.isInPitLane && !c.pitStop.isPitting && !c.offTrack);
+  if (roll < p.crash) {
+    const noAsphalt = onTrack.filter(c => sim.crashOutcome(c) === 'abandono');
+    const candidates = noAsphalt.length ? noAsphalt : onTrack;
+    if (candidates.length) sim.reportIncident(candidates[Math.floor(rng() * candidates.length)], 'crash');
+    return;
+  }
+  if (!onTrack.length) return;
+  const car = onTrack[Math.floor(rng() * onTrack.length)];
+  car.dnfReason = '🔄 TROMPO: COCHE CALADO';
+  sim.reportIncident(car, 'dnf');
+  const incident = sim.incidents.at(-1);
+  if (incident?.carId === car.id) { incident.cause = 'trompo'; incident.responsibility = 'propio'; }
+}
+
 /** [R10] Registra un incidente (coche retirado) y aplica la respuesta de Dirección de Carrera. */
 export function reportIncident(sim: RaceSimulation, car: CarState, type: 'dnf' | 'crash' | 'major_crash') {
   car.status = 'out';
@@ -187,7 +225,8 @@ export function respondToIncident(sim: RaceSimulation, car: CarState, incidentTy
   incident.surface = sim.runoffSurfaceAt(car.trackT);
   sim.incidents.push(incident);
   sim.latestDnf = {
-    id: `dnf_${car.id}_${Date.now()}`,
+    // [MD26] Con el reloj de la carrera y no con Date.now: misma semilla, misma carrera (VS3.7 guarda el aviso en el snapshot).
+    id: `dnf_${car.id}_${incident.id}`,
     driverName: `${car.driver.firstName} ${car.driver.lastName}`,
     driverCode: car.driver.code,
     driverNumber: car.driver.number,
@@ -197,14 +236,17 @@ export function respondToIncident(sim: RaceSimulation, car: CarState, incidentTy
     lap: car.currentLap,
     sector: incident.sector,
     reason: car.dnfReason ?? '',
-    timestamp: Date.now()
+    timestamp: Math.round(sim.raceTimeSec * 1000)
   };
   const sc = sim.safetyCar;
   // [R10] Con el SC retirándose pero aún en pista, un nuevo incidente lo mantiene fuera (sin segundo despliegue).
   const retiring = sc.isDeployed && sc.mode === 'returning' && !sc.isInPitLane;
   // [T3.1] Una salida de pista no es un coche parado: no cuenta para Safety Car ni para bandera roja.
   const activeIncidents = IncidentModel.getActiveIncidents(sim.incidents).filter(active => active.type !== 'spin');
-  const response = SafetyCarModel.evaluateResponse(incident, activeIncidents, car.currentLap, sim.totalLaps, sc.isDeployed && !retiring);
+  // [MD26] Dirección de Carrera elige SC o VSC en la proporción real del circuito, con su propio flujo de azar.
+  const rates = neutralizationRates(sim.circuitId, sim.totalLaps);
+  const roll = (sim.stream(`direccion-carrera-${sim.circuitId}`) ?? random)();
+  const response = SafetyCarModel.evaluateResponse(incident, activeIncidents, car.currentLap, sim.totalLaps, sc.isDeployed && !retiring, rates, roll);
   if (response === 'red') {
     sim.raceFlagState = 'red';
     sim.clearVirtualSafetyCar('Sustituido por Safety Car o bandera roja');

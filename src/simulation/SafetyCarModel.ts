@@ -1,6 +1,7 @@
 import { random } from './Random';
 import { SafetyCarState, CarState, TrackIncident, RaceFlagState } from '../types/f1';
 import { IncidentModel } from './IncidentModel';
+import { LAST_LAPS_VSC } from './IncidentRates';
 import { DEFAULT_RULES } from '../rules/ruleSets';
 
 type PitGeometry = { pitEntryT: number; pitExitT: number };
@@ -31,7 +32,10 @@ export class SafetyCarModel {
     activeIncidents: TrackIncident[],
     currentLap: number,
     totalLaps: number,
-    scAlreadyDeployed: boolean
+    scAlreadyDeployed: boolean,
+    // [MD26] Proporción de Safety Car de los coches parados sin accidente (IncidentRates.neutralizationRates) y tirada.
+    circuit: { scShare: number; hasVsc: boolean },
+    roll: number
   ): 'none' | 'yellow' | 'vsc' | 'sc' | 'red' {
     // ── BANDERA ROJA: Accidentes graves múltiples o incidente crítico ──
     // 3+ incidentes activos simultáneos → la pista es insegura
@@ -47,19 +51,16 @@ export class SafetyCarModel {
     // 2 incidentes activos a la vez -> SC obligatorio
     if (activeIncidents.length >= 2) return 'sc';
     
-    // Últimas 5 vueltas -> prefiere VSC (resolución más rápida)
-    if (totalLaps - currentLap <= 5) return 'vsc';
-    
-    // Ubicación peligrosa -> SC
-    if (IncidentModel.isDangerousLocation(incident.trackT)) return 'sc';
-    
+    // Últimas 5 vueltas -> prefiere VSC (resolución más rápida), si el circuito tiene VSC en su historial
+    if (circuit.hasVsc && totalLaps - currentLap <= LAST_LAPS_VSC) return 'vsc';
+
     // Accidente -> SC
     if (incident.type === 'crash') return 'sc';
-    
-    // DNF normal -> ~40% probabilidad de SC, sino bandera amarilla
-    if (incident.id % 5 < 2) return 'sc';
-    
-    return 'yellow';
+
+    // [MD26] Coche parado sin accidente: VSC, o Safety Car según la proporción del circuito (en Spa, que no tiene VSC en
+    // su historial, siempre). Antes: SC en la zona de meta y en 2 de cada 5 abandonos por la regla fija del id; el resto,
+    // amarilla. Los errores de pilotaje (IncidentRates) ponen los accidentes y coches parados que pide cada circuito.
+    return roll < circuit.scShare ? 'sc' : 'vsc';
   }
 
   // ── [Q14] SC FÍSICO: sale del pit lane, espera despacio al líder y vuelve por el pit lane ──
