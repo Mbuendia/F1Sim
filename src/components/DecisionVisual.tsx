@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
-import { Box } from 'lucide-react';
+import { Box } from '../icons';
 import type { DecisionVisual as Visual } from '../simulation/Hub';
 import { resolveVisual } from '../scene3d/partVisuals';
 import m from './Management.module.css';

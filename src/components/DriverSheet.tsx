@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from '../icons';
 import type { Driver, Team } from '../types/f1';
 import type { DriverAttributes } from '../simulation/DriverDevelopment';
 import { CarShowcase } from './CarShowcase';

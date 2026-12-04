@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Play } from 'lucide-react';
+import { ArrowLeft, Play } from '../icons';
 import { calendarFor, DEFAULT_SEASON_YEAR, fastestLapPoint, SEASON_YEARS } from '../data/calendar';
 import { DRIVERS } from '../data/drivers';
 import { driverSheetFor, lineupFor, teamFormFor } from '../data/seasons';

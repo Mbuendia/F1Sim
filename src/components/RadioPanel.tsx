@@ -5,7 +5,7 @@
  * [IA2] El piloto contesta con su carácter y su voz, y llama él solo cuando pasa algo (useDriverCalls).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, Radio, Send, X } from 'lucide-react';
+import { Mic, Radio, Send, X } from '../icons';
 import type { CarState } from '../types/f1';
 import type { EngineOrder } from '../engine/EngineHost';
 import type { SlowView, TeamView } from '../engine/RaceView';

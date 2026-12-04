@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { ArrowRight, CloudRain, Flag, ListChecks } from 'lucide-react';
+import { ArrowRight, CloudRain, Flag, ListChecks } from '../icons';
 import { nextDecisions } from '../simulation/Hub';
 import type { HubSection, PendingItem } from '../simulation/Hub';
 import { HUB_SECTIONS } from '../simulation/Hub';

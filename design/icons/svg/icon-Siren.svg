@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>Siren</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6.5 17 L6.5 12 C6.5 8.962 8.962 6.5 12 6.5 C15.038 6.5 17.5 8.962 17.5 12 L17.5 17 M4.5 17 L19.5 17 L19.5 20.5 L4.5 20.5 Z M12 3 L12 4.5 M3.5 6.5 L4.7 7.5 M20.5 6.5 L19.3 7.5 M10 12 C10 10.895 10.895 10 12 10" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>Mic</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M9 6 C9 4.343 10.343 3 12 3 C13.657 3 15 4.343 15 6 L15 11 C15 12.657 13.657 14 12 14 C10.343 14 9 12.657 9 11 Z M5.5 11 C5.5 14.59 8.41 17.5 12 17.5 C15.59 17.5 18.5 14.59 18.5 11 M12 17.5 L12 21 M9 21 L15 21" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

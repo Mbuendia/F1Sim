@@ -1,4 +1,4 @@
-import { Gauge, ListOrdered, Map as MapIcon, Radio } from 'lucide-react';
+import { Gauge, ListOrdered, Map as MapIcon, Radio } from '../icons';
 import styles from './RaceTabs.module.css';
 
 export type RaceTab = 'pista' | 'tiempos' | 'muro' | 'detalle';

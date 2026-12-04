@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, CloudDrizzle, CloudLightning, CloudRain, Sun } from 'lucide-react';
+import { Cloud, CloudDrizzle, CloudLightning, CloudRain, Sun } from '../icons';
 import { WEATHER_SCENARIOS } from '../data/weatherScenarios';
 import { Segmented } from './ui/Segmented';
 import ui from './ui/ui.module.css';

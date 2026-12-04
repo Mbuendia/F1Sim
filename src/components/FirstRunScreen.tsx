@@ -6,7 +6,7 @@
 // boxes de noche con el coche del juego (scripts/blender/mj10-muro.py), con un acercamiento lento; el panel, de cristal,
 // a la izquierda en escritorio y abajo en el móvil, con la barra de los pasos y una transición al cambiar de paso.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Monitor, Radio } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Monitor, Radio } from '../icons';
 import { browserSettingsStorage, type RaceView } from '../settings/graphics';
 import { QUALITY_LABELS, browserDevice, recommendedQuality, type DeviceInfo, type QualitySetting } from '../settings/quality';
 import { finishFirstRun, recommendedFirstRun, type FirstRunChoice } from '../settings/firstRun';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Fuel, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Fuel, Zap } from '../icons';
 import styles from './WallPanel.module.css';
 import { DrsStatusBadge } from './DrsStatusBadge';
 import { CompoundBadge } from './CompoundBadge';

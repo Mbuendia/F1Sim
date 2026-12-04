@@ -1,4 +1,4 @@
-import { Wrench } from 'lucide-react';
+import { Wrench } from '../icons';
 import type { PitStopLog } from '../types/f1';
 import { Chip } from './ui/Tile';
 

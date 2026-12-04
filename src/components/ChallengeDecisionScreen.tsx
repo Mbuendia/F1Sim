@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../icons';
 import type { Dilemma } from '../data/dilemmas';
 import { fill, optionTags, wantsOut } from '../simulation/Dilemmas';
 import type { DilemmaNames } from '../simulation/Dilemmas';

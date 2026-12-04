@@ -20,7 +20,6 @@
     "@mlc-ai/web-llm": "0.2.85",
     "animejs": "^4.5.0",
     "firebase": "^13.1.0",
-    "lucide-react": "^0.475.0",
     "pixi.js": "^8.22.0",
     "qrcode-generator": "^1.5.2",
     "react": "^19.3.1",

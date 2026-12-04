@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Radio } from 'lucide-react';
+import { Bot, Radio } from '../icons';
 import { aiStatusSummary, aiStatusText, type AiStatusSummary } from '../radio/aiStatus';
 import { useRadio } from '../state/radioStore';
 import styles from './AiStatusBadge.module.css';

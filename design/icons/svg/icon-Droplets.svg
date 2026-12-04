@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>Droplets</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M7.5 16.5 C5.567 16.5 4 14.933 4 13 C4 11 5.5 9.5 7.5 6.5 C9.5 9.5 11 11 11 13 C11 14.933 9.433 16.5 7.5 16.5 Z M15.5 21 C13.015 21 11 18.985 11 16.5 C11 13.8 13 12 15.5 8 C18 12 20 13.8 20 16.5 C20 18.985 17.985 21 15.5 21 Z" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import styles from './DnfNotificationModal.module.css';
 import { DnfNotification } from '../types/f1';
-import { AlertOctagon, X } from 'lucide-react';
+import { AlertOctagon, X } from '../icons';
 
 interface DnfNotificationModalProps {
   notification: DnfNotification | null;

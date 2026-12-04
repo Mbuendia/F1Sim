@@ -706,6 +706,7 @@ export const modules = [
   { "id": "tyres-md25", "tasks": ["MD25"], "sprint": "17", "kind": "contract" },
   { "id": "sc-frequency-md26", "tasks": ["MD26"], "sprint": "17", "kind": "contract" },
   { "id": "seed-md27", "tasks": ["MD27"], "sprint": "17", "kind": "contract" },
+  { "id": "icons-md28", "tasks": ["MD28"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

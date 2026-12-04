@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink } from '../icons';
 import type { CircuitSpec } from '../data/circuits';
 import { buildTrackFromSvg } from '../utils/svgTrackParser';
 import { FIRST_GRAND_PRIX, circuitCard, formatDuration, formatLap } from '../freeRace/freeRace';

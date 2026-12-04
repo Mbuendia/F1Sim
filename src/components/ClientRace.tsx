@@ -13,7 +13,7 @@ import { LapCounter } from './LapCounter';
 import { RotateNotice } from './RotateNotice';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { CloudSun, Hand, ListOrdered, LogOut, Play, Radio, X } from 'lucide-react';
+import { CloudSun, Hand, ListOrdered, LogOut, Play, Radio, X } from '../icons';
 import RaceFlagsHUD from './RaceFlagsHUD';
 import { StartLights } from './StartLights';
 import { RightStatsPanel } from './RightStatsPanel';

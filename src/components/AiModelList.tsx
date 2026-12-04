@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Download, Trash2, X } from 'lucide-react';
+import { Download, Trash2, X } from '../icons';
 import type { DownloadState } from '../radio/model/download';
 import type { ActiveModels, ModelId, ModelStates } from '../radio/model/modelList';
 import styles from './RadioSettings.module.css';

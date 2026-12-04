@@ -8,7 +8,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ArrowLeft, ArrowRight, SkipForward } from 'lucide-react';
+import { ArrowLeft, ArrowRight, SkipForward } from '../icons';
 import type { PresentationCard, SeasonPresentation as Presentation } from '../data/presentation';
 import { modelUrl } from '../renderer/carModel3d';
 import { dressCar, loadCarModel, loadModel } from '../renderer/modelScene';

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from '../icons';
 import { formatMoney } from '../simulation/Finance';
 import type { WinterReport } from '../simulation/Winter';
 import { Helmet } from './DriverContractsPanel';

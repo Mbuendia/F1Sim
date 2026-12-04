@@ -1,6 +1,6 @@
 // [MJ9, 20/11/2026] Aviso antes de salir de la carrera: dice qué se pierde y deja «Seguir en la carrera» como lo principal.
 import React, { useEffect, useRef } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut } from '../icons';
 import styles from './LeaveRaceDialog.module.css';
 import { leaveText, type LeaveKind } from '../utils/leaveRace';
 

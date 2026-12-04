@@ -1,7 +1,7 @@
 // [MJ1, 19/11/2026] Aviso a pantalla completa para girar el móvil a vertical durante la carrera. Va encima de todo: la
 // carrera sigue debajo (no se desmonta) y las órdenes dadas no se pierden. Al volver a vertical desaparece solo.
 import { useEffect, useState } from 'react';
-import { Smartphone } from 'lucide-react';
+import { Smartphone } from '../icons';
 import { currentEnv, lockPortrait, needsRotate } from '../utils/orientation';
 import styles from './RotateNotice.module.css';
 

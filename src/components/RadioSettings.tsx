@@ -12,7 +12,7 @@
  * solo modelo grande activo en carrera (radio con IA o voz realista), en cualquier dispositivo.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Mic, Trash2, X } from 'lucide-react';
+import { Download, Mic, Trash2, X } from '../icons';
 import type { DeviceResult } from '../radio/model/deviceCheck';
 import { RADIO_MODELS, toMB } from '../radio/model/manifest';
 import type { ModelStore } from '../radio/model/ModelStore';

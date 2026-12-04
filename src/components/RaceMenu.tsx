@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X } from '../icons';
 import styles from './RaceMenu.module.css';
 import { LiveAiStatusBadge } from './AiStatusBadge';
 

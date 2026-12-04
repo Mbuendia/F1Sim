@@ -1,4 +1,4 @@
-import { Check, ClipboardList, Gauge, Timer, Wrench } from 'lucide-react';
+import { Check, ClipboardList, Gauge, Timer, Wrench } from '../icons';
 import { PRACTICE, PRACTICE_PROGRAMS, PROGRAM_EFFECT, PROGRAM_LABEL } from '../simulation/Practice';
 import type { PracticeProgram, PracticeResult } from '../simulation/Practice';
 import { SETUP_FIELDS } from '../simulation/Setup';

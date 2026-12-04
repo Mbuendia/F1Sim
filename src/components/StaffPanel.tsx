@@ -1,4 +1,4 @@
-import { Clock, UserPlus } from 'lucide-react';
+import { Clock, UserPlus } from '../icons';
 import { ROLE_EFFECT, ROLE_LABEL, STAFF, STAFF_ROLES, initials, roundStaffSalaries } from '../simulation/Staff';
 import type { StaffMember, StaffRole, StaffState } from '../simulation/Staff';
 import { formatMoney } from '../simulation/Finance';

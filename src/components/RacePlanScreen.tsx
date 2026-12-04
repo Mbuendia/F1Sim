@@ -5,7 +5,7 @@
 // (fondo, coche y personas), como la portada de PF9. En solitario o como anfitrión, «A la parrilla» da la salida; el
 // invitado envía su plan y espera a que el anfitrión la dé.
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus } from '../icons';
 import type { TireCompound } from '../types/f1';
 import { compoundStyle } from '../utils/compounds';
 import { applyStrategy, availableCompounds, defaultPlan, moveStop, rivalOf, stopRelativeTo, withStopCount, DRY, type CarPlan, type PlanPace, type StopCount } from '../utils/racePlan';

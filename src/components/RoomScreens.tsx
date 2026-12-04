@@ -4,7 +4,7 @@
 // ya leído y devuelven lo que elige el jugador. Pensadas primero para el móvil (375 px, controles de 44 px).
 import { useEffect, useRef, useState } from 'react';
 import { animate, stagger } from 'animejs';
-import { Check, Copy, Eye, LogOut, Play, Users, X } from 'lucide-react';
+import { Check, Copy, Eye, LogOut, Play, Users, X } from '../icons';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { WEATHER_SCENARIOS } from '../data/weatherScenarios';
 import { browserDevStorage, isDevMode } from '../dev/devMode';

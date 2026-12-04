@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '../icons';
 import { PERKS, RARITY_LABEL } from '../data/perks';
 import { eventById } from '../simulation/Perks';
 import type { PerkRecord } from '../simulation/Perks';

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import styles from './BottomTelemetryDock.module.css';
 import { OwnTag } from './OwnTag';
 import { CarState } from '../types/f1';
-import { Zap, Gauge, Battery, ChevronUp, ChevronDown, MousePointerClick, Crown, Flag } from 'lucide-react';
+import { Zap, Gauge, Battery, ChevronUp, ChevronDown, MousePointerClick, Crown, Flag } from '../icons';
 import { animate } from 'animejs';
 import { FlagIcon } from './FlagIcon';
 import { CompoundBadge } from './CompoundBadge';

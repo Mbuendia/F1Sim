@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Download, FolderOpen, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, FolderOpen, Trash2, Upload } from '../icons';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { TEAMS } from '../data/teams';
 import type { SlotSummary } from '../simulation/SaveGame';

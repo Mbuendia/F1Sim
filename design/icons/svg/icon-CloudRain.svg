@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>CloudRain</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M7 16 C4.791 16 3 14.209 3 12 C3 9.791 4.791 8 7 8 C7.91 5.74 10.198 4.348 12.623 4.579 C15.049 4.81 17.033 6.609 17.5 9 C19.105 9.491 20.158 11.025 20.038 12.699 C19.919 14.373 18.658 15.742 17 16 Z" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="8" y1="19" x2="7" y2="21" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="12" y1="19" x2="11" y2="21" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="16" y1="19" x2="15" y2="21" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

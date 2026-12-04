@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap } from 'lucide-react';
+import { Zap } from '../icons';
 import styles from './DrsStatusBadge.module.css';
 import type { DrsState, DrsStatus } from '../simulation/DRSModel';
 import { activeRegulation } from '../rules/regulations';

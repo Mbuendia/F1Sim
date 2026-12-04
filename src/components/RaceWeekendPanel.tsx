@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, CloudRain, FastForward, Play } from 'lucide-react';
+import { Check, CloudRain, FastForward, Play } from '../icons';
 import type { WeekendSession } from '../simulation/Hub';
 import { SEASON_RACES } from '../simulation/Season';
 import type { NextRace } from './HubHome';

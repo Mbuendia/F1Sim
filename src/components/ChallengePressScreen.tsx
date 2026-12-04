@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { ArrowRight, Mic } from 'lucide-react';
+import { ArrowRight, Mic } from '../icons';
 import { TONE_LABEL } from '../data/press';
 import type { PressMoment, PressReporter, PressTone } from '../data/press';
 import { compact } from '../simulation/Rebufo';

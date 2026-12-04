@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import styles from './Leaderboard.module.css';
 import { CarState, RejoinEstimate } from '../types/f1';
-import { Timer, AlertTriangle } from 'lucide-react';
+import { Timer, AlertTriangle } from '../icons';
 import { animate, stagger } from 'animejs';
 import { detectPositionChanges } from './positionChanges';
 import { FlagIcon } from './FlagIcon';
