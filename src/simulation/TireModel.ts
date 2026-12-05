@@ -44,6 +44,12 @@ export class TireModel {
   /** [MD25] Multiplicador de desgaste de un nivel de estrés (1 si no hay dato). */
   static stressWear(level?: string): number { return (level && this.STRESS_WEAR[level]) || 1; }
 
+  /** [MD29] Cuánto gasta el piloto según cómo cuida el neumático (tireManagement entre 0,80 y 0,97; 0,88 si no hay dato). */
+  static driverCareFactor(tireManagement?: number): number {
+    const tireMgmt = typeof tireManagement === 'number' ? tireManagement : 0.88;
+    return 1.0 - (tireMgmt - 0.80) * 1.5;
+  }
+
   /** [VS3] Lo que el asfalto le suma o le quita a la temperatura objetivo del neumático (°C). */
   static trackHeat(offsetC: number): number { return offsetC * (offsetC > 0 ? this.TRACK_HEAT_GAIN.hot : this.TRACK_HEAT_GAIN.cold); }
 
@@ -234,8 +240,7 @@ export class TireModel {
     else if (aggression === 'conservative') abuseFactor *= 0.78;
 
     // Habilidad de conservación del piloto (driver.tireManagement entre 0.80 y 0.97)
-    const tireMgmt = (driver && typeof driver.tireManagement === 'number') ? driver.tireManagement : 0.88;
-    const driverCareFactor = 1.0 - (tireMgmt - 0.80) * 1.5;
+    const driverCareFactor = TireModel.driverCareFactor(driver?.tireManagement);
 
     // Desgaste base dependiente del compuesto (Blandos 15v, Medios 24v, Duros 38v)
     // Calibrado para que a ritmo estándar un neumático alcance ~15% al final de nominalLaps
