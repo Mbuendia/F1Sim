@@ -681,7 +681,8 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   let zoneAllows = false;
   if (zone && carAhead) {
     const lapsTo = (t: number) => (((t - normalizedT) % 1) + 1) % 1;
-    const alongsideNow = car.isOvertaking && gapToAheadM < OT.ALONGSIDE_M;
+    // [MD30] Solo contra el coche al que ataca: si otro le acaba de pasar, no le devuelve el paso en el acto con la maniobra anterior.
+    const alongsideNow = car.isOvertaking && gapToAheadM < OT.ALONGSIDE_M && (car.attackTargetId == null || car.attackTargetId === carAhead.id);
     const beforeLaunchEnd = lapsTo(zone.launchEndT) <= (((zone.launchEndT - zone.startT) % 1) + 1) % 1;
     if (zone.cornerWide) zoneAllows = hasOvertakePace || alongsideNow;
     else if (beforeLaunchEnd) {
@@ -712,6 +713,7 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
       if (wantsToOvertake && !car.isBlueFlagged && !isWaitingForScRestartLine && (perms.overtake || carAhead.offTrack)) {
         car.isOvertaking = true;
         car.attackZoneId = zone ? zone.id : committed ? car.attackZoneId : null;
+        car.attackTargetId = carAhead.id;
         // [R50] En zona, por el interior si está libre y por fuera si el de delante lo ha cubierto.
         car.targetLateralOffset = zone ? (defended ? -zone.insideSign : zone.insideSign) * 0.55 : (car.id % 2 === 0 ? 0.55 : -0.55);
         // [T3.1] Al que se ha salido se le pasa por el lado contrario.

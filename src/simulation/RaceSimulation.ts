@@ -875,9 +875,13 @@ export class RaceSimulation {
     }
   }
 
-  /** [R42] Adelantamiento: ventaja relativa mínima, equivalencia de DRS y rebufo, y ventaja para pasar en cualquier punto. */
+  /**
+   * [R42] Adelantamiento: ventaja relativa mínima, equivalencia de DRS y rebufo, y ventaja para pasar en cualquier punto.
+   * [MD30] Recalibrado con la diferencia real entre neumáticos: menos ventaja mínima y más peso de la aproximación
+   * (DRS y rebufo); las zonas malas piden mucho más (OvertakingZones.ZONES). Medido en docs/md30-adelantamientos.md.
+   */
   static readonly OVERTAKE = {
-    MIN_ADVANTAGE: 0.012, CLOSING_AID_PER_KMH: 0.0005, CLOSING_AID_MAX: 0.009, ANYWHERE_ADVANTAGE: 0.15,
+    MIN_ADVANTAGE: 0.004, CLOSING_AID_PER_KMH: 0.001, CLOSING_AID_MAX: 0.0035, ANYWHERE_ADVANTAGE: 0.15,
     /** Distancia a la que el atacante está en paralelo (m) y velocidad a la que el adelantado le cede la curva. */
     ALONGSIDE_M: 6, YIELD_FACTOR: 0.95,
     /**

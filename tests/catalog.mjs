@@ -708,6 +708,7 @@ export const modules = [
   { "id": "seed-md27", "tasks": ["MD27"], "sprint": "17", "kind": "contract" },
   { "id": "icons-md28", "tasks": ["MD28"], "sprint": "17", "kind": "contract" },
   { "id": "strategy-md29", "tasks": ["MD29"], "sprint": "17", "kind": "contract" },
+  { "id": "overtake-md30", "tasks": ["MD30"], "sprint": "17", "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

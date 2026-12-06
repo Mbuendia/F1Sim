@@ -464,6 +464,8 @@ export interface CarState {
   finishTimeSec?: number;
   /** [R50] Zona en la que se lanzó la maniobra de adelantamiento en curso (null: fuera de zona, por diferencia enorme). */
   attackZoneId?: number | null;
+  /** [MD30] Coche al que va dirigida la maniobra en curso. */
+  attackTargetId?: number | null;
   /** [R50] Defensa en curso: zona en la que el coche ha cubierto el interior y lado elegido (un movimiento por zona). */
   defence?: { zoneId: number; side: -1 | 1 };
   /** [R49] Salida desde el pit lane: espera con el semáforo en rojo / sale hacia la pista; y si empezó la carrera así. */
