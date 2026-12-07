@@ -10,6 +10,8 @@
 //     unos 0,35 s por vuelta más lento frente al blando y al medio de lo que dicen las curvas (medidas con otro coche), y
 //     la estrategia con 46 vueltas de duro se desvía 4,4 s. La diferencia de ritmo entre compuestos de cada coche queda
 //     como tarea aparte (MD31).
+//     [MD31, 06/12/2026, contrato aprobado («Sí, sigue con A»)] Vuelve a 3 s: el plan y el banco usan la forma real de cada
+//     curva, y la tanda larga de duro ya no se desvía.
 //  4. (En strategy-bench-es12: ES12.3 vuelve a un margen de 5 s, con autorización del usuario; a 7 s el 04/12/2026, «Sí, a 7 s».)
 //  5. El motor no cambia: la carrera no sabe nada del desgaste del plan ni del servicio fijo del banco, y siguen en la suite
 //     las huellas de carrera (R27, PF5, VS3, MD22).
@@ -86,7 +88,7 @@ export default async function run({ server, assert, test }) {
       const c = data.circuits[id], curves = SB.benchCurves(id, c?.calibration?.tyreWear ?? 1);
       return (c?.strategies ?? []).every(s => { let from = 0; return [...s.plan.stops.map(x => x.lap), c.totalLaps].every((to, i) => { const comp = i === 0 ? s.plan.compound : s.plan.stops[i - 1].compound; const ok = to - from <= curves[comp].cliffLap; from = to; return ok; }); });
     });
-    assert(rows.length === 16 && rows.every(r => Math.abs(r.diff) <= 5) && wearOk && withinLife, 'MD29: en el banco de ES12, con las curvas del coche del banco, cada carrera con el coche solo queda a 5 s o menos de la previsión y ninguna tanda pasa de su vida',
+    assert(rows.length === 16 && rows.every(r => Math.abs(r.diff) <= 3) && wearOk && withinLife, 'MD29: en el banco de ES12, con las curvas del coche del banco, cada carrera con el coche solo queda a 3 s o menos de la previsión y ninguna tanda pasa de su vida',
       JSON.stringify({ rows, wearOk, withinLife }));
   });
 

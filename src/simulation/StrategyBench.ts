@@ -10,7 +10,7 @@
  */
 import { RaceSimulation } from './RaceSimulation';
 import { evaluatePlan, planStints, tyreLapSec } from './StrategyOptimizer';
-import { TYRE_CURVES } from '../data/tyreCurves';
+import { TYRE_CURVES, withTyreShapes } from '../data/tyreCurves';
 import { pitLossSecFor } from '../data/pitLoss';
 import { stopTrafficSecFor } from '../data/stopTraffic';
 import { FuelModel } from './FuelModel';
@@ -39,9 +39,9 @@ export interface BenchRun {
 /** [MD29] Servicio fijo del coche del banco: la media de las paradas (RejoinModel.MEAN_SERVICE_SEC). */
 export const BENCH_SERVICE_SEC = Math.round(RejoinModel.MEAN_SERVICE_SEC * 100) / 100;
 
-/** [MD29] Las curvas del circuito con el desgaste `tyreWear` (las medidas si es 1 o no hay dato). */
+/** [MD29] Las curvas del circuito con el desgaste `tyreWear` (las medidas si es 1 o no hay dato). [MD31] Con su forma real, como el plan. */
 export function benchCurves(circuitId: string, tyreWear = 1) {
-  return driverWearCurves(TYRE_CURVES[circuitId].compounds, tyreWear);
+  return driverWearCurves(withTyreShapes(TYRE_CURVES[circuitId].compounds, circuitId), tyreWear);
 }
 
 /** Corre una carrera con el coche del jugador siguiendo `plan`; con `alone`, sin los demás coches. */
@@ -82,7 +82,7 @@ export function benchRace(circuitId: string, plan: BenchPlan, opts: { alone: boo
   }
   const raceSec = (car.finishTimeSec ?? sim.raceTimeSec) - (startSec ?? 0);
   const { tyreWear: calWear, ...calibration } = opts.calibration ?? {};
-  const evaluation = evaluatePlan({ circuitId, totalLaps: sim.totalLaps, compound: plan.compound, stops: plan.stops, ...(opts.alone ? {} : { gridPosition: grid, stopTrafficSec: stopTrafficSecFor(circuitId) }), ...calibration, ...(calWear && calWear !== 1 ? { curves: benchCurves(circuitId, calWear) } : {}) });
+  const evaluation = evaluatePlan({ circuitId, totalLaps: sim.totalLaps, compound: plan.compound, stops: plan.stops, ...(opts.alone ? {} : { gridPosition: grid, stopTrafficSec: stopTrafficSecFor(circuitId) }), ...calibration, curves: benchCurves(circuitId, calWear ?? 1) });
   const predictedSec = evaluation ? evaluation.totalSec : NaN;
   return {
     predictedSec: Math.round(predictedSec * 100) / 100, raceSec: Math.round(raceSec * 100) / 100, diffSec: Math.round((raceSec - predictedSec) * 100) / 100,

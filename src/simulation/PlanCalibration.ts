@@ -14,7 +14,7 @@
  * Las bases de cada circuito están en src/data/planCalibration.ts (scripts/build-plan-calibration.mjs).
  */
 import { PLAN_CALIBRATION } from '../data/planCalibration';
-import { TYRE_CURVES } from '../data/tyreCurves';
+import { TYRE_CURVES, withTyreShapes } from '../data/tyreCurves';
 import { CHASSIS_BLEND, resolveTechnical } from '../data/teamProfiles';
 import { RIVAL_PLAN, gridThird } from './RivalPlans';
 import { fasterWear } from './BackupPlans';
@@ -60,14 +60,17 @@ export function driverWearCurves(curves: Record<DryCompound, CompoundCurve>, fac
   if (!(factor > 0) || factor === 1) return curves;
   return Object.fromEntries(Object.entries(curves).map(([c, k]) => {
     const flatLaps = Math.round(k.flatLaps / factor);
-    return [c, { ...k, flatLaps, degPerLap: k.degPerLap * factor, cliffLap: Math.max(flatLaps + 1, Math.floor(k.cliffLap / factor)) }];
+    return [c, { ...k, flatLaps, degPerLap: k.degPerLap * factor, cliffLap: Math.max(flatLaps + 1, Math.floor(k.cliffLap / factor)), ...(k.shape ? { shapeScale: (k.shapeScale ?? 1) * factor } : {}) }];
   })) as Record<DryCompound, CompoundCurve>;
 }
 
-/** [MD29] Las entradas del optimizador con el desgaste de tu coche sobre sus curvas (las del tráfico, o las del circuito). */
+/**
+ * [MD29] Las entradas del optimizador con el desgaste de tu coche sobre sus curvas (las del tráfico, o las del circuito).
+ * [MD31] Con la forma real de cada curva (data/tyreShapes.json), escalada con ese desgaste.
+ */
 export function withDriverWear<T extends { curves?: Record<DryCompound, CompoundCurve> }>(input: T, circuitId: string, tyreWear: number): T {
   const base = input.curves ?? TYRE_CURVES[circuitId]?.compounds;
-  return base && tyreWear !== 1 ? { ...input, curves: driverWearCurves(base, tyreWear) } : input;
+  return base ? { ...input, curves: driverWearCurves(withTyreShapes(base, circuitId), tyreWear) } : input;
 }
 
 /** El piloto como lo pesa el motor (carStep: 0,55 talento + 0,25 palmarés + 0,20 regularidad). */
