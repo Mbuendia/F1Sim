@@ -6,6 +6,8 @@
 //  4. Métricas iguales a la baseline (exactas las discretas; 1e-6 relativo las continuas).
 // [ES2, autorizado por el usuario el 20/11/2026 («Sí, cámbialos»)] Baseline reescrita con --update: el pit lane calibrado
 // cambia la parada de Barcelona y Mónaco (en Barcelona el paso por el carril baja de 50,1 s a 43,3 s).
+// [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Baseline reescrita con --update: diferencia real entre compuestos y estrés de
+// neumáticos de cada circuito.
 import { readFileSync } from 'node:fs';
 import { createBench, REFERENCE_SCENARIOS, OVERTAKE_SCENARIOS, ALL_SCENARIOS, compareToBaseline, BASELINE_PATH } from '../support/bench.mjs';
 
@@ -34,7 +36,12 @@ export default async function run({ server, assert, test }) {
   // del usuario, la comprobación de R42 «la remontada de Mónaco tiene adelantamientos en zona» se sustituye por
   // «Mónaco, 2 como mucho»; Monza y Bahréin, al menos 6 cada uno; ninguno fuera de zona.
   await test('R42/R50: adelantamientos en verde por circuito en las remontadas', () => {
-    const limits = { 'barcelona-remontada': [1, Infinity], 'monaco-remontada': [0, 2], 'monza-remontada': [6, Infinity], 'bahrain-remontada': [6, Infinity] };
+    // [MD25, autorizado por el usuario el 03/12/2026 («Bajar límites y nueva tarea»)] Con la diferencia real entre compuestos
+    // el blando nuevo saca menos al duro gastado: Barcelona pasa de 15 a 0 y Monza de 7 a 4 (antes, al menos 1 y 6). La
+    // recalibración del adelantamiento queda en MD30.
+    // [MD30, autorizado por el usuario el 05/12/2026 («Haz la A»)] Calibrado con carreras completas como en la F1 real; sin
+    // los intercambios repetidos que contaban de más, la remontada de 3 vueltas da Barcelona 1, Monza 3 y Baréin 4.
+    const limits = { 'barcelona-remontada': [1, Infinity], 'monaco-remontada': [0, 2], 'monza-remontada': [3, Infinity], 'bahrain-remontada': [4, Infinity] };
     for (const scenario of OVERTAKE_SCENARIOS) {
       const { invariants, result } = reference[scenario.id];
       const broken = Object.entries(invariants).filter(([, n]) => n > 0).map(([k, n]) => `${k}=${n}`);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import styles from './D20LuckModal.module.css';
 import { D20LuckEvent } from '../types/f1';
-import { Sparkles, Dices, ShieldAlert, CheckCircle2, Zap } from 'lucide-react';
+import { Sparkles, Dices, ShieldAlert, CheckCircle2, Zap } from '../icons';
 import { FlagIcon } from './FlagIcon';
 import { CompoundBadge } from './CompoundBadge';
 import { animate } from 'animejs';

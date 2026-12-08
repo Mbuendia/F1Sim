@@ -1,5 +1,5 @@
 import { useReducer, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Info, Play, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Info, Play, UserRound } from '../icons';
 import type { Driver } from '../types/f1';
 import type { DriverAttributes } from '../simulation/DriverDevelopment';
 import { TEAMS } from '../data/teams';

@@ -1,0 +1,616 @@
+{
+ "measured": "2026-12-06",
+ "seed": 11,
+ "step": 0.05,
+ "lifeShare": 0.85,
+ "circuits": {
+  "monaco": [
+   {
+    "grid": 1,
+    "compounds": {
+     "soft": {
+      "laps": 14,
+      "shape": 0,
+      "linear": 0.116
+     },
+     "medium": {
+      "laps": 26,
+      "shape": 0,
+      "linear": 0.07
+     },
+     "hard": {
+      "laps": 47,
+      "shape": 0,
+      "linear": 0.065
+     }
+    },
+    "driver": "NOR",
+    "tyreWear": 1,
+    "error": {
+     "soft": 0,
+     "hard": 0
+    },
+    "errorLinear": {
+     "soft": 0.046,
+     "hard": -0.005
+    }
+   },
+   {
+    "grid": 5,
+    "compounds": {
+     "soft": {
+      "laps": 15,
+      "shape": -0.059,
+      "linear": 0.066
+     },
+     "medium": {
+      "laps": 28,
+      "shape": -0.062,
+      "linear": 0.003
+     },
+     "hard": {
+      "laps": 50,
+      "shape": -0.078,
+      "linear": -0.016
+     }
+    },
+    "driver": "HAM",
+    "tyreWear": 0.927,
+    "error": {
+     "soft": 0.003,
+     "hard": -0.016
+    },
+    "errorLinear": {
+     "soft": 0.063,
+     "hard": -0.019
+    }
+   },
+   {
+    "grid": 10,
+    "compounds": {
+     "soft": {
+      "laps": 11,
+      "shape": 0.591,
+      "linear": 0.71
+     },
+     "medium": {
+      "laps": 22,
+      "shape": 0.588,
+      "linear": 0.656
+     },
+     "hard": {
+      "laps": 40,
+      "shape": 0.594,
+      "linear": 0.663
+     }
+    },
+    "driver": "LAW",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": 0.003,
+     "hard": 0.006
+    },
+    "errorLinear": {
+     "soft": 0.054,
+     "hard": 0.007
+    }
+   },
+   {
+    "grid": 15,
+    "compounds": {
+     "soft": {
+      "laps": 11,
+      "shape": 0.815,
+      "linear": 0.944
+     },
+     "medium": {
+      "laps": 22,
+      "shape": 0.832,
+      "linear": 0.907
+     },
+     "hard": {
+      "laps": 39,
+      "shape": 0.854,
+      "linear": 0.915
+     }
+    },
+    "driver": "STR",
+    "tyreWear": 1.165,
+    "error": {
+     "soft": -0.017,
+     "hard": 0.022
+    },
+    "errorLinear": {
+     "soft": 0.037,
+     "hard": 0.008
+    }
+   },
+   {
+    "grid": 20,
+    "compounds": {
+     "soft": {
+      "laps": 11,
+      "shape": 1.152,
+      "linear": 1.271
+     },
+     "medium": {
+      "laps": 22,
+      "shape": 1.172,
+      "linear": 1.24
+     },
+     "hard": {
+      "laps": 40,
+      "shape": 1.191,
+      "linear": 1.26
+     }
+    },
+    "driver": "BOR",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.02,
+     "hard": 0.019
+    },
+    "errorLinear": {
+     "soft": 0.031,
+     "hard": 0.02
+    }
+   }
+  ],
+  "monza": [
+   {
+    "grid": 1,
+    "compounds": {
+     "soft": {
+      "laps": 13,
+      "shape": 0,
+      "linear": 0.116
+     },
+     "medium": {
+      "laps": 25,
+      "shape": 0,
+      "linear": 0.073
+     },
+     "hard": {
+      "laps": 44,
+      "shape": 0,
+      "linear": 0.08
+     }
+    },
+    "driver": "NOR",
+    "tyreWear": 1,
+    "error": {
+     "soft": 0,
+     "hard": 0
+    },
+    "errorLinear": {
+     "soft": 0.043,
+     "hard": 0.007
+    }
+   },
+   {
+    "grid": 5,
+    "compounds": {
+     "soft": {
+      "laps": 14,
+      "shape": -0.071,
+      "linear": 0.049
+     },
+     "medium": {
+      "laps": 26,
+      "shape": -0.08,
+      "linear": -0.01
+     },
+     "hard": {
+      "laps": 48,
+      "shape": -0.092,
+      "linear": -0.01
+     }
+    },
+    "driver": "HAM",
+    "tyreWear": 0.927,
+    "error": {
+     "soft": 0.009,
+     "hard": -0.012
+    },
+    "errorLinear": {
+     "soft": 0.059,
+     "hard": 0
+    }
+   },
+   {
+    "grid": 10,
+    "compounds": {
+     "soft": {
+      "laps": 10,
+      "shape": 0.903,
+      "linear": 1.022
+     },
+     "medium": {
+      "laps": 20,
+      "shape": 0.896,
+      "linear": 0.965
+     },
+     "hard": {
+      "laps": 37,
+      "shape": 0.877,
+      "linear": 0.957
+     }
+    },
+    "driver": "LAW",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": 0.007,
+     "hard": -0.019
+    },
+    "errorLinear": {
+     "soft": 0.057,
+     "hard": -0.008
+    }
+   },
+   {
+    "grid": 15,
+    "compounds": {
+     "soft": {
+      "laps": 10,
+      "shape": 0.779,
+      "linear": 0.903
+     },
+     "medium": {
+      "laps": 20,
+      "shape": 0.784,
+      "linear": 0.857
+     },
+     "hard": {
+      "laps": 37,
+      "shape": 0.775,
+      "linear": 0.853
+     }
+    },
+    "driver": "STR",
+    "tyreWear": 1.165,
+    "error": {
+     "soft": -0.005,
+     "hard": -0.009
+    },
+    "errorLinear": {
+     "soft": 0.046,
+     "hard": -0.004
+    }
+   },
+   {
+    "grid": 20,
+    "compounds": {
+     "soft": {
+      "laps": 10,
+      "shape": 0.967,
+      "linear": 1.085
+     },
+     "medium": {
+      "laps": 20,
+      "shape": 0.984,
+      "linear": 1.052
+     },
+     "hard": {
+      "laps": 37,
+      "shape": 0.993,
+      "linear": 1.074
+     }
+    },
+    "driver": "BOR",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.017,
+     "hard": 0.009
+    },
+    "errorLinear": {
+     "soft": 0.033,
+     "hard": 0.022
+    }
+   }
+  ],
+  "silverstone": [
+   {
+    "grid": 1,
+    "compounds": {
+     "soft": {
+      "laps": 7,
+      "shape": 0,
+      "linear": 0.103
+     },
+     "medium": {
+      "laps": 14,
+      "shape": 0,
+      "linear": 0.109
+     },
+     "hard": {
+      "laps": 26,
+      "shape": 0,
+      "linear": 0.091
+     }
+    },
+    "driver": "NOR",
+    "tyreWear": 1,
+    "error": {
+     "soft": 0,
+     "hard": 0
+    },
+    "errorLinear": {
+     "soft": -0.006,
+     "hard": -0.018
+    }
+   },
+   {
+    "grid": 5,
+    "compounds": {
+     "soft": {
+      "laps": 7,
+      "shape": -0.088,
+      "linear": -0.015
+     },
+     "medium": {
+      "laps": 15,
+      "shape": -0.102,
+      "linear": 0.018
+     },
+     "hard": {
+      "laps": 27,
+      "shape": -0.097,
+      "linear": -0.009
+     }
+    },
+    "driver": "HAM",
+    "tyreWear": 0.927,
+    "error": {
+     "soft": 0.014,
+     "hard": 0.005
+    },
+    "errorLinear": {
+     "soft": -0.033,
+     "hard": -0.027
+    }
+   },
+   {
+    "grid": 10,
+    "compounds": {
+     "soft": {
+      "laps": 5,
+      "shape": 0.927,
+      "linear": 1.005
+     },
+     "medium": {
+      "laps": 11,
+      "shape": 0.937,
+      "linear": 1.047
+     },
+     "hard": {
+      "laps": 21,
+      "shape": 0.958,
+      "linear": 1.044
+     }
+    },
+    "driver": "LAW",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.01,
+     "hard": 0.021
+    },
+    "errorLinear": {
+     "soft": -0.042,
+     "hard": -0.003
+    }
+   },
+   {
+    "grid": 15,
+    "compounds": {
+     "soft": {
+      "laps": 5,
+      "shape": 0.968,
+      "linear": 1.053
+     },
+     "medium": {
+      "laps": 11,
+      "shape": 0.974,
+      "linear": 1.091
+     },
+     "hard": {
+      "laps": 21,
+      "shape": 0.978,
+      "linear": 1.069
+     }
+    },
+    "driver": "STR",
+    "tyreWear": 1.165,
+    "error": {
+     "soft": -0.006,
+     "hard": 0.004
+    },
+    "errorLinear": {
+     "soft": -0.038,
+     "hard": -0.022
+    }
+   },
+   {
+    "grid": 20,
+    "compounds": {
+     "soft": {
+      "laps": 5,
+      "shape": 1.259,
+      "linear": 1.337
+     },
+     "medium": {
+      "laps": 11,
+      "shape": 1.267,
+      "linear": 1.377
+     },
+     "hard": {
+      "laps": 21,
+      "shape": 1.274,
+      "linear": 1.36
+     }
+    },
+    "driver": "BOR",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.008,
+     "hard": 0.007
+    },
+    "errorLinear": {
+     "soft": -0.04,
+     "hard": -0.017
+    }
+   }
+  ],
+  "barcelona": [
+   {
+    "grid": 1,
+    "compounds": {
+     "soft": {
+      "laps": 9,
+      "shape": 0,
+      "linear": 0.179
+     },
+     "medium": {
+      "laps": 16,
+      "shape": 0,
+      "linear": 0.163
+     },
+     "hard": {
+      "laps": 31,
+      "shape": 0,
+      "linear": 0.163
+     }
+    },
+    "driver": "NOR",
+    "tyreWear": 1,
+    "error": {
+     "soft": 0,
+     "hard": 0
+    },
+    "errorLinear": {
+     "soft": 0.016,
+     "hard": 0
+    }
+   },
+   {
+    "grid": 5,
+    "compounds": {
+     "soft": {
+      "laps": 9,
+      "shape": -0.06,
+      "linear": 0.082
+     },
+     "medium": {
+      "laps": 17,
+      "shape": -0.077,
+      "linear": 0.069
+     },
+     "hard": {
+      "laps": 33,
+      "shape": -0.083,
+      "linear": 0.071
+     }
+    },
+    "driver": "HAM",
+    "tyreWear": 0.927,
+    "error": {
+     "soft": 0.017,
+     "hard": -0.006
+    },
+    "errorLinear": {
+     "soft": 0.013,
+     "hard": 0.002
+    }
+   },
+   {
+    "grid": 10,
+    "compounds": {
+     "soft": {
+      "laps": 7,
+      "shape": 0.71,
+      "linear": 0.836
+     },
+     "medium": {
+      "laps": 14,
+      "shape": 0.714,
+      "linear": 0.856
+     },
+     "hard": {
+      "laps": 26,
+      "shape": 0.734,
+      "linear": 0.883
+     }
+    },
+    "driver": "LAW",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.004,
+     "hard": 0.02
+    },
+    "errorLinear": {
+     "soft": -0.02,
+     "hard": 0.027
+    }
+   },
+   {
+    "grid": 15,
+    "compounds": {
+     "soft": {
+      "laps": 7,
+      "shape": 0.829,
+      "linear": 0.963
+     },
+     "medium": {
+      "laps": 13,
+      "shape": 0.844,
+      "linear": 0.987
+     },
+     "hard": {
+      "laps": 26,
+      "shape": 0.876,
+      "linear": 1.029
+     }
+    },
+    "driver": "STR",
+    "tyreWear": 1.165,
+    "error": {
+     "soft": -0.015,
+     "hard": 0.032
+    },
+    "errorLinear": {
+     "soft": -0.024,
+     "hard": 0.042
+    }
+   },
+   {
+    "grid": 20,
+    "compounds": {
+     "soft": {
+      "laps": 7,
+      "shape": 1.141,
+      "linear": 1.267
+     },
+     "medium": {
+      "laps": 14,
+      "shape": 1.156,
+      "linear": 1.299
+     },
+     "hard": {
+      "laps": 26,
+      "shape": 1.177,
+      "linear": 1.326
+     }
+    },
+    "driver": "BOR",
+    "tyreWear": 1.146,
+    "error": {
+     "soft": -0.015,
+     "hard": 0.021
+    },
+    "errorLinear": {
+     "soft": -0.032,
+     "hard": 0.027
+    }
+   }
+  ]
+ }
+}

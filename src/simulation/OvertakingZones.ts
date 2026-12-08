@@ -54,7 +54,11 @@ export const ZONES = {
   POOR_M: 350,   // recalibrado en el Sprint 4.5: con el radio real hay más tramos a fondo
   FULL_M: 1350,
   /** La ventaja necesaria crece en proporción inversa a los metros equivalentes, hasta este tope. */
-  MAX_DIFFICULTY: 5,
+  MAX_DIFFICULTY: 7,
+  /** [MD30] Exponente de la dificultad: con las diferencias reales entre neumáticos, las zonas buenas piden poca ventaja y las malas, mucha. */
+  DIFFICULTY_EXP: 1.65,
+  /** [MD30] Metros equivalentes a partir de los cuales la zona no añade dificultad (la calidad sigue usando FULL_M). */
+  DIFFICULTY_FULL_M: 1600,
 };
 
 /** Velocidad objetivo de referencia del motor para un factor de velocidad (km/h). */
@@ -108,7 +112,7 @@ export function computeOvertakingZones(track: ZoneTrack): OvertakingZone[] {
         startT: (i % n) / n, brakeT: (brake % n) / n, endT: (apex % n) / n, launchEndT: (launchEnd % n) / n,
         straightM, brakingDropKmh, widthCars, drs, cornerWide,
         insideSign: at(apex).idealLineOffset < 0 ? -1 : 1,
-        effectiveM, quality, difficulty: Math.min(ZONES.MAX_DIFFICULTY, Math.max(1, ZONES.FULL_M / Math.max(1, effectiveM))),
+        effectiveM, quality, difficulty: Math.min(ZONES.MAX_DIFFICULTY, Math.max(1, ZONES.DIFFICULTY_FULL_M / Math.max(1, effectiveM)) ** ZONES.DIFFICULTY_EXP),
       });
     }
     i = brake;

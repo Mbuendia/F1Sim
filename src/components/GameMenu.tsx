@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, LogOut, Save } from 'lucide-react';
+import { ChevronDown, Download, LogOut, Save } from '../icons';
 import { SAVE_NAME_MAX } from '../simulation/SaveGame';
 import s from './Screens.module.css';
 

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download } from '../icons';
 import { chronicleByYear, chronicleText, roundLabel } from '../simulation/Chronicle';
 import type { ChronicleEntry } from '../simulation/Chronicle';
 import type { ChallengeTopEntry } from '../simulation/Unlocks';

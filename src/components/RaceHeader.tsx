@@ -1,6 +1,6 @@
 import React from 'react';
 import styles from './RaceHeader.module.css';
-import { MapPin, Navigation } from 'lucide-react';
+import { MapPin, Navigation } from '../icons';
 import { CircuitSpec } from '../data/circuits';
 import { FlagIcon } from './FlagIcon';
 

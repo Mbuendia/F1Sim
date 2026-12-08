@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>Gauge</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M4.2 17 C2.022 13.217 2.873 8.417 6.218 5.613 C9.563 2.809 14.437 2.809 17.782 5.613 C21.127 8.417 21.978 13.217 19.8 17" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="12" y1="14" x2="16.5" y2="9" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

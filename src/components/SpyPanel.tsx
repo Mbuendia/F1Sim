@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, Eye, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Eye, ShieldCheck } from '../icons';
 import { SPY, SPY_LABEL, SPY_LEVELS, canSpy } from '../simulation/Spy';
 import type { SpyLevel, SpyReport } from '../simulation/Spy';
 import { formatMoney } from '../simulation/Finance';

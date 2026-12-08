@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Newspaper } from 'lucide-react';
+import { Newspaper } from '../icons';
 import { kioskHeadlines } from '../simulation/Newspaper';
 import type { NewsIssue } from '../simulation/Newspaper';
 import m from './Management.module.css';

@@ -1,6 +1,6 @@
 import React from 'react';
 import styles from './SpeedControls.module.css';
-import { Pause, Play, FastForward } from 'lucide-react';
+import { Pause, Play, FastForward } from '../icons';
 
 interface SpeedControlsProps {
   currentSpeed: number;

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>LogIn</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M14.5 3.5 L18.5 3.5 C19.328 3.5 20 4.172 20 5 L20 19 C20 19.828 19.328 20.5 18.5 20.5 L14.5 20.5 M3.5 12 L14.5 12 M10.5 7.5 L15 12 L10.5 16.5" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

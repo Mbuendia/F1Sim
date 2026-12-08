@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flag, Timer, Zap } from 'lucide-react';
+import { Flag, Timer, Zap } from '../icons';
 import { Segmented } from './ui/Segmented';
 import ui from './ui/ui.module.css';
 

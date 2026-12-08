@@ -1,0 +1,931 @@
+{
+ "version": 1,
+ "seeds": [
+  11,
+  23,
+  37,
+  51,
+  61,
+  73
+ ],
+ "circuits": {
+  "monza": {
+   "totalLaps": 53,
+   "runs": [
+    {
+     "text": "1 parada (blando → duro, vuelta 15)",
+     "stops": 1,
+     "alone": 4378.3,
+     "field": [
+      4360.1,
+      4313.1,
+      4389.5,
+      4363.6,
+      4362.1,
+      4381.1
+     ]
+    },
+    {
+     "text": "2 paradas (blando → blando → medio, vueltas 15, 30)",
+     "stops": 2,
+     "alone": 4389.7,
+     "field": [
+      4372.4,
+      4331.4,
+      4325.9,
+      4390.7,
+      4376.9,
+      4322.5
+     ]
+    }
+   ],
+   "perSeed": [
+    0.9,
+    6.9,
+    -75,
+    15.7,
+    3.4,
+    -70
+   ],
+   "stopTrafficSec": 2.2
+  },
+  "silverstone": {
+   "totalLaps": 52,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 16, 32)",
+     "stops": 2,
+     "alone": 4740.1,
+     "field": [
+      4720.1,
+      4664.7,
+      4746.3,
+      5044.3,
+      4716.2,
+      4645.6
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → medio, vueltas 15, 24, 38)",
+     "stops": 3,
+     "alone": 4748.8,
+     "field": [
+      4727.8,
+      4678.9,
+      4755,
+      5047.2,
+      4728.2,
+      4658
+     ]
+    }
+   ],
+   "perSeed": [
+    -1,
+    5.5,
+    0,
+    -5.8,
+    3.3,
+    3.7
+   ],
+   "stopTrafficSec": 1.7
+  },
+  "spa": {
+   "totalLaps": 44,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 13, 26)",
+     "stops": 2,
+     "alone": 4759.9,
+     "field": [
+      4740,
+      4669.9,
+      4769.1,
+      5106.8,
+      4728.5,
+      4759.7
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → medio, vueltas 13, 20, 32)",
+     "stops": 3,
+     "alone": 4770,
+     "field": [
+      4751.7,
+      4681.4,
+      4778.1,
+      5126.3,
+      4738,
+      4772.3
+     ]
+    }
+   ],
+   "perSeed": [
+    1.6,
+    1.4,
+    -1.1,
+    9.4,
+    -0.6,
+    2.5
+   ],
+   "stopTrafficSec": 1.5
+  },
+  "barcelona": {
+   "totalLaps": 66,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 19, 38)",
+     "stops": 2,
+     "alone": 5110,
+     "field": [
+      5081.8,
+      5065.8,
+      5059,
+      5102.1,
+      5072.9,
+      5036.6
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → medio, vueltas 19, 30, 48)",
+     "stops": 3,
+     "alone": 5116.6,
+     "field": [
+      5024.8,
+      5071.9,
+      5062.7,
+      5039.9,
+      5088.4,
+      5045.1
+     ]
+    }
+   ],
+   "perSeed": [
+    -63.6,
+    -0.5,
+    -2.9,
+    -68.8,
+    8.9,
+    1.9
+   ],
+   "stopTrafficSec": 0
+  },
+  "spielberg": {
+   "totalLaps": 71,
+   "runs": [
+    {
+     "text": "2 paradas (blando → duro → medio, vueltas 14, 46)",
+     "stops": 2,
+     "alone": 4909,
+     "field": [
+      4818.9,
+      4853.5,
+      4859.1,
+      4904.1,
+      4868.9,
+      4840.3
+     ]
+    },
+    {
+     "text": "3 paradas (blando → medio → blando → medio, vueltas 14, 36, 50)",
+     "stops": 3,
+     "alone": 4916.1,
+     "field": [
+      4841.9,
+      4874.9,
+      4865.3,
+      4834.3,
+      4886.6,
+      4850.6
+     ]
+    }
+   ],
+   "perSeed": [
+    15.9,
+    14.3,
+    -0.9,
+    -76.9,
+    10.6,
+    3.2
+   ],
+   "stopTrafficSec": 6.9
+  },
+  "monaco": {
+   "totalLaps": 78,
+   "runs": [
+    {
+     "text": "2 paradas (duro → medio → blando, vueltas 34, 62)",
+     "stops": 2,
+     "alone": 5803.1,
+     "field": [
+      5738.6,
+      5756.7,
+      5746.3,
+      5792.2,
+      5765.7,
+      5729.5
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → blando → medio, vueltas 23, 39, 55)",
+     "stops": 3,
+     "alone": 5799.1,
+     "field": [
+      5755,
+      6109.3,
+      5764.8,
+      5799.4,
+      5801.9,
+      5752.2
+     ]
+    }
+   ],
+   "perSeed": [
+    20.4,
+    356.6,
+    22.5,
+    11.2,
+    40.2,
+    26.7
+   ],
+   "stopTrafficSec": 24.6
+  },
+  "suzuka": {
+   "totalLaps": 53,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 16, 32)",
+     "stops": 2,
+     "alone": 4928.1,
+     "field": [
+      4903.6,
+      4860.9,
+      4941.3,
+      4923.2,
+      4888.3,
+      4929.9
+     ]
+    },
+    {
+     "text": "3 paradas (blando → medio → medio → medio, vueltas 9, 24, 39)",
+     "stops": 3,
+     "alone": 4938.1,
+     "field": [
+      4917.2,
+      4872.1,
+      4873.3,
+      4926.1,
+      4917.3,
+      4859.3
+     ]
+    }
+   ],
+   "perSeed": [
+    3.6,
+    1.2,
+    -78,
+    -7.1,
+    19,
+    -80.6
+   ],
+   "stopTrafficSec": 0
+  },
+  "las-vegas": {
+   "totalLaps": 50,
+   "runs": [
+    {
+     "text": "1 parada (medio → duro, vuelta 22)",
+     "stops": 1,
+     "alone": 4760.8,
+     "field": [
+      4737.2,
+      4686.7,
+      4754,
+      4763.9,
+      4721.3,
+      4758.6
+     ]
+    },
+    {
+     "text": "2 paradas (blando → medio → medio, vueltas 13, 32)",
+     "stops": 2,
+     "alone": 4762.8,
+     "field": [
+      4752,
+      4687.5,
+      4775.9,
+      4765.5,
+      4752.5,
+      4760.4
+     ]
+    }
+   ],
+   "perSeed": [
+    12.8,
+    -1.2,
+    19.9,
+    -0.4,
+    29.2,
+    -0.2
+   ],
+   "stopTrafficSec": 6.3
+  },
+  "zandvoort": {
+   "totalLaps": 72,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 20, 40)",
+     "stops": 2,
+     "alone": 5316.2,
+     "field": [
+      5244.7,
+      5272.9,
+      5276.6,
+      5329.3,
+      5272.2,
+      5266.5
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → duro, vueltas 19, 30, 49)",
+     "stops": 3,
+     "alone": 5323.7,
+     "field": [
+      5269.9,
+      5239,
+      5305.6,
+      5283.4,
+      5287.9,
+      5230.4
+     ]
+    }
+   ],
+   "perSeed": [
+    17.7,
+    -41.4,
+    21.5,
+    -53.4,
+    8.2,
+    -43.6
+   ],
+   "stopTrafficSec": 0
+  },
+  "interlagos": {
+   "totalLaps": 71,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 22, 44)",
+     "stops": 2,
+     "alone": 5231.1,
+     "field": [
+      5139.7,
+      5186,
+      5178.1,
+      5156.4,
+      5210.8,
+      5191.4
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → blando → medio, vueltas 23, 36, 49)",
+     "stops": 3,
+     "alone": 5239.3,
+     "field": [
+      5162.4,
+      5191.6,
+      5189.7,
+      5176.8,
+      5207.9,
+      5192.7
+     ]
+    }
+   ],
+   "perSeed": [
+    14.5,
+    -2.6,
+    3.4,
+    12.2,
+    -11.1,
+    -6.9
+   ],
+   "stopTrafficSec": 0.4
+  },
+  "baku": {
+   "totalLaps": 51,
+   "runs": [
+    {
+     "text": "1 parada (medio → duro, vuelta 21)",
+     "stops": 1,
+     "alone": 5381.1,
+     "field": [
+      5357.5,
+      5396.3,
+      5385.2,
+      5369.6,
+      5354.8,
+      5377.6
+     ]
+    },
+    {
+     "text": "2 paradas (medio → blando → medio, vueltas 19, 31)",
+     "stops": 2,
+     "alone": 5380.9,
+     "field": [
+      5360.9,
+      5317.4,
+      5391.5,
+      5377,
+      5364.7,
+      5377.2
+     ]
+    }
+   ],
+   "perSeed": [
+    3.6,
+    -78.7,
+    6.5,
+    7.6,
+    10.1,
+    -0.2
+   ],
+   "stopTrafficSec": 5.1
+  },
+  "bahrain": {
+   "totalLaps": 57,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 15, 30)",
+     "stops": 2,
+     "alone": 5542.8,
+     "field": [
+      5513.6,
+      5458.3,
+      5544.6,
+      5523.1,
+      5502.2,
+      5530.6
+     ]
+    },
+    {
+     "text": "3 paradas (medio → medio → medio → duro, vueltas 14, 28, 42)",
+     "stops": 3,
+     "alone": 5553.7,
+     "field": [
+      5522.1,
+      5469.6,
+      5464.9,
+      5533.7,
+      5513.1,
+      5457.8
+     ]
+    }
+   ],
+   "perSeed": [
+    -2.4,
+    0.4,
+    -90.6,
+    -0.3,
+    0,
+    -83.7
+   ],
+   "stopTrafficSec": 0
+  },
+  "jeddah": {
+   "totalLaps": 50,
+   "runs": [
+    {
+     "text": "1 parada (medio → duro, vuelta 19)",
+     "stops": 1,
+     "alone": 4688.9,
+     "field": [
+      4667.6,
+      4617.7,
+      4695.1,
+      4681.7,
+      4658.2,
+      4687.5
+     ]
+    },
+    {
+     "text": "2 paradas (medio → blando → duro, vueltas 18, 28)",
+     "stops": 2,
+     "alone": 4696.7,
+     "field": [
+      4678.2,
+      4623.4,
+      4709.9,
+      4696.2,
+      4676.4,
+      4699
+     ]
+    }
+   ],
+   "perSeed": [
+    2.8,
+    -2.1,
+    7,
+    6.7,
+    10.4,
+    3.7
+   ],
+   "stopTrafficSec": 5.2
+  },
+  "miami": {
+   "totalLaps": 57,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 18, 36)",
+     "stops": 2,
+     "alone": 5210.2,
+     "field": [
+      5184.4,
+      5138.6,
+      5139.5,
+      5188.8,
+      5152.6,
+      5199.2
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → blando → medio, vueltas 19, 29, 39)",
+     "stops": 3,
+     "alone": 5218.7,
+     "field": [
+      5190.6,
+      5158.1,
+      5139.5,
+      5205.9,
+      5177.6,
+      5117.3
+     ]
+    }
+   ],
+   "perSeed": [
+    -2.3,
+    11,
+    -8.5,
+    8.6,
+    16.5,
+    -90.4
+   ],
+   "stopTrafficSec": 3.2
+  },
+  "shanghai": {
+   "totalLaps": 56,
+   "runs": [
+    {
+     "text": "2 paradas (duro → medio → medio, vueltas 26, 41)",
+     "stops": 2,
+     "alone": 5486.8,
+     "field": [
+      5452.4,
+      5401.9,
+      5482.6,
+      5469.6,
+      5449,
+      5478.8
+     ]
+    },
+    {
+     "text": "3 paradas (duro → medio → medio → medio, vueltas 16, 30, 43)",
+     "stops": 3,
+     "alone": 5495.7,
+     "field": [
+      5464.4,
+      5406.8,
+      5404.7,
+      5484,
+      5459.4,
+      5400.9
+     ]
+    }
+   ],
+   "perSeed": [
+    3.1,
+    -4,
+    -86.8,
+    5.5,
+    1.5,
+    -86.8
+   ],
+   "stopTrafficSec": 0
+  },
+  "melbourne": {
+   "totalLaps": 58,
+   "runs": [
+    {
+     "text": "1 parada (duro → medio, vuelta 37)",
+     "stops": 1,
+     "alone": 4856.9,
+     "field": [
+      4832,
+      4790.6,
+      4853.4,
+      4854.4,
+      4832.1,
+      4855
+     ]
+    },
+    {
+     "text": "2 paradas (blando → medio → duro, vueltas 12, 32)",
+     "stops": 2,
+     "alone": 4865.9,
+     "field": [
+      4833.1,
+      4796.7,
+      4789.9,
+      4851.8,
+      4827.8,
+      4787.1
+     ]
+    }
+   ],
+   "perSeed": [
+    -7.9,
+    -2.9,
+    -72.5,
+    -11.6,
+    -13.3,
+    -76.9
+   ],
+   "stopTrafficSec": 0
+  },
+  "lusail": {
+   "totalLaps": 57,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 15, 30)",
+     "stops": 2,
+     "alone": 4851.3,
+     "field": [
+      4828.7,
+      4789.8,
+      4790.2,
+      4840.1,
+      4821.1,
+      4770.4
+     ]
+    },
+    {
+     "text": "3 paradas (medio → medio → medio → duro, vueltas 14, 28, 42)",
+     "stops": 3,
+     "alone": 4862.8,
+     "field": [
+      4840.4,
+      4803.6,
+      4797.3,
+      4854.9,
+      4825.6,
+      4794.8
+     ]
+    }
+   ],
+   "perSeed": [
+    0.2,
+    2.3,
+    -4.4,
+    3.3,
+    -7,
+    12.9
+   ],
+   "stopTrafficSec": 1.3
+  },
+  "marina-bay": {
+   "totalLaps": 62,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 18, 36)",
+     "stops": 2,
+     "alone": 5945.5,
+     "field": [
+      5953.8,
+      6390.9,
+      5954,
+      5953.5,
+      5914.8,
+      null
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → medio, vueltas 18, 28, 45)",
+     "stops": 3,
+     "alone": 5956.4,
+     "field": [
+      null,
+      6391.1,
+      5881.6,
+      5888.7,
+      null,
+      5895.5
+     ]
+    }
+   ],
+   "perSeed": [
+    -10.7,
+    -83.3,
+    -75.7
+   ],
+   "stopTrafficSec": 0
+  },
+  "montreal": {
+   "totalLaps": 70,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 22, 44)",
+     "stops": 2,
+     "alone": 5278.2,
+     "field": [
+      5192.1,
+      5236.3,
+      5201.6,
+      5264.8,
+      5242.1,
+      5216.9
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → blando → medio, vueltas 22, 35, 48)",
+     "stops": 3,
+     "alone": 5280.8,
+     "field": [
+      5192.3,
+      5237.2,
+      5223.5,
+      5199.2,
+      5245.3,
+      5223.7
+     ]
+    }
+   ],
+   "perSeed": [
+    -2.4,
+    -1.7,
+    19.3,
+    -68.2,
+    0.6,
+    4.2
+   ],
+   "stopTrafficSec": 0
+  },
+  "hungaroring": {
+   "totalLaps": 70,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 21, 42)",
+     "stops": 2,
+     "alone": 5637,
+     "field": [
+      5543.3,
+      5588.6,
+      5595.6,
+      5560.2,
+      5606.6,
+      5585.2
+     ]
+    },
+    {
+     "text": "3 paradas (medio → blando → medio → medio, vueltas 20, 32, 51)",
+     "stops": 3,
+     "alone": 5639.7,
+     "field": [
+      5570.1,
+      5601.5,
+      5603.3,
+      5580.1,
+      5615.4,
+      5586.9
+     ]
+    }
+   ],
+   "perSeed": [
+    24.1,
+    10.2,
+    5,
+    17.2,
+    6.1,
+    -1
+   ],
+   "stopTrafficSec": 8.1
+  },
+  "yas-marina": {
+   "totalLaps": 58,
+   "runs": [
+    {
+     "text": "2 paradas (medio → medio → duro, vueltas 18, 36)",
+     "stops": 2,
+     "alone": 5123.9,
+     "field": [
+      5097.1,
+      5061,
+      5042.8,
+      5107.7,
+      5090.6,
+      5037.2
+     ]
+    },
+    {
+     "text": "3 paradas (blando → blando → medio → medio, vueltas 11, 22, 40)",
+     "stops": 3,
+     "alone": 5130.1,
+     "field": [
+      5034.8,
+      5059.8,
+      5070.9,
+      5059,
+      5102.8,
+      5045
+     ]
+    }
+   ],
+   "perSeed": [
+    -68.5,
+    -7.4,
+    21.9,
+    -54.9,
+    6,
+    1.6
+   ],
+   "stopTrafficSec": 0
+  },
+  "mexico-city": {
+   "totalLaps": 71,
+   "runs": [
+    {
+     "text": "1 parada (medio → duro, vuelta 27)",
+     "stops": 1,
+     "alone": 5770.4,
+     "field": [
+      5669,
+      5705.2,
+      5708,
+      5692.7,
+      5726.1,
+      5688.9
+     ]
+    },
+    {
+     "text": "2 paradas (medio → blando → duro, vueltas 25, 39)",
+     "stops": 2,
+     "alone": 5773.6,
+     "field": [
+      5673.7,
+      5718.2,
+      5725.8,
+      5722.3,
+      5734.9,
+      5696.5
+     ]
+    }
+   ],
+   "perSeed": [
+    1.5,
+    9.8,
+    14.6,
+    26.4,
+    5.6,
+    4.4
+   ],
+   "stopTrafficSec": 7.7
+  },
+  "austin": {
+   "totalLaps": 56,
+   "runs": [
+    {
+     "text": "2 paradas (medio → duro → duro, vueltas 14, 35)",
+     "stops": 2,
+     "alone": 5587.7,
+     "field": [
+      5565.5,
+      5501.5,
+      5594.8,
+      5917.4,
+      5557.8,
+      5589.7
+     ]
+    },
+    {
+     "text": "3 paradas (medio → medio → medio → duro, vueltas 14, 27, 40)",
+     "stops": 3,
+     "alone": 5594,
+     "field": [
+      5571.2,
+      5513.5,
+      5519.3,
+      5917,
+      5567.6,
+      5501.6
+     ]
+    }
+   ],
+   "perSeed": [
+    -0.6,
+    5.7,
+    -81.8,
+    -6.7,
+    3.5,
+    -94.4
+   ],
+   "stopTrafficSec": 0
+  }
+ },
+ "generated": "2026-12-06"
+}

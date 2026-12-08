@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { Check, Gem } from 'lucide-react';
+import { Check, Gem } from '../icons';
 import { RARITY_LABEL } from '../data/perks';
 import { eventById, perkById } from '../simulation/Perks';
 import type { PendingEvent } from '../simulation/Perks';

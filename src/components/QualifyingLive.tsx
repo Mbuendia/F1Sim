@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, SkipForward } from 'lucide-react';
+import { ChevronRight, SkipForward } from '../icons';
 import { formatLapTime } from '../simulation/Qualifying';
 import type { QualifyingResult } from '../simulation/Qualifying';
 import { dotsAt, qualifyingReplay, sessionComment, standingsAt } from '../simulation/QualifyingReplay';

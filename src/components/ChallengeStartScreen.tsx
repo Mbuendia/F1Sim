@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Dices, Lock, PenLine, SkipForward } from 'lucide-react';
+import { ArrowLeft, Dices, Lock, PenLine, SkipForward } from '../icons';
 import { UNLOCKS } from '../data/unlocks';
 import { perkById } from '../simulation/Perks';
 import { scoreFactor } from '../simulation/Unlocks';

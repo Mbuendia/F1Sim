@@ -1,5 +1,5 @@
 import { useStore } from 'zustand';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '../icons';
 import { updateStore } from '../offline/updateStore';
 import s from './UpdateNotice.module.css';
 

@@ -5,564 +5,549 @@
   "monaco": {
    "totalLaps": 78,
    "calibration": {
-    "paceOffsetSec": 0.195,
-    "startLossSec": 3.698,
-    "outLapSec": 0.591
+    "paceOffsetSec": 0.036,
+    "startLossSec": 4.164,
+    "outLapSec": 1.181,
+    "tyreWear": 1.146
    },
    "strategies": [
     {
      "rank": 1,
-     "text": "3 paradas (medio → medio → blando → blando, vueltas 24, 48, 63)",
+     "text": "2 paradas (duro → medio → blando, vueltas 34, 62)",
      "plan": {
-      "compound": "medium",
+      "compound": "hard",
       "stops": [
        {
-        "lap": 24,
+        "lap": 34,
         "compound": "medium"
        },
        {
-        "lap": 48,
-        "compound": "soft"
-       },
-       {
-        "lap": 63,
+        "lap": 62,
         "compound": "soft"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5790.45,
-      "raceSec": 5794.45,
-      "diffSec": 4,
+      "predictedSec": 5804.56,
+      "raceSec": 5803.05,
+      "diffSec": -1.51,
       "position": 1,
       "stopLaps": [
-       24,
-       48,
-       63
+       34,
+       62
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5789.11,
-       "raceSec": 5749.7,
-       "diffSec": -39.41,
+       "predictedSec": 5851.86,
+       "raceSec": 5738.6,
+       "diffSec": -113.26,
        "position": 9,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5789.11,
-       "raceSec": 5750.65,
-       "diffSec": -38.46,
-       "position": 9,
+       "predictedSec": 5851.86,
+       "raceSec": 5756.65,
+       "diffSec": -95.21,
+       "position": 8,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5789.11,
-       "raceSec": 5806.9,
-       "diffSec": 17.79,
+       "predictedSec": 5851.86,
+       "raceSec": 5746.3,
+       "diffSec": -105.56,
        "position": 10,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5789.11,
-       "raceSec": 6390.55,
-       "diffSec": 601.44,
-       "position": 1,
+       "predictedSec": 5851.86,
+       "raceSec": 5792.2,
+       "diffSec": -59.66,
+       "position": 8,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 61,
-       "predictedSec": 5789.11,
-       "raceSec": 6296.5,
-       "diffSec": 507.39,
-       "position": 2,
+       "predictedSec": 5851.86,
+       "raceSec": 5765.7,
+       "diffSec": -86.16,
+       "position": 9,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 73,
-       "predictedSec": 5789.11,
-       "raceSec": 5744.7,
-       "diffSec": -44.41,
+       "predictedSec": 5851.86,
+       "raceSec": 5729.5,
+       "diffSec": -122.36,
        "position": 9,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 89,
-       "predictedSec": 5789.11,
-       "raceSec": 5697.45,
-       "diffSec": -91.66,
-       "position": 20,
+       "predictedSec": 5851.86,
+       "raceSec": 5739.75,
+       "diffSec": -112.11,
+       "position": 10,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": false
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 97,
-       "predictedSec": 5789.11,
-       "raceSec": 6007.2,
-       "diffSec": 218.09,
-       "position": 4,
+       "predictedSec": 5851.86,
+       "raceSec": 5784.65,
+       "diffSec": -67.21,
+       "position": 9,
        "stopLaps": [
-        24,
-        48,
-        63
+        34,
+        62
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 2,
-     "text": "3 paradas (blando → blando → medio → medio, vueltas 15, 30, 54)",
+     "text": "2 paradas (medio → blando → duro, vueltas 28, 44)",
      "plan": {
-      "compound": "soft",
+      "compound": "medium",
       "stops": [
        {
-        "lap": 15,
+        "lap": 28,
         "compound": "soft"
        },
        {
-        "lap": 30,
-        "compound": "medium"
-       },
-       {
-        "lap": 54,
-        "compound": "medium"
+        "lap": 44,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5790.45,
-      "raceSec": 5789.5,
-      "diffSec": -0.95,
+      "predictedSec": 5804.56,
+      "raceSec": 5802.95,
+      "diffSec": -1.61,
       "position": 1,
       "stopLaps": [
-       15,
-       30,
-       54
+       28,
+       44
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5794.76,
-       "raceSec": 5760.15,
-       "diffSec": -34.61,
+       "predictedSec": 5852.47,
+       "raceSec": 5739.4,
+       "diffSec": -113.07,
        "position": 9,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5794.76,
-       "raceSec": 5693.2,
-       "diffSec": -101.56,
-       "position": 20,
+       "predictedSec": 5852.47,
+       "raceSec": 5764.45,
+       "diffSec": -88.02,
+       "position": 10,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": false
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5794.76,
-       "raceSec": 5762,
-       "diffSec": -32.76,
-       "position": 9,
+       "predictedSec": 5852.47,
+       "raceSec": 5763.95,
+       "diffSec": -88.52,
+       "position": 11,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5794.76,
-       "raceSec": 5773.3,
-       "diffSec": -21.46,
-       "position": 10,
+       "predictedSec": 5852.47,
+       "raceSec": 5801.85,
+       "diffSec": -50.62,
+       "position": 7,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 61,
-       "predictedSec": 5794.76,
-       "raceSec": 6298.8,
-       "diffSec": 504.04,
-       "position": 1,
+       "predictedSec": 5852.47,
+       "raceSec": 5775.6,
+       "diffSec": -76.87,
+       "position": 9,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 73,
-       "predictedSec": 5794.76,
-       "raceSec": 5646.2,
-       "diffSec": -148.56,
-       "position": 20,
+       "predictedSec": 5852.47,
+       "raceSec": 5751.55,
+       "diffSec": -100.92,
+       "position": 9,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": false
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 89,
-       "predictedSec": 5794.76,
-       "raceSec": 5767.8,
-       "diffSec": -26.96,
-       "position": 20,
+       "predictedSec": 5852.47,
+       "raceSec": 5715.8,
+       "diffSec": -136.67,
+       "position": 8,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": false
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 97,
-       "predictedSec": 5794.76,
-       "raceSec": 6004.05,
-       "diffSec": 209.29,
-       "position": 10,
+       "predictedSec": 5852.47,
+       "raceSec": 5790,
+       "diffSec": -62.47,
+       "position": 8,
        "stopLaps": [
-        15,
-        30,
-        54
+        28,
+        44
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 3,
-     "text": "3 paradas (duro → blando → blando → blando, vueltas 33, 48, 63)",
+     "text": "2 paradas (duro → medio → medio, vueltas 28, 53)",
      "plan": {
       "compound": "hard",
       "stops": [
        {
-        "lap": 33,
-        "compound": "soft"
+        "lap": 28,
+        "compound": "medium"
        },
        {
-        "lap": 48,
-        "compound": "soft"
-       },
-       {
-        "lap": 63,
-        "compound": "soft"
+        "lap": 53,
+        "compound": "medium"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5802.18,
-      "raceSec": 5804.05,
-      "diffSec": 1.87,
+      "predictedSec": 5805.62,
+      "raceSec": 5802.65,
+      "diffSec": -2.97,
       "position": 1,
       "stopLaps": [
-       33,
-       48,
-       63
+       28,
+       53
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5800.47,
-       "raceSec": 5751.6,
-       "diffSec": -48.87,
-       "position": 9,
+       "predictedSec": 5852.92,
+       "raceSec": 5734.35,
+       "diffSec": -118.57,
+       "position": 8,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5800.47,
-       "raceSec": 6114.85,
-       "diffSec": 314.38,
-       "position": 8,
+       "predictedSec": 5852.92,
+       "raceSec": 5767,
+       "diffSec": -85.92,
+       "position": 11,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5800.47,
-       "raceSec": 5793.4,
-       "diffSec": -7.07,
-       "position": 11,
+       "predictedSec": 5852.92,
+       "raceSec": 5755.45,
+       "diffSec": -97.47,
+       "position": 10,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5800.47,
-       "raceSec": 6387.95,
-       "diffSec": 587.48,
-       "position": 1,
+       "predictedSec": 5852.92,
+       "raceSec": 5806.75,
+       "diffSec": -46.17,
+       "position": 7,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 61,
-       "predictedSec": 5800.47,
-       "raceSec": 6297.2,
-       "diffSec": 496.73,
-       "position": 1,
+       "predictedSec": 5852.92,
+       "raceSec": 5774.2,
+       "diffSec": -78.72,
+       "position": 9,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 73,
-       "predictedSec": 5800.47,
-       "raceSec": 5758.7,
-       "diffSec": -41.77,
+       "predictedSec": 5852.92,
+       "raceSec": 5737.5,
+       "diffSec": -115.42,
        "position": 9,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 89,
-       "predictedSec": 5800.47,
-       "raceSec": 5786,
-       "diffSec": -14.47,
-       "position": 12,
+       "predictedSec": 5852.92,
+       "raceSec": 5746.2,
+       "diffSec": -106.72,
+       "position": 10,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 97,
-       "predictedSec": 5800.47,
-       "raceSec": 5730.5,
-       "diffSec": -69.97,
-       "position": 9,
+       "predictedSec": 5852.92,
+       "raceSec": 5778.05,
+       "diffSec": -74.87,
+       "position": 8,
        "stopLaps": [
-        33,
-        48,
-        63
+        28,
+        53
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 4,
-     "text": "3 paradas (medio → medio → blando → medio, vueltas 21, 42, 57)",
+     "text": "2 paradas (medio → medio → duro, vueltas 25, 50)",
      "plan": {
       "compound": "medium",
       "stops": [
        {
-        "lap": 21,
+        "lap": 25,
         "compound": "medium"
        },
        {
-        "lap": 42,
-        "compound": "soft"
-       },
-       {
-        "lap": 57,
-        "compound": "medium"
+        "lap": 50,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5804.69,
-      "raceSec": 5799.4,
-      "diffSec": -5.29,
+      "predictedSec": 5805.62,
+      "raceSec": 5803.2,
+      "diffSec": -2.42,
       "position": 1,
       "stopLaps": [
-       21,
-       42,
-       57
+       25,
+       50
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5803.35,
-       "raceSec": 5761.85,
-       "diffSec": -41.5,
+       "predictedSec": 5853.53,
+       "raceSec": 5740.2,
+       "diffSec": -113.33,
        "position": 9,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5803.35,
-       "raceSec": 5768.2,
-       "diffSec": -35.15,
+       "predictedSec": 5853.53,
+       "raceSec": 6107.8,
+       "diffSec": 254.27,
        "position": 10,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5803.35,
-       "raceSec": 5765.6,
-       "diffSec": -37.75,
-       "position": 12,
+       "predictedSec": 5853.53,
+       "raceSec": 5762.95,
+       "diffSec": -90.58,
+       "position": 10,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5803.35,
-       "raceSec": 6391.95,
-       "diffSec": 588.6,
-       "position": 1,
+       "predictedSec": 5853.53,
+       "raceSec": 5804.85,
+       "diffSec": -48.68,
+       "position": 6,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 61,
-       "predictedSec": 5803.35,
-       "raceSec": 6317.15,
-       "diffSec": 513.8,
-       "position": 3,
+       "predictedSec": 5853.53,
+       "raceSec": 5783.75,
+       "diffSec": -69.78,
+       "position": 10,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 73,
-       "predictedSec": 5803.35,
-       "raceSec": 5748.55,
-       "diffSec": -54.8,
+       "predictedSec": 5853.53,
+       "raceSec": 5751.8,
+       "diffSec": -101.73,
        "position": 9,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 89,
-       "predictedSec": 5803.35,
-       "raceSec": 5705.8,
-       "diffSec": -97.55,
-       "position": 11,
+       "predictedSec": 5853.53,
+       "raceSec": 5717.35,
+       "diffSec": -136.18,
+       "position": 8,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 97,
-       "predictedSec": 5803.35,
-       "raceSec": 5479.9,
-       "diffSec": -323.45,
-       "position": 20,
+       "predictedSec": 5853.53,
+       "raceSec": 5789.85,
+       "diffSec": -63.68,
+       "position": 9,
        "stopLaps": [
-        21,
-        42,
-        57
+        25,
+        50
        ],
-       "finished": false
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     }
@@ -571,302 +556,497 @@
   "monza": {
    "totalLaps": 53,
    "calibration": {
-    "paceOffsetSec": 0.727,
-    "startLossSec": 4.4,
-    "outLapSec": 0.007
+    "paceOffsetSec": 0.588,
+    "startLossSec": 4.504,
+    "outLapSec": 0.522,
+    "tyreWear": 1.146
    },
    "strategies": [
     {
      "rank": 1,
-     "text": "2 paradas (blando → blando → medio, vueltas 14, 28)",
+     "text": "1 parada (blando → duro, vuelta 15)",
      "plan": {
       "compound": "soft",
       "stops": [
        {
-        "lap": 14,
-        "compound": "soft"
-       },
-       {
-        "lap": 28,
-        "compound": "medium"
-       }
-      ]
-     },
-     "alone": {
-      "predictedSec": 4380.89,
-      "raceSec": 4387.9,
-      "diffSec": 7.01,
-      "position": 1,
-      "stopLaps": [
-       15,
-       29
-      ],
-      "finished": true
-     },
-     "field": [
-      {
-       "seed": 11,
-       "predictedSec": 4377.64,
-       "raceSec": 4371,
-       "diffSec": -6.64,
-       "position": 8,
-       "stopLaps": [
-        15,
-        29
-       ],
-       "finished": true
-      },
-      {
-       "seed": 23,
-       "predictedSec": 4377.64,
-       "raceSec": 4317.25,
-       "diffSec": -60.39,
-       "position": 14,
-       "stopLaps": [
-        15,
-        29
-       ],
-       "finished": true
-      },
-      {
-       "seed": 37,
-       "predictedSec": 4377.64,
-       "raceSec": 4396.45,
-       "diffSec": 18.81,
-       "position": 14,
-       "stopLaps": [
-        15,
-        29
-       ],
-       "finished": true
-      },
-      {
-       "seed": 51,
-       "predictedSec": 4377.64,
-       "raceSec": 4720.95,
-       "diffSec": 343.31,
-       "position": 12,
-       "stopLaps": [
-        15,
-        29
-       ],
-       "finished": true
-      }
-     ]
-    },
-    {
-     "rank": 2,
-     "text": "2 paradas (medio → blando → blando, vueltas 25, 39)",
-     "plan": {
-      "compound": "medium",
-      "stops": [
-       {
-        "lap": 25,
-        "compound": "soft"
-       },
-       {
-        "lap": 39,
-        "compound": "soft"
-       }
-      ]
-     },
-     "alone": {
-      "predictedSec": 4380.89,
-      "raceSec": 4387.5,
-      "diffSec": 6.61,
-      "position": 1,
-      "stopLaps": [
-       26,
-       40
-      ],
-      "finished": true
-     },
-     "field": [
-      {
-       "seed": 11,
-       "predictedSec": 4378.84,
-       "raceSec": 4377.05,
-       "diffSec": -1.79,
-       "position": 9,
-       "stopLaps": [
-        26,
-        40
-       ],
-       "finished": true
-      },
-      {
-       "seed": 23,
-       "predictedSec": 4378.84,
-       "raceSec": 4330.25,
-       "diffSec": -48.59,
-       "position": 17,
-       "stopLaps": [
-        26,
-        40
-       ],
-       "finished": true
-      },
-      {
-       "seed": 37,
-       "predictedSec": 4378.84,
-       "raceSec": 4409.4,
-       "diffSec": 30.56,
-       "position": 17,
-       "stopLaps": [
-        26,
-        40
-       ],
-       "finished": true
-      },
-      {
-       "seed": 51,
-       "predictedSec": 4378.84,
-       "raceSec": 4730.65,
-       "diffSec": 351.81,
-       "position": 16,
-       "stopLaps": [
-        26,
-        40
-       ],
-       "finished": true
-      }
-     ]
-    },
-    {
-     "rank": 3,
-     "text": "1 parada (blando → duro, vuelta 14)",
-     "plan": {
-      "compound": "soft",
-      "stops": [
-       {
-        "lap": 14,
+        "lap": 15,
         "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4385.67,
-      "raceSec": 4391.9,
-      "diffSec": 6.23,
+      "predictedSec": 4376.73,
+      "raceSec": 4378.25,
+      "diffSec": 1.52,
       "position": 1,
       "stopLaps": [
-       15
+       16
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4382.42,
-       "raceSec": 4381.4,
-       "diffSec": -1.02,
-       "position": 9,
+       "predictedSec": 4375.57,
+       "raceSec": 4360.1,
+       "diffSec": -15.47,
+       "position": 8,
        "stopLaps": [
-        15
+        16
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4382.42,
-       "raceSec": 4328.45,
-       "diffSec": -53.97,
-       "position": 16,
+       "predictedSec": 4375.57,
+       "raceSec": 4313.05,
+       "diffSec": -62.52,
+       "position": 19,
        "stopLaps": [
-        15
+        16
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4382.42,
-       "raceSec": 4401.8,
-       "diffSec": 19.38,
-       "position": 14,
+       "predictedSec": 4375.57,
+       "raceSec": 4389.5,
+       "diffSec": 13.93,
+       "position": 12,
        "stopLaps": [
-        15
+        16
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4382.42,
-       "raceSec": 4725.95,
-       "diffSec": 343.53,
+       "predictedSec": 4375.57,
+       "raceSec": 4363.55,
+       "diffSec": -12.02,
+       "position": 10,
+       "stopLaps": [
+        16
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4375.57,
+       "raceSec": 4362.1,
+       "diffSec": -13.47,
+       "position": 9,
+       "stopLaps": [
+        16
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4375.57,
+       "raceSec": 4381.1,
+       "diffSec": 5.53,
+       "position": 14,
+       "stopLaps": [
+        16
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4375.57,
+       "raceSec": 4364.2,
+       "diffSec": -11.37,
+       "position": 11,
+       "stopLaps": [
+        16
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4375.57,
+       "raceSec": 4338.7,
+       "diffSec": -36.87,
+       "position": 8,
+       "stopLaps": [
+        16
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "text": "1 parada (medio → duro, vuelta 24)",
+     "plan": {
+      "compound": "medium",
+      "stops": [
+       {
+        "lap": 24,
+        "compound": "hard"
+       }
+      ]
+     },
+     "alone": {
+      "predictedSec": 4376.66,
+      "raceSec": 4377.85,
+      "diffSec": 1.19,
+      "position": 1,
+      "stopLaps": [
+       25
+      ],
+      "finished": true,
+      "tyreWear": 1.146
+     },
+     "field": [
+      {
+       "seed": 11,
+       "predictedSec": 4376.71,
+       "raceSec": 4358.3,
+       "diffSec": -18.41,
+       "position": 9,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 23,
+       "predictedSec": 4376.71,
+       "raceSec": 4380.3,
+       "diffSec": 3.59,
        "position": 13,
        "stopLaps": [
-        15
+        25
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 37,
+       "predictedSec": 4376.71,
+       "raceSec": 4388.15,
+       "diffSec": 11.44,
+       "position": 15,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 51,
+       "predictedSec": 4376.71,
+       "raceSec": 4373.8,
+       "diffSec": -2.91,
+       "position": 11,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4376.71,
+       "raceSec": 4355.1,
+       "diffSec": -21.61,
+       "position": 13,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4376.71,
+       "raceSec": 4381.75,
+       "diffSec": 5.04,
+       "position": 14,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4376.71,
+       "raceSec": 4367.5,
+       "diffSec": -9.21,
+       "position": 11,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4376.71,
+       "raceSec": 4343.65,
+       "diffSec": -33.06,
+       "position": 10,
+       "stopLaps": [
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "text": "1 parada (duro → medio, vuelta 29)",
+     "plan": {
+      "compound": "hard",
+      "stops": [
+       {
+        "lap": 29,
+        "compound": "medium"
+       }
+      ]
+     },
+     "alone": {
+      "predictedSec": 4376.66,
+      "raceSec": 4378.1,
+      "diffSec": 1.44,
+      "position": 1,
+      "stopLaps": [
+       30
+      ],
+      "finished": true,
+      "tyreWear": 1.146
+     },
+     "field": [
+      {
+       "seed": 11,
+       "predictedSec": 4377.87,
+       "raceSec": 4367.75,
+       "diffSec": -10.12,
+       "position": 12,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 23,
+       "predictedSec": 4377.87,
+       "raceSec": 4319.8,
+       "diffSec": -58.07,
+       "position": 15,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 37,
+       "predictedSec": 4377.87,
+       "raceSec": 4383.3,
+       "diffSec": 5.43,
+       "position": 14,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 51,
+       "predictedSec": 4377.87,
+       "raceSec": 4375.4,
+       "diffSec": -2.47,
+       "position": 11,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4377.87,
+       "raceSec": 4365.3,
+       "diffSec": -12.57,
+       "position": 13,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4377.87,
+       "raceSec": 4376.85,
+       "diffSec": -1.02,
+       "position": 13,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4377.87,
+       "raceSec": 4365.85,
+       "diffSec": -12.02,
+       "position": 11,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4377.87,
+       "raceSec": 4349,
+       "diffSec": -28.87,
+       "position": 12,
+       "stopLaps": [
+        30
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 4,
-     "text": "1 parada (duro → blando, vuelta 39)",
+     "text": "1 parada (duro → blando, vuelta 38)",
      "plan": {
       "compound": "hard",
       "stops": [
        {
-        "lap": 39,
+        "lap": 38,
         "compound": "soft"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4385.67,
-      "raceSec": 4391.6,
-      "diffSec": 5.93,
+      "predictedSec": 4376.73,
+      "raceSec": 4379.55,
+      "diffSec": 2.82,
       "position": 1,
       "stopLaps": [
-       40
+       39
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4383.02,
-       "raceSec": 4378.6,
-       "diffSec": -4.42,
-       "position": 10,
+       "predictedSec": 4377.94,
+       "raceSec": 4370.2,
+       "diffSec": -7.74,
+       "position": 15,
        "stopLaps": [
-        40
+        39
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4383.02,
-       "raceSec": 4330.6,
-       "diffSec": -52.42,
-       "position": 17,
+       "predictedSec": 4377.94,
+       "raceSec": 4309.25,
+       "diffSec": -68.69,
+       "position": 15,
        "stopLaps": [
-        40
+        39
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4383.02,
-       "raceSec": 4401.55,
-       "diffSec": 18.53,
-       "position": 15,
+       "predictedSec": 4377.94,
+       "raceSec": 4384.85,
+       "diffSec": 6.91,
+       "position": 14,
        "stopLaps": [
-        40
+        39
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4383.02,
-       "raceSec": 4383.85,
-       "diffSec": 0.83,
+       "predictedSec": 4377.94,
+       "raceSec": 4376.75,
+       "diffSec": -1.19,
        "position": 13,
        "stopLaps": [
-        40
+        39
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4377.94,
+       "raceSec": 4367.4,
+       "diffSec": -10.54,
+       "position": 12,
+       "stopLaps": [
+        39
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4377.94,
+       "raceSec": 4383.35,
+       "diffSec": 5.41,
+       "position": 16,
+       "stopLaps": [
+        39
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4377.94,
+       "raceSec": 4363.55,
+       "diffSec": -14.39,
+       "position": 11,
+       "stopLaps": [
+        39
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4377.94,
+       "raceSec": 4347.9,
+       "diffSec": -30.04,
+       "position": 12,
+       "stopLaps": [
+        39
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     }
@@ -875,338 +1055,549 @@
   "silverstone": {
    "totalLaps": 52,
    "calibration": {
-    "paceOffsetSec": 0.712,
-    "startLossSec": 4.521,
-    "outLapSec": 1.173
+    "paceOffsetSec": 0.618,
+    "startLossSec": 4.091,
+    "outLapSec": 0.733,
+    "tyreWear": 1.146
    },
    "strategies": [
     {
      "rank": 1,
-     "text": "3 paradas (medio → blando → blando → blando, vueltas 13, 26, 39)",
+     "text": "2 paradas (medio → medio → duro, vueltas 16, 32)",
      "plan": {
       "compound": "medium",
       "stops": [
        {
-        "lap": 13,
-        "compound": "soft"
+        "lap": 16,
+        "compound": "medium"
        },
        {
-        "lap": 26,
-        "compound": "soft"
-       },
-       {
-        "lap": 39,
-        "compound": "soft"
+        "lap": 32,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4716.7,
-      "raceSec": 4717.8,
-      "diffSec": 1.1,
+      "predictedSec": 4739.88,
+      "raceSec": 4740.1,
+      "diffSec": 0.22,
       "position": 1,
       "stopLaps": [
-       13,
-       26,
-       39
+       16,
+       32
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4714.26,
-       "raceSec": 4699.9,
-       "diffSec": -14.36,
-       "position": 9,
+       "predictedSec": 4740.81,
+       "raceSec": 4720.1,
+       "diffSec": -20.71,
+       "position": 10,
        "stopLaps": [
-        13,
-        26,
-        39
+        16,
+        32
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4714.26,
-       "raceSec": 4651.2,
-       "diffSec": -63.06,
-       "position": 11,
+       "predictedSec": 4740.81,
+       "raceSec": 4664.7,
+       "diffSec": -76.11,
+       "position": 13,
        "stopLaps": [
-        13,
-        26,
-        39
+        16,
+        32
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4714.26,
-       "raceSec": 4727.75,
-       "diffSec": 13.49,
+       "predictedSec": 4740.81,
+       "raceSec": 4746.25,
+       "diffSec": 5.44,
        "position": 12,
        "stopLaps": [
-        13,
-        26,
-        39
+        16,
+        32
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4714.26,
-       "raceSec": 5030.55,
-       "diffSec": 316.29,
-       "position": 5,
+       "predictedSec": 4740.81,
+       "raceSec": 5044.3,
+       "diffSec": 303.49,
+       "position": 16,
        "stopLaps": [
-        13,
-        26,
-        39
+        16,
+        32
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4740.81,
+       "raceSec": 4716.15,
+       "diffSec": -24.66,
+       "position": 10,
+       "stopLaps": [
+        16,
+        32
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4740.81,
+       "raceSec": 4645.6,
+       "diffSec": -95.21,
+       "position": 12,
+       "stopLaps": [
+        16,
+        32
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4740.81,
+       "raceSec": 4723.1,
+       "diffSec": -17.71,
+       "position": 11,
+       "stopLaps": [
+        16,
+        32
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4740.81,
+       "raceSec": 4703.1,
+       "diffSec": -37.71,
+       "position": 9,
+       "stopLaps": [
+        16,
+        32
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 2,
-     "text": "3 paradas (blando → blando → blando → medio, vueltas 13, 26, 39)",
+     "text": "2 paradas (duro → medio → medio, vueltas 20, 36)",
      "plan": {
-      "compound": "soft",
+      "compound": "hard",
       "stops": [
        {
-        "lap": 13,
-        "compound": "soft"
+        "lap": 20,
+        "compound": "medium"
        },
        {
-        "lap": 26,
-        "compound": "soft"
-       },
-       {
-        "lap": 39,
+        "lap": 36,
         "compound": "medium"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4716.7,
-      "raceSec": 4719.6,
-      "diffSec": 2.9,
+      "predictedSec": 4739.88,
+      "raceSec": 4740.2,
+      "diffSec": 0.32,
       "position": 1,
       "stopLaps": [
-       13,
-       26,
-       39
+       20,
+       36
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4714.64,
-       "raceSec": 4692.9,
-       "diffSec": -21.74,
-       "position": 8,
+       "predictedSec": 4741.04,
+       "raceSec": 4726.05,
+       "diffSec": -14.99,
+       "position": 9,
        "stopLaps": [
-        13,
-        26,
-        39
+        20,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4714.64,
-       "raceSec": 4662.6,
-       "diffSec": -52.04,
-       "position": 15,
+       "predictedSec": 4741.04,
+       "raceSec": 4667.8,
+       "diffSec": -73.24,
+       "position": 13,
        "stopLaps": [
-        13,
-        26,
-        39
+        20,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4714.64,
-       "raceSec": 4727.8,
-       "diffSec": 13.16,
-       "position": 12,
+       "predictedSec": 4741.04,
+       "raceSec": 4745.25,
+       "diffSec": 4.21,
+       "position": 13,
        "stopLaps": [
-        13,
-        26,
-        39
+        20,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4714.64,
-       "raceSec": 4716.15,
-       "diffSec": 1.51,
+       "predictedSec": 4741.04,
+       "raceSec": 5046.7,
+       "diffSec": 305.66,
+       "position": 15,
+       "stopLaps": [
+        20,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4741.04,
+       "raceSec": 4701.7,
+       "diffSec": -39.34,
        "position": 10,
        "stopLaps": [
-        13,
-        26,
-        39
+        20,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4741.04,
+       "raceSec": 4647.25,
+       "diffSec": -93.79,
+       "position": 12,
+       "stopLaps": [
+        20,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4741.04,
+       "raceSec": 4723.2,
+       "diffSec": -17.84,
+       "position": 11,
+       "stopLaps": [
+        20,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4741.04,
+       "raceSec": 4696.8,
+       "diffSec": -44.24,
+       "position": 8,
+       "stopLaps": [
+        20,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 3,
-     "text": "2 paradas (medio → blando → medio, vueltas 20, 33)",
+     "text": "2 paradas (medio → blando → duro, vueltas 16, 25)",
      "plan": {
       "compound": "medium",
       "stops": [
        {
-        "lap": 20,
+        "lap": 16,
         "compound": "soft"
        },
        {
-        "lap": 33,
-        "compound": "medium"
+        "lap": 25,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4722.34,
-      "raceSec": 4723.05,
-      "diffSec": 0.71,
+      "predictedSec": 4741.35,
+      "raceSec": 4742.3,
+      "diffSec": 0.95,
       "position": 1,
       "stopLaps": [
-       20,
-       33
+       16,
+       25
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4719.9,
-       "raceSec": 4702.3,
-       "diffSec": -17.6,
-       "position": 9,
+       "predictedSec": 4742.28,
+       "raceSec": 4719.45,
+       "diffSec": -22.83,
+       "position": 10,
        "stopLaps": [
-        20,
-        33
+        16,
+        25
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4719.9,
-       "raceSec": 4654.1,
-       "diffSec": -65.8,
-       "position": 13,
+       "predictedSec": 4742.28,
+       "raceSec": 4680.15,
+       "diffSec": -62.13,
+       "position": 14,
        "stopLaps": [
-        20,
-        33
+        16,
+        25
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4719.9,
-       "raceSec": 4730.9,
-       "diffSec": 11,
-       "position": 13,
+       "predictedSec": 4742.28,
+       "raceSec": 4747.95,
+       "diffSec": 5.67,
+       "position": 15,
        "stopLaps": [
-        20,
-        33
+        16,
+        25
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4719.9,
-       "raceSec": 5033.85,
-       "diffSec": 313.95,
-       "position": 6,
+       "predictedSec": 4742.28,
+       "raceSec": 5032.95,
+       "diffSec": 290.67,
+       "position": 8,
        "stopLaps": [
-        20,
-        33
+        16,
+        25
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4742.28,
+       "raceSec": 4721.15,
+       "diffSec": -21.13,
+       "position": 10,
+       "stopLaps": [
+        16,
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4742.28,
+       "raceSec": 4650.4,
+       "diffSec": -91.88,
+       "position": 13,
+       "stopLaps": [
+        16,
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4742.28,
+       "raceSec": 4725.3,
+       "diffSec": -16.98,
+       "position": 11,
+       "stopLaps": [
+        16,
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4742.28,
+       "raceSec": 4704.1,
+       "diffSec": -38.18,
+       "position": 10,
+       "stopLaps": [
+        16,
+        25
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 4,
-     "text": "2 paradas (blando → medio → medio, vueltas 13, 33)",
+     "text": "2 paradas (duro → blando → medio, vueltas 27, 36)",
      "plan": {
-      "compound": "soft",
+      "compound": "hard",
       "stops": [
        {
-        "lap": 13,
-        "compound": "medium"
+        "lap": 27,
+        "compound": "soft"
        },
        {
-        "lap": 33,
+        "lap": 36,
         "compound": "medium"
        }
       ]
      },
      "alone": {
-      "predictedSec": 4722.34,
-      "raceSec": 4725.25,
-      "diffSec": 2.91,
+      "predictedSec": 4741.35,
+      "raceSec": 4742.35,
+      "diffSec": 1,
       "position": 1,
       "stopLaps": [
-       13,
-       33
+       27,
+       36
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 4720.28,
-       "raceSec": 4696.9,
-       "diffSec": -23.38,
-       "position": 9,
+       "predictedSec": 4742.51,
+       "raceSec": 4713.1,
+       "diffSec": -29.41,
+       "position": 10,
        "stopLaps": [
-        13,
-        33
+        27,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 4720.28,
-       "raceSec": 4658.35,
-       "diffSec": -61.93,
-       "position": 15,
+       "predictedSec": 4742.51,
+       "raceSec": 4675.35,
+       "diffSec": -67.16,
+       "position": 14,
        "stopLaps": [
-        13,
-        33
+        27,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 4720.28,
-       "raceSec": 4727.7,
-       "diffSec": 7.42,
-       "position": 13,
+       "predictedSec": 4742.51,
+       "raceSec": 4665.1,
+       "diffSec": -77.41,
+       "position": 15,
        "stopLaps": [
-        13,
-        33
+        27,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 4720.28,
-       "raceSec": 5034.4,
-       "diffSec": 314.12,
-       "position": 6,
+       "predictedSec": 4742.51,
+       "raceSec": 4726.05,
+       "diffSec": -16.46,
+       "position": 12,
        "stopLaps": [
-        13,
-        33
+        27,
+        36
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 4742.51,
+       "raceSec": 4703.1,
+       "diffSec": -39.41,
+       "position": 10,
+       "stopLaps": [
+        27,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 4742.51,
+       "raceSec": 4653.8,
+       "diffSec": -88.71,
+       "position": 14,
+       "stopLaps": [
+        27,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 4742.51,
+       "raceSec": 4724.7,
+       "diffSec": -17.81,
+       "position": 11,
+       "stopLaps": [
+        27,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 4742.51,
+       "raceSec": 4699.2,
+       "diffSec": -43.31,
+       "position": 10,
+       "stopLaps": [
+        27,
+        36
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     }
@@ -1215,352 +1606,554 @@
   "barcelona": {
    "totalLaps": 66,
    "calibration": {
-    "paceOffsetSec": 0.53,
-    "startLossSec": 4.556,
-    "outLapSec": 1.745
+    "paceOffsetSec": 0.319,
+    "startLossSec": 4.88,
+    "outLapSec": 1.465,
+    "tyreWear": 1.146
    },
    "strategies": [
     {
      "rank": 1,
-     "text": "3 paradas (medio → blando → blando → blando, vueltas 21, 36, 51)",
+     "text": "2 paradas (medio → medio → duro, vueltas 19, 38)",
      "plan": {
       "compound": "medium",
       "stops": [
        {
-        "lap": 21,
-        "compound": "soft"
+        "lap": 19,
+        "compound": "medium"
        },
        {
-        "lap": 36,
-        "compound": "soft"
-       },
-       {
-        "lap": 51,
-        "compound": "soft"
+        "lap": 38,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5076.86,
-      "raceSec": 5079.05,
-      "diffSec": 2.19,
+      "predictedSec": 5112.02,
+      "raceSec": 5109.95,
+      "diffSec": -2.07,
       "position": 1,
       "stopLaps": [
-       21,
-       36,
-       51
+       19,
+       38
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5074.43,
-       "raceSec": 5004.7,
-       "diffSec": -69.73,
+       "predictedSec": 5109.65,
+       "raceSec": 5081.8,
+       "diffSec": -27.85,
        "position": 8,
        "stopLaps": [
-        21,
-        36,
-        51
+        19,
+        38
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5074.43,
-       "raceSec": 5031.65,
-       "diffSec": -42.78,
+       "predictedSec": 5109.65,
+       "raceSec": 5065.8,
+       "diffSec": -43.85,
        "position": 12,
        "stopLaps": [
-        21,
-        36,
-        51
+        19,
+        38
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5074.43,
-       "raceSec": 5028.75,
-       "diffSec": -45.68,
-       "position": 12,
+       "predictedSec": 5109.65,
+       "raceSec": 5059,
+       "diffSec": -50.65,
+       "position": 15,
        "stopLaps": [
-        21,
-        36,
-        51
+        19,
+        38
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5074.43,
-       "raceSec": 5004.6,
-       "diffSec": -69.83,
-       "position": 9,
+       "predictedSec": 5109.65,
+       "raceSec": 5102.1,
+       "diffSec": -7.55,
+       "position": 10,
        "stopLaps": [
-        21,
-        36,
-        51
+        19,
+        38
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 5109.65,
+       "raceSec": 5072.85,
+       "diffSec": -36.8,
+       "position": 10,
+       "stopLaps": [
+        19,
+        38
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 5109.65,
+       "raceSec": 5036.55,
+       "diffSec": -73.1,
+       "position": 11,
+       "stopLaps": [
+        19,
+        38
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 5109.65,
+       "raceSec": 5091.9,
+       "diffSec": -17.75,
+       "position": 11,
+       "stopLaps": [
+        19,
+        38
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 5109.65,
+       "raceSec": 5066.85,
+       "diffSec": -42.8,
+       "position": 6,
+       "stopLaps": [
+        19,
+        38
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 2,
-     "text": "3 paradas (blando → blando → blando → medio, vueltas 15, 30, 45)",
+     "text": "2 paradas (duro → medio → medio, vueltas 28, 47)",
      "plan": {
-      "compound": "soft",
+      "compound": "hard",
       "stops": [
        {
-        "lap": 15,
-        "compound": "soft"
+        "lap": 28,
+        "compound": "medium"
        },
        {
-        "lap": 30,
-        "compound": "soft"
-       },
-       {
-        "lap": 45,
+        "lap": 47,
         "compound": "medium"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5076.86,
-      "raceSec": 5086.7,
-      "diffSec": 9.84,
+      "predictedSec": 5112.02,
+      "raceSec": 5109.9,
+      "diffSec": -2.12,
       "position": 1,
       "stopLaps": [
-       15,
-       30,
-       45
+       28,
+       47
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5076.12,
-       "raceSec": 4990.5,
-       "diffSec": -85.62,
+       "predictedSec": 5110.42,
+       "raceSec": 5081,
+       "diffSec": -29.42,
        "position": 8,
        "stopLaps": [
-        15,
-        30,
-        45
+        28,
+        47
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5076.12,
-       "raceSec": 5032.7,
-       "diffSec": -43.42,
-       "position": 11,
+       "predictedSec": 5110.42,
+       "raceSec": 5062.7,
+       "diffSec": -47.72,
+       "position": 13,
        "stopLaps": [
-        15,
-        30,
-        45
+        28,
+        47
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5076.12,
-       "raceSec": 5029.7,
-       "diffSec": -46.42,
-       "position": 12,
+       "predictedSec": 5110.42,
+       "raceSec": 5049.05,
+       "diffSec": -61.37,
+       "position": 13,
        "stopLaps": [
-        15,
-        30,
-        45
+        28,
+        47
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5076.12,
-       "raceSec": 5309.3,
-       "diffSec": 233.18,
+       "predictedSec": 5110.42,
+       "raceSec": 5090.55,
+       "diffSec": -19.87,
+       "position": 9,
+       "stopLaps": [
+        28,
+        47
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 5110.42,
+       "raceSec": 5070.55,
+       "diffSec": -39.87,
+       "position": 10,
+       "stopLaps": [
+        28,
+        47
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 5110.42,
+       "raceSec": 5046.95,
+       "diffSec": -63.47,
+       "position": 12,
+       "stopLaps": [
+        28,
+        47
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 5110.42,
+       "raceSec": 5092.75,
+       "diffSec": -17.67,
        "position": 11,
        "stopLaps": [
-        15,
-        30,
-        45
+        28,
+        47
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 5110.42,
+       "raceSec": 5067.25,
+       "diffSec": -43.17,
+       "position": 8,
+       "stopLaps": [
+        28,
+        47
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     },
     {
      "rank": 3,
-     "text": "2 paradas (medio → blando → medio, vueltas 26, 41)",
-     "plan": {
-      "compound": "medium",
-      "stops": [
-       {
-        "lap": 26,
-        "compound": "soft"
-       },
-       {
-        "lap": 41,
-        "compound": "medium"
-       }
-      ]
-     },
-     "alone": {
-      "predictedSec": 5088.29,
-      "raceSec": 5098.2,
-      "diffSec": 9.91,
-      "position": 1,
-      "stopLaps": [
-       26,
-       41
-      ],
-      "finished": true
-     },
-     "field": [
-      {
-       "seed": 11,
-       "predictedSec": 5085.86,
-       "raceSec": 5004.55,
-       "diffSec": -81.31,
-       "position": 9,
-       "stopLaps": [
-        26,
-        41
-       ],
-       "finished": true
-      },
-      {
-       "seed": 23,
-       "predictedSec": 5085.86,
-       "raceSec": 5041.75,
-       "diffSec": -44.11,
-       "position": 12,
-       "stopLaps": [
-        26,
-        41
-       ],
-       "finished": true
-      },
-      {
-       "seed": 37,
-       "predictedSec": 5085.86,
-       "raceSec": 5059.35,
-       "diffSec": -26.51,
-       "position": 14,
-       "stopLaps": [
-        26,
-        41
-       ],
-       "finished": true
-      },
-      {
-       "seed": 51,
-       "predictedSec": 5085.86,
-       "raceSec": 5308.9,
-       "diffSec": 223.04,
-       "position": 12,
-       "stopLaps": [
-        26,
-        41
-       ],
-       "finished": true
-      }
-     ]
-    },
-    {
-     "rank": 4,
-     "text": "3 paradas (medio → blando → blando → medio, vueltas 18, 33, 48)",
+     "text": "2 paradas (medio → duro → duro, vueltas 18, 42)",
      "plan": {
       "compound": "medium",
       "stops": [
        {
         "lap": 18,
-        "compound": "soft"
+        "compound": "hard"
        },
        {
-        "lap": 33,
-        "compound": "soft"
-       },
-       {
-        "lap": 48,
-        "compound": "medium"
+        "lap": 42,
+        "compound": "hard"
        }
       ]
      },
      "alone": {
-      "predictedSec": 5090.13,
-      "raceSec": 5089.5,
-      "diffSec": -0.63,
+      "predictedSec": 5114.99,
+      "raceSec": 5113.5,
+      "diffSec": -1.49,
       "position": 1,
       "stopLaps": [
        18,
-       33,
-       48
+       42
       ],
-      "finished": true
+      "finished": true,
+      "tyreWear": 1.146
      },
      "field": [
       {
        "seed": 11,
-       "predictedSec": 5087.7,
-       "raceSec": 5008.1,
-       "diffSec": -79.6,
-       "position": 9,
+       "predictedSec": 5112.62,
+       "raceSec": 5084.35,
+       "diffSec": -28.27,
+       "position": 8,
        "stopLaps": [
         18,
-        33,
-        48
+        42
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 23,
-       "predictedSec": 5087.7,
-       "raceSec": 5039.45,
-       "diffSec": -48.25,
+       "predictedSec": 5112.62,
+       "raceSec": 5063.65,
+       "diffSec": -48.97,
        "position": 12,
        "stopLaps": [
         18,
-        33,
-        48
+        42
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 37,
-       "predictedSec": 5087.7,
-       "raceSec": 5031.2,
-       "diffSec": -56.5,
-       "position": 12,
+       "predictedSec": 5112.62,
+       "raceSec": 5053.2,
+       "diffSec": -59.42,
+       "position": 14,
        "stopLaps": [
         18,
-        33,
-        48
+        42
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
       },
       {
        "seed": 51,
-       "predictedSec": 5087.7,
-       "raceSec": 5306.7,
-       "diffSec": 219,
-       "position": 12,
+       "predictedSec": 5112.62,
+       "raceSec": 5105.15,
+       "diffSec": -7.47,
+       "position": 10,
        "stopLaps": [
         18,
-        33,
-        48
+        42
        ],
-       "finished": true
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 5112.62,
+       "raceSec": 5081.45,
+       "diffSec": -31.17,
+       "position": 11,
+       "stopLaps": [
+        18,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 5112.62,
+       "raceSec": 5039.65,
+       "diffSec": -72.97,
+       "position": 13,
+       "stopLaps": [
+        18,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 5112.62,
+       "raceSec": 5095,
+       "diffSec": -17.62,
+       "position": 11,
+       "stopLaps": [
+        18,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 5112.62,
+       "raceSec": 5070.85,
+       "diffSec": -41.77,
+       "position": 9,
+       "stopLaps": [
+        18,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "text": "2 paradas (duro → medio → duro, vueltas 24, 42)",
+     "plan": {
+      "compound": "hard",
+      "stops": [
+       {
+        "lap": 24,
+        "compound": "medium"
+       },
+       {
+        "lap": 42,
+        "compound": "hard"
+       }
+      ]
+     },
+     "alone": {
+      "predictedSec": 5114.99,
+      "raceSec": 5112.85,
+      "diffSec": -2.14,
+      "position": 1,
+      "stopLaps": [
+       24,
+       42
+      ],
+      "finished": true,
+      "tyreWear": 1.146
+     },
+     "field": [
+      {
+       "seed": 11,
+       "predictedSec": 5113.39,
+       "raceSec": 5084.75,
+       "diffSec": -28.64,
+       "position": 8,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 23,
+       "predictedSec": 5113.39,
+       "raceSec": 5055.95,
+       "diffSec": -57.44,
+       "position": 13,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 37,
+       "predictedSec": 5113.39,
+       "raceSec": 5048.4,
+       "diffSec": -64.99,
+       "position": 14,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 51,
+       "predictedSec": 5113.39,
+       "raceSec": 5094,
+       "diffSec": -19.39,
+       "position": 10,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 61,
+       "predictedSec": 5113.39,
+       "raceSec": 5072.05,
+       "diffSec": -41.34,
+       "position": 10,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 73,
+       "predictedSec": 5113.39,
+       "raceSec": 5045.5,
+       "diffSec": -67.89,
+       "position": 11,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 89,
+       "predictedSec": 5113.39,
+       "raceSec": 5095.4,
+       "diffSec": -17.99,
+       "position": 11,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
+      },
+      {
+       "seed": 97,
+       "predictedSec": 5113.39,
+       "raceSec": 5067.45,
+       "diffSec": -45.94,
+       "position": 9,
+       "stopLaps": [
+        24,
+        42
+       ],
+       "finished": true,
+       "tyreWear": 1.146
       }
      ]
     }
    ]
   }
  },
- "generated": "2026-11-26"
+ "generated": "2026-12-06"
 }

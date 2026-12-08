@@ -6,7 +6,9 @@ export default async function run({server,assert,test}){
   async function incident(sim){
     sim.lightState='racing';sim.isPaused=false;sim.cars=sim.cars.slice(0,1);
     const car=sim.cars[0];car.currentLap=4;car.progress=4.2;
-    let calls=0;const old=Math.random;Math.random=()=>++calls===1?0:.5;
+    // [MD26, autorizado por el usuario el 03/12/2026 («Que provoque un accidente»)] El segundo número hace que la avería sea
+    // un accidente (antes, .5: coche parado, que con la regla fija id % 5 sacaba Safety Car; ahora da VSC).
+    let calls=0;const old=Math.random;Math.random=()=>++calls===1?0:calls===2?.1:.5;
     try{sim.update(.001);}finally{Math.random=old;}
     return sim.incidents[0];
   }

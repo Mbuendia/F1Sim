@@ -53,7 +53,7 @@ import type { DriverAttributes } from '../simulation/DriverDevelopment';
 import type { Driver } from '../types/f1';
 import { FlagIcon } from './FlagIcon';
 import { F1WheelSvg } from './F1WheelSvg';
-import { Play, MapPin, History, Sparkles, Wrench, Users, ExternalLink, Flag, CheckCircle2, Zap, RotateCw, RotateCcw, Globe, Disc, Gauge, Award, Flame, Target, Activity, TrendingUp, Compass, Layers, ShieldAlert, Trophy, Rocket, Wind, Settings, CircleDot, Medal, TrendingDown, Timer, CloudRain, AlertTriangle, CarFront, BarChart3, Shield, Ruler, RefreshCw, Siren, FlaskConical, Mountain } from 'lucide-react';
+import { Play, MapPin, History, Sparkles, Wrench, Users, ExternalLink, Flag, CheckCircle2, Zap, RotateCw, RotateCcw, Globe, Disc, Gauge, Award, Flame, Target, Activity, TrendingUp, Compass, Layers, ShieldAlert, Trophy, Rocket, Wind, Settings, CircleDot, Medal, TrendingDown, Timer, CloudRain, AlertTriangle, CarFront, BarChart3, Shield, Ruler, RefreshCw, Siren, FlaskConical, Mountain } from '../icons';
 import { animate } from 'animejs';
 import { pitLossSecFor, pitSpeedKmhFor } from '../data/pitLoss';
 

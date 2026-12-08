@@ -1,0 +1,260 @@
+{
+ "version": 1,
+ "step": 0.05,
+ "circuits": {
+  "monza": {
+   "races": 12,
+   "sc": 5,
+   "vsc": 6,
+   "red": 1,
+   "dnfs": 16,
+   "scPercent": 42,
+   "vscPercent": 50,
+   "realSc": 50,
+   "realVsc": 38
+  },
+  "spa": {
+   "races": 12,
+   "sc": 5,
+   "vsc": 0,
+   "red": 0,
+   "dnfs": 8,
+   "scPercent": 42,
+   "vscPercent": 0,
+   "realSc": 50,
+   "realVsc": 0
+  },
+  "spielberg": {
+   "races": 12,
+   "sc": 8,
+   "vsc": 5,
+   "red": 0,
+   "dnfs": 17,
+   "scPercent": 67,
+   "vscPercent": 42,
+   "realSc": 50,
+   "realVsc": 40
+  },
+  "barcelona": {
+   "races": 12,
+   "sc": 6,
+   "vsc": 3,
+   "red": 1,
+   "dnfs": 13,
+   "scPercent": 50,
+   "vscPercent": 25,
+   "realSc": 50,
+   "realVsc": 13
+  },
+  "silverstone": {
+   "races": 12,
+   "sc": 9,
+   "vsc": 5,
+   "red": 0,
+   "dnfs": 25,
+   "scPercent": 75,
+   "vscPercent": 42,
+   "realSc": 78,
+   "realVsc": 22
+  },
+  "monaco": {
+   "races": 12,
+   "sc": 3,
+   "vsc": 5,
+   "red": 0,
+   "dnfs": 13,
+   "scPercent": 25,
+   "vscPercent": 42,
+   "realSc": 29,
+   "realVsc": 43
+  },
+  "las-vegas": {
+   "races": 12,
+   "sc": 3,
+   "vsc": 7,
+   "red": 0,
+   "dnfs": 17,
+   "scPercent": 25,
+   "vscPercent": 58,
+   "realSc": 33,
+   "realVsc": 67
+  },
+  "suzuka": {
+   "races": 12,
+   "sc": 7,
+   "vsc": 2,
+   "red": 0,
+   "dnfs": 13,
+   "scPercent": 58,
+   "vscPercent": 17,
+   "realSc": 50,
+   "realVsc": 33
+  },
+  "zandvoort": {
+   "races": 12,
+   "sc": 9,
+   "vsc": 5,
+   "red": 1,
+   "dnfs": 23,
+   "scPercent": 75,
+   "vscPercent": 42,
+   "realSc": 60,
+   "realVsc": 60
+  },
+  "interlagos": {
+   "races": 12,
+   "sc": 8,
+   "vsc": 6,
+   "red": 0,
+   "dnfs": 33,
+   "scPercent": 67,
+   "vscPercent": 50,
+   "realSc": 86,
+   "realVsc": 57
+  },
+  "bahrain": {
+   "races": 12,
+   "sc": 7,
+   "vsc": 6,
+   "red": 1,
+   "dnfs": 17,
+   "scPercent": 58,
+   "vscPercent": 50,
+   "realSc": 63,
+   "realVsc": 50
+  },
+  "baku": {
+   "races": 12,
+   "sc": 10,
+   "vsc": 7,
+   "red": 0,
+   "dnfs": 37,
+   "scPercent": 83,
+   "vscPercent": 58,
+   "realSc": 67,
+   "realVsc": 50
+  },
+  "miami": {
+   "races": 12,
+   "sc": 6,
+   "vsc": 9,
+   "red": 1,
+   "dnfs": 27,
+   "scPercent": 50,
+   "vscPercent": 75,
+   "realSc": 50,
+   "realVsc": 75
+  },
+  "jeddah": {
+   "races": 12,
+   "sc": 11,
+   "vsc": 1,
+   "red": 0,
+   "dnfs": 39,
+   "scPercent": 92,
+   "vscPercent": 8,
+   "realSc": 100,
+   "realVsc": 50
+  },
+  "shanghai": {
+   "races": 12,
+   "sc": 8,
+   "vsc": 7,
+   "red": 1,
+   "dnfs": 21,
+   "scPercent": 67,
+   "vscPercent": 58,
+   "realSc": 50,
+   "realVsc": 50
+  },
+  "melbourne": {
+   "races": 12,
+   "sc": 7,
+   "vsc": 6,
+   "red": 1,
+   "dnfs": 16,
+   "scPercent": 58,
+   "vscPercent": 50,
+   "realSc": 67,
+   "realVsc": 67
+  },
+  "hungaroring": {
+   "races": 12,
+   "sc": 2,
+   "vsc": 2,
+   "red": 1,
+   "dnfs": 5,
+   "scPercent": 17,
+   "vscPercent": 17,
+   "realSc": 13,
+   "realVsc": 25
+  },
+  "marina-bay": {
+   "races": 12,
+   "sc": 8,
+   "vsc": 4,
+   "red": 0,
+   "dnfs": 21,
+   "scPercent": 67,
+   "vscPercent": 33,
+   "realSc": 67,
+   "realVsc": 33
+  },
+  "lusail": {
+   "races": 12,
+   "sc": 9,
+   "vsc": 7,
+   "red": 1,
+   "dnfs": 31,
+   "scPercent": 75,
+   "vscPercent": 58,
+   "realSc": 67,
+   "realVsc": 67
+  },
+  "yas-marina": {
+   "races": 12,
+   "sc": 5,
+   "vsc": 5,
+   "red": 1,
+   "dnfs": 16,
+   "scPercent": 42,
+   "vscPercent": 42,
+   "realSc": 38,
+   "realVsc": 50
+  },
+  "mexico-city": {
+   "races": 12,
+   "sc": 10,
+   "vsc": 5,
+   "red": 1,
+   "dnfs": 25,
+   "scPercent": 83,
+   "vscPercent": 42,
+   "realSc": 60,
+   "realVsc": 60
+  },
+  "montreal": {
+   "races": 12,
+   "sc": 8,
+   "vsc": 3,
+   "red": 0,
+   "dnfs": 27,
+   "scPercent": 67,
+   "vscPercent": 25,
+   "realSc": 83,
+   "realVsc": 33
+  },
+  "austin": {
+   "races": 12,
+   "sc": 4,
+   "vsc": 5,
+   "red": 0,
+   "dnfs": 13,
+   "scPercent": 33,
+   "vscPercent": 42,
+   "realSc": 29,
+   "realVsc": 43
+  }
+ },
+ "generated": "2026-12-03"
+}

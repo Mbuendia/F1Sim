@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Download, Home, RotateCcw } from 'lucide-react';
+import { Download, Home, RotateCcw } from '../icons';
 import { ChronicleList, downloadChronicle } from './ChallengeChronicle';
 import { seasonTeamName } from '../data/seasons';
 import { TEAMS } from '../data/teams';

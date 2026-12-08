@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './LandingPage.module.css';
-import { Play, Radio } from 'lucide-react';
+import { Play, Radio } from '../icons';
 import { ModelCredit } from './ModelCredit';
 
 /** [UX1] Lo que se está descargando antes de poder jugar (por ejemplo, los recursos en el móvil). */

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import styles from './PodiumModal.module.css';
 import { CarState } from '../types/f1';
-import { Trophy, RotateCcw, Home, Sparkles } from 'lucide-react';
+import { Trophy, RotateCcw, Home, Sparkles } from '../icons';
 import { animate, stagger } from 'animejs';
 import { FlagIcon } from './FlagIcon';
 import { F1CarSilhouette } from './F1CarSilhouette';

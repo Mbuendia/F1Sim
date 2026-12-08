@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Building2, CarFront, Flag, Home, Users } from 'lucide-react';
+import { Building2, CarFront, Flag, Home, Users } from '../icons';
 import { HUB_SECTIONS, SECTION_PURPOSE } from '../simulation/Hub';
 import type { HubSection } from '../simulation/Hub';
 import { SEASON_RACES } from '../simulation/Season';

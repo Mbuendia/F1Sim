@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../icons';
 import { formatMoney } from '../simulation/Finance';
 import type { RoundReport } from '../simulation/RoundReport';
 import { SEASON_RACES } from '../simulation/Season';

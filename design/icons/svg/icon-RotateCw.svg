@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>RotateCw</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M20 12 C20.001 15.783 17.352 19.05 13.65 19.831 C9.948 20.611 6.205 18.691 4.679 15.229 C3.154 11.766 4.262 7.709 7.336 5.503 C10.41 3.297 14.609 3.546 17.4 6.1 M20 3.8 L20 7.8 L16 7.8" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

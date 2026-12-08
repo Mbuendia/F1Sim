@@ -24,10 +24,14 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // sin paradas, sigue idéntica.
 // [ES7, autorizado por el usuario el 26/11/2026 («Sí, cámbialas»)] En la carrera con lluvia el muro propone «Plan lluvia» a los coches del jugador y esas propuestas van en el
 // estado: cambia la huella de Mónaco (antes b3afbbef…). Sin las propuestas la carrera sale idéntica (comprobado). Monza y Spa, igual.
+// [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Diferencia real entre compuestos y estrés de neumáticos de cada circuito:
+// cambian las tres huellas (antes 465b6e28…, b8c8c890… y 51788a0c…).
+// [MD26, autorizado por el usuario el 03/12/2026 («Sí, actualízalas»)] Errores de pilotaje con la frecuencia de cada circuito y Safety Car o VSC según
+// el tipo de incidente: cambian las tres huellas (antes 4801e119…, ee34422b… y 43f346f0…).
 const BEFORE = {
-  'monza-seco': '465b6e28f76606f87867681b3f8f791afba70903750f0ef3b65a71a29c83c674',
-  'monaco-lluvia-sc': 'b8c8c890ae6853296ec899701db7d2956b7c3f6600c75d42f77a174350809045',
-  'spa-vsc-roja-ordenes': '51788a0cccfa0877a0c7e495e349ce67c42c4fa705c121a2315bffb0a6c414be',
+  'monza-seco': '76a4b567377062458ec36dbda0855c51f33c98b4e359fd8446152bac10cc6165',
+  'monaco-lluvia-sc': '18e41fabb63cd60775b241412620da61abe24b8d451ae80dd2ea9a1f00f0229d',
+  'spa-vsc-roja-ordenes': '577426083c5b7bfc490614907a27257e21da42ac9bbe35067400f0460dc5a56e',
 };
 const MODULES = ['carStep', 'neutralization', 'weather', 'teamOrders', 'wall', 'startAndResult'];
 

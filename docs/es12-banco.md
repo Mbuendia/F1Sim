@@ -82,3 +82,40 @@ ni el desgaste mayor del neumático rodando en grupo (ES11). Queda apuntado como
 - Caso 2 (con el coche solo, a menos del 1 %): **cumple** con la calibración (todas a menos del 0,2 %).
 - Caso 3: el usuario decide medirlo por parejas con la mediana (26/11/2026, «Por parejas, con la mediana»), con empate hasta
   5 s y al menos 3 parejas: **cumple** en los cuatro circuitos.
+
+## Puesta al día con MD25 (03/12/2026)
+
+Con la diferencia real entre compuestos y el estrés de cada circuito (MD25), el banco se ha vuelto a correr. Las óptimas
+son ahora de una o dos paradas y las mejores estrategias quedan a pocos segundos unas de otras. Mediana carrera a carrera
+(óptima menos alternativa; negativo: gana la óptima; entre paréntesis, parejas):
+
+| Circuito | Óptima | frente a la 2.ª | frente a la 3.ª | frente a la 4.ª |
+|---|---|---|---|---|
+| Mónaco | 2 paradas (medio → blando → medio, vueltas 30, 49) | −6,8 (8) | −27,5 (7) | −9,2 (7) |
+| Monza | 1 parada (blando → duro, vuelta 18) | −26,9 (4) | +5,1 (4) | −27,0 (4) |
+| Silverstone | 1 parada (medio → duro, vuelta 19) | −0,5 (4) | −9,9 (4) | −3,0 (4) |
+| Barcelona | 2 paradas (medio → medio → duro, vueltas 22, 43) | +3,7 (4) | −4,4 (4) | +8,5 (4) |
+
+Con el coche solo, la previsión se desvía de la carrera entre 2 y 7 s según la estrategia (en Monza, medio → duro va
+6,2 s más rápida de lo previsto), y con márgenes tan pequeños eso basta para cambiar el orden. El usuario decide el
+03/12/2026 («A») subir el margen del caso 3 a 10 s y apuntar una tarea para buscar y corregir esa desviación. Con 10 s
+**cumple** en los cuatro circuitos.
+
+## Puesta al día con MD29 (05/12/2026)
+
+La desviación de la previsión tenía tres causas (detalle en `docs/md29-prevision.md`): las curvas eran de un piloto que
+cuida mucho el neumático (ahora se usan las del coche del banco), la suerte en el servicio de boxes (ahora dura siempre la
+media en el banco) y el tráfico al salir de cada parada (ahora el plan con la parrilla suma lo medido en cada circuito,
+`src/data/stopTraffic.ts`). El banco corre 8 semillas en cada circuito. Mediana carrera a carrera (óptima menos
+alternativa; negativo: gana la óptima; entre paréntesis, parejas):
+
+| Circuito | Óptima | frente a la 2.ª | frente a la 3.ª | frente a la 4.ª |
+|---|---|---|---|---|
+| Mónaco | 2 paradas (duro → blando → medio, vueltas 35, 51) | +6,1 (8) | −10,0 (8) | −0,7 (8) |
+| Monza | 1 parada (blando → duro, vuelta 15) | −11,3 (8) | −2,1 (8) | −3,7 (8) |
+| Silverstone | 2 paradas (medio → medio → duro, vueltas 16, 32) | +2,5 (8) | −1,7 (8) | +0,7 (8) |
+| Barcelona | 2 paradas (medio → medio → duro, vueltas 19, 38) | +0,8 (8) | −4,2 (8) | −2,0 (8) |
+
+Con el coche solo, todas a 4,4 s o menos de la previsión (antes, hasta 7,3 s). En Mónaco gana por 6,1 s el plan que para
+más tarde, que adelanta mientras paran los rivales; el plan no sabe cuándo paran ellos. El usuario decide el 04/12/2026
+(«Sí, a 7 s») bajar el margen del caso 3 de 10 s a 7 s: **cumple** en los cuatro circuitos.

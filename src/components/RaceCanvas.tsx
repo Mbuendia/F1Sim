@@ -34,7 +34,7 @@ import type { RosterEntry } from '../engine/raceCars';
 import { ViewInterpolator } from '../engine/ViewInterpolator';
 
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __frameCost: typeof frameCost }).__frameCost = frameCost;
-import { CloudSun, Compass, RotateCw } from 'lucide-react';
+import { CloudSun, Compass, RotateCw } from '../icons';
 
 interface RaceCanvasProps {
   /** [N3] Geometría del circuito (fija durante la carrera) y lista de salida; el resto llega en las vistas del motor. */

@@ -6,6 +6,13 @@
 //     [Cambiado con autorización del usuario el 26/11/2026 («Por parejas, con la mediana»)] La media la domina la suerte de
 //     los incidentes (una semilla con un incidente de unos 300 s que alguna estrategia esquiva). Se compara carrera a carrera
 //     con la misma semilla (solo las que acaban las dos, al menos 3) y la mediana de las diferencias no puede pasar de 5 s.
+//     [MD25, cambiado con autorización del usuario el 03/12/2026 («A»)] Margen de 10 s: con la diferencia real entre
+//     compuestos las mejores estrategias quedan a pocos segundos y la previsión se desvía hasta 7 s según la estrategia
+//     (queda una tarea para buscar y corregir esa desviación).
+//     [MD29, cambiado con autorización del usuario el 04/12/2026 («Sí, adelante con A»)] Vuelve a 5 s: la desviación era el
+//     desgaste de cada piloto (las curvas son de uno que cuida mucho el neumático) y la suerte en el servicio de boxes.
+//     [MD29, cambiado con autorización del usuario el 04/12/2026 («Sí, a 7 s»)] Margen de 7 s: en Mónaco, entre dos planes de
+//     dos paradas gana el que para más tarde (adelanta mientras paran los rivales) y el plan no sabe cuándo paran ellos.
 //  4. El banco coincide con el motor: se vuelve a correr Monza solo con la óptima y sale igual que lo guardado.
 //  5. Documento con los resultados de cada circuito y su explicación.
 import { readFileSync, existsSync } from 'node:fs';
@@ -41,9 +48,9 @@ export default async function run({ server, assert, test }) {
         const diffs = opt.field.map((f, i) => (f.finished && s.field[i]?.finished ? f.raceSec - s.field[i].raceSec : null)).filter(x => x !== null);
         return { rank: s.rank, pairs: diffs.length, median: +med(diffs).toFixed(1) };
       });
-      return { id, vs, ok: vs.every(v => v.pairs >= 3 && v.median <= 5) };
+      return { id, vs, ok: vs.every(v => v.pairs >= 3 && v.median <= 7) };
     });
-    assert(rows.every(r => r.ok), 'ES12: con la parrilla completa, en cada circuito y frente a cada alternativa, la mediana de las diferencias carrera a carrera (misma semilla, las dos acabadas, al menos 3) no pasa de 5 s',
+    assert(rows.every(r => r.ok), 'ES12: con la parrilla completa, en cada circuito y frente a cada alternativa, la mediana de las diferencias carrera a carrera (misma semilla, las dos acabadas, al menos 3) no pasa de 7 s',
       JSON.stringify(rows));
   });
 

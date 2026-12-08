@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './StartLights.module.css';
 import { StartLightState, CarState } from '../types/f1';
-import { Play, Flag } from 'lucide-react';
+import { Play, Flag } from '../icons';
 
 interface StartLightsProps {
   lightState: StartLightState;

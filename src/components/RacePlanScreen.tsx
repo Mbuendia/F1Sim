@@ -5,7 +5,7 @@
 // (fondo, coche y personas), como la portada de PF9. En solitario o como anfitrión, «A la parrilla» da la salida; el
 // invitado envía su plan y espera a que el anfitrión la dé.
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus } from '../icons';
 import type { TireCompound } from '../types/f1';
 import { compoundStyle } from '../utils/compounds';
 import { applyStrategy, availableCompounds, defaultPlan, moveStop, rivalOf, stopRelativeTo, withStopCount, DRY, type CarPlan, type PlanPace, type StopCount } from '../utils/racePlan';
@@ -21,7 +21,7 @@ import { rainPlan, rainPlanText } from '../simulation/RainPlan';
 import type { RainForecast } from '../simulation/WeatherForecast';
 import { TYRE_CURVES } from '../data/tyreCurves';
 import { pitLossSecFor } from '../data/pitLoss';
-import { calibrationText, trafficCurves, type PlanCalibration } from '../simulation/PlanCalibration';
+import { calibrationText, trafficCurves, tyreWearText, withDriverWear, type PlanCalibration } from '../simulation/PlanCalibration';
 
 export interface PlanCar {
   id: number;
@@ -112,7 +112,8 @@ function CarCard({ car, plan, totalLaps, circuitId, field, weather, onChange }: 
   // [ES5] Con su posición de salida: el neumático de salida suma lo que gana o pierde en el tráfico de las primeras vueltas.
   // [MD24] Con tu coche y con tráfico: su ritmo, la salida parada, la vuelta fría de cada parada y el desgaste en grupo.
   const cal = car.calibration ?? null;
-  const tuned = useMemo(() => (cal && circuitId ? { paceOffsetSec: cal.paceOffsetSec, startLossSec: cal.startLossSec, outLapSec: cal.outLapSec, curves: trafficCurves(circuitId, cal.trafficLife) } : {}), [cal, circuitId]);
+  // [MD29] Y el desgaste de tu piloto sobre esas curvas.
+  const tuned = useMemo(() => (cal && circuitId ? withDriverWear({ paceOffsetSec: cal.paceOffsetSec, startLossSec: cal.startLossSec, outLapSec: cal.outLapSec, stopTrafficSec: cal.stopTrafficSec, curves: trafficCurves(circuitId, cal.trafficLife) }, circuitId, cal.tyreWear ?? 1) : {}), [cal, circuitId]);
   // Sin calibración (sin tabla del circuito), como antes.
   const optimized = useMemo(() => (!circuitId ? null : cal ? optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, ...tuned }) : optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid })), [circuitId, totalLaps, car.inventory, car.grid, cal, tuned]);
   const start = useMemo(() => (circuitId && car.grid ? startText(circuitId, car.grid) : null), [circuitId, car.grid]);
@@ -187,6 +188,7 @@ function CarCard({ car, plan, totalLaps, circuitId, field, weather, onChange }: 
               {optimized && optimized.strategies.length > 0 && <Strategies result={optimized} plan={plan} code={car.code} onUse={st => onChange(p => applyStrategy(p, st))} />}
               {start && <p className={s.dim} data-plan-start>{start}</p>}
               {cal && <p className={s.dim} data-plan-calibration>{calibrationText(cal)}</p>}
+              {cal && <p className={s.dim} data-plan-wear>{tyreWearText(cal)}</p>}
             </>
           )}
           {tab === 'reserva' && (

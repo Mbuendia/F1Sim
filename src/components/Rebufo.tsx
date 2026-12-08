@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BadgeCheck, Bell, Heart, MessageCircle, Repeat2, Smartphone, X } from 'lucide-react';
+import { BadgeCheck, Bell, Heart, MessageCircle, Repeat2, Smartphone, X } from '../icons';
 import { compact, feedTab } from '../simulation/Rebufo';
 import type { RebufoFeed, RebufoTab } from '../simulation/Rebufo';
 import m from './Management.module.css';

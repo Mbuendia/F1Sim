@@ -136,7 +136,7 @@ import { RaceNotices, RaceNotice, RaceNoticeTone } from './components/RaceNotice
 import { OFFICIAL_CIRCUITS } from './data/circuits';
 import { buildWeatherScenario, isRainScenario, type WeatherScenarioId } from './data/weatherScenarios';
 import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
-import { runQualifying } from './simulation/Qualifying';
+import { runQualifying, qualifyingSeed } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
 import { raceSeasonForm, seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
@@ -195,7 +195,7 @@ import { agreePromotion, reserveOf, setStandIn, signReserve, standInDrivers } fr
 import type { Driver } from './types/f1';
 import { TEAMS } from './data/teams';
 import { RaceResultHistory, StartLightState, CarState, RaceFlagState, SafetyCarState, DnfNotification, D20LuckEvent, TrackWeatherState, RejoinEstimate } from './types/f1';
-import { RotateCw, ArrowLeft, Camera as CameraIcon, Maximize2, ListOrdered, PanelRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { RotateCw, ArrowLeft, Camera as CameraIcon, Maximize2, ListOrdered, PanelRight, ZoomIn, ZoomOut } from './icons';
 import { WallPanel } from './components/WallPanel';
 import { nextAlerts, wallAlerts } from './simulation/Wall';
 import type { WallReading } from './simulation/Wall';
@@ -794,9 +794,10 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [R48] Cada carrera lleva su semilla (se guarda con ella): cargarla da siempre la misma continuación.
     // [MD1] En el Desafío, la de esa ronda sale de la semilla de la partida.
     const challengeRound = challengeRef.current && mode === 'career' && isSeasonRace(selectedCircuitId, championship, season) ? nextRound(championship, season) : null;
-    simulation.setSeed(challengeRef.current && challengeRound
+    const raceSeed = challengeRef.current && challengeRound
       ? challengeSeed(challengeRef.current.seed, `carrera-${seasonYear(season)}-${challengeRound.round}-${effectiveFormat === 'sprint' ? 'sprint' : 'gp'}`)
-      : newRaceSeed());
+      : newRaceSeed();
+    simulation.setSeed(raceSeed);
     // [T4.19] Una carrera libre no es de ninguna partida: ni se autoguarda ni borra el autoguardado.
     setRaceLive(mode === 'career');
     setSaveMessage(null);
@@ -825,7 +826,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     simulation.setStartingGrid(null);
     simulation.setCircuit(selectedCircuitId);
     // [R20] Con clasificación, la parrilla sale de Q1-Q3 y se enseña antes de formar; el GP directo usa la prefijada.
-    const quali = format !== 'directo' ? runQualifying(simulation.qualifyingEntrants(), Date.now() % 2147483647, { format: sprintRace ? 'sprint' : 'gp' }) : null;
+    const quali = format !== 'directo' ? runQualifying(simulation.qualifyingEntrants(), qualifyingSeed(raceSeed, sprintRace ? 'sprint' : 'gp'), { format: sprintRace ? 'sprint' : 'gp' }) : null;
     if (sprintRace && quali) simulation.setWeekendTyres(sprintWeekendTyres(selectedCircuitId, practice
       ? Object.fromEntries(Object.entries(quali.tyreUse).map(([id, used]) => [id, { ...used, medium: used.medium + (practice.tyreUse[id]?.medium ?? 0), soft: used.soft + (practice.tyreUse[id]?.soft ?? 0) }]))
       : quali.tyreUse));

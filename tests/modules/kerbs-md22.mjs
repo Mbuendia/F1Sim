@@ -124,7 +124,9 @@ export default async function run({ server, assert, test }) {
       sim.seededPreparation = true; sim.setSeed(2222); sim.setRaceFormat('sprint'); sim.setCircuit('monza');
       let guard = 0; auto.startAutoRace(sim, []);
       while (!auto.advanceAutoRace(sim, 1e9, 2000) && guard++ < 40);
-      return [...sim.cars].sort((x, y) => x.currentPosition - y.currentPosition).map(c => `${c.driver.code}:${c.status}:${Math.round((c.finishTimeSec ?? NaN) * 1000)}`).join();
+      // [MD25, autorizado por el usuario el 03/12/2026 («Sí, actualízalos»)] Con la semilla 2222 ahora un coche abandona (fallo de MGU-K): los retirados
+      // cuentan con su estado y sin tiempo; los que acaban, con su tiempo (y sin NaN).
+      return [...sim.cars].sort((x, y) => x.currentPosition - y.currentPosition).map(c => `${c.driver.code}:${c.status}:${c.status === 'finished' ? Math.round((c.finishTimeSec ?? NaN) * 1000) : '-'}`).join();
     };
     const ra = race(), rb = race();
     assert(raceFiles && ra === rb && ra.length > 20 && !ra.includes('NaN'), 'MD22: la carrera no usa los pianos (son decorado): con la misma semilla da exactamente el mismo orden y los mismos tiempos',

@@ -31,7 +31,8 @@ export const MAX_ATTRIBUTE = 100;
 export const EFFECT = {
   /** Ventaja que el atacante deja de necesitar por punto de adelantamiento, y que el defensor exige por punto de defensa. */
   OVERTAKE_PER_POINT: 0.0004,
-  MIN_OVERTAKE_ADVANTAGE: 0.004,
+  // [MD30] Por debajo de la ventaja mínima nueva (0,4 %) y por encima del tope de DRS y rebufo (0,35 %).
+  MIN_OVERTAKE_ADVANTAGE: 0.0036,
   /** Fracción de la pérdida de agarre en mojado que se recupera por punto de lluvia (máx. 50 %). */
   WET_PER_POINT: 0.02,
   WET_MAX: 0.5,

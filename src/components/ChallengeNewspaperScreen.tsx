@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../icons';
 import { NEWS_MASTHEAD } from '../data/newspaper';
 import type { NewsIssue } from '../simulation/Newspaper';
 import type { SceneCar } from '../renderer/challengeScene3d';

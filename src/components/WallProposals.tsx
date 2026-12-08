@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, Gauge, X } from 'lucide-react';
+import { ChevronLeft, Gauge, X } from '../icons';
 import type { WallPace, WallProposal } from '../simulation/Wall';
 import { COMPOUND_LABEL } from '../simulation/TireInventory';
 import { CompoundBadge } from './CompoundBadge';

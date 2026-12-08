@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { BookOpen, Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from 'lucide-react';
+import { BookOpen, Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from '../icons';
 import { TEAMS } from '../data/teams';
 import { menuOptions } from '../simulation/Career';
 import { formatMoney } from '../simulation/Finance';

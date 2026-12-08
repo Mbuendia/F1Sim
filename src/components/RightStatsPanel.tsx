@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './RightStatsPanel.module.css';
 import { OwnTag } from './OwnTag';
 import { CarState, TrackWeatherState } from '../types/f1';
-import { Timer, History, TrendingDown, Gauge, Wind, CloudRain, Thermometer, Droplets, Radio, Compass, Zap, Sun, CircleDot } from 'lucide-react';
+import { Timer, History, TrendingDown, Gauge, Wind, CloudRain, Thermometer, Droplets, Radio, Compass, Zap, Sun, CircleDot } from '../icons';
 import { StintTimeline } from './StintTimeline';
 import { animate } from 'animejs';
 import { CircuitSpec } from '../data/circuits';

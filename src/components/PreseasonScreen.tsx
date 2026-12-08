@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Check, Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus } from '../icons';
 import type { TeamForm } from '../data/seasons';
 import { AREA_LABEL, AREA_TEXT, PRESEASON, PRESEASON_AREAS, emptyDays, preseasonRumors, testTimes, validDays } from '../simulation/Preseason';
 import type { PreseasonDays } from '../simulation/Preseason';

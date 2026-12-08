@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Code2, ExternalLink, Gamepad2, HardDrive, Monitor, Radio, Volume2 } from 'lucide-react';
+import { ArrowLeft, Code2, ExternalLink, Gamepad2, HardDrive, Monitor, Radio, Volume2 } from '../icons';
 import { createDevTapCounter, DEV_TOOLS, isDevMode, setDevMode } from '../dev/devMode';
 import { AUDIO_LEVEL_LABEL, AUDIO_STORAGE_KEY, parseAudioLevel } from '../audio/AudioEngine';
 import { browserSettingsStorage, readRaceView, writeRaceView, type RaceView } from '../settings/graphics';

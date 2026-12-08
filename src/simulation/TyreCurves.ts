@@ -31,7 +31,25 @@ export interface CompoundCurve {
   bestLapSec: number;
   /** Tiempos de cada vuelta medidos (s), con el depósito casi vacío (en tyreCurveLaps.json, aparte). */
   laps?: number[];
+  /** [MD31] Forma real de la curva: lo que cada vuelta del neumático (1, 2, …) pierde frente a la mejor (s; data/tyreShapes.json). */
+  shape?: number[];
+  /** [MD31] Desgaste del coche frente al de la curva: la vuelta a del coche es la vuelta a × shapeScale de la curva. */
+  shapeScale?: number;
 }
+
+/** [MD31] Vuelta del neumático de la primera vuelta medida en cada tanda (las dos primeras no cuentan, ver measureStint). */
+export const FIRST_MEASURED_AGE = 3;
+
+/** [MD31] La forma de una tanda medida: lo que pierde cada vuelta del neumático (1 … cliffLap) frente a la mejor, en s. */
+export function lapShape(laps: number[], cliffLap: number): number[] {
+  if (!laps.length) return [];
+  const best = Math.min(...laps);
+  return Array.from({ length: Math.max(1, cliffLap) }, (_, i) => {
+    const k = Math.min(laps.length - 1, Math.max(0, i + 1 - FIRST_MEASURED_AGE));
+    return Math.round((laps[k] - best) * 1000) / 1000;
+  });
+}
+
 
 export interface CircuitCurves {
   /** Lo que cuesta cada kg de combustible por vuelta (s/kg), del depósito lleno al casi vacío. */

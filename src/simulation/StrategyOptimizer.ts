@@ -104,11 +104,30 @@ export interface OptimizerInput {
   paceOffsetSec?: number;
   startLossSec?: number;
   outLapSec?: number;
+  /**
+   * [MD29] Lo que se pierde en tráfico en cada parada al salir de boxes detrás de otros coches (s por parada; medido por
+   * circuito en data/stopTraffic.ts). Solo cuando se pasa (el plan con la parrilla); sin él, 0.
+   */
+  stopTrafficSec?: number;
+}
+
+/** [MD31] Lo que pierde la vuelta `age` del neumático según la forma real (interpolada; más allá, con la degradación por vuelta). */
+export function shapeLossSec(curve: Pick<CompoundCurve, 'shape' | 'shapeScale' | 'degPerLap'>, age: number): number {
+  const shape = curve.shape ?? [];
+  if (!shape.length) return 0;
+  const scale = curve.shapeScale ?? 1;
+  const x = age * scale;
+  if (x <= 1) return shape[0];
+  if (x >= shape.length) return shape[shape.length - 1] + (x - shape.length) * curve.degPerLap / scale;
+  const i = Math.floor(x), f = x - i;
+  return shape[i - 1] * (1 - f) + shape[i] * f;
 }
 
 /** Tiempo de una vuelta con un neumático de `age` vueltas (1 = la primera), sin combustible; Infinity pasada la caída. */
-export function tyreLapSec(curve: Pick<CompoundCurve, 'bestLapSec' | 'flatLaps' | 'degPerLap' | 'cliffLap'>, age: number): number {
+export function tyreLapSec(curve: Pick<CompoundCurve, 'bestLapSec' | 'flatLaps' | 'degPerLap' | 'cliffLap' | 'shape' | 'shapeScale'>, age: number): number {
   if (age > curve.cliffLap) return Infinity;
+  // [MD31] Con la forma real de la curva (el plan y el banco), lo que pierde cada vuelta medida; sin ella, fase plana y recta.
+  if (curve.shape?.length) return curve.bestLapSec + shapeLossSec(curve, age);
   return curve.bestLapSec + Math.max(0, age - curve.flatLaps) * curve.degPerLap;
 }
 
@@ -265,7 +284,7 @@ export function optimizeStrategy(input: OptimizerInput): OptimizerResult {
   const fromStops = Math.max(ruleStops, input.minStops ?? 0);
   const found: Omit<Strategy, 'deltaSec' | 'optimal' | 'tied' | 'expectedSec'>[] = [];
   // [ES12] Ritmo del coche, salida parada y vuelta de salida fría (si se dan).
-  const extra = (stops: number) => (input.paceOffsetSec ?? 0) * totalLaps + (input.startLossSec ?? 0) + stops * (input.outLapSec ?? 0);
+  const extra = (stops: number) => (input.paceOffsetSec ?? 0) * totalLaps + (input.startLossSec ?? 0) + stops * ((input.outLapSec ?? 0) + (input.stopTrafficSec ?? 0));
   for (let stops = fromStops; stops <= Math.min(input.maxStops ?? MAX_STOPS, totalLaps - 1); stops++) {
     for (const seq of compoundSequences(stops + 1)) {
       if (cur && seq[0] !== cur.compound) continue;
@@ -341,7 +360,7 @@ export function evaluatePlan(input: OptimizerInput & { compound: TireCompound; s
   const fuel = fuelSec(totalLaps, input.fuelSecPerKg ?? TYRE_CURVES[circuitId]?.fuelSecPerKg ?? 0);
   const startSec = input.gridPosition !== undefined ? (startEffect(circuitId, stints[0].compound, input.gridPosition)?.trafficSec ?? 0) : 0;
   const stops = st.stopLaps.length;
-  const totalSec = tyres + stops * result.pitLossSec + fuel + startSec + (input.paceOffsetSec ?? 0) * totalLaps + (input.startLossSec ?? 0) + stops * (input.outLapSec ?? 0);
+  const totalSec = tyres + stops * result.pitLossSec + fuel + startSec + (input.paceOffsetSec ?? 0) * totalLaps + (input.startLossSec ?? 0) + stops * ((input.outLapSec ?? 0) + (input.stopTrafficSec ?? 0));
   const plan = { stints, stopLaps: st.stopLaps, totalSec };
   const expectedSec = Number.isFinite(totalSec) ? expectedSecOf(plan, result.risk, result.pitLossSec, curves, totalLaps) : Infinity;
   return { totalSec, expectedSec, deltaSec: result.best ? totalSec - result.best.totalSec : 0, overCliff, missingSets: ages === null, best: result.best };
