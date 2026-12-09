@@ -9,10 +9,10 @@
     <script id="project-task-index" type="application/json">
 {
   "source": "DASHBOARD.md",
-  "sha256": "e53c9f8684e3d11e4f8a305a324faaae4cc25d7b926ef2544722750b8283539c",
-  "activeSprint": "17",
-  "currentTask": "MD31",
-  "nextTask": "MD31",
+  "sha256": "54ac6f5e880f9ad24b8640ae7b3700a536fd83bf6ddcefe5006a8d9eaabc65f6",
+  "activeSprint": "18",
+  "currentTask": "LU4",
+  "nextTask": "PW1",
   "sprints": [
     {
       "name": "Sprint 1",
@@ -112,12 +112,12 @@
     {
       "name": "Sprint 11",
       "scope": "Identidad visual: sistema visual y menús, ambiente de los circuitos, temperatura de pista en agarre y desgaste, velocímetro y telemetría rediseñados, las chispas de la portada detrás del coche y la landing con el F1 que se desmonta al hacer scroll (VS1-VS6)",
-      "status": "⏳ PLANIFICADO el 24/10/2026"
+      "status": "✅ COMPLETADO — VS1 a VS6 hechas y en main (estado corregido el 08/12/2026)"
     },
     {
       "name": "Sprint 12",
       "scope": "Temporadas largas: carrera de varios años desde 2023, rivales con coches de cada época, libreas por año, piezas del coche propio que cambian a la vista, librea propia y presentación de temporada (TL1-TL6)",
-      "status": "⏳ PLANIFICADO el 24/10/2026"
+      "status": "✅ COMPLETADO — TL1 a TL7 hechas y en main (estado corregido el 08/12/2026)"
     },
     {
       "name": "Sprint 13",
@@ -132,7 +132,7 @@
     {
       "name": "Sprint 15",
       "scope": "Multijugador jugable en el móvil y preparación de la carrera: orientación fija, pausa que se cumple, información completa para el invitado (tiempo y vueltas), paneles sin redundancia ni scroll, selección de pilotos, zoom con el gesto, menú de carrera sin reinicio, salida sin errores, primera configuración, planificación previa y semáforo nuevos en Blender (MJ1-MJ12)",
-      "status": "⏳ PLANIFICADO el 29/10/2026; ninguna tarea con contrato de tests"
+      "status": "✅ COMPLETADO — MJ1 a MJ14 hechas y en main (estado corregido el 08/12/2026)"
     },
     {
       "name": "Sprint 16",
@@ -143,6 +143,21 @@
       "name": "Sprint 17",
       "scope": "Modo Desafío: de 2023 a 2026 y años sin fin, roguelike de director de equipo con objetivos y despido, reglamento como datos con votaciones y agujeros, evolución del coche entre años con equilibrio oculto, pretemporada, equipo y librea propios, rondas a elegir, decisiones y eventos con escenas 3D, ruedas de prensa, periódico, red social de parodia, crónica y desbloqueos (MD1-MD21)",
       "status": "✅ COMPLETADO el 07/12/2026 — MD1 a MD31 dados por buenos; MD1 a MD24 en main con el PR #48 y MD25 a MD31 en el PR de la rama `claude/project-missing-items-1369ec`"
+    },
+    {
+      "name": "Sprint 18",
+      "scope": "Fallos de carrera y luces de noche: la carrera no se reinicia, la pausa reanuda, ampliar y alejar funcionan, la cámara libre se ve, y farolas realistas en los circuitos nocturnos en lugar de bolas de luz, con la esfera de Las Vegas como cartel 360 (LU1-LU7)",
+      "status": "🔄 EN CURSO desde el 09/12/2026; LU1 a LU3 y LU5 a LU7 dadas por buenas y LU4 en revisión local"
+    },
+    {
+      "name": "Sprint 19",
+      "scope": "Pantallas con efecto wow: controles de carrera estilizados, velocidades ×1 a ×8 y reiniciar en un menú; precargas y pantallas de carga; editor de livery con miniaturas, selector de color propio y zonas marcadas; sede, dinero, cascos y coche de la temporada con respuesta visible (PW1-PW8)",
+      "status": "⏳ PLANIFICADO el 08/12/2026; falta el interrogatorio previo"
+    },
+    {
+      "name": "Sprint 20",
+      "scope": "El fin de semana del Gran Premio: calendario aparte con el formato elegido antes, presentación del circuito, libres que cambian el fin de semana, plan de carrera con paradas a elegir en el gráfico y previa de la carrera en la parrilla (GP1-GP6)",
+      "status": "⏳ PLANIFICADO el 08/12/2026; falta el interrogatorio previo"
     }
   ],
   "tasks": [
@@ -1770,6 +1785,111 @@
       "id": "MD31",
       "title": "Ritmo de cada compuesto según el coche",
       "status": "completed"
+    },
+    {
+      "id": "LU1",
+      "title": "La carrera no se reinicia",
+      "status": "completed"
+    },
+    {
+      "id": "LU2",
+      "title": "La pausa reanuda",
+      "status": "completed"
+    },
+    {
+      "id": "LU3",
+      "title": "Ampliar y alejar funcionan en la vista puesta",
+      "status": "completed"
+    },
+    {
+      "id": "LU4",
+      "title": "La cámara libre se ve",
+      "status": "review"
+    },
+    {
+      "id": "LU5",
+      "title": "Farolas realistas para la noche",
+      "status": "completed"
+    },
+    {
+      "id": "LU6",
+      "title": "Farolas en los 6 circuitos nocturnos",
+      "status": "completed"
+    },
+    {
+      "id": "LU7",
+      "title": "La esfera de Las Vegas como cartel 360",
+      "status": "completed"
+    },
+    {
+      "id": "PW1",
+      "title": "Controles de carrera",
+      "status": "pending"
+    },
+    {
+      "id": "PW2",
+      "title": "Precargas y pantallas de carga",
+      "status": "pending"
+    },
+    {
+      "id": "PW3",
+      "title": "Editor de livery: plantillas y dibujos que se entienden",
+      "status": "pending"
+    },
+    {
+      "id": "PW4",
+      "title": "Editor de livery: selector de color y zonas marcadas",
+      "status": "pending"
+    },
+    {
+      "id": "PW5",
+      "title": "Patrocinadores y presentación de tu coche",
+      "status": "pending"
+    },
+    {
+      "id": "PW6",
+      "title": "Sede y dinero con respuesta visible",
+      "status": "pending"
+    },
+    {
+      "id": "PW7",
+      "title": "Cascos realistas",
+      "status": "pending"
+    },
+    {
+      "id": "PW8",
+      "title": "Coche de la temporada: piezas, reglajes y desarrollo",
+      "status": "pending"
+    },
+    {
+      "id": "GP1",
+      "title": "Calendario aparte y formato elegido antes",
+      "status": "pending"
+    },
+    {
+      "id": "GP2",
+      "title": "Presentación del circuito",
+      "status": "pending"
+    },
+    {
+      "id": "GP3",
+      "title": "Libres que cambian el fin de semana",
+      "status": "pending"
+    },
+    {
+      "id": "GP4",
+      "title": "Plan de carrera rediseñado",
+      "status": "pending"
+    },
+    {
+      "id": "GP5",
+      "title": "Previa de la carrera en la parrilla",
+      "status": "pending"
+    },
+    {
+      "id": "GP6",
+      "title": "Decisiones de la previa que cuentan en la carrera",
+      "status": "pending"
     }
   ]
 }
