@@ -7,7 +7,7 @@
 //  3. Aceptan size, strokeWidth, className, color y aria-*, y sin nombre accesible quedan ocultos a los lectores de pantalla.
 //  4. Salen de los archivos de VectorCraft con scripts/build-icons.mjs, lo generado coincide con el script y ningún dibujo es
 //     igual al de lucide.
-//  5. Sin pasar el límite de instalación de 9.150 KB.
+//  5. Sin pasar el límite de instalación de 9.160 KB ([LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150).
 //  6. Hoja con todos a 14, 16, 18 y 20 px en claro y oscuro (docs/md28-hoja.png).
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -152,7 +152,8 @@ export default async function run({ server, assert, test }) {
       if (basePath !== undefined) process.env.BASE_PATH = basePath;
       rmSync(outDir, { recursive: true, force: true });
     }
-    assert(limit === 9150 && kb !== null && kb <= limit, 'MD28: lo que baja el juego al instalarse sigue dentro de 9.150 KB', `${kb} KB (límite ${limit} KB)`);
+    // [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] el Sprint 18 sube el límite de 9.150 a 9.160 KB (notaLU7 en presupuesto.json).
+    assert(limit === 9160 && kb !== null && kb <= limit, 'MD28: lo que baja el juego al instalarse sigue dentro de 9.160 KB', `${kb} KB (límite ${limit} KB)`);
   });
 
   await test('MD28.6: hoja de muestra', () => {

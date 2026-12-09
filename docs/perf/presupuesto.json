@@ -11,7 +11,7 @@
     "carTriangles": 135000,
     "carLodTriangles": 10500,
     "raceSimulationLines": 1900,
-    "offlineCoreKB": 9150
+    "offlineCoreKB": 9160
   },
   "measured": {
     "fecha": "29/10/2026, al acabar PF2 a PF6; paquete inicial tras la mejora del LCP",
@@ -30,6 +30,7 @@
     "nota": "LCP de la portada en móvil (procesador 4× más lento y 4G lenta), medido con Chrome sin ventana; ver docs/perf/linea-base.md."
   },
   "offline": {
+    "notaLU7": "[09/12/2026] El usuario autoriza subir offlineCoreKB de 9.150 a 9.160 KB («Sí, a 9.160 KB»): el Sprint 18 añade la reanudación de la carrera (src/simulation/RaceResume.ts y ResumeRaceBanner), las farolas hechas en código (src/scene3d/lampSpecs.ts y nightLights.ts), el mapa de luz del suelo (src/scene3d/lampGround.ts) y la pantalla 360 de la esfera de Las Vegas (src/scene3d/sphereScreen.ts, con sus shaders), y el índice de tareas de index.html crece con los sprints 18 a 20. La instalación medida es de 9.154 KB.",
     "notaMD19": "[29/11/2026] El usuario autoriza subir offlineCoreKB de 9.100 a 9.150 KB («Sí, a 9.150 KB»): MD19 añade las ruedas de prensa del Desafío (src/data/press.ts con 34 preguntas, src/simulation/Press.ts y la pantalla ChallengePressScreen); la imagen de la sala de prensa ya estaba en desafio/ y se baja la primera vez. La instalación medida es de 9.109 KB y se deja margen para MD20 y MD21.",
     "notaMD5": "[27/11/2026] El usuario autoriza subir offlineCoreKB de 9.050 a 9.100 KB («Sí, a 9.100 KB»): MD3, MD4 y MD5 añaden la simulación rápida, los dilemas y las ventajas del Desafío (src/simulation/QuickSim.ts, Dilemmas.ts, Perks.ts, sus datos y pantallas); las imágenes de las escenas van en desafio/ y se bajan la primera vez. La instalación medida es de 9.051 KB y se deja margen para el resto del Sprint 17.",
     "notaMD2": "[27/11/2026] El usuario autoriza subir offlineCoreKB de 9.030 a 9.050 KB («Sí, a 9.050 KB»): MD1 y MD2 añaden el modo Desafío (src/simulation/Challenge.ts y ChallengeBoard.ts, la pantalla de inicio, el panel de la directiva y la pantalla del despido); las imágenes de la sala de juntas van en desafio/ y se bajan la primera vez. La instalación medida es de 9.034 KB y se deja margen para el resto del Sprint 17.",

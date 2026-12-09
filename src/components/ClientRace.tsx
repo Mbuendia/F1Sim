@@ -105,6 +105,9 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
   const notice = startNotice(slow?.light);
   const showWall = player && tab === 'muro';
   const pausesLeft = myUid ? slow?.pausesLeft?.[myUid] : undefined;
+  // [LU2, 09/12/2026] Con su pausa, el mismo botón de la barra hace seguir; con la de otro dice «En pausa» y no se pulsa.
+  const myPause = Boolean(myUid && slow?.guestPause?.uid === myUid);
+  const otherPause = Boolean(slow?.paused) && !myPause;
   // [MJ3, 19/11/2026] Banderas y Safety Car, como los ve el anfitrión (de la vista común).
   const safetyCar: SafetyCarState | null = slow?.safetyCar?.isDeployed ? {
     isDeployed: true, mode: slow.safetyCar.mode as SafetyCarState['mode'], phase: (slow.safetyCar.phase ?? undefined) as SafetyCarState['phase'],
@@ -128,8 +131,9 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
         <span className={s.link} data-link={link}>{LINK_TEXT[link]}</span>
         {player && (
           // [MJ2, 19/11/2026] Pide pausa (pausa de verdad, con las que le quedan); en pausa, sin botón: el aviso de abajo dice cómo seguir.
-          <button type="button" className={s.button} onClick={onRequestPause} disabled={pauseRequested || Boolean(slow?.paused) || pausesLeft === 0}>
-            <Hand size={16} aria-hidden="true" />{pauseRequested ? 'Pausa pedida' : pausesLeft === 0 ? 'Sin pausas' : `Pedir pausa${pausesLeft !== undefined ? ` (${pausesLeft})` : ''}`}
+          <button type="button" className={s.button} onClick={myPause ? () => onResumePause?.() : onRequestPause} disabled={!myPause && (pauseRequested || Boolean(slow?.paused) || pausesLeft === 0)}>
+            {myPause ? <Play size={16} aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
+            {myPause ? 'Seguir' : otherPause ? 'En pausa' : pauseRequested ? 'Pausa pedida' : pausesLeft === 0 ? 'Sin pausas' : `Pedir pausa${pausesLeft !== undefined ? ` (${pausesLeft})` : ''}`}
           </button>
         )}
         <button type="button" className={s.ghost} onClick={requestLeave} aria-label="Salir de la sala"><LogOut size={18} aria-hidden="true" /></button>
@@ -143,6 +147,13 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
       )}
       {leaveAsk && <LeaveRaceDialog kind={player ? 'invitado' : 'espectador'} roomCode={roomCode} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); onLeave(); }} />}
       <PauseStatus pause={slow?.guestPause} canResume={Boolean(myUid && slow?.guestPause?.uid === myUid)} mine={Boolean(myUid && slow?.guestPause?.uid === myUid)} onResume={() => onResumePause?.()} />
+      {/* [LU2] La pausa del anfitrión no traía aviso: el invitado veía la carrera quieta sin saber por qué. */}
+      {slow?.paused && !slow.guestPause && slow.light !== 'idle' && !slow.finished && (
+        <div className={s.pauseStatus} role="status" aria-live="polite" data-pause-status>
+          <Hand size={18} aria-hidden="true" />
+          <span><b>En pausa</b> · la ha parado el anfitrión · solo el anfitrión puede seguir</span>
+        </div>
+      )}
       <div className={s.layout}>
         <section className={s.track}>
           {track}
@@ -254,7 +265,7 @@ export function PauseStatus({ pause, canResume, onResume, mine = false }: { paus
   return (
     <div className={s.pauseStatus} role="status" aria-live="polite" data-pause-status>
       <Hand size={18} aria-hidden="true" />
-      <span><b>En pausa</b> · {mine ? 'la has pedido tú' : `la ha pedido ${pause.name}`} · sigue sola en {pause.remainingSec} s</span>
+      <span><b>En pausa</b> · {mine ? 'la has pedido tú' : `la ha pedido ${pause.name} · pueden seguir ${pause.name} o el anfitrión`} · sigue sola en {pause.remainingSec} s</span>
       {canResume && <button type="button" className={s.primary} onClick={onResume}>Seguir</button>}
     </div>
   );

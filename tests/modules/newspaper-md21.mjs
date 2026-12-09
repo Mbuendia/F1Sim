@@ -7,7 +7,7 @@
 //     las vuelve a abrir.
 //  4. El periódico entra girando y acaba de frente y legible; con «reducir movimiento», quieto; sin 3D o con calidad baja,
 //     la versión plana; el texto se lee como texto.
-//  5. El rendimiento de la carrera no cambia, la instalación sigue dentro de 9.150 KB y MD7, MD8, MD12 y MD19 siguen pasando.
+//  5. El rendimiento de la carrera no cambia, la instalación sigue dentro de 9.160 KB ([LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150) y MD7, MD8, MD12 y MD19 siguen pasando.
 //  6. En el juego, capturas de escritorio y móvil en docs/md21/, también del respaldo y del quiosco, con su explicación.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -119,10 +119,10 @@ export default async function run({ server, assert, test }) {
     const race = ['src/components/RaceCanvas.tsx', 'src/scene3d/RaceScene3D.ts', 'src/simulation/RaceSimulation.ts'].every(f => !/newspaper|Newspaper/.test(src(f)));
     const freed = ['src/renderer/newspaper3d.ts', 'src/renderer/newspaperPhoto.ts'].every(f => /renderer\.forceContextLoss\(\)/.test(src(f)) && /renderer\.dispose\(\)/.test(src(f)));
     const lazy = /import\('\.\.\/renderer\/newspaperPhoto'\)/.test(src('src/components/ChallengeNewspaperScreen.tsx')) && /import\('\.\.\/renderer\/newspaper3d'\)/.test(src('src/components/ChallengeNewspaperScreen.tsx'));
-    const budget = JSON.parse(src('docs/perf/presupuesto.json')).limits.offlineCoreKB === 9150;
+    const budget = JSON.parse(src('docs/perf/presupuesto.json')).limits.offlineCoreKB === 9160; // [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150
     const catalog = src('tests/catalog.mjs');
     const neighbours = ['rebufo-md7', 'chronicle-md8', 'votes-md12', 'press-md19', 'newspaper-md21', 'offline-of1'].every(id => catalog.includes(`"id": "${id}"`));
-    assert(race && freed && lazy && budget && neighbours, 'MD21: la carrera no usa el periódico, el 3D se carga aparte y se libera al acabar, el límite de instalación sigue en 9.150 KB y MD7, MD8, MD12 y MD19 siguen en la suite',
+    assert(race && freed && lazy && budget && neighbours, 'MD21: la carrera no usa el periódico, el 3D se carga aparte y se libera al acabar, el límite de instalación sigue en 9.160 KB y MD7, MD8, MD12 y MD19 siguen en la suite',
       JSON.stringify({ race, freed, lazy, budget, neighbours }));
   });
 

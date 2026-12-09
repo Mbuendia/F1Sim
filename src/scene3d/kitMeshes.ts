@@ -14,6 +14,8 @@ import { reliefFor } from './relief';
 const W = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, y);
 const BY_ID = Object.fromEntries(CIRCUIT_KIT.map(p => [p.id, p]));
 const SIGNED = new Set(['valla_publi', 'pancarta', 'cartel_metros']);
+/** [LU5] Las farolas de noche las pinta NightLights (nightLights.ts), no el modelo del kit. */
+const DRAWN_APART = new Set(['poste_luz']);
 /** Piezas que proyectan sombra (las grandes). */
 const BRIGHTEN: Record<string, number> = { guardarrail: 2.4 };
 const SHADOW = new Set(['edificio_boxes', 'edificio_b', 'pabellon', 'carpa', 'marquesina', 'techo_tribuna', 'estructura_b', 'grada_comun', 'grada_roja', 'grada_pequena', 'torre_posiciones', 'grua', 'muro_neumaticos', 'bloque_hormigon', 'refugio_comisarios', 'camion']);
@@ -22,7 +24,7 @@ export async function buildKit(plan: KitPlacement, base: string): Promise<THREE.
   const group = new THREE.Group();
   group.name = 'kit';
   const byPiece = new Map<string, KitInstance[]>();
-  for (const p of plan.pieces) if (!SIGNED.has(p.piece)) (byPiece.get(p.piece) ?? byPiece.set(p.piece, []).get(p.piece)!).push(p);
+  for (const p of plan.pieces) if (!SIGNED.has(p.piece) && !DRAWN_APART.has(p.piece)) (byPiece.get(p.piece) ?? byPiece.set(p.piece, []).get(p.piece)!).push(p);
   await Promise.all([...byPiece].map(async ([piece, list]) => {
     try {
       const gltf = await loadModel(modelUrl(base, BY_ID[piece].file));

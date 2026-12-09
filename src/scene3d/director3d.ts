@@ -15,6 +15,8 @@ export interface TouchAdjust { mode: CameraMode3D; zoom: number; x: number; y: n
 export const VISTA_ZOOM_MIN = 0.7;
 export const VISTA_ZOOM_MAX = 12;
 export const LENS_MAX = 4;
+/** [LU3, 09/12/2026] Alejar en las que van con el coche abre un poco el objetivo por debajo del de salida. */
+export const LENS_MIN = 0.7;
 
 export interface Orbit { x: number; y: number; distance: number; azimuth: number; elevation: number }
 
@@ -79,7 +81,7 @@ export class CameraDirector3D {
         a.zoom = zoom;
         return;
       }
-      default: a.lens = Math.max(1, Math.min(LENS_MAX, a.lens * factor));
+      default: a.lens = Math.max(LENS_MIN, Math.min(LENS_MAX, a.lens * factor));
     }
   }
 
@@ -95,14 +97,13 @@ export class CameraDirector3D {
 
   private syncTouch(): void { if (this.touchAdj.mode !== this.mode) this.touchAdj = { mode: this.mode, zoom: 1, x: 0, y: 0, lens: 1 }; }
 
-  /** Pasa al modo libre partiendo de lo que se ve ahora. */
+  /** [LU4, 09/12/2026] La órbita de la libre ya está puesta (toFree) para el siguiente fotograma: view() no la toca. */
+  private orbitReady = false;
+
+  /** Pasa al modo libre partiendo de lo que se ve ahora (sin nada a la vista, desde la vista general). */
   toFree(): void {
-    const v = this.smooth;
-    if (v) {
-      const dx = v.position.x - v.target.x, dy = v.position.y - v.target.y, dz = v.position.z - v.target.z;
-      const flat = Math.hypot(dx, dy);
-      this.orbit = { x: v.target.x, y: v.target.y, distance: Math.max(20, Math.hypot(flat, dz)), azimuth: Math.atan2(dy, dx), elevation: Math.max(0.15, Math.atan2(dz, flat)) };
-    }
+    this.orbit = orbitFrom(this.smooth ?? overviewView(this.track));
+    this.orbitReady = true;
     this.mode = 'libre';
   }
 
@@ -116,6 +117,10 @@ export class CameraDirector3D {
     let wanted: CameraView;
     let radius = 120;
     let cut = this.mode !== this.lastMode;
+    // [LU4, 09/12/2026] El botón de cámara de la barra pone el modo «libre» sin pasar por toFree: la libre empieza donde
+    // estaba la cámara (o encuadrando el circuito, si no había ninguna), no en la esquina (0, 0) del mapa.
+    if (this.mode === 'libre' && this.lastMode !== 'libre' && !this.orbitReady) this.orbit = orbitFrom(this.smooth ?? overviewView(this.track, aspect));
+    this.orbitReady = false;
     switch (this.mode) {
       case 'cenital': wanted = pose ? cenitalView(pose, this.zoom) : overviewView(this.track, aspect); radius = 110 / this.zoom; break;
       case 'cenital-giro': wanted = pose ? cenitalGiroView(pose, this.zoom) : overviewView(this.track, aspect); radius = 110 / this.zoom; break;
@@ -170,7 +175,7 @@ export class CameraDirector3D {
         wanted = { ...wanted, target: nt, position: { x: nt.x + (p.x - t.x) / adj.zoom, y: nt.y + (p.y - t.y) / adj.zoom, z: nt.z + (p.z - t.z) / adj.zoom } };
       }
     } else if (adj.lens !== 1 && this.mode !== 'cenital' && this.mode !== 'cenital-giro' && this.mode !== 'libre') {
-      wanted = { ...wanted, fov: Math.max(8, wanted.fov / adj.lens) };
+      wanted = { ...wanted, fov: Math.max(8, Math.min(100, wanted.fov / adj.lens)) };
     }
     // [CK5] Con relieve: las cámaras fijas de la tele y la mirada del helicóptero y de la libre suben con el suelo.
     const relief = reliefFor(this.circuitId);
@@ -203,6 +208,13 @@ export class CameraDirector3D {
     this.lastRadius = radius;
     return { view: clone(this.smooth), shadowRadius: radius };
   }
+}
+
+/** Órbita de la cámara libre que ve lo mismo que `v`: mismo punto de mira, distancia y dirección (entre los topes del arrastre). */
+function orbitFrom(v: CameraView): Orbit {
+  const dx = v.position.x - v.target.x, dy = v.position.y - v.target.y, dz = v.position.z - v.target.z;
+  const flat = Math.hypot(dx, dy);
+  return { x: v.target.x, y: v.target.y, distance: Math.max(20, Math.hypot(flat, dz)), azimuth: Math.atan2(dy, dx), elevation: Math.min(1.5, Math.max(0.15, Math.atan2(dz, flat))) };
 }
 
 const clone = (v: CameraView): CameraView => ({ position: { ...v.position }, target: { ...v.target }, fov: v.fov, up: v.up ? { ...v.up } : undefined });

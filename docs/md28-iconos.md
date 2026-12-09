@@ -108,7 +108,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | PanelRight | 1 | `App.tsx` |
 | Pause | 1 | `components/SpeedControls.tsx` |
 | PenLine | 1 | `components/ChallengeStartScreen.tsx` |
-| Play | 10 | `components/ClientRace.tsx`, `components/FreeRaceWizard.tsx`, `components/GameMenuScreen.tsx`, `components/HomeScreen.tsx`, `components/LandingPage.tsx`, `components/NewCareerScreen.tsx`, `components/RaceWeekendPanel.tsx`, `components/RoomScreens.tsx`, `components/SpeedControls.tsx`, `components/StartLights.tsx` |
+| Play | 11 | `components/ClientRace.tsx`, `components/FreeRaceWizard.tsx`, `components/GameMenuScreen.tsx`, `components/HomeScreen.tsx`, `components/LandingPage.tsx`, `components/NewCareerScreen.tsx`, `components/RaceWeekendPanel.tsx`, `components/ResumeRaceBanner.tsx`, `components/RoomScreens.tsx`, `components/SpeedControls.tsx`, `components/StartLights.tsx` |
 | Plus | 2 | `components/PreseasonScreen.tsx`, `components/RacePlanScreen.tsx` |
 | PlusCircle | 1 | `components/GameMenuScreen.tsx` |
 | Radio | 9 | `components/AiStatusBadge.tsx`, `components/BoxControls.tsx`, `components/ClientRace.tsx`, `components/FirstRunScreen.tsx`, `components/LandingPage.tsx`, `components/RaceTabs.tsx`, `components/RadioPanel.tsx`, `components/RightStatsPanel.tsx`, `components/SettingsScreen.tsx` |

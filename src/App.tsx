@@ -4,6 +4,8 @@ import { planOrders, type CarPlan } from './utils/racePlan';
 import { isFirstRunDone } from './settings/firstRun';
 import { browserSettingsStorage } from './settings/graphics';
 import { LeaveRaceDialog } from './components/LeaveRaceDialog';
+import { ResumeRaceBanner } from './components/ResumeRaceBanner';
+import { saveFreeRace, loadFreeRace, clearFreeRace, resumeSummary, type FreeRaceResume } from './simulation/RaceResume';
 import { useLeaveGuard } from './utils/leaveRace';
 import { LapCounter } from './components/LapCounter';
 import { defaultPlayerLivery, withPlayerLivery } from './data/playerLivery';
@@ -475,9 +477,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [saveMessage, setSaveMessage] = useState<SaveGameMessage | null>(null);
   const [raceLive, setRaceLive] = useState(false);
   useEffect(() => { updateStore.getState().setInRace(raceLive || currentView === 'race'); }, [raceLive, currentView]);
+  // [LU1] Carrera dejada en pausa al salir con «GPs» (libre o de temporada): la copia de la pestaña se queda como estaba y el
+  // inicio ofrece «Volver a la carrera». `freeResume`: la carrera libre guardada que sobrevivió a una recarga de la página.
+  const [raceSuspended, setRaceSuspended] = useState(false);
+  const suspendedRef = useRef<{ mode: 'free' | 'career'; driverId: string; circuitId: string } | null>(null);
+  const [freeResume, setFreeResume] = useState<FreeRaceResume | null>(() => { try { return loadFreeRace(localStorage); } catch { return null; } });
   // [T4.7] El motor forma la parrilla con la alineación de la temporada (nunca con una carrera a medias).
   useEffect(() => {
-    if (raceLive || currentView === 'race') return;
+    if (raceLive || raceSuspended || currentView === 'race') return;
     if (mode === 'career') simulation.setLineup(lineupOf(management.contracts), management.contracts.extra ?? {}, standInDrivers(management.academy));
     else simulation.setLineup({});
     // [TL2] En la carrera profesional, la fuerza y el motor de cada equipo son los del año de la temporada.
@@ -496,7 +503,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (testing && raceForm && (testing.pace || testing.reliability)) simulation.setTeamForm(withPlayerLivery(withPreseason(withPace(perkForm(raceForm, perks, management.playerTeamId), management.playerTeamId, holes), management.playerTeamId, testing), management.playerTeamId, seasonYear(season), management.livery));
     // [TL7] Y el coche, el de ese año (el de 2025 en la carrera libre y el multijugador).
     setActiveCarYear(mode === 'career' ? seasonYear(season) : null);
-  }, [simulation, raceLive, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season, challenge, championship]);
+  }, [simulation, raceLive, raceSuspended, currentView, mode, management.contracts, management.academy, management.playerTeamId, management.livery, season, challenge, championship]);
   // [TL4] Las piezas de las mejoras que lleva cada coche del jugador (solo en la carrera profesional).
   useEffect(() => {
     if (mode !== 'career') { setPlayerCarUpgrades(null); return; }
@@ -773,6 +780,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     // [R48] Carrera nueva, semilla nueva: reiniciar no repite la anterior.
     simulation.setSeed(newRaceSeed());
     simulation.initRace();
+    clearFreeRace(localStorage);
     camera.resetToFullTrack();
     setSelectedCarId(null);
     setDetailOpen(false);
@@ -800,6 +808,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     simulation.setSeed(raceSeed);
     // [T4.19] Una carrera libre no es de ninguna partida: ni se autoguarda ni borra el autoguardado.
     setRaceLive(mode === 'career');
+    // [LU1] Carrera nueva: la que quedó en pausa (o guardada antes de recargar) deja de ofrecerse.
+    suspendedRef.current = null;
+    setRaceSuspended(false);
+    clearFreeRace(localStorage);
+    setFreeResume(null);
     setSaveMessage(null);
     autosaveWarned.current = false;
     if (saveStore && mode === 'career') { saveStore.remove(AUTOSAVE_ID); setSlots(saveStore.list()); }
@@ -906,7 +919,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
    */
   const handleRunPractice = useCallback(() => {
     const round = nextRound(championship, season);
-    if (mode !== 'career' || !round || practiceFor(season, round.round)) return;
+    // [LU1] Con una carrera en pausa, la copia de la pestaña es esa carrera: no se toca.
+    if (mode !== 'career' || !round || practiceFor(season, round.round) || suspendedRef.current) return;
     simulation.setCircuit(round.circuitId);
     const raceIndex = grandsPrixRun(championship);
     simulation.setTechnicalUpgrades(Object.fromEntries(Object.values(roster).map(d => [d.id, upgradesFor(program, d.teamId, d.id, raceIndex)])));
@@ -1192,6 +1206,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [N3] Antes de cerrar la ronda, la copia de la pestaña se pone al día con el motor: el cierre lee de ella.
   const handleGoHome = useCallback(() => { void syncFromEngineRef.current().then(() => goHomeRef.current()); }, []);
   const goHomeNow = useCallback(() => {
+    // [LU1] Carrera acabada: ya no hay ninguna que retomar.
+    suspendedRef.current = null;
+    setRaceSuspended(false);
+    clearFreeRace(localStorage);
+    setFreeResume(null);
     let report: RoundReport | null = null;
     // [T4.19] El resultado de una carrera libre no se anota en ninguna parte.
     if (mode === 'career' && simulation.podiumCars.length >= 3) {
@@ -1564,6 +1583,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     setPodiumCars(simulation.podiumCars);
     setLightState(simulation.lightState);
     setRaceLive(Boolean(save.race));
+    suspendedRef.current = null;
+    setRaceSuspended(false);
     autosaveWarned.current = false;
     setCurrentView(save.race ? 'race' : 'home');
     // [N3] La carrera cargada arranca en el motor (si ya se estaba en carrera, se sustituye).
@@ -1636,6 +1657,30 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [saveStore, raceLive, buildSave, refreshSlots, pushNotice]);
   const autosaveRef = useRef(autosave);
   useEffect(() => { autosaveRef.current = autosave; }, [autosave]);
+  // [LU1] La carrera libre no es de ninguna partida: se guarda aparte, mientras dura, para recuperarla si la página se recarga
+  // (el navegador del móvil lo hace para liberar memoria). Solo empezada, sin acabar y en solitario.
+  const freeAutosave = useCallback(() => {
+    if (mode !== 'free' || sharedRef.current || simulation.isFinished || simulation.lightState === 'idle') return;
+    saveFreeRace(localStorage, {
+      race: createSnapshot(simulation), savedAt: new Date().toISOString(),
+      selection: { driverId: selectedDriverId, circuitId: simulation.circuitId, raceFormat, weatherScenarioId, luckVariant: luckVariantEnabled, setups },
+    });
+  }, [mode, simulation, selectedDriverId, raceFormat, weatherScenarioId, luckVariantEnabled, setups]);
+  const freeAutosaveRef = useRef(freeAutosave);
+  useEffect(() => { freeAutosaveRef.current = freeAutosave; }, [freeAutosave]);
+  useEffect(() => {
+    if (mode !== 'free' || (currentView !== 'race' && !raceSuspended)) return;
+    const onPageHide = () => freeAutosaveRef.current();
+    const onVisibility = () => { if (document.visibilityState === 'hidden') freeAutosaveRef.current(); };
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = currentView === 'race' ? window.setInterval(() => { void syncFromEngineRef.current().then(() => freeAutosaveRef.current()); }, AUTOSAVE_MS) : undefined;
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [mode, currentView, raceSuspended]);
   useEffect(() => {
     if (!raceLive) return;
     const onPageHide = () => autosaveRef.current();
@@ -1769,12 +1814,68 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     }
   }, [teamCars, currentView, pushNotice]);
 
+  // [LU1] Salir en mitad de una carrera en solitario la deja en pausa: el motor se para, la copia se pone al día y se queda
+  // como estaba (el inicio ofrece «Volver a la carrera»). En una sala, al salir se cierra como siempre.
   const handleLeaveRace = useCallback(() => {
-    void syncFromEngineRef.current().then(() => {
-      autosaveRef.current();
-      setCurrentView('home');
-    });
-  }, []);
+    const solo = !sharedRef.current;
+    void (solo ? sendOrder({ kind: 'pause', paused: true }) : Promise.resolve())
+      .then(() => syncFromEngineRef.current())
+      .then(() => {
+        autosaveRef.current();
+        if (solo && !simulation.isFinished && simulation.lightState !== 'idle') {
+          simulation.setSpeed(0);
+          setIsPaused(true);
+          suspendedRef.current = { mode: mode === 'free' ? 'free' : 'career', driverId: selectedDriverId, circuitId: simulation.circuitId };
+          setRaceSuspended(true);
+          freeAutosaveRef.current();
+        }
+        setCurrentView('home');
+      });
+  }, [sendOrder, simulation, mode, selectedDriverId]);
+
+  /** [LU1] «Volver a la carrera»: la misma carrera, en pausa, donde se dejó (el motor arranca de la copia de la pestaña). */
+  const handleResumeRace = useCallback(() => {
+    const left = suspendedRef.current;
+    simulation.setSpeed(0);
+    setIsPaused(true);
+    if (left) { setMode(left.mode); setSelectedDriverId(left.driverId); setSelectedCircuitId(left.circuitId); }
+    suspendedRef.current = null;
+    setRaceSuspended(false);
+    setCurrentView('race');
+  }, [simulation]);
+
+  /** [LU1] La carrera libre guardada antes de recargar la página: se carga en la copia y arranca en pausa. */
+  const handleResumeSavedFree = useCallback(() => {
+    const saved = loadFreeRace(localStorage);
+    const outcome = saved ? restoreSnapshot(simulation, saved.race) : null;
+    setFreeResume(null);
+    if (!saved || !outcome?.ok) {
+      clearFreeRace(localStorage);
+      setSaveMessage({ tone: 'error', text: 'No se pudo recuperar la carrera libre guardada' });
+      return;
+    }
+    simulation.setSpeed(0);
+    const selection = saved.selection;
+    setMode('free');
+    if (DRIVERS[selection.driverId]) setSelectedDriverId(selection.driverId);
+    setSelectedCircuitId(saved.race.circuitId);
+    setRaceFormat(selection.raceFormat === 'clasificacion' || selection.raceFormat === 'sprint' ? selection.raceFormat : 'directo');
+    setWeatherScenarioId(selection.weatherScenarioId as WeatherScenarioId);
+    setLuckVariantEnabled(selection.luckVariant);
+    camera.resetToFullTrack();
+    setSelectedCarId(null);
+    setDetailOpen(false);
+    clearNotices();
+    setIsPaused(true);
+    setIsFinished(simulation.isFinished);
+    setPodiumCars(simulation.podiumCars);
+    setLightState(simulation.lightState);
+    setPlanOpen(false);
+    suspendedRef.current = null;
+    setRaceSuspended(false);
+    setCurrentView('race');
+    restartEngine();
+  }, [simulation, camera, clearNotices, restartEngine]);
 
   // [MJ9, 20/11/2026] Salir de una carrera en curso pide confirmación (con lo que se pierde); «atrás» del móvil y recargar o cerrar la
   // pestaña también. Con la carrera terminada se sale sin preguntar.
@@ -2053,9 +2154,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     return <Suspense fallback={null}><FirstRunScreen onDone={() => setFirstRunDone(true)} /></Suspense>;
   }
 
+  // [LU1] Aviso «Volver a la carrera»: la carrera dejada en pausa en esta visita o, si la página se recargó, la libre guardada.
+  const resumeInfo = raceSuspended && suspendedRef.current
+    ? { mode: suspendedRef.current.mode, circuitId: simulation.circuitId, lap: simulation.leaderLap, totalLaps: simulation.totalLaps, onResume: handleResumeRace }
+    : freeResume ? { mode: 'free' as const, ...resumeSummary(freeResume.race), onResume: handleResumeSavedFree } : null;
+  const resumeProps = resumeInfo && { circuitName: OFFICIAL_CIRCUITS[resumeInfo.circuitId]?.name ?? resumeInfo.circuitId, lap: resumeInfo.lap, totalLaps: resumeInfo.totalLaps, onResume: resumeInfo.onResume };
+
   // ── [T4.19] Menú de partidas, partidas guardadas y partida nueva ──
   if (currentView === 'menu') {
     return (
+      <>
+      {resumeProps && <ResumeRaceBanner {...resumeProps} />}
       <GameMenuScreen current={careerSummary} slots={careerSlots}
         onContinue={() => { if (liveKind === 'desafio') switchLive('career'); else handleContinueCareer(); }}
         onNew={() => setCurrentView('new')}
@@ -2068,6 +2177,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         onCreateRoom={() => { setRoomIntent('create'); setCurrentView('room'); }}
         onJoinRoom={() => { setRoomIntent('join'); setCurrentView('room'); }}
         onSettings={() => setCurrentView('settings')} />
+      </>
     );
   }
   // [N7] Salas: crear (anfitrión) o unirse (invitado). La carrera compartida llega con N8.
@@ -2246,6 +2356,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // primero de sus pilotos; el arranque es el mismo de siempre.
   if (currentView === 'home' && mode === 'free') {
     return (
+      <>
+      {resumeProps && resumeInfo?.mode === 'free' && <ResumeRaceBanner {...resumeProps} />}
       <FreeRaceWizard roster={roster} raceFormat={effectiveFormat} onSelectFormat={setRaceFormat} sprintAvailable={sprintAvailable}
         weatherScenarioId={weatherScenarioId} onSelectWeather={devMode ? setWeatherScenarioId : undefined}
         onSelectTeam={teamId => setSelectedDriverId(firstDriverOf(roster, teamId))}
@@ -2253,6 +2365,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         onStart={handleStartRaceFromHome}
         onExit={() => { setMode('career'); setCurrentView('menu'); }}
         driverAttributes={driver => attributesOf(development, driver)} />
+      </>
     );
   }
 
@@ -2292,6 +2405,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   if (currentView === 'home') {
     return (
       <>
+      {resumeProps && resumeInfo?.mode === 'career' && <ResumeRaceBanner {...resumeProps} />}
       {/* [MD7] El móvil del director, sobre la sede. */}
       {phoneOpen && challenge?.feed && <RebufoPhone feed={challenge.feed} after={`${seasonYear(season)} · ronda ${Math.min(seasonRounds(season), grandsPrixRun(championship) + 1)} de ${seasonRounds(season)}`}
         onLike={id => { if (challengeRef.current?.feed) saveChallenge({ ...challengeRef.current, feed: toggleLike(challengeRef.current.feed, id) }); }} onClose={() => setPhoneOpen(false)} />}

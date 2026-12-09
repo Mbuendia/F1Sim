@@ -1,7 +1,7 @@
 // MD20 — Escenas 3D de los eventos (Sprint 17). Contrato aprobado por el usuario el 30/11/2026 («Sí, adelante», opción A):
 //  1. Cada tipo de evento, la rueda de prensa, la votación y la silly season tienen su escena 3D, y ninguna pantalla del
 //     Desafío queda sin escena o sin imagen con capas.
-//  2. Cada escena en su .glb, que se baja la primera vez y no cuenta en la instalación (dentro de 9.150 KB), con tope de
+//  2. Cada escena en su .glb, que se baja la primera vez y no cuenta en la instalación (dentro de 9.160 KB; [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150), con tope de
 //     tamaño y triángulos y solo nombres de parodia.
 //  3. Cada escena tiene su recorrido de cámara, que acaba siempre en el mismo encuadre; con «reducir movimiento» sale quieta.
 //  4. Con calidad baja o sin 3D sale la imagen con capas, con el mismo encuadre y el texto legible.
@@ -61,7 +61,7 @@ export default async function run({ server, assert, test }) {
     // Todo en desafio/: se baja la primera vez que hace falta (no entra en la instalación).
     const offline = src('scripts/vite-offline.mjs');
     const lazy = /f\.startsWith\('desafio\/'\)/.test(offline) && ids.every(id => S.sceneFile(id).startsWith('desafio/') && S.layerFiles(id).fondo.startsWith('desafio/'));
-    const budget = JSON.parse(src('docs/perf/presupuesto.json')).limits.offlineCoreKB === 9150;
+    const budget = JSON.parse(src('docs/perf/presupuesto.json')).limits.offlineCoreKB === 9160; // [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150
     // Solo nombres de parodia (los carteles de la sala de prensa, la pantalla de la federación…).
     const script = src('scripts/blender/md-maquetas.py') + src('scripts/blender/md20-escenas.py');
     const texts = [...script.matchAll(/'([A-ZÁÉÍÓÚÑ0-9 ·.]{6,})'/g)].map(m => m[1]);

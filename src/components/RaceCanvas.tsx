@@ -116,15 +116,23 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     return d;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track, circuitId, camera]);
+  // [LU3, 09/12/2026] Acercar y Alejar de la barra acercan y alejan la cámara puesta (como el pellizco), sin cambiarla.
+  useEffect(() => {
+    camera.zoom3dHandler = (factor: number) => director.touchZoom(factor, null);
+    const handler = camera.zoom3dHandler;
+    return () => { if (camera.zoom3dHandler === handler) camera.zoom3dHandler = null; };
+  }, [camera, director]);
   const setMode3d = (mode: CameraMode3D) => {
     if (mode === 'libre') director.toFree(); else director.mode = mode;
   };
   useEffect(() => {
     // En desarrollo, las capturas de revisión colocan la cámara desde fuera.
     if (!import.meta.env.DEV) return;
-    const w = window as unknown as { __camera3d?: unknown };
+    const w = window as unknown as { __camera3d?: unknown; __sphere3d?: unknown };
     w.__camera3d = { director, setMode: setMode3d };
-    return () => { delete w.__camera3d; };
+    // [LU7] La esfera de Las Vegas: forzar una animación y saber dónde está (y a quién mira).
+    w.__sphere3d = { force: (scene: Parameters<RaceScene3D['forceSphere']>[0]) => scene3dRef.current?.forceSphere(scene), at: () => scene3dRef.current?.sphereAt() ?? null };
+    return () => { delete w.__camera3d; delete w.__sphere3d; };
   });
   // [MJ6, 19/11/2026] Seleccionar solo remarca al piloto; la cámara lo sigue si se pulsa «Seguir» (y vuelve a la vista general al dejarlo).
   const [followId, setFollowId] = useState<number | null>(null);
@@ -350,7 +358,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           }
         }
         const pixelRatioMax = q?.profile.pixelRatioMax ?? 1.5;
-        const image = scene3d.render({ cars: frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, fireworksSec, playerTeamId, followedCarId: selectedCarId,
+        const image = scene3d.render({ cars: frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
           // [VS2] Nubosidad para el cielo y agua para el asfalto mojado y la estela de los coches.
           cloudCover: frame.cloudCover, wet: frame.layers ? { rainMmH: frame.layers.rain, waterMm: frame.layers.water, depthAt: frame.depthAt } : null,
           // [PF2.7] Con las cámaras pegadas al coche, él y los cercanos van con el modelo completo.
@@ -587,11 +595,11 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.15 : 0.87;
-    if (scene3dRef.current) {
-      // En las cenitales la rueda acerca o aleja (como siempre); en el resto pasa al modo libre.
-      if (director.mode === 'cenital' || director.mode === 'cenital-giro') { director.zoom = Math.max(0.3, Math.min(6, director.zoom * factor)); return; }
-      if (director.mode !== 'libre') director.toFree();
-      director.orbit.distance = Math.max(12, Math.min(6000, director.orbit.distance / factor));
+    const scene3d = scene3dRef.current, canvas = canvasRef.current;
+    if (scene3d) {
+      // [LU3, 09/12/2026] La rueda acerca o aleja la cámara puesta, hacia el punto bajo el ratón, sin pasar a la libre.
+      const rect = canvas?.getBoundingClientRect();
+      director.touchZoom(factor, rect ? scene3d.groundAt(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height) : null);
       return;
     }
     camera.zoomBy(factor);
