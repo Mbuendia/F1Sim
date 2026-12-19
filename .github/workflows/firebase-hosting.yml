@@ -28,7 +28,8 @@ jobs:
         if: ${{ env.HAS_SERVICE_ACCOUNT == 'true' }}
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # [19/12/2026] Node 22: firebase-tools 16 (el que usa action-hosting-deploy) ya no arranca con Node 20.
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
