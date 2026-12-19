@@ -36,6 +36,9 @@ export interface SpyReport {
   detected: boolean;
   cost: number;
   fine: number;
+  /** [GP3] Ritmo de cada piloto espiado con el setup del informe: a una vuelta y en tanda larga (s). */
+  paceSec?: Record<string, number>;
+  longRunSec?: Record<string, number>;
 }
 
 /**

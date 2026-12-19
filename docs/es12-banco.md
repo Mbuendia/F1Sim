@@ -77,6 +77,31 @@ Silverstone 0 s) y en Barcelona 58 s menos (con rivales delante, el rebufo ayuda
 carrera sin tráfico; el efecto del tráfico en la salida ya va en la previsión (ES5), pero no el de después de cada parada
 ni el desgaste mayor del neumático rodando en grupo (ES11). Queda apuntado como tarea para el plan del jugador.
 
+## Con la salida de GP6 (18/12/2026)
+
+La salida ya depende de cada coche (reacción, tracción, prudente, normal o agresiva, toques en la curva 1) y los
+neumáticos llegan a la parrilla calientes tras la vuelta de formación. Con el permiso del usuario («Sí a todo») se volvió
+a lanzar `scripts/strategy-bench.mjs` (unas 2 horas esta vez). Calibración nueva:
+
+| Circuito | Ritmo (s/vuelta) | Salida (s) | Vuelta fría (s/parada) |
+|---|---|---|---|
+| Mónaco | 0,03 | 4,3 | 0,6 |
+| Monza | 0,60 | 4,8 | 0,4 |
+| Silverstone | 0,74 | 4,9 | 0,5 |
+| Barcelona | 0,30 | 5,6 | 1,2 |
+
+Con el coche solo, el tiempo real frente al previsto:
+
+| Circuito | Óptima | 2.ª | 3.ª | 4.ª |
+|---|---|---|---|---|
+| Mónaco | +0,01 % | +0,00 % | −0,01 % | −0,01 % |
+| Monza | +0,02 % | +0,06 % | +0,01 % | +0,03 % |
+| Silverstone | −0,14 % | −0,12 % | −0,12 % | −0,11 % |
+| Barcelona | −0,01 % | −0,02 % | −0,01 % | −0,01 % |
+
+Con la parrilla, el tráfico y la salida siguen pesando más que la diferencia entre estrategias; el test vuelve a pasar
+entero (5 de 5).
+
 ## Qué queda del contrato
 
 - Caso 2 (con el coche solo, a menos del 1 %): **cumple** con la calibración (todas a menos del 0,2 %).

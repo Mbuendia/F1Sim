@@ -1,23 +1,13 @@
 import { useState } from 'react';
 import { DRIVERS } from '../data/drivers';
 import { TEAMS } from '../data/teams';
-import { teamAccent } from '../data/teamAccents';
 import { CONTRACTS, candidates, demandFor, driverValue, negotiationOpen, pairOf, rosterOf, seasonSalary, seatsTaken } from '../simulation/Contracts';
 import type { ContractsState } from '../simulation/Contracts';
 import { formatMoney } from '../simulation/Finance';
+import { PenLine } from '../icons';
+import { Helmet } from './Helmet';
+import h from './Helmets.module.css';
 import m from './Management.module.css';
-
-/** Casco del piloto con los colores de su equipo y su dorsal. Sin fotos ni parecidos. */
-export function Helmet({ teamId, number, size = 52 }: { teamId: string; number: number; size?: number }) {
-  return (
-    <svg viewBox="0 0 48 48" width={size} height={size} role="img" aria-label={`Casco con el dorsal ${number}`}>
-      <path d="M5 30C5 17 14 8 26 8s18 8 18 19v7c0 3-2 5-5 5H13c-5 0-8-4-8-9z" fill={TEAMS[teamId]?.color ?? '#888'} stroke="rgba(255,255,255,.3)" />
-      <path d="M5 30C7 18 15 10 27 8 18 12 13 19 12 30z" fill={teamAccent(teamId)} opacity=".9" />
-      <path d="M25 21h19v8H29c-3 0-4-2-4-4z" fill="#0b0e13" stroke="rgba(255,255,255,.4)" />
-      <text x="17" y="38" fontSize="9" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" textAnchor="middle" fill="#fff" stroke="#000" strokeWidth=".4" paintOrder="stroke">{number}</text>
-    </svg>
-  );
-}
 
 const perSeason = (salary: number) => `${formatMoney(seasonSalary(salary))} por temporada`;
 
@@ -32,6 +22,8 @@ interface Props {
   message?: string | null;
   /** [T4.11] Edad de cada piloto en esta temporada. */
   ages?: Record<string, number>;
+  /** [PW7] Abre el editor del casco de ese piloto; sin él, la vitrina no lleva «Editar casco». */
+  onEditHelmet?: (driverId: string) => void;
 }
 
 /**
@@ -39,7 +31,7 @@ interface Props {
  * desde la mitad de la temporada, la negociación de la siguiente: renovar a quien acaba contrato u ofrecer el asiento
  * a un piloto de otro equipo. Lo firmado vale desde la primera ronda de la temporada que viene.
  */
-export function DriverContractsPanel({ contracts, teamId, season, round, onOffer, message, ages }: Props) {
+export function DriverContractsPanel({ contracts, teamId, season, round, onOffer, message, ages, onEditHelmet }: Props) {
   const [seasons, setSeasons] = useState(2);
   const open = negotiationOpen(round);
   const full = seatsTaken(contracts, season, teamId) >= 2;
@@ -55,9 +47,14 @@ export function DriverContractsPanel({ contracts, teamId, season, round, onOffer
           const ends = contract.until <= season;
           const demand = demandFor(contracts, id, teamId);
           return (
-            <div key={id} className={`${m.card} ${m.reportCar}`}>
+            <div key={id} className={`${m.card} ${m.reportCar} ${h.withVitrina}`}>
+              {/* [PW7] La vitrina: su casco grande, sobre su foco (maqueta pw7-cascos). */}
+              <div className={h.vitrina} data-vitrina>
+                <Helmet driverId={id} teamId={teamId} number={driver.number} size={240} person={driver} className={h.vitrinaHelmet} />
+                {onEditHelmet && <button type="button" className={h.edit} onClick={() => onEditHelmet(id)}><PenLine size={16} aria-hidden="true" />Editar casco</button>}
+              </div>
               <div className={m.row}>
-                <Helmet teamId={teamId} number={driver.number} />
+                <span className={h.dorsal}>{driver.number}</span>
                 <div className={m.stack} style={{ gap: 2 }}>
                   <span className={m.title}>{driver.firstName} {driver.lastName}</span>
                   <span className={m.muted}>{ages?.[id] ? `${ages[id]} años · ` : ''}{perSeason(contract.salary)}</span>
@@ -98,7 +95,7 @@ export function DriverContractsPanel({ contracts, teamId, season, round, onOffer
               return (
                 <div key={id} className={m.facility}>
                   <div className={m.row}>
-                    <Helmet teamId={contracts.contracts[id].teamId} number={driver.number} size={28} />
+                    <Helmet driverId={id} teamId={contracts.contracts[id].teamId} number={driver.number} size={40} person={driver} />
                     <b>{driver.firstName} {driver.lastName}</b>
                     <span className={m.muted}>{TEAMS[contracts.contracts[id].teamId]?.shortName}{ages?.[id] ? ` · ${ages[id]} años` : ''}</span>
                   </div>
@@ -116,3 +113,5 @@ export function DriverContractsPanel({ contracts, teamId, season, round, onOffer
     </section>
   );
 }
+
+export default DriverContractsPanel;

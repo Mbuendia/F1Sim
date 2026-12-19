@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · maquetas de «Pantallas con efecto wow»</title>
+<!-- [Sprint 19, 10/12/2026] Índice de las maquetas de PW1 a PW8, hechas todas al principio del sprint, en escritorio y en móvil.
+     Cada tarjeta abre la maqueta (y sus estados) y enseña las capturas. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  body { padding: 28px 32px 40px; }
+  header { display: grid; gap: 8px; margin-bottom: 22px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p { max-width: 900px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pw { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
+  .pw h2 { display: flex; gap: 12px; align-items: baseline; font: 800 24px var(--font-titular); text-transform: uppercase; }
+  .pw h2 b { color: var(--accion); }
+  .pw p { color: var(--text-2); font-size: 16px; line-height: 1.4; }
+  .estados { display: flex; gap: 8px; flex-wrap: wrap; }
+  .estados a { text-decoration: none; color: inherit; }
+  .shots { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: start; }
+  .shots img { width: 100%; display: block; border: 1px solid var(--line); }
+  .shots .movil { max-height: 200px; object-fit: cover; object-position: top; }
+  @media (max-width: 767px) { body { padding: 16px 14px 28px; } header .titular { font-size: 36px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<header>
+  <span class="kicker">Sprint 19 · maquetas del 10/12/2026</span>
+  <span class="titular">Pantallas con <em>efecto wow</em></span>
+  <p>Las ocho maquetas van todas al principio, en escritorio y en móvil, antes de implementar nada. Los nombres de equipos, pilotos y patrocinadores son inventados. El coche de perfil es la captura del coche de carbono del juego en Blender, pintado con las plantillas y las zonas del juego. Los dibujos de casco y fábrica son provisionales: los definitivos se dibujan a mano en VectorCraft.</p>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+  const PW = [
+    ['PW1', 'Controles de carrera', 'Chip de morro, BOX del color del compuesto, velocidades ×1 a ×8 y «Reiniciar carrera» en el menú ≡ con confirmación.', 'pw1-carrera.html', [['Carrera', '', 'pw1-carrera'], ['Reiniciar', '?e=reiniciar', 'pw1-reiniciar']]],
+    ['PW2', 'Precargas y pantallas de carga', 'La silueta del coche se llena con lo que lleva bajado; los 40 retratos van dentro del juego y el cambio de año es inmediato.', 'pw2-carga.html', [['Carga', '', 'pw2-carga'], ['Cambio de año', '?e=anos', 'pw2-anos']]],
+    ['PW3', 'Plantillas, dibujos y acabados', 'Miniatura de cada plantilla, muestra y dónde va cada dibujo, «Panal» en lugar de «Geométrico», sin «Fibra», bola por acabado.', 'pw3-plantillas.html', [['Editor', '', 'pw3-plantillas']]],
+    ['PW4', 'Selector de color y zonas marcadas', 'react-colorful con el estilo de la app; el resto del coche se oscurece y lo que cambia se marca 1,5 s.', 'pw4-color.html', [['Color', '', 'pw4-color'], ['Zona', '?e=zona', 'pw4-zona']]],
+    ['PW5', 'Patrocinadores y presentación', 'Se colocan solos según lo que pagan; cada oferta dice dónde iría. Tras la livery, solo tu coche en el escenario.', 'pw5-patrocinios.html', [['Patrocinio', '', 'pw5-patrocinios'], ['Presentación', '?e=presentacion', 'pw5-presentacion']]],
+    ['PW6', 'Sede y dinero', 'Plano isométrico con un edificio por instalación; la obra con grúa y andamios; saldo vivo, movimientos y gráfico.', 'pw6-sede.html', [['Fábrica', '', 'pw6-sede'], ['Obra', '?e=obra', 'pw6-obra'], ['Dinero', '?e=dinero', 'pw6-dinero']]],
+    ['PW7', 'Cascos', 'Casco con forma real y diseño propio por piloto; editor para los tuyos con 8 diseños, colores y adornos.', 'pw7-cascos.html', [['Equipo', '', 'pw7-cascos'], ['Editor', '?e=editor', 'pw7-editor']]],
+    ['PW8', 'Coche de la temporada', 'Reglaje con dibujo, deslizador y lo que gana y pierde; proyectos y unidad de potencia en tarjetas con el coche.', 'pw8-coche.html', [['Reglaje', '', 'pw8-reglaje'], ['Desarrollo', '?e=desarrollo', 'pw8-desarrollo']]],
+  ];
+  document.getElementById('grid').innerHTML = PW.map(([id, titulo, texto, pagina, estados]) => `
+    <article class="pw"><h2><b>${id}</b>${titulo}</h2><p>${texto}</p>
+      <div class="estados">${estados.map(([n, q]) => `<a class="ghost" href="${pagina}${q}">${n}<svg class="ico s"><use href="#ChevronRight"/></svg></a>`).join('')}</div>
+      <div class="shots"><img src="capturas/${estados[0][2]}.png" alt="${titulo}, escritorio" loading="lazy"><img class="movil" src="capturas/${estados[0][2]}-movil.png" alt="${titulo}, móvil" loading="lazy"></div>
+    </article>`).join('');
+</script>
+</body>
+</html>

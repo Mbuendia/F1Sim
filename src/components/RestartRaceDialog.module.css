@@ -1,0 +1,79 @@
+/* [PW1, 10/12/2026] Ventana de «Reiniciar carrera» (maqueta pw1-carrera, estado ?e=reiniciar): rótulo rojo, titular,
+   la vuelta y lo que se pierde en una franja, «Cancelar» delante y «Reiniciar» en rojo. Sin animación con movimiento
+   reducido. En el móvil sale desde abajo, con los botones a lo ancho. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--negro) 62%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.dialog {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 24px 20px;
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--accion);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 30px 80px color-mix(in srgb, var(--negro) 60%, transparent);
+  animation: entra var(--t-medio) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes entra { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+.kicker { font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accion); }
+.title { margin: 0; font-family: var(--font-titular); font-size: var(--letra-5); font-weight: 700; line-height: 1.05; text-transform: uppercase; }
+.body { margin: 0; font-size: var(--letra-2); line-height: 1.45; color: var(--text-2); }
+
+.lost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 6px 0 8px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--accion) 35%, transparent);
+  background: color-mix(in srgb, var(--accion) 8%, var(--negro));
+}
+.lost > div { display: grid; gap: 2px; }
+.lost dt { font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+.lost dd { margin: 0; font: 800 var(--letra-3) var(--font-datos); font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.cancel,
+.confirm {
+  min-height: var(--toque);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 800 var(--letra-2) var(--font-datos);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cancel { border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
+.cancel:hover { background: var(--panel-2); }
+.confirm { border: 1px solid var(--accion); background: var(--accion); color: var(--text); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.confirm:hover { background: var(--accion-hover); }
+.cancel:focus-visible,
+.confirm:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.confirm:focus-visible { clip-path: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog { animation: none; }
+}
+
+@media (max-width: 767px) {
+  .backdrop { place-items: end stretch; padding: 0; }
+  .dialog { width: 100%; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .actions { flex-direction: column-reverse; }
+  .cancel, .confirm { width: 100%; }
+}

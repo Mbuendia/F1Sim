@@ -1,0 +1,43 @@
+/* [PW2, 10/12/2026] Pantalla de carga del coche (maqueta pw2-carga, aprobada el 10/12/2026).
+   - Las líneas del coche, tenues.
+   - Lo bajado es el coche de carbono con sus líneas encendidas.
+   - La raya roja marca hasta dónde va. */
+.loader {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 12px; pointer-events: none; transition: opacity 0.45s ease;
+}
+.inline { position: relative; inset: auto; width: 100%; height: 190px; }
+.loader[data-studio] { gap: 22px; }
+.loader[data-car-loader="fuera"] { opacity: 0; }
+/* El recorte de la captura del coche mide 2330 × 462 (scripts/build-car-portraits.mjs). */
+.silhouette { position: relative; flex-shrink: 0; width: min(250px, 86%); aspect-ratio: 2330 / 462; }
+.loader[data-studio] .silhouette { width: min(760px, 86%); }
+.silhouette img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.lines { opacity: 0.16; }
+.filled { position: absolute; inset: 0; clip-path: inset(0 calc((1 - var(--lleno)) * 100%) 0 0); transition: clip-path 0.3s linear; }
+.filled img:first-child { opacity: 0.94; }
+.lit { opacity: 0.85; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6)); }
+.scan {
+  position: absolute; top: -8%; bottom: -8%; left: calc(var(--lleno) * 100%); width: 2px; margin-left: -1px;
+  background: var(--accion); box-shadow: 0 0 8px var(--accion); transition: left 0.3s linear;
+}
+/* Sin tamaño conocido (o mientras baja el visor): la raya recorre la silueta, sin llenarla ni dar porcentaje. */
+.loader[data-unknown] .scan { animation: carLoaderScan 1.6s ease-in-out infinite alternate; }
+@keyframes carLoaderScan { from { left: 0; } to { left: 100%; } }
+.status { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.kicker { font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.3em; text-transform: uppercase; color: var(--accion); }
+.title { font-family: var(--font-titular); font-size: var(--letra-2); text-transform: uppercase; line-height: 0.92; color: var(--text); }
+.loader[data-studio] .title { font-size: 34px; }
+.title b { font-weight: inherit; color: var(--accion); }
+.bar { position: relative; width: min(320px, 70vw); height: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
+.bar i { display: block; height: 100%; width: calc(var(--lleno) * 100%); background: var(--accion); transition: width 0.3s linear; }
+.detail { font: 600 15px var(--font-datos); letter-spacing: 0.06em; color: var(--text-2); }
+@media (max-width: 767px) {
+  .loader[data-studio] .silhouette { width: 90%; }
+  .loader[data-studio] .title { font-size: var(--letra-5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader, .filled, .scan, .bar i { transition: none; }
+  .loader[data-unknown] .scan { animation: none; left: 50%; }
+}

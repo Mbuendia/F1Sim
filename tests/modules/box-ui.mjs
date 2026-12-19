@@ -16,7 +16,9 @@ export default async function run({server,assert,test}){
       assert(html.includes('WET')&&html.includes('ACEPTADA'),'Q9 UI: acuse muestra compuesto aceptado');
       car.progress=car.pitStop.activeBoxOrder.commitmentProgress;sim.cancelBoxOrder(car.id);html=render();
       const buttons=[...html.matchAll(/<button([^>]*)>/g)].filter(m=>!m[1].includes('data-radio')&&!m[1].includes('speedometer')); // [IA1] el botón de radio no es de la parada; [UX7] el velocímetro tampoco
-      assert(buttons.length===2&&buttons.every(m=>m[1].includes('disabled')),'Q10 UI: compromiso bloquea cambio y cancelación');
+      // [PW1, 10/12/2026] Cambio autorizado por el usuario: el morro ya no es una casilla sino un chip (un botón más), así
+      // que con la parada confirmada son tres botones desactivados: BOX, el chip de morro y Seguir (antes, dos).
+      assert(buttons.length===3&&buttons.every(m=>m[1].includes('disabled'))&&buttons.some(m=>m[1].includes('data-nose-chip')),'Q10 UI: compromiso bloquea cambio, morro y cancelación');
       assert(html.includes('CONFIRMADA'),'Q10 UI: muestra orden comprometida');
     });
     await test('Q11 UI dual',()=>{

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW8 · coche de la temporada</title>
+<!-- [PW8, maqueta del 10/12/2026] Reglaje: cada ajuste con su dibujo (alerón que se inclina, muelle, caja de cambios), su color e
+     icono, un deslizador y lo que gana y lo que pierde (textos de SETUP_FIELDS, rangos de SETUP_RANGE). ?e=desarrollo: proyectos
+     en tarjetas con la pieza resaltada en el coche, su progreso por rondas y su efecto; la unidad de potencia con sus siete
+     componentes, desgaste, cupo (ALLOCATION) y la sanción si se monta uno nuevo. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  [hidden] { display: none !important; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .sub { display: flex; align-items: center; gap: 14px; padding: 14px 24px 0; font-size: 16px; color: var(--text-2); }
+  .sub b { color: #fff; }
+  .sub .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #22344a; background: #10171f; color: #cfe3ff; font: 700 15px var(--font-datos); letter-spacing: .04em; }
+
+  /* Reglaje */
+  .ajustes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 14px 24px; }
+  .aj { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c); display: grid; align-content: start; animation: entra .45s calc(var(--i) * 90ms) both; }
+  .aj header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+  .aj header .ico { color: var(--c); }
+  .aj header h2 { font: 800 18px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; }
+  .aj header b { margin-left: auto; font: 800 26px var(--font-datos); color: var(--c); }
+  .dibujo { height: 150px; display: grid; place-items: center; background: radial-gradient(60% 70% at 50% 60%, color-mix(in srgb, var(--c) 14%, #141414), #0d0d0d); margin: 0 16px; border: 1px solid var(--line); }
+  .dibujo svg { width: 100%; height: 100%; }
+  .slider { padding: 16px 16px 4px; display: grid; gap: 8px; }
+  .track { position: relative; height: 44px; }
+  .track .rail { position: absolute; left: 0; right: 0; top: 19px; height: 6px; background: #2a2a2a; }
+  .track .rec { position: absolute; top: 15px; height: 14px; background: color-mix(in srgb, var(--c) 28%, transparent); border: 1px dashed var(--c); }
+  .track .stop { position: absolute; top: 14px; width: 2px; height: 16px; background: #555; transform: translateX(-1px); }
+  .track .knob { position: absolute; top: 6px; width: 32px; height: 32px; transform: translateX(-50%); background: #fff; border: 4px solid var(--c); box-shadow: 0 0 0 4px rgba(0,0,0,.4), 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); clip-path: none; }
+  .ticks { display: flex; justify-content: space-between; font: 700 14px var(--font-datos); color: var(--text-3); letter-spacing: .04em; }
+  .ticks .on { color: #fff; }
+  .rec-txt { font: 600 14px var(--font-datos); color: var(--text-3); letter-spacing: .03em; }
+  .balance { padding: 10px 16px 6px; display: grid; gap: 7px; }
+  .fila { display: grid; grid-template-columns: 72px 1fr 150px; align-items: center; gap: 10px; font-size: 15px; }
+  .fila small { font: 800 14px var(--font-datos); letter-spacing: .1em; }
+  .fila.gana small { color: var(--positivo); } .fila.pierde small { color: var(--negativo); }
+  .fila i { height: 10px; background: #232323; position: relative; overflow: hidden; }
+  .fila i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); transition: width var(--t-medio); }
+  .fila.gana i::after { background: var(--positivo); } .fila.pierde i::after { background: var(--negativo); }
+  .fila span { color: var(--text-2); }
+  .efecto { padding: 6px 16px 16px; font-size: 16px; line-height: 1.4; }
+  .pie { display: flex; align-items: center; gap: 14px; padding: 4px 24px 24px; }
+  .pie p { flex: 1; display: flex; gap: 10px; font-size: 15px; color: var(--text-2); line-height: 1.4; }
+
+  /* Desarrollo */
+  .desarrollo { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 14px 24px 20px; align-items: start; }
+  .izq { display: grid; gap: 14px; min-width: 0; }
+  .car3d { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border: 1px solid var(--line); background: #0a0a0a; }
+  .car3d img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .car3d .foco { position: absolute; inset: 0; background: radial-gradient(ellipse 15% 17% at 73% 62%, transparent 55%, rgba(0,0,0,.6) 100%); pointer-events: none; }
+  .car3d .anillo { position: absolute; left: 60.5%; top: 48%; width: 25%; height: 27%; border-radius: 50%; border: 2px solid var(--info); box-shadow: 0 0 22px rgba(90,169,255,.55), inset 0 0 22px rgba(90,169,255,.25); animation: late 1.6s ease-in-out infinite; }
+  @keyframes late { 50% { box-shadow: 0 0 34px rgba(90,169,255,.85), inset 0 0 26px rgba(90,169,255,.35); } }
+  .car3d .etq { position: absolute; left: 56%; top: 14%; display: grid; gap: 2px; padding: 8px 12px; background: rgba(5,5,5,.85); border: 1px solid var(--info); }
+  .car3d .etq b { font: 800 17px var(--font-datos); letter-spacing: .04em; text-transform: uppercase; }
+  .car3d .etq span { font: 600 14px var(--font-datos); color: #cfe3ff; }
+  .car3d .linea { position: absolute; left: 66%; top: 27%; width: 2px; height: 21%; background: var(--info); }
+  .pu { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 14px 16px; display: grid; gap: 10px; }
+  .pu header { display: flex; align-items: center; gap: 12px; }
+  .pu h2, .proyectos h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); }
+  .comps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .comp { background: var(--panel-2); border: 1px solid var(--line); padding: 10px 8px; display: grid; gap: 7px; align-content: start; }
+  .comp b { font: 800 15px var(--font-datos); letter-spacing: .02em; }
+  .comp .des { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; font: 800 15px var(--font-datos); }
+  .comp .des i { height: 8px; background: #262626; position: relative; overflow: hidden; }
+  .comp .des i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--c, var(--positivo)); }
+  .cupo { display: flex; gap: 3px; flex-wrap: wrap; }
+  .cupo i { width: 10px; height: 10px; border: 1px solid #555; } .cupo i.u { background: #8f8f8f; border-color: #8f8f8f; }
+  .comp small { font: 600 14px var(--font-datos); color: var(--text-3); line-height: 1.2; }
+  .comp.alerta { border-color: #ff5a4f; background: #1d1111; }
+  .comp.alerta small { color: var(--negativo); }
+  .comp .ghost { min-height: 44px; padding: 0 6px; font-size: 14px; }
+  .proyectos { display: grid; gap: 10px; }
+  .proy { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); padding: 14px; display: grid; gap: 10px; }
+  .proy.on { border-left-color: var(--info); box-shadow: inset 0 0 0 1px #22344a; background: #0f141a; }
+  .proy .titular { font-size: 26px; }
+  .rondas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+  .rondas i { height: 12px; background: #262626; } .rondas i.inv { background: var(--info); } .rondas i.fab { background: var(--aviso); } .rondas i.hoy { outline: 2px solid #fff; outline-offset: 1px; }
+  .leyenda { display: flex; gap: 14px; font: 600 14px var(--font-datos); color: var(--text-3); }
+  .leyenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+  .antes { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 15px; color: var(--text-2); }
+  .antes b { font: 800 17px var(--font-datos); color: #fff; } .antes b em { font-style: normal; color: var(--positivo); }
+  .proy .acts { display: flex; gap: 8px; } .proy .primary { flex: 1; font-size: 18px; min-height: 46px; }
+
+  @media (max-width: 767px) {
+    .top { padding: 10px 14px; gap: 10px; flex-wrap: wrap; } .top h1 { font-size: 22px; }
+    .top .seg { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .top .seg button { padding: 0 8px; } .top .seg button:nth-child(3) { border-left: 0; } .top .seg button:nth-child(n+3) { border-top: 1px solid var(--line); } .top .nota { display: none; }
+    .sub { padding: 12px 14px 0; flex-wrap: wrap; }
+    .ajustes { grid-template-columns: 1fr; padding: 12px 14px; }
+    .pie { flex-direction: column; align-items: stretch; padding: 4px 14px 20px; }
+    .desarrollo { grid-template-columns: 1fr; padding: 12px 14px; }
+    .car3d .etq { left: 40%; top: 6%; } .car3d .linea { display: none; }
+    .comps { grid-template-columns: 1fr 1fr; }
+    .pu header { flex-wrap: wrap; } .pu h2 { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+
+<header class="top">
+  <h1>Coche · <em>Escudería Brava</em></h1>
+  <div class="seg" role="tablist"><button id="t-reg" class="on">Reglaje</button><button id="t-des">Desarrollo</button><button>Piezas</button><button id="t-pu">Unidad de potencia</button></div>
+  <span class="spacer"></span><span class="nota">Antes: botones − y + y tablas</span>
+</header>
+
+<section id="reglaje">
+  <div class="sub"><span>Ronda 4 · <b>reglaje de carrera</b> de Valeria Arranz</span><span class="pill"><svg class="ico s"><use href="#Monitor"/></svg>Simulador nivel 2: recomendado con margen de ±1</span></div>
+  <div class="ajustes" id="ajustes"></div>
+  <div class="pie">
+    <p><svg class="ico"><use href="#Lock"/></svg><span>Parc fermé: tras la clasificación solo se mueve 1 punto de carga aerodinámica; cambiar la rigidez o el cambio obliga a salir desde el pit lane.</span></p>
+    <button class="ghost"><svg class="ico"><use href="#Target"/></svg>Usar el recomendado</button>
+    <button class="primary"><svg class="ico"><use href="#Save"/></svg>Guardar reglaje</button>
+  </div>
+</section>
+
+<section id="desarrollo" class="desarrollo" hidden>
+  <div class="izq">
+    <div class="car3d">
+      <img src="../md-maquetas/editor-a.webp" alt="Tu coche con la pieza en desarrollo resaltada">
+      <span class="foco"></span><span class="anillo"></span><span class="linea"></span>
+      <span class="etq"><b>Alerón delantero · evolución B</b><span>En investigación · llega en la ronda 9</span></span>
+    </div>
+    <article class="pu">
+      <header><h2>UNIDAD DE POTENCIA</h2><div class="seg"><button class="on">Valeria Arranz</button><button>Marco Moreno</button></div><span class="spacer"></span><span class="rec-txt">Toca uno para verlo en el coche</span></header>
+      <div class="comps" id="comps"></div>
+    </article>
+  </div>
+  <aside class="proyectos">
+    <h2>PROYECTOS · 2 A LA VEZ</h2>
+    <article class="proy on">
+      <span class="kicker" style="color:var(--info)">Aerodinámica</span>
+      <span class="titular">Alerón delantero B</span>
+      <div class="rondas"><i class="inv"></i><i class="inv"></i><i class="hoy"></i><i></i><i></i></div>
+      <div class="leyenda"><span style="--c:var(--info)">Investigación 2 de 3</span><span style="--c:var(--aviso)">Fabricación 0 de 2</span></div>
+      <div class="antes"><span>Curva rápida</span><b>74 → <em>77</em></b><span>Llega en</span><b>la ronda 9</b></div>
+    </article>
+    <article class="proy">
+      <span class="kicker" style="color:var(--aviso)">Chasis</span>
+      <span class="titular">Suelo C</span>
+      <div class="rondas"><i class="inv"></i><i class="inv"></i><i class="fab"></i><i class="hoy"></i></div>
+      <div class="leyenda"><span style="--c:var(--info)">Investigación hecha</span><span style="--c:var(--aviso)">Fabricación 1 de 2</span></div>
+      <div class="antes"><span>Curva lenta</span><b>70 → <em>73</em></b><span>Llega en</span><b>la ronda 6</b></div>
+    </article>
+    <article class="proy">
+      <span class="kicker" style="color:var(--text-2)">Sin empezar</span>
+      <span class="titular">Frenos de carbono</span>
+      <div class="antes"><span>Frenada</span><b>68 → <em>71</em></b><span>Coste y plazo</span><b>1,4 M · 4 rondas</b></div>
+      <div class="acts"><button class="primary">Empezar</button><button class="ghost">Ver en el coche</button></div>
+    </article>
+  </aside>
+</section>
+
+<span class="mk-tag" id="tag">Maqueta · PW8 · reglaje</span>
+<script>
+  // ── Dibujos de cada ajuste ──
+  const ala = v => {
+    const rot = 4 + v * 7, ref = 4;
+    const perfil = 'M70 70 C92 54 160 48 206 58 C212 60 212 65 206 67 C160 70 100 78 70 70 Z';
+    return `<svg viewBox="0 0 280 150" aria-hidden="true">
+      <rect x="54" y="30" width="10" height="80" fill="#333"/><rect x="216" y="30" width="10" height="80" fill="#333"/>
+      <path d="${perfil}" fill="none" stroke="#5aa9ff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 4" transform="rotate(${-ref} 140 64)"/>
+      <path d="${perfil}" fill="#5aa9ff" stroke="#cfe6ff" stroke-width="2" transform="rotate(${-rot} 140 64)"/>
+      <g stroke="#cfe6ff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M10 46 C60 46 90 36 140 30 C190 26 230 34 270 40"/><path d="M10 96 C70 96 100 100 150 96 C200 92 230 96 270 104"/></g>
+      <text x="140" y="138" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="15" fill="#8f8f8f">línea discontinua: la referencia del circuito</text></svg>`;
+  };
+  const muelle = v => {
+    const vueltas = 7, alto = 96 - v * 12, top = 75 - alto / 2, paso = alto / vueltas, w = 4 + v;
+    let d = `M140 ${top}`;
+    for (let i = 0; i < vueltas; i++) d += ` L${i % 2 ? 110 : 170} ${(top + paso * (i + .5)).toFixed(1)}`;
+    d += ` L140 ${top + alto}`;
+    return `<svg viewBox="0 0 280 150" aria-hidden="true">
+      <rect x="96" y="${top - 12}" width="88" height="10" fill="#555"/><rect x="96" y="${top + alto + 2}" width="88" height="10" fill="#555"/>
+      <path d="${d}" fill="none" stroke="#ff8a1f" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="132" y="${top - 30}" width="16" height="18" fill="#333"/><rect x="132" y="${top + alto + 12}" width="16" height="16" fill="#333"/>
+      <text x="40" y="80" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="15" fill="#8f8f8f">Blanda</text>
+      <text x="240" y="80" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="15" fill="#ff8a1f">Dura</text></svg>`;
+  };
+  const rueda = (cx, cy, r, dientes, color, giro = 0) => {
+    const pts = [];
+    for (let i = 0; i < dientes * 2; i++) { const a = (i / (dientes * 2)) * Math.PI * 2 + giro, rr = i % 2 ? r * .84 : r; pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
+    return `<polygon points="${pts.join(' ')}" fill="${color}" stroke="#111" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r * .32}" fill="#141414" stroke="#777" stroke-width="2"/>`;
+  };
+  const cambio = v => {
+    const rA = 26, rB = 26 + v * 12, cxA = 140 - (rA + rB) / 2 + 2;
+    return `<svg viewBox="0 0 280 150" aria-hidden="true">${rueda(cxA, 70, rA, 10, '#7d5cc8')}${rueda(cxA + rA + rB - 6, 70, rB, 10 + v * 5, '#b678ff', .2)}
+      <text x="140" y="138" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="15" fill="#8f8f8f">Larga · Media · Corta: cuanto más corta, más acelera</text></svg>`;
+  };
+
+  const AJ = [
+    { nombre: 'Carga aerodinámica', icono: 'Wind', c: '#5aa9ff', v: 1, min: -2, max: 2, etiqueta: '+1', dibujo: ala, rec: [0, 2],
+      ticks: ['−2', '−1', '0', '+1', '+2'], gana: [['Curva rápida', 50]], pierde: [['Velocidad punta', 50]], efecto: 'Más paso por curva rápida; menos velocidad punta.' },
+    { nombre: 'Rigidez', icono: 'ArrowUpDown', c: '#ff8a1f', v: 1, min: -2, max: 2, etiqueta: 'Dura +1', dibujo: muelle, rec: [-1, 1],
+      ticks: ['Blanda −2', '−1', 'Media', '+1', 'Dura +2'], gana: [['Curva rápida', 50]], pierde: [['Curva lenta', 50], ['Vida de neumáticos', 50]], efecto: 'Más curva rápida; menos curva lenta y más desgaste de neumáticos.' },
+    { nombre: 'Relación de cambio', icono: 'Settings', c: '#b678ff', v: 1, min: 0, max: 2, etiqueta: 'Media', dibujo: cambio, rec: [0, 1],
+      ticks: ['Larga', 'Media', 'Corta'], gana: [['Aceleración', 50]], pierde: [['Velocidad punta', 35]], efecto: 'Acelera antes; pierde algo de velocidad punta.' },
+  ];
+  const pos = (a, x) => ((x - a.min) / (a.max - a.min)) * 100;
+  document.getElementById('ajustes').innerHTML = AJ.map((a, i) => `
+    <article class="aj" style="--c:${a.c};--i:${i}">
+      <header><svg class="ico l"><use href="#${a.icono}"/></svg><h2>${a.nombre}</h2><b>${a.etiqueta}</b></header>
+      <div class="dibujo">${a.dibujo(a.v)}</div>
+      <div class="slider">
+        <div class="track" role="slider" aria-label="${a.nombre}" aria-valuemin="${a.min}" aria-valuemax="${a.max}" aria-valuenow="${a.v}">
+          <span class="rail"></span><span class="rec" style="left:${pos(a, a.rec[0])}%;width:${pos(a, a.rec[1]) - pos(a, a.rec[0])}%"></span>
+          ${a.ticks.map((_, k) => `<span class="stop" style="left:${(k / (a.ticks.length - 1)) * 100}%"></span>`).join('')}
+          <span class="knob" style="left:${pos(a, a.v)}%"></span></div>
+        <div class="ticks">${a.ticks.map((t, k) => `<span class="${k === a.v - a.min ? 'on' : ''}">${t}</span>`).join('')}</div>
+        <span class="rec-txt">Zona marcada: lo que recomienda el simulador</span>
+      </div>
+      <div class="balance">
+        ${a.gana.map(([t, p]) => `<div class="fila gana"><small>GANAS</small><i style="--p:${p}%"></i><span>${t}</span></div>`).join('')}
+        ${a.pierde.map(([t, p]) => `<div class="fila pierde"><small>PIERDES</small><i style="--p:${p}%"></i><span>${t}</span></div>`).join('')}
+      </div>
+      <p class="efecto">${a.efecto}</p>
+    </article>`).join('');
+
+  // ── Unidad de potencia: siete componentes, cupo de ALLOCATION ──
+  const COMPS = [
+    ['Motor (ICE)', 88, 4, 4, true], ['Turbo (TC)', 52, 3, 4], ['MGU-H', 55, 3, 4], ['MGU-K', 40, 2, 4],
+    ['Batería (ES)', 61, 1, 2], ['Centralita (CE)', 58, 1, 2], ['Escape (EX)', 70, 5, 8],
+  ];
+  document.getElementById('comps').innerHTML = COMPS.map(([nombre, des, usados, cupo, alerta]) => `
+    <div class="comp${alerta ? ' alerta' : ''}"><b>${nombre}</b>
+      <span class="des"><i style="--p:${des}%;--c:${des > 80 ? '#ff5a4f' : des > 60 ? '#ffd23f' : '#57d9a3'}"></i>${des} %</span>
+      <span class="cupo">${Array.from({ length: cupo }, (_, k) => `<i class="${k < usados ? 'u' : ''}"></i>`).join('')}</span>
+      <small>${usados} de ${cupo} usados · ${alerta ? 'uno nuevo: 10 puestos de sanción' : 'uno nuevo: sin sanción'}</small>
+      ${alerta ? '<button class="ghost">Montar nuevo</button>' : ''}</div>`).join('');
+
+  if (new URLSearchParams(location.search).get('e') === 'desarrollo') {
+    document.getElementById('reglaje').hidden = true; document.getElementById('desarrollo').hidden = false;
+    document.getElementById('t-reg').classList.remove('on'); document.getElementById('t-des').classList.add('on');
+    document.getElementById('tag').textContent = 'Maqueta · PW8 · desarrollo y unidad de potencia';
+  }
+</script>
+</body>
+</html>

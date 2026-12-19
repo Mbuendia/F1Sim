@@ -70,12 +70,15 @@ export default async function run({ server, assert, test }) {
 
   await test('ES10.4: pestañas, invitado y tres paradas', () => {
     const html = renderToStaticMarkup(createElement(Screen.RacePlanScreen, { cars: [{ id: 1, code: 'NOR', number: 4, color: '#f80', compound: 'medium', grid: 3 }], totalLaps: 66, role: 'solo', onConfirm: () => {}, circuitId: 'barcelona', field: [{ code: 'VER', grid: 2 }, { code: 'NOR', grid: 3 }] }));
-    const tabs = ['plan', 'estrategias', 'reserva', 'rival'].every(t => html.includes(`data-plan-tab="${t}"`)) && /role="tablist"/.test(html) && /data-plan-panel="plan"/.test(html) && /data-stint-bar/.test(html);
+    // [GP4, autorizado por el usuario el 12/12/2026 («Empieza»)] El plan va a la vista con su gráfico (sin pestaña «Plan») y al lado
+    // van las pestañas Estrategias, Reserva y Rival; antes, cuatro pestañas (Plan, Estrategias, Reserva y Rival).
+    const tabs = ['estrategias', 'reserva', 'rival'].every(t => html.includes(`data-plan-tab="${t}"`)) && !html.includes('data-plan-tab="plan"') && /role="tablist"/.test(html) && /data-plan-panel="estrategias"/.test(html) && /data-plan-chart/.test(html) && /data-stint-bar/.test(html);
     const noRival = !renderToStaticMarkup(createElement(Screen.RacePlanScreen, { cars: [{ id: 1, code: 'NOR', number: 4, color: '#f80', compound: 'medium' }], totalLaps: 66, role: 'invitado', onConfirm: () => {}, circuitId: 'barcelona' })).includes('data-plan-tab="rival"');
     const guest = src('src/components/ClientRace.tsx').includes('cars={own.map(c =>');
-    const three = P.planOrders(1, { compound: 'soft', stops: [{ lap: 15, compound: 'soft' }, { lap: 30, compound: 'soft' }, { lap: 45, compound: 'medium' }], pace: 'balanced', delegated: false }).find(o => o.kind === 'planStops').stops.length === 3
-      && src('src/engine/EngineHost.ts').includes('stops.length > 3');
-    assert(tabs && noRival && guest && three, 'ES10: cada coche tiene las pestañas Plan, Estrategias, Reserva y Rival (sin rivales, sin la de Rival); el invitado solo ve sus coches; un plan de tres paradas va al motor y el motor lo admite',
+    // [GP4, autorizado por el usuario el 12/12/2026 («Empieza»)] Hasta cinco paradas (antes, tres).
+    const three = P.planOrders(1, { compound: 'soft', stops: [{ lap: 12, compound: 'soft' }, { lap: 24, compound: 'soft' }, { lap: 36, compound: 'medium' }, { lap: 48, compound: 'soft' }, { lap: 58, compound: 'medium' }], pace: 'balanced', delegated: false }).find(o => o.kind === 'planStops').stops.length === 5
+      && src('src/engine/EngineHost.ts').includes('stops.length > 5');
+    assert(tabs && noRival && guest && three, 'ES10: el plan va a la vista con su gráfico y al lado las pestañas Estrategias, Reserva y Rival (sin rivales, sin la de Rival); el invitado solo ve sus coches; un plan de cinco paradas va al motor y el motor lo admite',
       JSON.stringify({ tabs, noRival, guest, three }));
   });
 

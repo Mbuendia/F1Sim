@@ -166,3 +166,80 @@
   .speedometer { grid-template-columns:max-content max-content max-content 1fr; }
   .speedRpm, .rpmUnit { display:none; }
 }
+
+/* [PW1, 10/12/2026] Muro de la maqueta pw1-carrera, con las mismas filas de alto fijo (V3):
+   - «Morro» es un chip con el dibujo del morro (antes, una casilla) que se enciende en azul.
+   - BOX es el botón principal, en el color del compuesto que pide, y se queda con el sitio libre de la fila. Cuanto más
+     ancho, más dice: «BOX», «BOX · MEDIO» y, con sitio de sobra, el pirulí delante. Cuando el equipo acepta esa misma
+     parada lleva una marca, «Aceptada» y un brillo que late; quieto con movimiento reducido.
+   - «Seguir» es secundario: sin relleno, solo el borde, y del ancho de su rótulo.
+   Reparto de la fila: el compuesto nunca se encoge (no se corta ninguna rueda); si falta sitio cede primero el chip, que se
+   queda solo con el dibujo, y luego BOX. Lo que no cabe en el chip o en BOX salta a una segunda línea que queda oculta, así
+   que nunca se ve un rótulo cortado, y los lectores de pantalla siguen leyendo «Morro» y «BOX · MEDIO». */
+.orderRow > fieldset { flex-shrink:0; }
+.orderActions { display:contents; }
+.noseChip { display:inline-flex; flex-wrap:wrap; align-items:center; align-content:flex-start; justify-content:center; column-gap:6px;
+  flex:0 30 auto; min-width:46px; height:var(--toque); overflow:hidden; padding:0 7px; border:1px solid var(--line-strong);
+  border-radius:var(--radio-pill); background:#0d0d0d; color:var(--text-2); font:700 var(--letra-1) var(--font-datos); letter-spacing:0.05em;
+  text-transform:uppercase; white-space:nowrap; cursor:pointer;
+  transition:background-color var(--t-medio) ease, border-color var(--t-medio) ease, color var(--t-medio) ease, box-shadow var(--t-medio) ease; }
+.noseIcon { width:30px; height:100%; flex-shrink:0; fill:currentColor; stroke:none; }
+.noseText { display:inline-flex; align-items:center; height:100%; min-width:0; overflow:hidden; }
+.noseChip:hover:not(:disabled) { color:var(--text); border-color:var(--text-3); }
+.noseChip[aria-pressed="true"] { color:var(--text); border-color:var(--info); background:color-mix(in srgb, var(--info) 14%, transparent);
+  box-shadow:inset 0 0 0 1px var(--info), 0 0 18px color-mix(in srgb, var(--info) 35%, transparent); }
+.noseChip:disabled { opacity:.45; cursor:default; }
+.noseChip:focus-visible { outline:3px solid var(--foco); outline-offset:2px; }
+.orderActions button.boxButton { container-type:inline-size; display:inline-flex; flex-wrap:wrap; align-items:center; align-content:flex-start;
+  justify-content:center; flex:1 1 145px; min-width:50px; max-width:260px; padding:0 10px; overflow:hidden; background:var(--compuesto, var(--accion));
+  border-color:var(--compuesto, var(--accion)); color:var(--negro); text-transform:uppercase; white-space:nowrap; }
+.orderActions button.boxButton:hover:not(:disabled) { background:var(--compuesto, var(--accion)); filter:brightness(1.12); }
+.orderActions button.boxButton > svg { width:18px; height:100%; margin-right:8px; flex-shrink:0; }
+.boxWord, .boxName { display:inline-flex; align-items:center; height:100%; min-width:0; overflow:hidden; white-space:pre; }
+.boxTyre { display:none; position:relative; width:24px; height:24px; margin-right:8px; flex-shrink:0; border-radius:50%; background:#0f0f0f;
+  box-shadow:inset 0 0 0 3px var(--compuesto, var(--accion)); }
+.boxTyre::after { content:attr(data-letter); position:absolute; inset:0; display:grid; place-items:center; font:800 11px/1 var(--font-datos); color:var(--compuesto, var(--accion)); }
+/* El pirulí, solo cuando también cabe el compuesto más largo («BOX · INTERMEDIO»). */
+@container (min-width:154px) { .boxTyre { display:block; } }
+.orderActions button.boxButton[data-box="aceptada"] { animation:boxAceptada 1.6s ease-in-out infinite; }
+@keyframes boxAceptada { 50% { box-shadow:inset 0 0 0 3px rgba(255, 255, 255, .85), inset 0 0 22px rgba(255, 255, 255, .55); } }
+.orderActions button.seguir { flex:0 0 auto; min-width:0; padding:0 10px; background:transparent; font-family:var(--font-datos); letter-spacing:0.05em; text-transform:uppercase; }
+.orderActions button.seguir:hover:not(:disabled) { background:var(--panel); }
+/* Filas justas (escritorio y tableta con el muro estrecho, y la composición ancha mientras la columna de la parada es
+   estrecha): ruedas, huecos y márgenes un poco más ceñidos para que BOX y «Seguir» quepan enteros. */
+@media (min-width:768px) {
+  @container (max-width:1150px) {
+    .orderRow { gap:4px; }
+    .orderRow > fieldset > label { min-width:38px; }
+    .noseChip { min-width:44px; padding:0 6px; }
+    .orderActions button.boxButton { min-width:48px; padding:0 8px; }
+    .orderActions button.seguir { padding:0 4px; letter-spacing:0; }
+  }
+  /* La columna del invitado en su ancho mínimo. */
+  @container (max-width:380px) {
+    .orderRow { gap:3px; }
+    .orderRow > fieldset > label { min-width:34px; }
+    .noseChip { min-width:40px; padding:0 4px; }
+    .orderActions button.boxButton { min-width:44px; padding:0 7px; }
+    .orderActions button.seguir { padding:0 3px; }
+  }
+}
+@container (min-width:1381px) and (max-width:1700px) {
+  .orderRow { gap:4px; }
+  .orderRow > fieldset > label { min-width:38px; }
+  .noseChip { min-width:44px; padding:0 6px; }
+  .orderActions button.boxButton { min-width:48px; padding:0 8px; }
+  .orderActions button.seguir { padding:0 4px; letter-spacing:0; }
+}
+/* Órdenes de equipo: el mismo control, en mayúsculas condensadas y con esquinas rectas; la orden vigente sigue en blanco. */
+.teamOrders > fieldset { border-radius:0; background:#0b0b0b; }
+.pilotsGrid .teamOrders > fieldset > label { font-family:var(--font-datos); font-weight:700; letter-spacing:0.05em; text-transform:uppercase;
+  transition:background-color var(--t-rapido) ease, color var(--t-rapido) ease; }
+@media (prefers-reduced-motion: reduce) {
+  .orderActions button.boxButton[data-box="aceptada"] { animation:none; box-shadow:inset 0 0 0 3px rgba(255, 255, 255, .85); }
+  .noseChip, .pilotsGrid .teamOrders > fieldset > label { transition:none; }
+}
+/* Móvil: el compuesto en su fila y debajo el chip, BOX y «Seguir» (BOX parte de cero para que los tres quepan en la línea). */
+@media (max-width:767px) {
+  .orderActions button.boxButton { flex-basis:0; }
+}

@@ -794,3 +794,23 @@
 @media (max-width: 767px) {
   .homeContainer { padding-bottom: calc(var(--alto-pestanas) + 12px); }
 }
+
+/* [PW6, 11/12/2026] La sede con pestañas (Fábrica · Dinero · Patrocinio) y el saldo arriba a la derecha, como la maqueta
+   pw6-sede; en el móvil las pestañas ocupan el ancho y el saldo va encima. */
+.sede { gap: 14px; }
+.sedeBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.sedeTabs { display: flex; gap: 4px; }
+.sedeTabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-bottom: 3px solid transparent;
+  border-radius: var(--radio-s); background: transparent; color: var(--text-2); font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.sedeTabs button:hover { color: var(--text); background: var(--panel-2); }
+.sedeTabs button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.sedeTabs .sedeTabOn { color: var(--text); background: var(--panel-2); border-bottom-color: var(--accion); }
+.sedeBalance { display: grid; justify-items: end; }
+.sedeBalance small { color: var(--text-3); font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.14em; text-transform: uppercase; }
+.sedeBalance > span { font: 800 var(--letra-5) var(--font-datos); line-height: 1; }
+.sedeLoading { margin: 0; padding: 24px; color: var(--text-3); }
+@media (max-width: 767px) {
+  .sedeBar { flex-direction: column-reverse; align-items: stretch; }
+  .sedeTabs button { flex: 1; justify-content: center; padding: 6px 8px; }
+  .sedeBalance > span { font-size: var(--letra-4); }
+}

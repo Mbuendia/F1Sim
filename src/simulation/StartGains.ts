@@ -34,17 +34,26 @@ function runStart(circuitId: string, slot: number, compound: TireCompound, seed:
   sim.setFixedStep(STEP);
   sim.lightsRandomDelay = 1.2;
   sim.cars.forEach(c => { c.raceDayLuckFactor = 0; });
+  const car: CarState | undefined = [...sim.cars].sort((a, b) => a.currentPosition - b.currentPosition)[slot - 1];
+  if (!car) return null;
+  // [GP6, 18/12/2026] El compuesto se monta antes de la vuelta de formación, como en el juego (se elige en el plan): llega
+  // a la parrilla caliente, como los demás. Montado ya en la parrilla saldría con las gomas de las mantas, por debajo de
+  // su banda, y perdería puestos con cualquier compuesto.
+  car.tires = TireModel.createFreshTire(compound);
   sim.startRaceSequence();
   for (let i = 0; i < 40000 && sim.lightState !== 'grid-ready'; i++) sim.update(STEP);
   if (sim.lightState !== 'grid-ready') return null;
-  const car: CarState | undefined = [...sim.cars].sort((a, b) => a.currentPosition - b.currentPosition)[slot - 1];
-  if (!car) return null;
-  car.tires = TireModel.createFreshTire(compound);
   car.pitStop.playerControlled = true;
   car.pitStop.plannedStops = [];
   car.pitStop.scheduledLap = 0;
   car.wallDelegated = false;
   car.paceMode = 'balanced';
+  // [GP6, 18/12/2026] Se mide la salida, no la fiabilidad ni los errores de pilotaje: el coche medido no se rompe ni se
+  // estrella al azar. Las tiradas se hacen igual, así que solo cambia el caso en que le tocaba a él (con GP6, en Jeddah
+  // desde P10 se estrellaba en la vuelta 6 y el caso quedaba vacío).
+  const hazard = sim.failureHazardPerSec.bind(sim), incident = sim.reportIncident.bind(sim);
+  sim.failureHazardPerSec = (c: CarState) => (c === car ? 0 : hazard(c));
+  sim.reportIncident = (c: CarState, type: 'dnf' | 'crash' | 'major_crash') => { if (c !== car) incident(c, type); };
   if (alone) sim.cars = [car];
   sim.confirmRaceStart();
   let lap1: number | null = null;

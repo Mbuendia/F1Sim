@@ -12,19 +12,40 @@ export const LIVERY_ZONES = ['morro', 'pontones', 'tapa', 'alerones'] as const;
 export type LiveryZone = typeof LIVERY_ZONES[number];
 export const ZONE_LABEL: Record<LiveryZone, string> = { morro: 'Morro', pontones: 'Pontones', tapa: 'Tapa motor', alerones: 'Alerones' };
 
-export const PATTERNS = ['liso', 'rayas', 'degradado', 'fibra', 'geometrico'] as const;
+// [PW3, 10/12/2026] «Geométrico» pasa a Panal (de lejos se confundía con «Rayas») y «Fibra» sale: el acabado «Carbono
+// visto» ya pone la fibra de verdad. Las partidas guardadas con ellos se ponen al día con upgradeZoneStyle.
+export const PATTERNS = ['liso', 'rayas', 'degradado', 'panal'] as const;
 export type Pattern = typeof PATTERNS[number];
-export const PATTERN_LABEL: Record<Pattern, string> = { liso: 'Liso', rayas: 'Rayas', degradado: 'Degradado', fibra: 'Fibra', geometrico: 'Geométrico' };
+export const PATTERN_LABEL: Record<Pattern, string> = { liso: 'Liso', rayas: 'Rayas', degradado: 'Degradado', panal: 'Panal' };
+/** [PW3] Lo que hace cada dibujo, en una línea (su tarjeta en el editor). */
+export const PATTERN_HINT: Record<Pattern, string> = { liso: 'Un solo color', rayas: 'En diagonal, hacia atrás', degradado: 'Se funde hacia atrás', panal: 'Hexágonos' };
+/** [PW3] Dibujos que ya no están, de las partidas guardadas antes de PW3. */
+export const LEGACY_PATTERNS = ['fibra', 'geometrico'] as const;
+type LegacyPattern = typeof LEGACY_PATTERNS[number];
 
 export const FINISHES = ['brillo', 'mate', 'cromado', 'carbono'] as const;
 export type Finish = typeof FINISHES[number];
 export const FINISH_LABEL: Record<Finish, string> = { brillo: 'Brillo', mate: 'Mate', cromado: 'Cromado', carbono: 'Carbono visto' };
+/** [PW3] Cómo refleja la luz cada acabado, en una línea (su tarjeta en el editor, con su bola de muestra). */
+export const FINISH_HINT: Record<Finish, string> = { brillo: 'Refleja los focos', mate: 'Sin reflejos', cromado: 'Como un espejo', carbono: 'La fibra, de verdad' };
 
-/** Color de la zona: uno de tus tres (0 principal, 1 secundario, 2 acento) o el que pone la plantilla. */
-export type ZoneColor = 0 | 1 | 2 | 'plantilla';
+/** Color de la zona: uno de tus tres (0 principal, 1 secundario, 2 acento), el que pone la plantilla o [PW4] uno propio (#rrggbb). */
+export type ZoneColor = 0 | 1 | 2 | 'plantilla' | `#${string}`;
+/** [PW4, 10/12/2026] ¿Es un color propio de la zona (#rrggbb), elegido con el selector? */
+export const isOwnColor = (c: unknown): c is `#${string}` => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
 export interface ZoneStyle { color: ZoneColor; pattern: Pattern; finish: Finish }
 /** Lo que una zona tiene sin tocar: la plantilla, liso y con brillo (como las liveries de TL5). */
 export const DEFAULT_ZONE: ZoneStyle = { color: 'plantilla', pattern: 'liso', finish: 'brillo' };
+
+/**
+ * [PW3] Una zona guardada con un dibujo que ya no está, al día: «Geométrico» pasa a Panal y «Fibra», a liso con «Carbono
+ * visto» (la fibra de verdad). Lo demás de la zona no cambia.
+ */
+export function upgradeZoneStyle(st: Omit<ZoneStyle, 'pattern'> & { pattern: Pattern | LegacyPattern }): ZoneStyle {
+  if (st.pattern === 'geometrico') return { ...st, pattern: 'panal' };
+  if (st.pattern === 'fibra') return { ...st, pattern: 'liso', finish: 'carbono' };
+  return st as ZoneStyle;
+}
 
 /** Los alerones no se pintan con el dibujo proyectado (son piezas aparte): solo color y acabado. */
 export const ZONE_PATTERNS: Record<LiveryZone, readonly Pattern[]> = { morro: PATTERNS, pontones: PATTERNS, tapa: PATTERNS, alerones: ['liso'] };
@@ -58,12 +79,6 @@ const bbox = (poly: Pt[]) => {
   return { u0: Math.min(...us), u1: Math.max(...us), y0: Math.min(...ys), y1: Math.max(...ys) };
 };
 
-/** Un color un poco más oscuro (la trama de la fibra). */
-export function shade(hex: string, k: number): string {
-  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  return '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v * k))).toString(16).padStart(2, '0')).join('').toUpperCase();
-}
-
 /**
  * Las formas de un dibujo dentro de una zona (todavía sin recortar: el que las pinta las recorta con `clip`). `scale` es
  * la escala del alto frente al largo: en el dibujo de lado, y en metros; arriba, z en metros.
@@ -78,21 +93,15 @@ export function patternShapes(pattern: Pattern, region: Pt[], color: string, bas
   } else if (pattern === 'degradado') {
     // Del color de la zona al de debajo, de delante hacia atrás.
     out.push({ fade: [u1, u0 + (u1 - u0) * 0.15, y0, y1], color });
-  } else if (pattern === 'fibra') {
-    // Sarga 2x2 a escala grande (se ve de lejos): cuadros del color de la zona un poco más oscuros, en escalera.
-    const cu = 0.02, cy = 0.035, dark = shade(base, 0.72);
-    for (let i = 0, u = u0; u < u1; u += cu, i++) {
-      for (let j = 0, y = y0; y < y1; y += cy, j++) {
-        if ((i + j) % 4 < 2) out.push({ poly: [[u, y], [u + cu, y], [u + cu, y + cy], [u, y + cy]], color: dark });
-      }
-    }
-  } else if (pattern === 'geometrico') {
-    // Triángulos alternos en rejilla.
-    const cu = 0.09, cy = 0.16;
-    for (let i = 0, u = u0; u < u1; u += cu, i++) {
-      for (let j = 0, y = y0; y < y1; y += cy, j++) {
-        if ((i + j) % 2 === 0) out.push({ poly: [[u, y], [u + cu, y], [u, y + cy]], color });
-        else out.push({ poly: [[u + cu, y], [u + cu, y + cy], [u, y + cy]], color });
+  } else if (pattern === 'panal') {
+    // [PW3] Panal: contornos de hexágono con la punta arriba, en rejilla, del color de la marca (como las rayas, sobre el
+    // color de la zona o sobre la plantilla). En metros: la batalla mide 3,6 m (liveryArt.ts), así sale regular en el coche.
+    // Celdas de 21 cm, como en la maqueta: tres filas en el pontón, que de lejos se leen como panal y no como textura.
+    const r = 0.12, width = 0.024, du = (Math.sqrt(3) * r) / 3.6, dy = 1.5 * r;
+    const corner = (u: number, y: number, deg: number): Pt => [u + (r * Math.cos(deg * Math.PI / 180)) / 3.6, y + r * Math.sin(deg * Math.PI / 180)];
+    for (let row = 0, y = y0 - r; y < y1 + r; y += dy, row++) {
+      for (let u = u0 - du + (row % 2 ? du / 2 : 0); u < u1 + du; u += du) {
+        out.push({ line: [90, 30, -30, -90, -150, 150, 90].map(deg => corner(u, y, deg)), width, color });
       }
     }
   }

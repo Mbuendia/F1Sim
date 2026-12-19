@@ -1,0 +1,124 @@
+/* [AV4] La parte 3D de la ventana del podio (maqueta docs/design/av4-podio/index.html): la escena, su rótulo y las placas. */
+.podium3d {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.scene {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #07080b;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.caption {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: stretch;
+  font-family: var(--font-datos);
+  text-transform: uppercase;
+  pointer-events: none;
+  text-align: left;
+}
+
+.caption b {
+  background: var(--accion);
+  padding: 6px 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  font-size: 15px;
+}
+
+.caption span {
+  background: rgba(5, 5, 5, .82);
+  padding: 6px 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  font-size: 15px;
+}
+
+.plates {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.plate {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-rows: auto auto;
+  gap: 2px 10px;
+  align-items: center;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--eq);
+  padding: 10px 12px;
+}
+
+.pos {
+  grid-row: span 2;
+  font-family: var(--font-titular);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.flag {
+  grid-row: span 2;
+  display: flex;
+}
+
+.name b {
+  display: block;
+  font: 800 18px var(--font-datos);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.name small {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.gap {
+  grid-column: 3;
+  font: 700 15px var(--font-datos);
+  color: var(--text-2);
+  letter-spacing: .06em;
+}
+
+.winner {
+  border-color: color-mix(in srgb, var(--aviso) 60%, transparent);
+  border-top-color: var(--eq);
+  padding: 14px 12px;
+}
+
+.winner .pos {
+  color: var(--aviso);
+  font-size: 52px;
+}
+
+.winner .gap {
+  color: var(--aviso);
+}
+
+@media (max-width: 767px) {
+  .scene { aspect-ratio: 4 / 5; }
+  .caption { left: 10px; bottom: 10px; }
+  .caption b, .caption span { font-size: 13px; padding: 5px 9px; }
+  .plates { grid-template-columns: 1fr; }
+  .winner { order: -1; }
+}

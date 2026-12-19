@@ -1,0 +1,206 @@
+{
+  "nota": "PW2: retratos de serie hechos por scripts/build-car-portraits.mjs (npm run retratos). No se edita a mano.",
+  "calidad": 0.82,
+  "retratos": {
+    "alpine-2023": {
+      "archivo": "2023-3ae9bf14.webp",
+      "huella": "3ae9bf14",
+      "bytes": 6928
+    },
+    "alpine-2024": {
+      "archivo": "2024-76772f74.webp",
+      "huella": "76772f74",
+      "bytes": 7510
+    },
+    "alpine-2025": {
+      "archivo": "2025-e82a81d0.webp",
+      "huella": "e82a81d0",
+      "bytes": 6672
+    },
+    "alpine-2026": {
+      "archivo": "2026-1d31c671.webp",
+      "huella": "1d31c671",
+      "bytes": 6940
+    },
+    "astonmartin-2023": {
+      "archivo": "2023-2c2c3779.webp",
+      "huella": "2c2c3779",
+      "bytes": 6952
+    },
+    "astonmartin-2024": {
+      "archivo": "2024-d53b5501.webp",
+      "huella": "d53b5501",
+      "bytes": 7094
+    },
+    "astonmartin-2025": {
+      "archivo": "2025-e4c7a6f1.webp",
+      "huella": "e4c7a6f1",
+      "bytes": 5786
+    },
+    "astonmartin-2026": {
+      "archivo": "2026-58cc603b.webp",
+      "huella": "58cc603b",
+      "bytes": 5896
+    },
+    "ferrari-2023": {
+      "archivo": "2023-33e6013f.webp",
+      "huella": "33e6013f",
+      "bytes": 6894
+    },
+    "ferrari-2024": {
+      "archivo": "2024-e584e0c6.webp",
+      "huella": "e584e0c6",
+      "bytes": 7736
+    },
+    "ferrari-2025": {
+      "archivo": "2025-589c4d84.webp",
+      "huella": "589c4d84",
+      "bytes": 6350
+    },
+    "ferrari-2026": {
+      "archivo": "2026-769c0769.webp",
+      "huella": "769c0769",
+      "bytes": 6956
+    },
+    "haas-2023": {
+      "archivo": "2023-a883dcb2.webp",
+      "huella": "a883dcb2",
+      "bytes": 6898
+    },
+    "haas-2024": {
+      "archivo": "2024-f9fa5833.webp",
+      "huella": "f9fa5833",
+      "bytes": 8040
+    },
+    "haas-2025": {
+      "archivo": "2025-66a70cff.webp",
+      "huella": "66a70cff",
+      "bytes": 6664
+    },
+    "haas-2026": {
+      "archivo": "2026-7188cac1.webp",
+      "huella": "7188cac1",
+      "bytes": 6870
+    },
+    "mclaren-2023": {
+      "archivo": "2023-a471d416.webp",
+      "huella": "a471d416",
+      "bytes": 8244
+    },
+    "mclaren-2024": {
+      "archivo": "2024-6423745a.webp",
+      "huella": "6423745a",
+      "bytes": 8362
+    },
+    "mclaren-2025": {
+      "archivo": "2025-f54b479b.webp",
+      "huella": "f54b479b",
+      "bytes": 6786
+    },
+    "mclaren-2026": {
+      "archivo": "2026-f9250f45.webp",
+      "huella": "f9250f45",
+      "bytes": 7632
+    },
+    "mercedes-2023": {
+      "archivo": "2023-59611264.webp",
+      "huella": "59611264",
+      "bytes": 5824
+    },
+    "mercedes-2024": {
+      "archivo": "2024-bbff5cb5.webp",
+      "huella": "bbff5cb5",
+      "bytes": 7130
+    },
+    "mercedes-2025": {
+      "archivo": "2025-ecdd6b27.webp",
+      "huella": "ecdd6b27",
+      "bytes": 5208
+    },
+    "mercedes-2026": {
+      "archivo": "2026-040b35a6.webp",
+      "huella": "040b35a6",
+      "bytes": 6310
+    },
+    "racingbulls-2023": {
+      "archivo": "2023-f1361161.webp",
+      "huella": "f1361161",
+      "bytes": 7004
+    },
+    "racingbulls-2024": {
+      "archivo": "2024-5cedb457.webp",
+      "huella": "5cedb457",
+      "bytes": 8032
+    },
+    "racingbulls-2025": {
+      "archivo": "2025-b6513e63.webp",
+      "huella": "b6513e63",
+      "bytes": 7448
+    },
+    "racingbulls-2026": {
+      "archivo": "2026-3812536e.webp",
+      "huella": "3812536e",
+      "bytes": 7438
+    },
+    "redbull-2023": {
+      "archivo": "2023-4aee3b27.webp",
+      "huella": "4aee3b27",
+      "bytes": 6800
+    },
+    "redbull-2024": {
+      "archivo": "2024-70665489.webp",
+      "huella": "70665489",
+      "bytes": 7030
+    },
+    "redbull-2025": {
+      "archivo": "2025-ec2053fe.webp",
+      "huella": "ec2053fe",
+      "bytes": 6444
+    },
+    "redbull-2026": {
+      "archivo": "2026-209c7708.webp",
+      "huella": "209c7708",
+      "bytes": 6744
+    },
+    "sauber-2023": {
+      "archivo": "2023-8467d2a4.webp",
+      "huella": "8467d2a4",
+      "bytes": 7150
+    },
+    "sauber-2024": {
+      "archivo": "2024-1ba41a18.webp",
+      "huella": "1ba41a18",
+      "bytes": 7038
+    },
+    "sauber-2025": {
+      "archivo": "2025-cd5130a1.webp",
+      "huella": "cd5130a1",
+      "bytes": 6384
+    },
+    "sauber-2026": {
+      "archivo": "2026-1803a268.webp",
+      "huella": "1803a268",
+      "bytes": 5878
+    },
+    "williams-2023": {
+      "archivo": "2023-7bb29df1.webp",
+      "huella": "7bb29df1",
+      "bytes": 6856
+    },
+    "williams-2024": {
+      "archivo": "2024-59e14ca5.webp",
+      "huella": "59e14ca5",
+      "bytes": 7132
+    },
+    "williams-2025": {
+      "archivo": "2025-30efae4c.webp",
+      "huella": "30efae4c",
+      "bytes": 6466
+    },
+    "williams-2026": {
+      "archivo": "2026-3772c7dd.webp",
+      "huella": "3772c7dd",
+      "bytes": 6360
+    }
+  }
+}

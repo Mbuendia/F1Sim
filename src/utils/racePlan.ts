@@ -12,13 +12,23 @@ export interface CarPlan { compound: TireCompound; stops: PlannedStop[]; pace: P
 export const DRY: TireCompound[] = ['soft', 'medium', 'hard'];
 export const ALL_COMPOUNDS: TireCompound[] = ['soft', 'medium', 'hard', 'intermediate', 'wet'];
 
-/** Número de paradas que se pueden planear ([ES3, 20/11/2026] hasta tres, las que prueba el optimizador). */
-export type StopCount = 0 | 1 | 2 | 3;
+/**
+ * Número de paradas que se pueden planear ([ES3, 20/11/2026] hasta tres, las que prueba el optimizador; [GP4, 12/12/2026]
+ * hasta cinco, con el deslizador del plan).
+ */
+export type StopCount = 0 | 1 | 2 | 3 | 4 | 5;
+/** [GP4] Paradas como mucho en el plan de carrera. */
+export const MAX_PLAN_STOPS = 5;
 
-/** Vueltas de las paradas repartidas a lo largo de la carrera (una: 45 %; dos: 33 % y 66 %; tres: 25 %, 50 % y 75 %). */
+/**
+ * Vueltas de las paradas repartidas a lo largo de la carrera (una: 45 %; dos: 33 % y 66 %; tres: 25 %, 50 % y 75 %;
+ * [GP4] cuatro y cinco, a partes iguales), sin repetir vuelta.
+ */
 export function stopLaps(count: StopCount, totalLaps: number): number[] {
   const at = (f: number) => Math.min(totalLaps - 1, Math.max(1, Math.round(totalLaps * f)));
-  return count === 0 ? [] : count === 1 ? [at(0.45)] : count === 2 ? [at(0.33), at(0.66)] : [at(0.25), at(0.5), at(0.75)];
+  if (count <= 3) return count === 0 ? [] : count === 1 ? [at(0.45)] : count === 2 ? [at(0.33), at(0.66)] : [at(0.25), at(0.5), at(0.75)];
+  const laps = Array.from({ length: count }, (_, i) => at((i + 1) / (count + 1)));
+  return laps.filter((lap, i) => i === 0 || lap > laps[i - 1]);
 }
 
 /** El compuesto de seco que sigue al de salida (para variar, como piden las reglas en seco). */
@@ -41,6 +51,17 @@ export function applyStrategy(plan: CarPlan, strategy: Pick<Strategy, 'stints' |
   return { ...plan, delegated: false, compound: strategy.stints[0].compound, stops: strategy.stopLaps.map((lap, i) => ({ lap, compound: strategy.stints[i + 1].compound })) };
 }
 
+/**
+ * [GP3, 11/12/2026] El plan aceptado en el debrief de los libres («Usar este plan») como plan de partida, si quedan juegos
+ * nuevos de sus compuestos y sus paradas caben en la carrera; si no, null (y el plan arranca como siempre).
+ */
+export function planFromSuggestion(suggested: { compound: TireCompound; stops: PlannedStop[] } | null | undefined, totalLaps: number, available: TireCompound[]): CarPlan | null {
+  if (!suggested || !available.includes(suggested.compound)) return null;
+  const stops = [...suggested.stops].sort((a, b) => a.lap - b.lap);
+  if (stops.some(stop => !available.includes(stop.compound) || stop.lap < 1 || stop.lap >= totalLaps)) return null;
+  return { compound: suggested.compound, stops: stops.map(stop => ({ ...stop })), pace: 'balanced', delegated: false };
+}
+
 /** [ES9, 26/11/2026] El rival de referencia: el de delante en parrilla (el de detrás si se sale primero). */
 export function rivalOf<T extends { grid: number }>(field: T[], grid: number): T | null {
   const want = grid <= 1 ? 2 : grid - 1;
@@ -54,6 +75,29 @@ export function rivalOf<T extends { grid: number }>(field: T[], grid: number): T
 export function stopRelativeTo(plan: CarPlan, rivalStopLap: number, offset: number, totalLaps: number): CarPlan {
   const base = plan.stops.length ? plan : { ...plan, stops: [{ lap: rivalStopLap, compound: nextDry(plan.compound) }] };
   return { ...moveStop(base, 0, rivalStopLap + offset, totalLaps), delegated: false };
+}
+
+/** [GP4] Primera y última vuelta a las que se puede llevar una parada sin salirse de la carrera ni cruzarse con otra. */
+export function stopBounds(plan: Pick<CarPlan, 'stops'>, index: number, totalLaps: number): { min: number; max: number } {
+  return { min: (plan.stops[index - 1]?.lap ?? 0) + 1, max: (plan.stops[index + 1]?.lap ?? totalLaps) - 1 };
+}
+
+/**
+ * [GP4, 12/12/2026] Teclas de la marca de una parada en el gráfico del plan (como un deslizador): las flechas, una vuelta;
+ * Re Pág y Av Pág, cinco; Inicio y Fin, la primera y la última a las que llega. Otra tecla: null.
+ */
+export function stopKey(plan: CarPlan, index: number, key: string, totalLaps: number): CarPlan | null {
+  const lap = plan.stops[index]?.lap;
+  if (lap === undefined) return null;
+  const { min, max } = stopBounds(plan, index, totalLaps);
+  const to = key === 'ArrowRight' || key === 'ArrowUp' ? lap + 1 : key === 'ArrowLeft' || key === 'ArrowDown' ? lap - 1
+    : key === 'PageUp' ? lap + 5 : key === 'PageDown' ? lap - 5 : key === 'Home' ? min : key === 'End' ? max : null;
+  return to === null ? null : moveStop(plan, index, to, totalLaps);
+}
+
+/** [GP4] La vuelta que cae en un punto del gráfico (0 a 1 de izquierda a derecha): la parada va al final de esa vuelta. */
+export function lapAtFraction(fraction: number, totalLaps: number): number {
+  return Math.min(totalLaps - 1, Math.max(1, Math.round(fraction * totalLaps)));
 }
 
 /** Mueve la vuelta de una parada sin salirse de la carrera ni cruzarse con la otra. */

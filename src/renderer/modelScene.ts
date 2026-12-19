@@ -11,27 +11,30 @@ import { brandStyle } from '../data/brands';
 import type { BrandEmblem } from '../data/brands';
 import { EMBLEMS, LOGOS } from './logos';
 import { carbonWeave, liveryTextures, projectedMaterial, studioEnvironment } from './liveryPaint';
+import { BODY_ZONES } from './carMark';
+// [PW4] La marca del editor de livery va con el coche (se baja con él).
+export { markCar } from './carMark';
 import type { CarFrame } from './liveryPaint';
 import type { LiveryArt } from '../data/liveryArt';
 
 /** [PF3] Los modelos van comprimidos con meshopt (scripts/compress-models.mjs): el cargador lleva su descompresor. */
-export function loadModel(url: string): Promise<GLTF> {
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+export function loadModel(url: string, onProgress?: (event: ProgressEvent) => void): Promise<GLTF> {
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url, onProgress);
 }
 
 /**
  * [TL7] El coche de un año (carModelFiles): si su archivo no llega (sin conexión y sin haberlo usado antes), el de 2025.
- * `lod`: la versión lejana.
+ * `lod`: la versión lejana. [PW2] `onProgress`: lo que lleva bajado, para la silueta de carga del visor.
  */
-export async function loadCarModel(base: string, year: number | null | undefined, lod = false): Promise<GLTF> {
+export async function loadCarModel(base: string, year: number | null | undefined, lod = false, onProgress?: (event: ProgressEvent) => void): Promise<GLTF> {
   const files = carModelFiles(year), fallback = carModelFiles(null);
   const file = lod ? files.lod : files.file;
   let gltf: GLTF;
   try {
-    gltf = await loadModel(modelUrl(base, file));
+    gltf = await loadModel(modelUrl(base, file), onProgress);
   } catch (error) {
     if (file === (lod ? fallback.lod : fallback.file)) throw error;
-    gltf = await loadModel(modelUrl(base, lod ? fallback.lod : fallback.file));
+    gltf = await loadModel(modelUrl(base, lod ? fallback.lod : fallback.file), onProgress);
   }
   paintZones(gltf.scene);
   splitNose(gltf.scene);
@@ -701,8 +704,7 @@ function finishWings(root: THREE.Object3D, finish: { roughness: number; metalnes
   });
 }
 
-/** [TL4] Zonas de la carrocería que pinta la librea dibujada. */
-const BODY_ZONES = new Set(['zona_cuerpo', 'zona_punta', 'zona_tapa', 'zona_aleta', 'zona_ponton', 'zona_costado', 'zona_lateral']);
+/** [TL4] Zonas de la carrocería que pinta la librea dibujada: BODY_ZONES, en carMark.ts ([PW4] la marca también las usa). */
 
 /** [TL4] Zona de la carrocería sobre la que va cada rótulo. */
 const DECAL_ZONE: Record<string, string> = {

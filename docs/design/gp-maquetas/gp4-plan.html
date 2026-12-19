@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP4 · plan de carrera</title>
+<!-- [GP4, maqueta del 11/12/2026] Plan de carrera rediseñado: de 0 a 5 paradas con un deslizador (sin el tope de 3 ni el
+     «Ninguno» que se salía); cada parada reparte sola los neumáticos con los juegos que quedan; el gráfico enseña cada tramo
+     por compuesto y la vuelta de cada parada, que se arrastra por el gráfico (ventana buena en verde; flechas del teclado).
+     ?e=compuesto: al tocar un tramo salen al lado los compuestos que quedan, con sus juegos, y el gráfico se recalcula. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .plan { display: grid; grid-template-columns: 1fr 380px; gap: 14px; align-items: start; }
+  .main { padding: 16px; display: grid; gap: 16px; }
+  .fila-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .fila-top h2 { font: 800 22px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .fila-top .pos { font: 800 16px var(--font-datos); color: var(--text-2); }
+  .controles { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: end; }
+  .slider-paradas { display: grid; gap: 8px; }
+  .slider-paradas .cab { display: flex; align-items: baseline; gap: 10px; }
+  .slider-paradas .valor { font: 800 44px/1 var(--font-datos); color: #fff; }
+  .rango { position: relative; height: 44px; display: flex; align-items: center; }
+  .rango .pista { position: absolute; left: 0; right: 0; height: 6px; background: #2a2a2a; }
+  .rango .lleno { position: absolute; left: 0; height: 6px; width: 40%; background: var(--accion); }
+  .rango .pulgar { position: absolute; left: 40%; width: 30px; height: 30px; margin-left: -15px; background: #fff; border: 4px solid var(--accion); box-shadow: 0 0 0 6px rgba(225,6,0,.25); }
+  .marcas { display: flex; justify-content: space-between; font: 700 15px var(--font-datos); color: var(--text-3); }
+  .marcas b { color: #fff; }
+
+  /* Gráfico de la carrera: HTML encima de un SVG que se estira, para que las marcas midan siempre 44 px */
+  .graf { position: relative; height: 300px; background: #0b0b0b; border: 1px solid var(--line); margin-top: 6px; }
+  .graf svg { position: absolute; left: 0; right: 0; top: 64px; bottom: 34px; width: 100%; height: calc(100% - 98px); }
+  .tramos { position: absolute; left: 0; right: 0; top: 10px; height: 44px; display: flex; }
+  .tramo { --k: var(--k-m); position: relative; height: 44px; border: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: color-mix(in srgb, var(--k) 88%, #000);
+    color: #000; font: 800 15px var(--font-datos); letter-spacing: .04em; text-transform: uppercase; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); overflow: hidden; white-space: nowrap; }
+  .tramo + .tramo { margin-left: 2px; }
+  .tramo.s { --k: var(--k-s); color: #fff; } .tramo.m { --k: var(--k-m); } .tramo.h { --k: var(--k-h); } .tramo.i { --k: var(--k-i); } .tramo.w { --k: var(--k-w); color: #fff; }
+  .tramo .tyre { width: 26px; height: 26px; font-size: 12px; border-width: 3px; background: #111; }
+  .tramo.on { outline: 3px solid #fff; outline-offset: 2px; z-index: 2; }
+  .ventana { position: absolute; top: 58px; bottom: 34px; background: rgba(87,217,163,.14); border-left: 1px dashed rgba(87,217,163,.6); border-right: 1px dashed rgba(87,217,163,.6); }
+  .ventana span { position: absolute; top: 4px; left: 6px; font: 700 14px var(--font-datos); color: var(--positivo); white-space: nowrap; }
+  .parada { position: absolute; top: 58px; bottom: 34px; width: 0; }
+  .parada::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; }
+  .parada button { position: absolute; bottom: -22px; left: -24px; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center;
+    font: 800 15px var(--font-datos); box-shadow: 0 0 0 5px rgba(255,255,255,.18), 0 8px 20px rgba(0,0,0,.6); cursor: grab; }
+  .parada button::before { content: '⇔'; position: absolute; top: -22px; font: 800 15px var(--font-datos); color: #fff; }
+  .eje { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: space-between; padding: 0 4px; font: 700 14px var(--font-datos); color: var(--text-3); }
+  .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .resumen > div { padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+  .resumen small { font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .resumen b { font: 800 24px var(--font-datos); }
+  .resumen .bien { color: var(--positivo); }
+  .lado { display: grid; gap: 14px; }
+  .lado .panel { padding: 14px; display: grid; gap: 10px; }
+  .lado .juegos { grid-template-columns: 1fr; }
+  .estrategias { list-style: none; display: grid; gap: 6px; }
+  .estrategias li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); font: 700 15px var(--font-datos); }
+  .estrategias li.on { border-color: #fff; }
+  .estrategias .mini { display: flex; height: 10px; width: 120px; }
+  .estrategias .mini i { display: block; height: 100%; }
+  .pie { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+  /* Paradas arrastrables (11/12/2026, el usuario): se mueven como un deslizador y se quedan donde las suelta el jugador,
+     también fuera de la ventana verde; fuera, se pintan en amarillo y dicen lo que cuesta. */
+  .parada button { touch-action: none; transition: transform var(--t-rapido), background var(--t-rapido), box-shadow var(--t-rapido); }
+  .parada.arrastrando button { cursor: grabbing; transform: scale(1.14); }
+  .parada.fuera::before { background: var(--aviso); }
+  .parada.fuera button { background: var(--aviso); box-shadow: 0 0 0 5px rgba(255,210,63,.28), 0 8px 20px rgba(0,0,0,.6); }
+  .parada .aviso { position: absolute; top: 30px; left: 8px; display: none; white-space: nowrap; padding: 3px 8px; background: var(--aviso); color: #000; font: 800 14px var(--font-datos); letter-spacing: .02em; }
+  .parada.fuera .aviso { display: block; }
+  .parada .aviso .corta { display: none; }
+  .parada .vueltas { position: absolute; top: 30px; right: 8px; display: none; white-space: nowrap; padding: 3px 8px; background: #fff; color: #000; font: 800 14px var(--font-datos); }
+  .parada.arrastrando:not(.fuera) .vueltas { display: block; }
+
+  /* Ritmo de salida (11/12/2026, el usuario): selector compacto; la pastilla se desliza con rebote y toma el color de
+     cada ritmo. El color nunca va solo: icono y texto en cada opción. */
+  .ritmo { --i: 1; --c: var(--info); position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 360px); height: 44px; padding: 3px; background: #0b0b0b; border: 1px solid var(--line-strong); border-radius: 22px; isolation: isolate; }
+  .ritmo[data-v="0"] { --i: 0; --c: var(--positivo); } .ritmo[data-v="2"] { --i: 2; --c: #ff5a3c; }
+  .ritmo-pastilla { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 19px; background: var(--c);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent), inset 0 -2px 0 rgba(0,0,0,.2); transform: translateX(calc(var(--i) * 100%));
+    transition: transform .5s cubic-bezier(.34,1.5,.5,1), background .3s, box-shadow .3s; }
+  .ritmo button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border: 0; border-radius: 19px; background: transparent;
+    color: var(--text-2); font: 800 15px var(--font-datos); letter-spacing: .06em; text-transform: uppercase; transition: color .25s; }
+  .ritmo button .ico { color: var(--c-op); transition: color .25s; }
+  .ritmo button[aria-checked="true"], .ritmo button[aria-checked="true"] .ico { color: #000; }
+  .ritmo button[aria-checked="true"] .ico { animation: salta .45s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes salta { 0% { transform: scale(.6) rotate(-12deg); } 100% { transform: none; } }
+  .ritmo-efecto { font: 600 15px var(--font-ui); color: var(--text-2); min-height: 21px; }
+  .ritmo-efecto b { color: var(--c-efecto, #fff); }
+
+  /* Selector de compuesto junto al tramo */
+  .pop { position: absolute; z-index: 5; top: 62px; width: 290px; background: var(--panel); border: 1px solid var(--line-strong); border-top: 3px solid #fff; padding: 10px; display: grid; gap: 6px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.7); animation: entra .3s both; }
+  .pop::before { content: ''; position: absolute; top: -11px; left: 40px; border: 8px solid transparent; border-bottom-color: #fff; }
+  .pop p { font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .pop button { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 0 8px; text-align: left; border: 1px solid var(--line); background: var(--panel-2); }
+  .pop button b { font: 800 16px var(--font-datos); text-transform: uppercase; }
+  .pop button small { font: 700 14px var(--font-datos); color: var(--text-2); }
+  .pop button.on { border-color: #fff; background: #262626; }
+  .pop button:disabled { opacity: .4; }
+
+  @media (max-width: 1199px) { .plan { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) {
+    .controles { grid-template-columns: 1fr; }
+    .graf { height: 280px; }
+    .tramo { padding: 0 6px; font-size: 14px; } .tramo .txt { display: none; }
+    .resumen { grid-template-columns: 1fr; }
+    .pop { left: 8px !important; right: 8px; width: auto; }
+    .pie .primary { width: 100%; }
+    .lenta .larga, .parada .aviso .larga { display: none; } .parada .aviso .corta { display: inline; } .ventana span { top: 26px; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+<div id="cab"></div>
+<div class="page" style="padding-top:14px">
+  <div class="panel" id="linea"></div>
+  <div class="plan">
+    <article class="panel main">
+      <div class="fila-top">
+        <div class="seg"><button class="on">ARR · P6</button><button>MOR · P11</button></div>
+        <h2>Plan de Valeria Arranz</h2><span class="pos">sale 6.ª · lado limpio</span><span class="spacer"></span>
+        <label class="switch"><i></i>Lo decide el estratega</label>
+      </div>
+      <div class="controles">
+        <div class="slider-paradas">
+          <div class="cab"><span class="h2">Paradas</span><span class="valor">2</span><span class="dim">los neumáticos se reparten solos</span></div>
+          <div class="rango" role="slider" aria-label="Paradas" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span class="pista"></span><span class="lleno"></span><span class="pulgar"></span></div>
+          <div class="marcas"><span>0</span><span>1</span><b>2</b><span>3</span><span>4</span><span>5</span></div>
+        </div>
+        <div style="display:grid;gap:8px"><span class="h2">Ritmo de salida</span><div class="ritmo" id="ritmo" role="radiogroup" aria-label="Ritmo de salida" data-v="1"><span class="ritmo-pastilla" aria-hidden="true"></span><button role="radio" aria-checked="false" style="--c-op:var(--positivo)"><svg class="ico s"><use href="#Shield"/></svg>Cuidar</button><button role="radio" aria-checked="true" style="--c-op:var(--info)"><svg class="ico s"><use href="#Gauge"/></svg>Normal</button><button role="radio" aria-checked="false" style="--c-op:#ff5a3c"><svg class="ico s"><use href="#Flame"/></svg>Atacar</button></div><span class="ritmo-efecto" id="efecto"></span></div>
+      </div>
+      <div>
+        <p class="h2"><svg class="ico"><use href="#TrendingUp"/></svg>La carrera vuelta a vuelta</p><p class="dim" style="font-size:15px;margin-top:4px">Arrastra una parada para alargar o acortar el tramo, aunque salgas de la ventana verde; toca un tramo para cambiar el compuesto.</p>
+        <div class="graf" id="graf"></div>
+      </div>
+      <div class="resumen">
+        <div><small>Tiempo estimado</small><b id="tiempo">1:31:52</b></div>
+        <div><small>Frente a la mejor</small><b id="frente">+1,8 s · 2.ª de 6</b></div>
+        <div><small>Al salir de la 1.ª parada</small><b>P9 · con tráfico</b></div>
+      </div>
+    </article>
+    <aside class="lado">
+      <div class="panel"><p class="h2"><svg class="ico"><use href="#ListOrdered"/></svg>Estrategias del optimizador</p>
+        <ul class="estrategias" id="estrategias"></ul></div>
+      <div class="panel"><p class="h2"><svg class="ico"><use href="#CircleDot"/></svg>Juegos que te quedan</p><div id="juegos"></div></div>
+    </aside>
+  </div>
+  <div class="panel pie" style="padding:14px"><span class="muted">El plan usa la degradación medida en la tanda larga de los libres (medio y duro).</span><span class="spacer"></span><button class="primary"><svg class="ico"><use href="#Flag"/></svg>Ir a la parrilla</button></div>
+</div>
+
+<script>
+  const e = GP.estado();
+  document.getElementById('cab').innerHTML = GP.cabecera();
+  document.getElementById('linea').innerHTML = GP.lineaTiempo(4);
+  document.getElementById('juegos').innerHTML = GP.juegos({ s: ['FP1', 'FP2', 'FP3', 'Q1', 'Q2', 'Q3'], m: ['FP1'], h: [] });
+  const V = 66, pct = v => (v - 1) / (V - 1) * 100;
+  const nombre = { s: 'Blando', m: 'Medio', h: 'Duro' };
+  const COMP = ['m', 'h', 'm'], VENTANAS = [[21, 27], [44, 50]];
+  /** Vuelta en la que entra cada parada; el tramo siguiente empieza en la vuelta de después. */
+  const paradas = e === 'fuera' ? [31, 47] : [24, 47];
+  const tramosDe = () => { const lim = [0, ...paradas, V]; return COMP.map((c, i) => [c, lim[i] + 1, lim[i + 1]]); };
+  const g = document.getElementById('graf');
+  g.innerHTML = `
+    <div class="tramos">${COMP.map((c, i) => `<button class="tramo ${c} ${e === 'compuesto' && i === 1 ? 'on' : ''}"><span class="tyre ${c}">${c.toUpperCase()}</span><span class="txt"></span></button>`).join('')}</div>
+    ${VENTANAS.map(([a, b]) => `<span class="ventana" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"><span>ventana ${a}–${b}</span></span>`).join('')}
+    <span class="lenta" style="position:absolute;left:8px;top:64px;font:700 14px var(--font-datos);color:var(--text-3)">↑ <span class="larga">vuelta </span>más lenta</span>
+    <svg viewBox="0 0 100 60" preserveAspectRatio="none"><polyline fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" opacity=".85"/></svg>
+    ${paradas.map((_, i) => `<span class="parada"><button role="slider" aria-valuemin="1" aria-valuemax="${V - 1}" aria-label="Parada ${i + 1}"></button><span class="aviso"></span><span class="vueltas"></span></span>`).join('')}
+    <div class="eje"><span>V1</span><span>V11</span><span>V22</span><span>V33</span><span>V44</span><span>V55</span><span>V66</span></div>`;
+  const k = { s: .07, m: .045, h: .03 };
+  const fmt = s => s.toFixed(1).replace('.', ',');
+  function actualiza() {
+    const tr = tramosDe();
+    g.querySelectorAll('.tramo').forEach((b, i) => { const [c, a, z] = tr[i]; b.style.width = `calc(${pct(z) - pct(a) + 100 / 65}% - 2px)`; b.querySelector('.txt').textContent = `${nombre[c]} · ${a}–${z}`; });
+    // Tiempo por vuelta (más arriba, más lento): sube con el desgaste y baja al cambiar de neumático.
+    const pts = []; tr.forEach(([c, a, z]) => { for (let v = a; v <= z; v++) pts.push(`${pct(v)},${55 - ((v - a) * k[c] * 40 + (c === 'h' ? 6 : 0) - v * .2 + 15)}`); });
+    g.querySelector('polyline').setAttribute('points', pts.join(' '));
+    let coste = 0;
+    g.querySelectorAll('.parada').forEach((p, i) => {
+      const v = paradas[i], [a, b] = VENTANAS[i], fuera = v < a ? a - v : v > b ? v - b : 0;
+      coste += fuera * 0.6;
+      p.style.left = pct(v + 0.5) + '%';
+      p.classList.toggle('fuera', fuera > 0);
+      const btn = p.querySelector('button'); btn.textContent = 'V' + v; btn.setAttribute('aria-valuenow', v);
+      btn.setAttribute('aria-valuetext', `Vuelta ${v}${fuera ? ', fuera de la ventana' : ''}`);
+      p.querySelector('.aviso').innerHTML = `<span class="larga">Fuera de la ventana</span><span class="corta">Fuera</span> · +${fmt(fuera * 0.6)} s`;
+      p.querySelector('.vueltas').textContent = `Tramo de ${v - tr[i][1] + 1} vueltas`;
+    });
+    const s = 52 + coste; document.getElementById('tiempo').textContent = `1:31:${String(Math.floor(s)).padStart(2, '0')}${coste ? ',' + Math.round((s % 1) * 10) : ''}`;
+    document.getElementById('frente').textContent = `+${fmt(1.8 + coste)} s · ${coste > 1 ? '4.ª' : '2.ª'} de 6`;
+  }
+  // Arrastre libre: la parada sigue al dedo o al ratón y se queda donde se suelta; solo no puede cruzar la otra parada.
+  g.querySelectorAll('.parada').forEach((p, i) => {
+    const btn = p.querySelector('button');
+    const mueve = v => { const min = i === 0 ? 2 : paradas[i - 1] + 2, max = i === paradas.length - 1 ? V - 2 : paradas[i + 1] - 2; paradas[i] = Math.max(min, Math.min(max, v)); actualiza(); };
+    btn.addEventListener('pointerdown', ev => { btn.setPointerCapture(ev.pointerId); p.classList.add('arrastrando'); });
+    btn.addEventListener('pointermove', ev => { if (!p.classList.contains('arrastrando')) return; const r = g.getBoundingClientRect(); mueve(Math.round(1 + (ev.clientX - r.left) / r.width * (V - 1) - 0.5)); });
+    const suelta = () => p.classList.remove('arrastrando');
+    btn.addEventListener('pointerup', suelta); btn.addEventListener('pointercancel', suelta);
+    btn.addEventListener('keydown', ev => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[ev.key]; if (d) { ev.preventDefault(); mueve(paradas[i] + d * (ev.shiftKey ? 5 : 1)); } });
+  });
+  actualiza();
+  if (e === 'arrastrando') g.querySelectorAll('.parada')[0].classList.add('arrastrando');
+  // Ritmo de salida: radio con flechas; la pastilla y el texto cambian con él.
+  const ritmo = document.getElementById('ritmo'), opciones = [...ritmo.querySelectorAll('button')];
+  const EFECTO = ['<b>0,3 s más lento</b> por vuelta; el neumático aguanta unas 3 vueltas más.', 'El ritmo de referencia del plan.', '<b>0,3 s más rápido</b> por vuelta; el neumático dura unas 3 vueltas menos.'];
+  const COLOR = ['var(--positivo)', 'var(--info)', '#ff5a3c'];
+  const elige = n => { ritmo.dataset.v = n; opciones.forEach((b, i) => { b.setAttribute('aria-checked', String(i === n)); b.tabIndex = i === n ? 0 : -1; });
+    const ef = document.getElementById('efecto'); ef.innerHTML = EFECTO[n]; ef.style.setProperty('--c-efecto', COLOR[n]); };
+  opciones.forEach((b, i) => { b.addEventListener('click', () => elige(i)); b.addEventListener('keydown', ev => { const d = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (d) { ev.preventDefault(); const n = (i + d + 3) % 3; elige(n); opciones[n].focus(); } }); });
+  elige(e === 'fuera' ? 2 : 1);
+  if (e === 'compuesto') {
+    g.insertAdjacentHTML('beforeend', `<div class="pop" style="left:calc(${pct(25)}% + 8px)"><p>Tramo 2 · vueltas 25 a 47</p>
+      <button disabled><span class="tyre s">S</span><span><b>Blando</b></span><small>0 nuevos · 2 usados</small></button>
+      <button><span class="tyre m">M</span><span><b>Medio</b></span><small>2 nuevos</small></button>
+      <button class="on"><span class="tyre h">H</span><span><b>Duro</b></span><small>2 nuevos · el que lleva</small></button>
+      <button><span class="tyre i">I</span><span><b>Intermedio</b></span><small>4 nuevos</small></button>
+      <button><span class="tyre w">W</span><span><b>Lluvia</b></span><small>3 nuevos</small></button>
+      <p style="text-transform:none;letter-spacing:0">Con medio aquí: +6,4 s y la ventana de la 2.ª parada pasa a 41–46.</p></div>`);
+  }
+  const est = [[[['m', 36], ['h', 64]], '1 parada · M-H', '1:31:50', 0], [[['m', 36], ['h', 34], ['m', 30]], '2 paradas · M-H-M', '1:31:52', 1], [[['s', 22], ['h', 44], ['m', 34]], '2 paradas · S-H-M', '1:32:03', 0], [[['m', 30], ['m', 34], ['s', 36]], '2 paradas · M-M-S', '1:32:09', 0]];
+  document.getElementById('estrategias').innerHTML = est.map(([tr, n, t, on]) => `<li class="${on ? 'on' : ''}"><span>${n}<br><span class="mini">${tr.map(([c, w]) => `<i style="width:${w}%;background:var(--k-${c})"></i>`).join('')}</span></span><span class="num">${t}</span></li>`).join('');
+</script>
+</body>
+</html>

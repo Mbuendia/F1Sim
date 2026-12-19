@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate } from 'animejs';
-import { ArrowUpDown, CloudRain, Dices, Fuel, Gauge, Hourglass, Lock, Radio, Swords, Wrench, Zap } from '../icons';
+import { ArrowUpDown, Check, CloudRain, Dices, Fuel, Gauge, Hourglass, Lock, Radio, Swords, Wrench, Zap } from '../icons';
 import { RadioPanel, useDriverCalls, useRadioHotkey, useRadioModeCheck } from './RadioPanel';
 import { lapsLeftText } from '../radio/scheduled';
 import type { SlowView } from '../engine/RaceView';
@@ -32,6 +32,29 @@ const PLANNED_NAME = { soft: 'blandos', medium: 'medios', hard: 'duros', interme
 
 const reduceMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const rpmText = (rpm: number) => Math.max(0, Math.round(rpm)).toLocaleString('es-ES');
+
+/** [PW1] Compuesto escrito en el botón BOX. */
+const BOX_NAME = { soft: 'BLANDO', medium: 'MEDIO', hard: 'DURO', intermediate: 'INTERMEDIO', wet: 'LLUVIA' } as const;
+
+/** [PW1, 10/12/2026] La orden del botón BOX: con el chip de morro encendido pide también el morro (nose: true). */
+export function boxOrder(carId: number, compound: TireCompound, nose: boolean): EngineOrder {
+  return { kind: 'box', carId, compound, ...(nose ? { nose: true } : {}) };
+}
+
+/** [PW1, 10/12/2026] «Morro» es un chip con el dibujo del morro (antes, una casilla). Pulsado, la parada cambia también el
+ *  morro; se marca como pulsado (aria-pressed) para los lectores de pantalla. */
+export function NoseChip({ checked, disabled, onToggle }: { checked: boolean; disabled?: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" data-nose-chip className={styles.noseChip} aria-pressed={checked} disabled={disabled}
+      title="Cambiar también el morro en la parada" onClick={onToggle}>
+      <svg className={styles.noseIcon} viewBox="0 0 40 20" aria-hidden="true" focusable="false">
+        <path d="M2 12 C9 10 17 8.5 26 8.6 L33 11 L33 13.6 L2 13.6 Z" />
+        <path d="M27 13.6 H39 V18 H27 Z" opacity=".75" />
+      </svg>
+      <span className={styles.noseText}>Morro</span>
+    </button>
+  );
+}
 
 /**
  * [UX7] Velocímetro del muro: el número se anima (Q23), nunca enseña negativos ni NaN. [UX17] Uno por cada coche del
@@ -186,7 +209,16 @@ export function BoxControls({ car, teamCars, team, race, send, slow, focusId, on
           const showPlan = Boolean(planned) && !orderActive;
           const lapsLeft = planned ? planned.lap - p.currentLap : 0;
           const plannedText = planned ? `Parada programada en la vuelta ${planned.lap} · ${lapsLeft > 0 ? `dentro de ${lapsLeftText(lapsLeft)}` : 'esta vuelta'} · ${planned.compound ? PLANNED_NAME[planned.compound] : 'compuesto: lo elige el muro'}` : '';
-          const compound = compounds[p.id] || 'hard';
+          // [PW1] Sin tocar el selector, enseña el compuesto de la parada en curso (si la pidió la radio o el estratega).
+          const compound = compounds[p.id] || order?.compound || 'hard';
+          // [PW1] BOX dice el compuesto; «Aceptada» si el equipo ya aceptó esa misma parada y «Confirmada» si ya no se puede cambiar.
+          const sameStop = order?.status === 'accepted' && order.compound === compound && Boolean(order.nose) === Boolean(noses[p.id]);
+          const boxState = locked ? 'confirmada' : sameStop ? 'aceptada' : 'pedir';
+          const boxCompound = locked && order ? order.compound : compound;
+          const boxWord = boxState === 'confirmada' ? 'Confirmada' : boxState === 'aceptada' ? 'Aceptada' : 'BOX';
+          const boxTitle = boxState === 'confirmada' ? 'Parada confirmada: ya no se puede cambiar'
+            : boxState === 'aceptada' ? 'El equipo ha aceptado esta parada'
+            : `${order?.status === 'accepted' ? 'Cambiar la parada aceptada' : 'Pedir la parada'}: neumáticos ${PLANNED_NAME[compound]}${noses[p.id] ? ' y morro nuevo' : ''}`;
           const feedback = feedbacks[p.id] || '';
           const isWaiting = p.pitStop.waitingForBox;
           const isPitting = p.pitStop.isPitting && p.isInPitLane;
@@ -244,18 +276,22 @@ export function BoxControls({ car, teamCars, team, race, send, slow, focusId, on
               <div className={styles.paceControls}>
                 <PaceControls car={p} pace={paceStatus} send={send} />
               </div>
-              {/* [R57] Dos grupos (selección y botones) para que la fila salte de línea entera cuando la columna es estrecha. */}
+              {/* [R57] Dos grupos (selección y botones) para que la fila salte de línea entera cuando la columna es estrecha.
+                  [PW1, 10/12/2026] Compuesto, el chip de morro, BOX en el color del compuesto y «Seguir» como botón secundario. */}
               <div className={styles.orderRow}>
                 <Segmented compact label={`Compuesto para ${p.driver.code}`} name={`compuesto-${p.id}`} value={compound}
                   disabled={!available || locked} onChange={value => setCompoundFor(p.id, value)}
                   options={TIRE_COMPOUNDS.map(c => ({ value: c, label: COMPOUND_STYLES[c].name, content: <CompoundBadge compound={c} size={24} detail="selección para la orden" /> }))} />
+                <NoseChip checked={Boolean(noses[p.id])} disabled={!available || locked} onToggle={() => setNoses(n => ({ ...n, [p.id]: !n[p.id] }))} />
                 <span className={styles.orderActions}>
-                  <button disabled={!available || locked} onClick={() => {
-                    void send({ kind: 'box', carId: p.id, compound, ...(noses[p.id] ? { nose: true } : {}) }).then(ack => setFeedbackFor(p.id, ack.ok ? '' : 'Rechazada'));
-                  }}>{order?.status === 'accepted' ? 'Actualizar' : 'BOX'}</button>
-                  <label title="Cambiar también el morro en la parada"><input type="checkbox" disabled={!available || locked} checked={Boolean(noses[p.id])}
-                    onChange={() => setNoses(n => ({ ...n, [p.id]: !n[p.id] }))} />Morro</label>
-                  <button disabled={!available || (order?.status !== 'accepted' && !showPlan)} title="Anular la parada y seguir en pista" onClick={() => {
+                  <button type="button" data-box={boxState} className={styles.boxButton} disabled={!available || locked} title={boxTitle}
+                    style={{ '--compuesto': COMPOUND_STYLES[boxCompound].color } as React.CSSProperties} onClick={() => {
+                    void send(boxOrder(p.id, compound, Boolean(noses[p.id]))).then(ack => setFeedbackFor(p.id, ack.ok ? '' : 'Rechazada'));
+                  }}>
+                    {boxState === 'pedir' ? <span className={styles.boxTyre} data-letter={COMPOUND_STYLES[compound].letter} aria-hidden="true" /> : <Check size={18} aria-hidden="true" />}
+                    <span className={styles.boxWord}>{boxWord}</span><span className={styles.boxName}> · {BOX_NAME[boxCompound]}</span>
+                  </button>
+                  <button type="button" className={styles.seguir} disabled={!available || (order?.status !== 'accepted' && !showPlan)} title="Anular la parada y seguir en pista" onClick={() => {
                     void send({ kind: 'cancelBox', carId: p.id }).then(ack => setFeedbackFor(p.id, ack.ok ? '' : 'No cancelable'));
                   }}>Seguir</button>
                 </span>

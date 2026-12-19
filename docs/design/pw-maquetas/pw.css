@@ -1,0 +1,100 @@
+/* [Sprint 19, maquetas del 10/12/2026] Estilo común de las maquetas de «Pantallas con efecto wow» (PW1 a PW8): el sistema
+   «Cartel de carrera» del juego (negro y rojo, condensada cursiva en los títulos, esquinas rectas, cortes en diagonal) con
+   los tokens de src/index.css. Lo que se toca mide 44 px y ningún texto baja de 14 px. */
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('../../../public/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; src: url('../../../public/fonts/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; src: url('../../../public/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url('../../../public/fonts/barlow-condensed-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../../../public/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url('../../../public/fonts/barlow-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'F-Uno Titular'; src: url('../../../public/fonts/barlow-condensed-800i.woff2') format('woff2'); }
+
+:root {
+  --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --panel-3: #222; --line: #2a2a2a; --line-strong: #3d3d3d;
+  --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --accion-hover: #ff1a0f; --accion-oscuro: #8f0400; --foco: #5aa9ff;
+  --positivo: #57d9a3; --negativo: #ff9b8a; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff;
+  --font-ui: 'Barlow', system-ui, sans-serif; --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-titular: 'F-Uno Titular', 'Barlow Condensed', sans-serif;
+  --corte: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  --corte-s: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  /* Compuestos, como en src/utils/compounds.ts */
+  --k-s: #e10600; --k-m: #ffd700; --k-h: #ffffff; --k-i: #22c55e; --k-w: #3b82f6;
+  /* Equipo inventado de la maqueta (Escudería Brava): rojo y blanco */
+  --equipo: #d7263d; --equipo-2: #f4f4f4;
+  --t-rapido: 150ms; --t-medio: 250ms; --t-lento: 400ms;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 16px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input { font: inherit; color: inherit; }
+
+.ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ico.l { width: 22px; height: 22px; }
+.ico.s { width: 15px; height: 15px; }
+
+.kicker { font-family: var(--font-datos); font-weight: 700; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+.titular { font-family: var(--font-titular); text-transform: uppercase; line-height: .92; letter-spacing: 0; }
+.datos { font-family: var(--font-datos); font-weight: 700; }
+.muted { color: var(--text-2); }
+.dim { color: var(--text-3); }
+.num { font-family: var(--font-datos); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Botones */
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 30px; background: var(--accion); color: #fff;
+  clip-path: var(--corte); font-family: var(--font-titular); font-size: 20px; text-transform: uppercase; letter-spacing: .03em; }
+.ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong);
+  background: rgba(16,16,16,.75); font-family: var(--font-datos); font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; }
+.danger { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; background: transparent; color: #ff5a4f;
+  border: 1px solid #ff5a4f; font-family: var(--font-datos); font-weight: 800; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Paneles con el filo rojo arriba */
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); }
+.card { background: var(--panel-2); border: 1px solid var(--line); }
+
+/* Control segmentado del juego, con icono y color por opción */
+.seg { display: inline-flex; border: 1px solid var(--line-strong); background: #0b0b0b; }
+.seg button { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px var(--font-datos);
+  letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); position: relative; transition: background var(--t-rapido), color var(--t-rapido); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: #fff; color: #000; }
+
+/* Compuestos: el pirulí del neumático */
+.tyre { --k: var(--k-m); width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--k); display: inline-grid; place-items: center;
+  font: 800 13px var(--font-datos); color: var(--k); background: #111; flex-shrink: 0; }
+.tyre.s { --k: var(--k-s); } .tyre.m { --k: var(--k-m); } .tyre.h { --k: var(--k-h); } .tyre.i { --k: var(--k-i); } .tyre.w { --k: var(--k-w); }
+
+/* Chip que se enciende (toggle) */
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); background: #0d0d0d; transition: all var(--t-medio); }
+.chip.on { color: #fff; border-color: var(--info); background: rgba(90,169,255,.14); box-shadow: 0 0 0 1px var(--info) inset, 0 0 18px rgba(90,169,255,.35); }
+
+/* Interruptor */
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.switch i { width: 44px; height: 24px; border-radius: 999px; background: #2a2a2a; border: 1px solid var(--line-strong); position: relative; transition: background var(--t-medio); }
+.switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #bbb; transition: transform var(--t-medio); }
+.switch.on { color: #fff; }
+.switch.on i { background: var(--positivo); border-color: var(--positivo); }
+.switch.on i::after { transform: translateX(20px); background: #fff; }
+
+/* Medidores */
+.meter { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font: 700 15px var(--font-datos); }
+.meter b { height: 8px; background: #262626; position: relative; overflow: hidden; }
+.meter b::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 50%); background: var(--c, var(--positivo)); }
+
+/* Ventana de confirmación */
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.62); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.dialogo { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--line-strong); border-top: 3px solid var(--accion); padding: 26px 26px 22px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: entra .35s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Etiqueta de la maqueta (para saber qué captura es cuál) */
+.mk-tag { position: fixed; right: 10px; bottom: 10px; z-index: 90; font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-3); background: rgba(0,0,0,.7); border: 1px solid var(--line); padding: 4px 10px; pointer-events: none; }
+.nota { font: 600 14px var(--font-datos); letter-spacing: .04em; color: var(--aviso); }
+.mk-tag { display: none; } /* tapaba contenido; las capturas ya llevan el nombre de cada pantalla */
+
+/* Entradas con retraso, como el panel del menú */
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.in { animation: entra .55s calc(var(--i, 0) * 80ms + 120ms) cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pulso { 0% { box-shadow: 0 0 0 0 var(--glow, rgba(255,255,255,.55)); } 100% { box-shadow: 0 0 0 16px rgba(255,255,255,0); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition: none !important; } }

@@ -1,29 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Play } from '../icons';
 import { calendarFor, DEFAULT_SEASON_YEAR, fastestLapPoint, SEASON_YEARS } from '../data/calendar';
-import { DRIVERS } from '../data/drivers';
 import { driverSheetFor, lineupFor, teamFormFor } from '../data/seasons';
+import { portraitsFor } from '../data/seasonPortraits';
 import { TEAMS } from '../data/teams';
 import { DEFAULT_CAREER_NAME, teamDifficulty } from '../simulation/Career';
 import { initialLevel } from '../simulation/Facilities';
 import { formatMoney, startBalance } from '../simulation/Finance';
 import { SAVE_NAME_MAX } from '../simulation/SaveGame';
+import { premadePortrait, preloadPortraits } from '../renderer/carPortraitFiles';
+import { preloadLoaderImages } from '../utils/carLoading';
 import { supportsWebGL } from './CarShowcase';
 import { F1CarSilhouette } from './F1CarSilhouette';
-import { Pips } from './FacilitiesPanel';
+import { Pips } from './Pips';
 import s from './Screens.module.css';
 
 /** Equipos ordenados del coche más rápido al más lento. */
 const TEAM_ORDER = Object.values(TEAMS).sort((a, b) => b.carPerformance - a.carPerformance);
-
-/** [TL3] Retrato de cada equipo un año: su primer piloto de entonces y la clave del retrato (equipo y año). */
-function portraitsFor(year: number): { id: string; number: number; key: string }[] {
-  const lineup = lineupFor(year);
-  return TEAM_ORDER.map(team => {
-    const first = Object.keys(lineup).find(id => lineup[id] === team.id);
-    return { id: team.id, number: (first && driverSheetFor(first, year)?.number) || (DRIVERS[team.drivers[0]]?.number ?? 1), key: `${team.id}-${year}` };
-  });
-}
 
 /** [TL2] Lo que dice la tarjeta de un equipo el año elegido: sus pilotos, su dificultad y su motor. */
 export function teamCard(teamId: string, year: number): { drivers: string[]; names: string[]; difficulty: 'Baja' | 'Media' | 'Alta'; engine: string } {
@@ -45,20 +38,30 @@ export function NewCareerScreen({ onStart, onBack }: { onStart: (teamId: string,
   // [TL1] Año en que empieza la carrera: cada temporada tiene el calendario de su año.
   const [startYear, setStartYear] = useState<number>(DEFAULT_SEASON_YEAR);
   const [name, setName] = useState(DEFAULT_CAREER_NAME);
-  // Retratos 3D de los diez coches: se generan una vez por año, bajo demanda; sin WebGL quedan las siluetas.
-  // [TL3] Cada año, con la librea de ese año.
-  const [portraits, setPortraits] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!supportsWebGL()) return;
-    let cancelled = false;
+  // Retratos de los diez coches; sin retrato, la silueta. [TL3] Cada año, con la librea de ese año.
+  // [PW2, 10/12/2026] Los de serie van ya hechos dentro del juego (carPortraitFiles.ts):
+  // - salen en el primer pintado y al cambiar de año, sin WebGL ni espera;
+  // - al abrir la pantalla se precargan los de los cuatro años;
+  // - si alguno no coincide (una livery cambiada sin rehacer los retratos), se hace en el momento con el 3D, como antes.
+  const base = import.meta.env.BASE_URL;
+  const jobs = useMemo(() => {
     const form = teamFormFor(startYear);
-    const jobs = portraitsFor(startYear).map(job => ({ ...job, livery: form[job.id]?.livery, year: startYear }));
+    return portraitsFor(startYear).map(job => ({ ...job, livery: form[job.id]?.livery, year: startYear }));
+  }, [startYear]);
+  const [made, setMade] = useState<Record<string, string>>({});
+  const portraits = useMemo<Record<string, string>>(() => Object.fromEntries(jobs.map(job => [job.id, premadePortrait(job, base) ?? made[job.key] ?? ''])), [jobs, made, base]);
+  // [PW2] Y la silueta de la carga del estudio, que sale justo después.
+  useEffect(() => { preloadPortraits(base); preloadLoaderImages(base); }, [base]);
+  useEffect(() => {
+    const missing = jobs.filter(job => !premadePortrait(job, base));
+    if (!missing.length || !supportsWebGL()) return;
+    let cancelled = false;
     import('../renderer/carPortraits3d').then(async ({ buildCarPortraits, carPortrait }) => {
-      await buildCarPortraits(jobs, import.meta.env.BASE_URL);
-      if (!cancelled) setPortraits(Object.fromEntries(jobs.map(job => [job.id, carPortrait(job.id, job.key) ?? ''])));
+      await buildCarPortraits(missing, base);
+      if (!cancelled) setMade(previous => ({ ...previous, ...Object.fromEntries(missing.map(job => [job.key, carPortrait(job.id, job.key) ?? ''])) }));
     }).catch(() => { /* sin modelo: se quedan las siluetas */ });
     return () => { cancelled = true; };
-  }, [startYear]);
+  }, [jobs, base]);
   const team = TEAMS[teamId];
   return (
     <div className={s.screen} style={{ ['--c' as string]: team.color }}>

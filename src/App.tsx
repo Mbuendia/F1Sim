@@ -1,14 +1,24 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
-import { RacePlanScreen } from './components/RacePlanScreen';
+
 import { planOrders, type CarPlan } from './utils/racePlan';
 import { isFirstRunDone } from './settings/firstRun';
-import { browserSettingsStorage } from './settings/graphics';
+import { browserSettingsStorage, readRaceView } from './settings/graphics';
+import { markPresented, presentationKey, readPresentationOn, shouldPresent, wasPresented, writePresentationOn } from './settings/presentation';
+import { readPreRaceOn } from './settings/preRace';
+import { firstCornerT, gridFacts, interviewCaption, intervieweeFor, interviewLines, preRaceScript, preRaceShown, type GridFacts, type InterviewLine } from './simulation/PreRace';
+import { radioModel, startRadioShown } from './simulation/StartRadio';
+import type { StartRadioChoice } from './components/StartRadioScreen';
+import type { StartMode, WarmMode } from './simulation/StartDecisions';
+import { prefetchPreRacePack } from './scene3d/preRacePack';
+import { createPreRaceRun, type PreRaceRun } from './scene3d/preRaceRun';
 import { LeaveRaceDialog } from './components/LeaveRaceDialog';
 import { ResumeRaceBanner } from './components/ResumeRaceBanner';
 import { saveFreeRace, loadFreeRace, clearFreeRace, resumeSummary, type FreeRaceResume } from './simulation/RaceResume';
 import { useLeaveGuard } from './utils/leaveRace';
+import { MAX_RACE_SPEED, pauseSavedRace, raceKeySpeed } from './utils/raceSpeeds';
+import { MULTIPLAYER_LIMITS } from './engine/limits';
 import { LapCounter } from './components/LapCounter';
-import { defaultPlayerLivery, withPlayerLivery } from './data/playerLivery';
+import { defaultPlayerLivery, withPlayerLivery, withSponsors } from './data/playerLivery';
 import { identityAccent, renameTeam, shortNameOf, withIdentity } from './data/teamIdentity';
 import type { TeamIdentity } from './data/teamIdentity';
 import { RotateNotice } from './components/RotateNotice';
@@ -21,17 +31,19 @@ import { FreeRaceWizard } from './components/FreeRaceWizard';
 import { firstDriverOf } from './freeRace/freeRace';
 import { StintTimeline } from './components/StintTimeline';
 import { QualifyingLive } from './components/QualifyingLive';
-import { PracticePanel } from './components/PracticePanel';
+
 import { SpyPanel } from './components/SpyPanel';
 import { AUDIO_LEVELS, AUDIO_LEVEL_LABEL, AUDIO_STORAGE_KEY, AudioEngine, parseAudioLevel } from './audio/AudioEngine';
 import { soundCredits, soundsBetween } from './audio/sounds';
+import { MUSIC_LEVELS, MUSIC_STORAGE_KEY, musicLoader, musicScene, parseMusicLevel } from './audio/music';
 import type { AudioSnapshot } from './audio/sounds';
 import { connectRadioAudio } from './radio/voice/runtime';
 import { engineerPoint, hireStaff, staffEffects } from './simulation/Staff';
 import { canSpy, runSpy, settleSpy } from './simulation/Spy';
 import type { SpyLevel } from './simulation/Spy';
-import { allSetups, practiceTyres, runPractice } from './simulation/Practice';
-import type { PracticeProgram } from './simulation/Practice';
+import { allSetups, practiceLifeFactors, practiceTyres, remainingSessions, runPracticeSession, sessionsDone, withSpyPace } from './simulation/Practice';
+import type { PlanSuggestion, PracticeProgram, PracticeResult, SlickCompound } from './simulation/Practice';
+import { streamSeed } from './simulation/Random';
 import { advanceAutoRace, startAutoRace } from './simulation/AutoRace';
 
 /** Paso fijo del motor en una carrera que se ve (s). */
@@ -115,17 +127,34 @@ import { GameMenu } from './components/GameMenu';
 import { HubHome } from './components/HubHome';
 import { RoundReportScreen } from './components/RoundReportScreen';
 import { ROUND_REPORT_KEY, buildRoundReport, parseRoundReport } from './simulation/RoundReport';
-import { WinterScreen } from './components/WinterScreen';
+// [PW7] La pantalla del invierno se baja al llegar (con el dibujo del casco, fuera del paquete principal).
+const WinterScreen = lazy(() => import('./components/WinterScreen'));
+import { HelmetsContext } from './components/HelmetsContext';
 import { WINTER_KEY, parseWinter } from './simulation/Winter';
 import type { WinterReport } from './simulation/Winter';
 import { ageAttributes } from './simulation/Aging';
 import type { RoundReport } from './simulation/RoundReport';
 import { ATTRIBUTE_LABEL } from './simulation/DriverDevelopment';
 import type { AttributeKey } from './simulation/DriverDevelopment';
-import { RaceWeekendPanel } from './components/RaceWeekendPanel';
-import { RaceFormatSelect } from './components/RaceFormatSelect';
+// [GP1] El fin de semana (sesiones, libres y salida), el diálogo del formato y su columna (objetivo y juegos) se bajan al
+// abrirlos, fuera del paquete principal.
+const RaceWeekendPanel = lazy(() => import('./components/RaceWeekendPanel'));
+const WeekendFormatDialog = lazy(() => import('./components/WeekendFormatDialog'));
+const CircuitPresentation = lazy(() => import('./components/CircuitPresentation'));
+const WeekendSide = lazy(() => import('./components/WeekendSide'));
+// [GP4, 12/12/2026] El plan de carrera se carga aparte (antes de la salida y desde el debrief de los libres).
+const RacePlanScreen = lazy(() => import('./components/RacePlanScreen'));
+// [GP5, 17/12/2026] La previa en la parrilla (tras el plan, antes del semáforo) se carga aparte; su parrilla viva, también.
+const PreRaceScreen = lazy(() => import('./components/PreRaceScreen'));
+// [GP6] La radio del ingeniero y el panel de la vuelta de formación, cargados aparte.
+const StartRadioScreen = lazy(() => import('./components/StartRadioScreen'));
+const FormationPanel = lazy(() => import('./components/FormationPanel'));
+// [GP3, 11/12/2026] Los libres sesión a sesión: sus pantallas se cargan aparte.
+const PracticePanel = lazy(() => import('./components/PracticePanel'));
+const PracticeSession = lazy(() => import('./components/PracticeSession'));
 import managementStyles from './components/Management.module.css';
-import { pendingDecisions, weekendSessions } from './simulation/Hub';
+import { FORMAT_CHOICES, formatLocked, pendingDecisions, weekendSessions, weekendViewOpen } from './simulation/Hub';
+import { gpObjective } from './simulation/Board';
 import type { HubSection } from './simulation/Hub';
 import { DEFAULT_ACCENT, teamAccent } from './data/teamAccents';
 import { CAREER_NAME_KEY, DEFAULT_CAREER_NAME, careerDriver, hasStoredCareer, newCareer } from './simulation/Career';
@@ -156,7 +185,7 @@ import { loopholeById } from './data/loopholes';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
 import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
-import { carryTyres, isSprintVenue, podiumHomeLabel, sprintLaps, sprintWeekendTyres } from './simulation/Weekend';
+import { carryTyres, isSprintVenue, podiumHomeLabel, sprintLaps, sprintWeekendTyres, weekendTyres } from './simulation/Weekend';
 import { quickCars, quickRace } from './simulation/QuickSim';
 import type { SeasonState, SeasonSummary, SettledCareer } from './simulation/Season';
 import { SeasonEndScreen } from './components/SeasonEndScreen';
@@ -179,7 +208,7 @@ import { emptyChampionship, parseChampionship, CHAMPIONSHIP_STORAGE_KEY } from '
 import type { ChampionshipState } from './simulation/Championship';
 import { createSnapshot, restoreSnapshot } from './simulation/Snapshot';
 import { AUTOSAVE_ID, AUTOSAVE_LABEL, SaveStore, createSave, exportSave, importSave, savedManagement, savedRaceCounts, savedSeason, savedSeasonWithYear, summarize } from './simulation/SaveGame';
-import { MANAGEMENT_STORAGE_KEY, parseManagement, startManagement } from './simulation/Management';
+import { fixedRoundNet, MANAGEMENT_STORAGE_KEY, parseManagement, startManagement, withHelmet, withPlacedSponsors } from './simulation/Management';
 import type { ManagementState } from './simulation/Management';
 import { aiDevelopPaying, aiReplaceComponents, buyComponent, buyProject, componentCost, projectCost, projectLeadTime, projectShortfall, raceDamages, refundComponent } from './simulation/Costs';
 import { aiInvestFacilities, benchHazard, gainOf, levelOf, maxProjects, simulatorBonus, startWork } from './simulation/Facilities';
@@ -258,6 +287,9 @@ const CAMERA_LABELS: Record<string, string> = {
 /** [PF8, LCP] `startAt`: la portada la pinta Root antes de cargar el juego; al pulsar «Jugar», App empieza en el menú. */
 /** [MD21] El pueblo del circuito para los titulares (Montmeló, Monza, Silverstone…). */
 const townOf = (circuitId: string | undefined) => (circuitId ? OFFICIAL_CIRCUITS[circuitId]?.location.split(',')[0] : undefined);
+/** [GP1] Objetivo que la junta fija para una ronda de la temporada: siempre el mismo para la misma ronda. */
+const roundObjective = (management: ManagementState, season: SeasonState, round: number | null | undefined) =>
+  (round ? gpObjective({ teamId: management.playerTeamId, objective: management.board.objective, round, year: seasonYear(season) }) : undefined);
 
 /**
  * [MD21] Lo que una portada de El Pit Diario saca de la partida: la última rueda de prensa del año, la votación (en la
@@ -312,6 +344,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [newsReopen, setNewsReopen] = useState<string | null>(null);
   // [TL6] Al crear la carrera, después de tu librea, la presentación de la temporada.
   const [openingPresentation, setOpeningPresentation] = useState(false);
+  // [PW5] Tras tu livery sale solo tu coche; «Ver la presentación» enseña los 10.
+  const [allCars, setAllCars] = useState(false);
   const [winter, setWinter] = useState<WinterReport | null>(() => { try { return parseWinter(localStorage.getItem(WINTER_KEY)); } catch { return null; } });
   const showWinter = useCallback((report: WinterReport | null) => {
     setWinter(report);
@@ -356,12 +390,14 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [management, setManagement] = useState<ManagementState>(() => {
     const teamId = (DRIVERS[selectedDriverId] ?? DRIVERS.alonso).teamId;
     try {
-      return parseManagement(localStorage.getItem(MANAGEMENT_STORAGE_KEY), teamId, parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)).length + 1, newRaceSeed());
+      return withPlacedSponsors(parseManagement(localStorage.getItem(MANAGEMENT_STORAGE_KEY), teamId, parseArchive(localStorage.getItem(SEASONS_STORAGE_KEY)).length + 1, newRaceSeed()));
     } catch { return startManagement(teamId, 1, newRaceSeed()); }
   });
   const saveManagement = useCallback((next: ManagementState) => {
-    setManagement(next);
-    try { localStorage.setItem(MANAGEMENT_STORAGE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
+    // [PW5] Tu livery lleva siempre los patrocinadores firmados en su sitio (se colocan solos por lo que pagan).
+    const placed = withPlacedSponsors(next);
+    setManagement(placed);
+    try { localStorage.setItem(MANAGEMENT_STORAGE_KEY, JSON.stringify(placed)); } catch (e) { console.error(e); }
   }, []);
   // [T4.7] Plantilla de la temporada: cada piloto con el equipo de su contrato. La carrera libre usa la de partida.
   // [T4.8] Si un reserva sustituye a un titular en la próxima ronda, ese asiento lleva su nombre, su código y su nivel.
@@ -544,6 +580,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   /** Setups de los pilotos del equipo del jugador (los rivales corren con el de referencia). */
   // [T4.13] Programa de cada piloto en los entrenamientos libres (por defecto, buscar el setup).
   const [practicePrograms, setPracticePrograms] = useState<Record<string, PracticeProgram>>({});
+  // [GP3] Compuesto de la tanda larga de cada piloto y la sesión de libres que se está viendo (el resumen en pista).
+  const [practiceCompounds, setPracticeCompounds] = useState<Record<string, SlickCompound>>({});
+  const [practiceView, setPracticeView] = useState<{ round: number; session: number; atEnd: boolean } | null>(null);
   const playerSetups = useMemo(() => {
     return Object.fromEntries(playerDriverIds(roster, selectedDriverId).map(id => [id, normalizeSetup(setups[id])]));
   }, [setups, selectedDriverId, roster]);
@@ -555,6 +594,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       return sprintPending(parseChampionship(localStorage.getItem(CHAMPIONSHIP_STORAGE_KEY)), parseSeason(localStorage.getItem(SEASON_STATE_KEY))) ? 'sprint' : 'directo';
     } catch { return 'directo'; }
   });
+  // [GP1] Qué enseña la pestaña Fin de semana en la ronda que toca (el fin de semana o el calendario) y si se está
+  // eligiendo el formato.
+  const [weekendView, setWeekendView] = useState<{ round: number; open: boolean } | null>(null);
+  // [GP2] Presentación del circuito abierta (ronda y circuito).
+  const [circuitShow, setCircuitShow] = useState<{ round: number; circuitId: string } | null>(null);
+  const [formatAsk, setFormatAsk] = useState(false);
   const [qualifying, setQualifying] = useState<QualifyingResult | null>(null);
   /** [N9] En una carrera compartida, la salida a pista se anuncia al acabar la clasificación (el motor arranca antes). */
   const qualifyingRef = useRef(qualifying);
@@ -605,12 +650,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     radioLevel.current = AUDIO_LEVELS[audioLevel];
     try { localStorage.setItem(AUDIO_STORAGE_KEY, String(audioLevel)); } catch { /* sin almacenamiento */ }
   }, [audio, audioLevel]);
+  // [AV3] Música de menú, previa, podio y final de temporada, con su propio volumen (Baja por defecto) por encima del
+  // sonido: solo suena con el sonido encendido y tras una interacción, nunca en carrera; el reproductor se carga aparte.
+  const music = useMemo(() => musicLoader(import.meta.env.BASE_URL), []);
+  const [musicLevel, setMusicLevel] = useState(() => { try { return parseMusicLevel(localStorage.getItem(MUSIC_STORAGE_KEY)); } catch { return 1; } });
+  useEffect(() => { try { localStorage.setItem(MUSIC_STORAGE_KEY, String(musicLevel)); } catch { /* sin almacenamiento */ } }, [musicLevel]);
   useEffect(() => {
-    const unlock = () => audio.unlock();
+    const unlock = () => { audio.unlock(); music.unlock(); };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
-    return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); audio.dispose(); };
-  }, [audio]);
+    return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); audio.dispose(); music.dispose(); };
+  }, [audio, music]);
 
   // Race flags & Safety Car & DNF & Luck D20 state
   const [raceFlagState, setRaceFlagState] = useState<RaceFlagState>('green');
@@ -774,6 +824,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [MJ11, 20/11/2026] El plan de carrera se abre antes de la vuelta de formación (no al simular el Gran Premio): «A la parrilla»
   // manda el plan de cada coche al motor y da la salida.
   const [planOpen, setPlanOpen] = useState(false);
+  // [GP4] El plan de carrera abierto desde el debrief de los libres, para verlo y guardarlo antes de la clasificación.
+  const [planPreview, setPlanPreview] = useState(false);
   const autoStartingRef = useRef(false);
 
   const handleResetRace = useCallback(() => {
@@ -917,44 +969,79 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
    * [T4.13] Entrenamientos libres de la ronda que toca: se resuelven sin pista con las vueltas de referencia del motor en
    * ese circuito. Suman kilómetros a los componentes de todos y dejan anotados los juegos gastados y el setup de los rivales.
    */
+  /** [GP3] Los coches de los libres en ese circuito (o los de un equipo), con la vuelta del motor con cada setup posible. */
+  const practiceDrivers = useCallback((circuitId: string, teamId?: string) => {
+    simulation.setCircuit(circuitId);
+    const raceIndex = grandsPrixRun(championship);
+    simulation.setTechnicalUpgrades(Object.fromEntries(Object.values(roster).map(d => [d.id, upgradesFor(program, d.teamId, d.id, raceIndex)])));
+    const options = allSetups();
+    return simulation.cars.filter(car => !teamId || car.driver.teamId === teamId).map(car => ({
+      driverId: car.driver.id, code: car.driver.code, teamId: car.driver.teamId, simulatorLevel: levelOf(management.facilities, car.driver.teamId, 'simulador'),
+      lapTable: simulation.setupLapTable(car.driver.id, options), tyreWear: car.technical?.tyreWear ?? 1,
+      strategyBonus: staffEffects(management.staff, car.driver.teamId).practiceMargin,
+      // [MD16] Los días de neumáticos de la pretemporada (solo tu equipo, en los 4 primeros Grandes Premios).
+      tyreBonus: car.driver.teamId === management.playerTeamId ? preseasonNow(challengeRef.current, seasonYear(season), raceIndex).tyreLaps : 0,
+    }));
+  }, [simulation, championship, roster, program, management, season]);
+
+  /**
+   * [GP3, 11/12/2026] La sesión de libres que toca (FP1, FP2 o FP3), con el programa de cada piloto y el setup que lleva
+   * cada coche: la de setup deja montado su ajuste, y sus kilómetros y su juego se suman. Abre el resumen de la sesión.
+   */
   const handleRunPractice = useCallback(() => {
     const round = nextRound(championship, season);
     // [LU1] Con una carrera en pausa, la copia de la pestaña es esa carrera: no se toca.
-    if (mode !== 'career' || !round || practiceFor(season, round.round) || suspendedRef.current) return;
-    simulation.setCircuit(round.circuitId);
-    const raceIndex = grandsPrixRun(championship);
-    simulation.setTechnicalUpgrades(Object.fromEntries(Object.values(roster).map(d => [d.id, upgradesFor(program, d.teamId, d.id, raceIndex)])));
-    const setups = allSetups();
+    if (mode !== 'career' || !round || suspendedRef.current) return;
+    const previous = practiceFor(season, round.round);
+    if (previous && remainingSessions(previous) === 0) return;
+    const drivers = practiceDrivers(round.circuitId);
     const mine = playerDriverIds(roster, selectedDriverId);
-    const result = runPractice({
+    const next = runPracticeSession({
       round: round.round, seed: challengeRef.current ? challengeSeed(challengeRef.current.seed, `libres-${seasonYear(season)}-${round.round}`) : newRaceSeed(), sprintWeekend: isSprintVenue(round.circuitId), lapLengthMeters: simulation.activeTrack.lapLengthMeters, circuitId: round.circuitId,
       programs: Object.fromEntries(mine.map(id => [id, practicePrograms[id] ?? 'setup'])),
-      drivers: simulation.cars.map(car => ({
-        driverId: car.driver.id, code: car.driver.code, teamId: car.driver.teamId, simulatorLevel: levelOf(management.facilities, car.driver.teamId, 'simulador'),
-        lapTable: simulation.setupLapTable(car.driver.id, setups), tyreWear: car.technical?.tyreWear ?? 1,
-        strategyBonus: staffEffects(management.staff, car.driver.teamId).practiceMargin,
-        // [MD16] Los días de neumáticos de la pretemporada (solo tu equipo, en los 4 primeros Grandes Premios).
-        tyreBonus: car.driver.teamId === management.playerTeamId ? preseasonNow(challengeRef.current, seasonYear(season), raceIndex).tyreLaps : 0,
-      })),
-    });
-    saveSeason(withPractice(season, result));
-    saveComponents(addDistance(components, Object.values(result.km)[0] ?? 0));
-  }, [championship, season, mode, simulation, roster, program, selectedDriverId, practicePrograms, management, saveSeason, saveComponents, components]);
+      compounds: practiceCompounds,
+      setups: Object.fromEntries(mine.map(id => [id, normalizeSetup(setups[id])])),
+      drivers,
+    }, previous);
+    saveSeason(withPractice(season, next));
+    saveSetups({ ...setups, ...next.setups });
+    const kmBefore = previous ? Object.values(previous.km)[0] ?? 0 : 0;
+    saveComponents(addDistance(components, Math.max(0, (Object.values(next.km)[0] ?? 0) - kmBefore)));
+    setPracticeView({ round: round.round, session: sessionsDone(next), atEnd: false });
+  }, [championship, season, mode, simulation, roster, selectedDriverId, practicePrograms, practiceCompounds, setups, saveSetups, practiceDrivers, saveSeason, saveComponents, components]);
+  const finishPracticeView = useCallback(() => setPracticeView(view => (view ? { ...view, atEnd: true } : view)), []);
+  const closePracticeView = useCallback(() => setPracticeView(null), []);
+
+  /** [GP3] «Usar este plan» del debrief: el plan de carrera arrancará con él. */
+  const handleUsePlan = useCallback((plan: PlanSuggestion) => {
+    const practice = practiceFor(season, nextRound(championship, season)?.round);
+    if (practice) saveSeason(withPractice(season, { ...practice, plan }));
+  }, [championship, season, saveSeason]);
+
+  /** [GP4] «Guardar el plan» desde el debrief: el plan de cada piloto queda para la carrera de esa ronda. */
+  const handleSavePlans = useCallback((plans: Record<string, PlanSuggestion>) => {
+    const practice = practiceFor(season, nextRound(championship, season)?.round);
+    if (practice) saveSeason(withPractice(season, { ...practice, plans: { ...practice.plans, ...plans } }));
+    setPlanPreview(false);
+  }, [championship, season, saveSeason]);
 
   /** [V9] Encarga un informe de espionaje de un equipo rival para la ronda que toca (hacen falta los libres hechos). */
   const handleSpy = useCallback((teamId: string, level: SpyLevel) => {
     const round = nextRound(championship, season)?.round;
     const practice = practiceFor(season, round);
     if (!practice || round === undefined || !canSpy(practice.spy ?? [], round, teamId)) return;
-    const report = runSpy({
+    // [GP3] El informe trae el ritmo de los espiados (a una vuelta y en tanda larga), con el setup que se ve en él.
+    const circuitId = practice.circuitId ?? nextRound(championship, season)?.circuitId;
+    const spied = circuitId && !suspendedRef.current ? practiceDrivers(circuitId, teamId) : [];
+    const report = withSpyPace(runSpy({
       round, seed: practice.seed, teamId, level,
       setups: Object.fromEntries(Object.values(roster).filter(driver => driver.teamId === teamId).map(driver => [driver.id, practice.rivalSetups[driver.id] ?? NEUTRAL_SETUP])),
-    });
+    }), Object.fromEntries(spied.map(driver => [driver.driverId, driver.lapTable])), circuitId, Object.fromEntries(spied.map(driver => [driver.driverId, driver.tyreWear])));
     const settled = settleSpy(management, report, TEAMS[teamId]?.shortName ?? teamId);
     if (!settled.ok) return;
     saveManagement(settled.management);
     saveSeason(withPractice(season, { ...practice, spy: [...(practice.spy ?? []), report] }));
-  }, [championship, season, roster, management, saveManagement, saveSeason]);
+  }, [championship, season, roster, management, saveManagement, saveSeason, practiceDrivers]);
 
   /** [R51] Visto el aviso de sanciones, empieza la carrera. */
   const handleContinueFromPenalties = useCallback(() => {
@@ -1185,12 +1272,76 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     applyCareer(settled);
   }, [applyCareer, championship, components, program, season, seasonArchive, management, playerCodes, development, saveDevelopment]);
 
+  // [GP5] La previa en la parrilla, entre el plan y el semáforo: en la carrera profesional y la libre, no en el multijugador
+  // ni con «No volver a verla» (Ajustes). El plan solo se abre al empezar una carrera, nunca al reanudarla.
+  const [preRace, setPreRace] = useState<{ run: PreRaceRun; facts: GridFacts; interview: InterviewLine[]; caption?: { name: string; role: string }; trackImage?: string; circuitName?: string } | null>(null);
+  const preRaceDoneRef = useRef<(() => void) | null>(null);
+  const finishPreRace = useCallback(() => { setPreRace(null); preRaceDoneRef.current?.(); preRaceDoneRef.current = null; }, []);
+  // Al salir de la carrera durante la previa, se cierra sin dar la salida.
+  useEffect(() => { if (currentView !== 'race') { setPreRace(null); preRaceDoneRef.current = null; } }, [currentView]);
+  const openPreRace = useCallback((): Promise<void> | null => {
+    const shown = preRaceShown({ mode: sharedRef.current ? 'multiplayer' : mode === 'career' ? 'career' : 'free', resumed: false, hidden: !readPreRaceOn(browserSettingsStorage()) });
+    const track = simulation.activeTrack, turn1T = firstCornerT(track.corners);
+    if (!shown || turn1T === null || !simulation.cars.some(c => playerCodes.includes(c.driver.code))) return null;
+    const facts = gridFacts({ weather: simulation.weather, rainChance: simulation.getForecast().rain15, lapLengthM: track.lapLengthMeters, turn1T,
+      cars: simulation.cars.map(c => ({ code: c.driver.code, name: `${c.driver.firstName} ${c.driver.lastName}`, grid: c.currentPosition, progress: c.progress, color: c.team.color, own: playerCodes.includes(c.driver.code), number: c.driver.number })) });
+    const round = mode === 'career' ? nextRound(championship, season)?.round ?? 1 : 1;
+    let seed = 2166136261;
+    for (const ch of `${simulation.circuitId}|${round}`) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+    const still = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const run = createPreRaceRun(preRaceScript(simulation.raceFormat === 'sprint' ? 'sprint' : 'gp'), round, seed >>> 0, still);
+    const circuit = OFFICIAL_CIRCUITS[simulation.circuitId];
+    const first = facts.cars[0];
+    // [GP5] Entre los tres primeros se entrevista a tu piloto; si no, al ingeniero de pista (tú). Solo en el Gran Premio.
+    const who = intervieweeFor(first?.grid ?? 1);
+    const caption = run.script.steps.some(s => s.shot === 'entrevista') ? interviewCaption(who, first?.name ?? '', first?.number) : undefined;
+    return new Promise<void>(resolve => {
+      preRaceDoneRef.current = resolve;
+      setPreRace({ run, facts, caption, interview: interviewLines({ driverName: first?.name ?? '', grid: first?.grid ?? 1, facts, who }),
+        trackImage: circuit ? `${import.meta.env.BASE_URL}circuits/minimal/${circuit.svgFile}` : undefined, circuitName: circuit?.name });
+    });
+  }, [simulation, playerCodes, mode, championship, season]);
+
+  // [GP5] Con el plan de carrera abierto se pide el paquete de la previa, para que al salir a la parrilla ya esté guardado.
+  useEffect(() => {
+    if (planOpen && !sharedRef.current && readPreRaceOn(browserSettingsStorage())) prefetchPreRacePack(import.meta.env.BASE_URL);
+  }, [planOpen]);
+
+  // [GP6, 18/12/2026] La radio del ingeniero: tras la previa (o tras el plan, sin previa) y antes de la vuelta de
+  // formación; en la carrera profesional y la libre, no en el multijugador ni al reanudar.
+  const [startRadio, setStartRadio] = useState<{ model: ReturnType<typeof radioModel>; teamColor?: string } | null>(null);
+  const startRadioDoneRef = useRef<((choices: StartRadioChoice[]) => void) | null>(null);
+  const finishStartRadio = useCallback((choices: StartRadioChoice[]) => { setStartRadio(null); startRadioDoneRef.current?.(choices); startRadioDoneRef.current = null; }, []);
+  useEffect(() => { if (currentView !== 'race') { setStartRadio(null); startRadioDoneRef.current = null; } }, [currentView]);
+  const openStartRadio = useCallback((): Promise<StartRadioChoice[]> | null => {
+    const shown = startRadioShown({ mode: sharedRef.current ? 'multiplayer' : mode === 'career' ? 'career' : 'free', resumed: false });
+    const track = simulation.activeTrack, turn1T = firstCornerT(track.corners);
+    const own = simulation.cars.filter(c => playerCodes.includes(c.driver.code));
+    if (!shown || !own.length) return null;
+    const grid = simulation.cars.filter(c => !c.pitLaneStart);
+    const facts = turn1T === null ? null : gridFacts({ weather: simulation.weather, rainChance: 0, lapLengthM: track.lapLengthMeters, turn1T,
+      cars: grid.map(c => ({ code: c.driver.code, name: c.driver.lastName, grid: c.currentPosition, progress: c.progress, color: c.team.color, own: playerCodes.includes(c.driver.code) })) });
+    const model = radioModel({
+      field: grid.map(c => ({ carId: c.id, code: c.driver.code, name: `${c.driver.firstName} ${c.driver.lastName}`, firstName: c.driver.firstName, number: c.driver.number,
+        teamId: c.team.id, teamName: c.team.shortName || c.team.name, grid: c.currentPosition, compound: c.tires.compound, raceCraft: c.driver.raceCraft,
+        consistency: c.driver.consistency, performance: c.team.carPerformance, own: playerCodes.includes(c.driver.code) })),
+      turn1M: g => facts?.cars.find(c => c.grid === g)?.turn1M ?? facts?.turn1M ?? 0,
+    });
+    return new Promise(resolve => { startRadioDoneRef.current = resolve; setStartRadio({ model, teamColor: own[0].team.color }); });
+  }, [simulation, playerCodes, mode]);
+
   // [MJ11, 20/11/2026] «A la parrilla»: el plan de cada coche (neumático de salida, paradas, ritmo o estratega) y la salida.
   const handlePlanConfirm = useCallback(async (plans: Record<number, CarPlan>) => {
     for (const [id, plan] of Object.entries(plans)) for (const order of planOrders(Number(id), plan)) await sendOrder(order);
     setPlanOpen(false);
+    // [GP5] Antes del semáforo, la previa (saltable); al acabar o saltarla, la salida.
+    const preRaceEnd = openPreRace();
+    if (preRaceEnd) await preRaceEnd;
+    // [GP6] La radio del ingeniero: salida y rival a vigilar de cada coche, antes de la vuelta de formación.
+    const radioEnd = openStartRadio();
+    if (radioEnd) for (const c of await radioEnd) await sendOrder({ kind: 'startChoice', carId: c.carId, mode: c.mode, watchCarId: c.watchCarId });
     await sendOrder({ kind: 'startSequence' });
-  }, [sendOrder]);
+  }, [sendOrder, openPreRace, openStartRadio]);
 
   const handleStartFormationLap = useCallback(() => {
     void sendOrder({ kind: lightState === 'grid-ready' ? 'confirmStart' : 'startSequence' });
@@ -1252,6 +1403,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           tyres: simulation.raceFormat === 'sprint' ? carryTyres(simulation.cars) : undefined,
           // [T4.2] Los accidentes y salidas de pista de la carrera se facturan a su equipo.
           damages: raceDamages(simulation.incidents, simulation.cars),
+          // [GP1] La junta juzga el Gran Premio con el objetivo que fijó para la ronda.
+          objective: roundObjective(management, season, nextRound(championship, season)?.round),
           // [T4.6] Y sus paradas cuentan para la estadística del equipo de boxes.
           stops: simulation.cars.flatMap(car => (car.pitStop.stopLog ?? []).filter(stop => stop.totalSec > 0).map(stop => ({ teamId: car.driver.teamId, serviceSec: stop.serviceSec }))),
         });
@@ -1337,7 +1490,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const gp = run('gp'), id = `sim_${Date.now()}`;
     const developed = developmentAfter(gp.result, gp.laps);
     saveDevelopment(developed);
-    const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: gp.result, format: 'gp', raceKm: gp.km, playerCodes });
+    const settled = settleRace(career, { counts: true, id, circuitId: round.circuitId, result: gp.result, format: 'gp', raceKm: gp.km, playerCodes, objective: roundObjective(management, season, round.round) });
     if (settled.winter && settled.management) saveDevelopment(ageAttributes(developed, Object.values(rosterOf(settled.management.contracts)), settled.management.ages));
     applyCareer(settled);
     // [MD4] Tras el Gran Premio, quizá un dilema.
@@ -1382,27 +1535,21 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
       if (e.key === 'Escape') {
         handleSelectCar(null);
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        handleSpeedChange(isPaused ? 1 : 0);
       } else if (e.key.toLowerCase() === 'c') {
         handleCycleCameraMode();
-      } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
-        const speedMap: Record<string, number> = {
-          '1': 1,
-          '2': 2,
-          '3': 4,
-          '4': 8,
-          '5': 16,
-          '6': 32
-        };
-        handleSpeedChange(speedMap[e.key]);
+      } else {
+        // [PW1, 10/12/2026] Teclas 1 a 4: ×1, ×2, ×4 y ×8 (el 5 y el 6 ya no hacen nada). En pausa, Espacio sigue a la
+        // velocidad que se llevaba (antes, siempre a ×1).
+        const speed = raceKeySpeed(e.key, isPaused, speedMultiplier);
+        if (speed === null) return;
+        if (e.key === ' ') e.preventDefault();
+        handleSpeedChange(speed);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentView, handleSelectCar, handleSpeedChange, isPaused, handleCycleCameraMode]);
+  }, [currentView, handleSelectCar, handleSpeedChange, isPaused, speedMultiplier, handleCycleCameraMode]);
 
 
   const goHomeRef = useRef(goHomeNow);
@@ -1436,17 +1583,45 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, []);
 
   noticeRef.current = pushNotice;
+  // [GP6] Lo que muestra el panel de la vuelta de formación (de la vista de equipo, una vez por segundo).
+  const formationCars = useMemo(() => {
+    if (sharedRef.current || !/^(formation-lap|grid-parking|grid-ready|lights-[1-5])$/.test(lightState)) return [];
+    return teamCars.flatMap(car => {
+      const view = ownView(car.id)?.start;
+      if (!view) return [];
+      const watch = view.watchCarId !== null ? cars.find(c => c.id === view.watchCarId)?.driver.code ?? null : null;
+      return [{ carId: car.id, code: car.driver.code, name: car.driver.lastName, grid: car.currentPosition, compound: car.tires.compound,
+        wheelsC: view.wheelsC, brakeC: view.brakeC, warm: view.warm as WarmMode, mode: view.mode as StartMode, watchCode: watch }];
+    });
+  }, [lightState, teamCars, ownView, cars]);
+  // [GP6] Lo que dice el ingeniero por radio (la salida elegida, la parada del rival vigilado), como aviso.
+  const radioSeen = useRef(new Set<string>());
+  useEffect(() => {
+    for (const car of teamCars) for (const r of ownView(car.id)?.start?.radio ?? []) {
+      const key = `${car.id}|${r.kind}|${r.timeSec}`;
+      if (radioSeen.current.has(key)) continue;
+      radioSeen.current.add(key);
+      pushNotice(r.kind === 'vigilado' ? 'warning' : 'info', `RADIO · ${car.driver.code}`, r.text);
+    }
+  }, [teamCars, ownView, pushNotice]);
+  useEffect(() => { if (currentView !== 'race') radioSeen.current.clear(); }, [currentView]);
   // [T4.16] El audio se calla fuera de la carrera, en pausa y con la página oculta; al salir de la carrera se libera.
   useEffect(() => {
     const sync = () => {
       radioQuiet.current = document.hidden || isPaused || currentView !== 'race';
       audio.setPaused(document.hidden || isPaused || currentView !== 'race');
+      music.setHidden(document.hidden);
     };
     sync();
     if (currentView !== 'race') { audio.dispose(); audioSeen.current = null; }
     document.addEventListener('visibilitychange', sync);
     return () => document.removeEventListener('visibilitychange', sync);
-  }, [audio, isPaused, currentView]);
+  }, [audio, music, isPaused, currentView]);
+  // [AV3] La pista de cada pantalla y el volumen de la música (sonido × música).
+  useEffect(() => {
+    music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null, podium: isFinished && podiumCars.length >= 3, seasonEnd: seasonEnd !== null }),
+      volume: AUDIO_LEVELS[audioLevel] * MUSIC_LEVELS[musicLevel] });
+  }, [music, currentView, preRace, isFinished, podiumCars, seasonEnd, audioLevel, musicLevel]);
 
   // El golpe de suerte de un rival no interrumpe: se aplica solo y queda como aviso. La modal es para los pilotos propios.
   const ownLuckEvent = activeLuckEvent && teamCars.some(car => car.id === activeLuckEvent.luckyCarId) ? activeLuckEvent : null;
@@ -1540,7 +1715,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     if (save.race) {
       const outcome = restoreSnapshot(simulation, save.race);
       if (!outcome.ok) return outcome.errors.slice(0, 3).join(' · ');
-      simulation.setSpeed(0);
+      pauseSavedRace(simulation); // [PW1] En pausa y, al seguir, como mucho a ×8 (las partidas de antes podían ir a ×16 o ×32).
     } else {
       simulation.setStartingGrid(null);
       simulation.setCircuit(OFFICIAL_CIRCUITS[save.selection.circuitId] ? save.selection.circuitId : 'barcelona');
@@ -1854,7 +2029,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       setSaveMessage({ tone: 'error', text: 'No se pudo recuperar la carrera libre guardada' });
       return;
     }
-    simulation.setSpeed(0);
+    pauseSavedRace(simulation); // [PW1] En pausa y, al seguir, como mucho a ×8.
     const selection = saved.selection;
     setMode('free');
     if (DRIVERS[selection.driverId]) setSelectedDriverId(selection.driverId);
@@ -2108,7 +2283,51 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const hubCrew = management.pitCrews.teams[management.playerTeamId];
   const hubWork = management.facilities.teams[management.playerTeamId]?.work;
   const sprintDone = Boolean(hubRound && season.weekend?.round === hubRound.round);
+  // [GP1] El fin de semana de la ronda que toca: el formato se elige al entrar y queda fijo al correr la primera sesión
+  // (los libres o el sprint). En directo no hay libres; con clasificación o sprint son la sesión que toca hasta hacerlos.
+  const practiceNow = hubRound ? practiceFor(season, hubRound.round) : null;
+  const weekendLocked = formatLocked(Boolean(practiceNow), sprintDone);
+  const weekendOpen = weekendViewOpen(weekendView, hubRound?.round ?? null, weekendLocked);
+  // [GP2] La presentación del circuito sale sola la primera vez que se entra al fin de semana de cada Gran Premio (si no ha
+  // empezado y no está desactivada); desde el fin de semana se pide siempre. Lo visto se guarda en el navegador.
+  const settingsStore = browserSettingsStorage();
+  const presentWeekend = (round: number, circuitId: string, started: boolean, replay = false) => {
+    const key = presentationKey(`${careerName}#${management.seed}`, seasonYear(season), round);
+    if (!shouldPresent({ on: readPresentationOn(settingsStore), seen: wasPresented(settingsStore, key), started, replay })) return;
+    markPresented(settingsStore, key);
+    setCircuitShow({ round, circuitId });
+  };
+  const closePresentation = useCallback(() => setCircuitShow(null), []);
+  const hubObjective = roundObjective(management, season, hubRound?.round) ?? null;
+  const showPractice = effectiveFormat !== 'directo' || Boolean(practiceNow);
+  // [GP3] Los libres son la sesión que toca mientras quede alguna (FP1, FP2, FP3; una en la sprint).
+  const practiceLeft = practiceNow ? remainingSessions(practiceNow) : null;
+  const practiceCurrent = showPractice && practiceLeft !== 0 && !sprintDone;
+  const practiceProgress = showPractice && hubRound ? { done: practiceNow ? sessionsDone(practiceNow) : 0, total: practiceNow?.sessions ?? (isSprintVenue(hubRound.circuitId) ? 1 : 3) } : undefined;
+  const teamOfDriver = Object.fromEntries(Object.values(roster).map(driver => [driver.id, driver.teamId]));
+  const teamLabel = (teamId: string) => shortNameOf(teamId, seasonForm(season));
+  // [GP3] Semilla de las vidas estimadas sin tanda larga: la misma en el debrief y en el plan de carrera de esa ronda.
+  const planSeed = (round: number, practice: PracticeResult | null) => practice?.seed ?? streamSeed(management.seed, `plan-${seasonYear(season)}-${round}`);
+  // [GP3] Los libres de la carrera que se corre (solo en la carrera profesional): el plan usa lo que dejaron.
+  const raceRound = mode === 'career' ? nextRound(championship, season) : null;
+  const raceRoundPractice = raceRound && raceRound.circuitId === simulation.circuitId ? practiceFor(season, raceRound.round) : null;
+  const racePractice = raceRound && raceRound.circuitId === simulation.circuitId ? { practice: raceRoundPractice, seed: planSeed(raceRound.round, raceRoundPractice) } : null;
+  const sprintFormat = effectiveFormat === 'sprint' || sprintDone;
   const teamDrivers = pairOf(management.contracts, management.playerTeamId).map(id => roster[id]).filter(Boolean);
+  // [GP4] El coche del garaje en el plan desde el debrief: el del equipo del jugador, con su livery.
+  const planTeam = simulation.cars.find(c => c.team.id === management.playerTeamId)?.team ?? hubTeam;
+  /** [GP4] Cabecera del Gran Premio en el plan de carrera: la ronda, su nombre y la línea del fin de semana (en carrera, la carrera es la de ahora). */
+  const planWeekendOf = (race: boolean) => {
+    if (!hubNext || !hubRound) return undefined;
+    const format = FORMAT_CHOICES.find(choice => choice.id === effectiveFormat)?.label;
+    const sessions = weekendSessions(effectiveFormat, sprintDone, showPractice ? practiceLeft === 0 : undefined, practiceProgress);
+    const at = sessions.findIndex(session => session.name === (simulation.raceFormat === 'sprint' ? 'Sprint' : 'Carrera'));
+    return {
+      kicker: `Ronda ${hubNext.round} de ${seasonRounds(season)}${format ? ` · ${format}` : ''}`,
+      title: hubCircuit?.officialGpName ?? hubNext.circuitName,
+      sessions: race ? sessions.map((session, i) => ({ ...session, done: i < at, current: i === at })) : sessions,
+    };
+  };
   const hub = mode === 'career' && hubTeam ? {
     teamName: shortNameOf(hubTeam.id, seasonForm(season)), accent: challenge?.identity ? identityAccent(challenge.identity) : teamAccent(hubTeam.id), seasonNumber: seasonArchive.length + 1, seasonYear: seasonYear(season), totalRounds: seasonRounds(season), round: hubRound?.round ?? null,
     kpis: [{ label: hubBalance < 0 ? 'deuda' : 'saldo', value: formatMoney(Math.abs(hubBalance)) }, { label: 'constructores', value: teamStanding >= 0 ? `P${teamStanding + 1}` : '—' }, { label: 'junta', value: String(Math.round(management.board.confidence)) }],
@@ -2121,22 +2340,64 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
         { label: 'Junta', value: `${Math.round(management.board.confidence)} · objetivo ${management.board.objective}.º`, detail: `Equipo de boxes: nivel ${hubCrew?.level ?? 1}, fatiga ${Math.round(hubCrew?.fatigue ?? 0)} %`, section: 'sede' },
       ]} />
     ),
-    correr: hubNext ? (
-      <RaceWeekendPanel round={hubNext} totalRounds={seasonRounds(season)} sessions={weekendSessions(effectiveFormat, sprintDone, Boolean(practiceFor(season, hubNext.round)))}
-        drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code, name: driver.lastName, number: driver.number }))}
-        followedId={selectedDriverId} onFollow={setSelectedDriverId}
-        launchLabel={effectiveFormat === 'sprint' ? 'Clasificación sprint y sprint' : effectiveFormat === 'clasificacion' ? 'Clasificación y Gran Premio' : 'Entrar a pista'}
-        onStart={handleStartRaceFromHome} onQuick={challenge && !challenge.over ? handleQuickSimulate : undefined}>
-        <section className={managementStyles.card}>
-          <RaceFormatSelect value={effectiveFormat} onChange={setRaceFormat} sprintAvailable={sprintAvailable} />
-        </section>
-        <PracticePanel drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code }))} programs={practicePrograms} result={practiceFor(season, hubNext.round)}
-          sprintWeekend={isSprintVenue(selectedCircuitId)} onProgram={(id, value) => setPracticePrograms(current => ({ ...current, [id]: value }))} onRun={handleRunPractice} />
-        <SpyPanel round={hubNext.round} available={Boolean(practiceFor(season, hubNext.round))} reports={practiceFor(season, hubNext.round)?.spy ?? []}
-          teams={[...new Set(Object.values(roster).map(driver => driver.teamId))].filter(id => id !== management.playerTeamId).map(id => ({ id, name: TEAMS[id]?.shortName ?? id }))}
-          canAfford={cost => canSpend(management.finance, management.playerTeamId, cost)} driverCode={id => roster[id]?.code ?? id} onSpy={handleSpy} />
-      </RaceWeekendPanel>
+    correr: hubNext && hubRound ? (
+      <Suspense fallback={null}>
+        <RaceWeekendPanel round={hubNext} totalRounds={seasonRounds(season)} sessions={weekendSessions(effectiveFormat, sprintDone, showPractice ? practiceLeft === 0 : undefined, practiceProgress)}
+          gpName={hubCircuit?.officialGpName} svgFile={hubCircuit?.svgFile} formatLabel={FORMAT_CHOICES.find(choice => choice.id === effectiveFormat)?.label}
+          onBack={() => setWeekendView({ round: hubRound.round, open: false })} onChangeFormat={weekendLocked ? undefined : () => setFormatAsk(true)}
+          onPresentation={() => presentWeekend(hubRound.round, hubRound.circuitId, weekendLocked, true)}
+          drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code, name: driver.lastName, number: driver.number }))}
+          followedId={selectedDriverId} onFollow={setSelectedDriverId}
+          launchLabel={practiceCurrent ? (effectiveFormat === 'sprint' ? `Ir a la clasificación sprint sin ${practiceNow ? 'más ' : ''}libres` : `Ir a la clasificación sin ${practiceNow ? 'más ' : ''}libres`)
+            : effectiveFormat === 'sprint' ? 'Clasificación sprint y sprint' : effectiveFormat === 'clasificacion' ? 'Clasificación y Gran Premio' : 'Entrar a pista'}
+          launchSecondary={practiceCurrent}
+          onStart={handleStartRaceFromHome} onQuick={challenge && !challenge.over ? handleQuickSimulate : undefined}
+          side={<WeekendSide objective={hubObjective} drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code, tyres: weekendTyres({
+            circuitId: hubRound.circuitId, sprint: sprintFormat, practice: practiceNow?.tyreUse[driver.id], carried: sprintDone ? season.weekend?.tyres?.[driver.id] : undefined,
+          }) }))} />}>
+          {showPractice && (practiceView && practiceNow && practiceView.round === hubRound.round ? (
+            <PracticeSession session={practiceView.session} result={practiceNow} drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code }))} teamOf={teamOfDriver} teamName={teamLabel}
+              atEnd={practiceView.atEnd} onFinish={finishPracticeView} onClose={closePracticeView} />
+          ) : (
+            <PracticePanel drivers={teamDrivers.map(driver => ({ id: driver.id, code: driver.code }))} programs={practicePrograms} result={practiceNow}
+              sprintWeekend={isSprintVenue(selectedCircuitId)} onProgram={(id, value) => setPracticePrograms(current => ({ ...current, [id]: value }))} onRun={handleRunPractice}
+              primaryRun={practiceCurrent} compounds={practiceCompounds} onCompound={(id, value) => setPracticeCompounds(current => ({ ...current, [id]: value }))} onUsePlan={handleUsePlan} onOpenPlan={() => setPlanPreview(true)}
+              circuitId={hubRound.circuitId} totalLaps={OFFICIAL_CIRCUITS[hubRound.circuitId]?.totalLaps} teamOf={teamOfDriver} playerTeamId={management.playerTeamId} teamName={teamLabel}
+              seed={planSeed(hubRound.round, practiceNow)} setups={playerSetups} tyreWear={Object.fromEntries(simulation.cars.map(car => [car.driver.id, car.technical?.tyreWear ?? 1]))} />
+          ))}
+          {showPractice && (
+            <SpyPanel round={hubRound.round} available={Boolean(practiceNow)} reports={practiceNow?.spy ?? []}
+              teams={[...new Set(Object.values(roster).map(driver => driver.teamId))].filter(id => id !== management.playerTeamId).map(id => ({ id, name: TEAMS[id]?.shortName ?? id }))}
+              canAfford={cost => canSpend(management.finance, management.playerTeamId, cost)} driverCode={id => roster[id]?.code ?? id} onSpy={handleSpy} />
+          )}
+          {/* [GP4] «Ver el plan de carrera» desde el debrief: el plan con la parrilla probable de los libres; se guarda para la carrera. */}
+          {planPreview && practiceNow && hubCircuit && (
+            <RacePlanScreen role="solo" totalLaps={hubCircuit.totalLaps} circuitId={hubRound.circuitId} onConfirm={() => {}} weekend={planWeekendOf(false)}
+              look={teamDrivers[0] && planTeam ? { team: planTeam, number: teamDrivers[0].number, compound: 'medium' } : undefined}
+              preview={{ onSave: plans => handleSavePlans(Object.fromEntries(teamDrivers.filter((_, i) => plans[i + 1]).map((driver, i) => [driver.id, { compound: plans[i + 1].compound, stops: plans[i + 1].stops.map(st => ({ lap: st.lap, compound: st.compound })) }]))), onClose: () => setPlanPreview(false) }}
+              cars={teamDrivers.map((driver, i) => ({ id: i + 1, code: driver.code, name: `${driver.firstName} ${driver.lastName}`, number: driver.number, color: planTeam?.color ?? hubTeam?.color ?? 'currentColor', compound: 'medium' as const,
+                inventory: { sets: practiceTyres(hubRound.circuitId, practiceNow.tyreUse)[driver.id] ?? [] }, grid: practiceNow.learning?.[driver.id]?.paceRank,
+                lifeFactors: practiceLifeFactors(hubRound.circuitId, practiceNow, driver.id, planSeed(hubRound.round, practiceNow), simulation.cars.find(c => c.driver.id === driver.id)?.technical?.tyreWear ?? 1),
+                suggested: practiceNow.plans?.[driver.id] ?? practiceNow.plan ?? null, measured: practiceNow.learning?.[driver.id]?.measured ?? [] }))} />
+          )}
+        </RaceWeekendPanel>
+      </Suspense>
     ) : <p>La temporada está completa: no quedan rondas por correr.</p>,
+    weekendOpen,
+    formatDialog: formatAsk && hubRound && hubCircuit ? (
+      <Suspense fallback={null}>
+        <WeekendFormatDialog round={hubRound.round} circuitName={hubCircuit.name} value={effectiveFormat} sprintAvailable={sprintAvailable}
+          sprintReason={`${hubCircuit.name} no tiene sprint en ${seasonYear(season)}`} onClose={() => setFormatAsk(false)}
+          onEnter={format => { setRaceFormat(format); setFormatAsk(false); setWeekendView({ round: hubRound.round, open: true }); presentWeekend(hubRound.round, hubRound.circuitId, weekendLocked); }} />
+      </Suspense>
+    ) : null,
+    presentation: circuitShow && hubRound && circuitShow.round === hubRound.round && hubCircuit ? (
+      <Suspense fallback={null}>
+        <CircuitPresentation round={circuitShow.round} circuitId={circuitShow.circuitId} location={hubCircuit.location} gpName={hubCircuit.officialGpName}
+          view={readRaceView(settingsStore)} onClose={closePresentation}
+          onNeverAgain={() => { writePresentationOn(settingsStore, false); setCircuitShow(null); }} />
+      </Suspense>
+    ) : null,
   } : undefined;
 
   if (currentView === 'landing') {
@@ -2146,7 +2407,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // [UX1] Ajustes desde la pantalla de juego (se carga aparte, con import()).
   if (currentView === 'settings') {
     return <Suspense fallback={null}><SettingsScreen onBack={() => setCurrentView('menu')}
-      audio={{ level: audioLevel, labels: AUDIO_LEVEL_LABEL, onLevel: setAudioLevel, credits: soundCredits() }} /></Suspense>;
+      audio={{ level: audioLevel, labels: AUDIO_LEVEL_LABEL, onLevel: setAudioLevel, credits: soundCredits(), musicLevel: musicLevel, onMusicLevel: setMusicLevel }} /></Suspense>;
   }
 
   // [MJ10, 20/11/2026] La primera vez que se entra al juego, antes del menú: gráficos y radio (no vuelve a salir).
@@ -2287,19 +2548,22 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const teamId = management.playerTeamId, team = { ...TEAMS[teamId], ...seasonForm(season)?.[teamId] };
     const firstDriver = Object.values(roster).find(d => d.teamId === teamId);
     const signed = carSponsors(management.sponsors, teamId);
+    // [PW3] La pantalla se desplaza por sí misma: #root no deja desplazar y el editor es más alto que la ventana.
     return (
-      <div className={styles.liveryScreen}>
+      <div className={styles.liveryScroll}><div className={styles.liveryScreen}>
         <h1>Tu livery · {team.name}</h1>
         <Suspense fallback={null}><LiveryEditor teamId={teamId} year={seasonYear(season)} number={firstDriver?.number ?? 1} sponsors={signed}
-          value={management.livery ?? (challenge?.identity ? { ...defaultPlayerLivery(challenge.identity.colors[0], challenge.identity.colors[1], signed), colors: challenge.identity.colors } : defaultPlayerLivery(team.color, team.accentColor, signed))}
+          value={management.livery ?? withSponsors(challenge?.identity ? { ...defaultPlayerLivery(challenge.identity.colors[0], challenge.identity.colors[1], signed), colors: challenge.identity.colors } : defaultPlayerLivery(team.color, team.accentColor, signed), signed)}
           skipLabel={liveryEditor === 'new' ? 'Saltar' : 'Cancelar'}
           onSkip={() => { if (liveryEditor === 'new') setOpeningPresentation(true); setLiveryEditor(null); }}
           onSave={livery => { saveManagement({ ...management, livery }); if (liveryEditor === 'new') setOpeningPresentation(true); setLiveryEditor(null); }} /></Suspense>
-      </div>
+      </div></div>
     );
   }
   if (currentView === 'home' && mode === 'career' && openingPresentation && !winter && presentation) {
-    return <div className={styles.presentationScreen}><Suspense fallback={null}><SeasonPresentation presentation={presentation} doneLabel="Empezar la temporada" onDone={() => setOpeningPresentation(false)} /></Suspense></div>;
+    return <div className={styles.presentationScreen}><Suspense fallback={null}><SeasonPresentation key={allCars ? 'todos' : 'tuyo'} presentation={presentation} doneLabel="Empezar la temporada"
+      playerOnly={!allCars} onAll={() => setAllCars(true)} note={management.livery ? 'Tu coche, con la livery que acabas de guardar' : 'Tu coche, con la livery del equipo'}
+      onDone={() => { setOpeningPresentation(false); setAllCars(false); }} /></Suspense></div>;
   }
   /**
    * [MD12] Se vota en el invierno del Desafío: lo pagado sale del saldo, lo aprobado entra en el reglamento de la
@@ -2334,12 +2598,12 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     const winterYear = seasonYear(season), winterVote = challenge?.vote?.year === winterYear ? challenge.vote : undefined;
     const winterRecord = challenge?.votes?.find(v => v.year === winterYear);
     // [MD12] Sin votar, al empezar la temporada se vota igual: te abstienes.
-    return <WinterScreen report={winter} onConfirm={() => { if (winterVote) voteFederation({}, {}); showWinter(null); }} onLivery={() => setLiveryEditor('winter')}
+    return <HelmetsContext.Provider value={management.helmets}><Suspense fallback={null}><WinterScreen report={winter} onConfirm={() => { if (winterVote) voteFederation({}, {}); showWinter(null); }} onLivery={() => setLiveryEditor('winter')}
       federation={challenge && (winterVote || winterRecord) ? <ChallengeFederation key={winterYear} vote={winterVote} record={winterRecord} balance={balanceOf(management.finance, management.playerTeamId)}
         teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} onVote={voteFederation} /> : undefined}
       presentation={presentation ? <Suspense fallback={null}><SeasonPresentation presentation={presentation} embedded onDone={() => {}} /></Suspense> : undefined}
       silly={challenge ? <ChallengeSillySeason report={winter} rumors={(challenge.rumors ?? []).filter(rumor => rumor.year === (winter.year ?? 0))}
-        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} car={sceneCar} /> : undefined} />;
+        bombazo={management.lastBombazo} teamName={id => seasonForm(season)?.[id]?.name ?? TEAMS[id]?.name ?? id} car={sceneCar} /> : undefined} /></Suspense></HelmetsContext.Provider>;
   }
   if (currentView === 'report' && roundReport) {
     return <RoundReportScreen report={roundReport} onContinue={() => { showRoundReport(null); setCurrentView('home'); }} />;
@@ -2404,7 +2668,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }
   if (currentView === 'home') {
     return (
-      <>
+      <HelmetsContext.Provider value={management.helmets}>
       {resumeProps && resumeInfo?.mode === 'career' && <ResumeRaceBanner {...resumeProps} />}
       {/* [MD7] El móvil del director, sobre la sede. */}
       {phoneOpen && challenge?.feed && <RebufoPhone feed={challenge.feed} after={`${seasonYear(season)} · ronda ${Math.min(seasonRounds(season), grandsPrixRun(championship) + 1)} de ${seasonRounds(season)}`}
@@ -2431,21 +2695,36 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           saveManagement(startManagement(management.playerTeamId, seasonArchive.length + 1, newRaceSeed()));
         }}
         season={{
-          rounds: calendarView(championship, season), seasonNumber: seasonArchive.length + 1, seasonYear: seasonYear(season), archive: seasonArchive,
+          rounds: calendarView(championship, season, management.playerTeamId), seasonNumber: seasonArchive.length + 1, seasonYear: seasonYear(season), archive: seasonArchive,
           onSelectNext: () => {
             const next = nextRound(championship, season);
             if (!next) return;
             setSelectedCircuitId(next.circuitId);
             if (sprintPending(championship, season)) setRaceFormat('sprint');
           },
+          // [GP1] Entrar al fin de semana: con el formato por elegir, antes se pregunta; empezado el fin de semana, se entra.
+          onEnter: () => {
+            const next = nextRound(championship, season);
+            if (!next) return;
+            setSelectedCircuitId(next.circuitId);
+            if (formatLocked(Boolean(practiceFor(season, next.round)), season.weekend?.round === next.round)) { setWeekendView({ round: next.round, open: true }); presentWeekend(next.round, next.circuitId, true); }
+            else {
+              if (sprintPending(championship, season)) setRaceFormat('sprint');
+              setFormatAsk(true);
+            }
+          },
+          objective: roundObjective(management, season, nextRound(championship, season)?.round) ?? null,
+          rainPercent: hubCircuit?.rainProbabilityPercent,
           onSkip: handleSkipRound,
           // [MD3] En el Desafío, simular es la simulación rápida; en la carrera profesional, la de V8 con el motor.
           ...(challenge && !challenge.over ? { onQuickSimulate: handleQuickSimulate } : { onSimulate: handleSimulateRound }),
         }}
         driverAttributes={driver => attributesOf(development, driver)}
-        finance={{ state: management.finance, teamId: management.playerTeamId }}
+        finance={{ state: management.finance, teamId: management.playerTeamId, totalRounds: SEASON_RACES, fixedPerRound: fixedRoundNet(management) }}
         board={management.board}
         directive={directive}
+        // [PW7] El casco de uno de tus pilotos, guardado con la partida (null vuelve al de por defecto).
+        onSaveHelmet={(driverId, config) => saveManagement(withHelmet(management, driverId, config))}
         sponsors={{
           team: management.sponsors.teams[management.playerTeamId],
           onSign: offerId => {
@@ -2453,6 +2732,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             if (signed.ok) saveManagement({ ...management, sponsors: signed.state });
           },
           carOf: teamId => carSponsors(management.sponsors, teamId),
+          // [PW5] La vitrina del panel: tu coche (con tu livery, si la tienes) y el dorsal de tu primer piloto.
+          teamId: management.playerTeamId, ownLivery: Boolean(management.livery),
+          number: rosterOf(management.contracts)[pairOf(management.contracts, management.playerTeamId)[0]]?.number ?? 1,
         }}
         roster={roster}
         reserve={{
@@ -2551,7 +2833,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           <SeasonEndScreen summary={seasonEnd} onContinue={() => setSeasonEnd(null)} />
         </div>
       )}
-      </>
+      </HelmetsContext.Provider>
     );
   }
 
@@ -2560,6 +2842,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   // R30/R31: la vista de detalle sustituye a la clasificación en pantallas estrechas; en las anchas convive con ella.
   const isWide = viewportWidth >= 1600;
+  // [PW1] Con alguien más en la sala (invitado o espectador), el motor no pasa de ×4: la barra desactiva ×8.
+  const roomHasGuests = Boolean(sharedRef.current?.players.some(p => p.uid !== sharedRef.current?.hostUid));
   const detailCar = selectedCar || favoriteCar;
   const detailIsRival = !teamCars.some(c => c.id === detailCar.id);
   // [V2] Tres composiciones: móvil (pestañas), tableta (pista arriba; posiciones y muro debajo) y escritorio.
@@ -2614,6 +2898,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           raceTimeFormatted={formatRaceTime(raceTimeSec)}
           leaderLap={leaderLap}
           totalLaps={simulation.totalLaps}
+          maxSpeed={roomHasGuests ? MULTIPLAYER_LIMITS.guestSpeedCap : MAX_RACE_SPEED}
         />
 
         <div className={`${styles.barGroup} ${styles.viewTools} ${mobileView.track ? '' : styles.isHidden}`}>
@@ -2671,15 +2956,31 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             saveName={saveName}
             audio={{ level: audioLevel, labels: AUDIO_LEVEL_LABEL, onLevel: setAudioLevel, credits: soundCredits() }}
             radioSettings
+            onRestartRace={handleResetRace}
+            raceLap={{ lap: leaderLap, total: simulation.totalLaps, circuit: OFFICIAL_CIRCUITS[simulation.circuitId]?.name, elapsed: formatRaceTime(raceTimeSec),
+              drivers: teamCars.map(c => ({ code: c.driver.code, position: c.currentPosition })) }}
           />
         </div>
       </header>
 
       {planOpen && !autoRace && (
-        <RacePlanScreen role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} field={simulation.cars.map(c => ({ code: c.driver.code, grid: c.currentPosition }))} weather={{ forecast: simulation.getRainForecast(), waterMm: simulation.weatherModel.meanDepth(), trackTempC: simulation.weather.trackTempCelsius }} onConfirm={handlePlanConfirm}
+        <Suspense fallback={null}>
+        {/* [GP4] Cada coche de la parrilla con su ritmo y su salida (MD24), para el puesto al salir de la 1.ª parada. */}
+        <RacePlanScreen role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} onConfirm={handlePlanConfirm}
+          field={simulation.cars.map(c => {
+            const cal = planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length);
+            return { code: c.driver.code, grid: c.currentPosition, paceOffsetSec: cal?.paceOffsetSec, startLossSec: cal?.startLossSec };
+          })}
+          weather={{ forecast: simulation.getRainForecast(), waterMm: simulation.weatherModel.meanDepth(), trackTempC: simulation.weather.trackTempCelsius }}
+          weekend={raceRound && hubRound && raceRound.round === hubRound.round ? planWeekendOf(true) : undefined}
           look={teamCars[0] ? { team: teamCars[0].team, number: teamCars[0].driver.number, compound: teamCars[0].tires.compound } : undefined}
-          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0,
-            calibration: planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length) }))} />
+          cars={teamCars.map(c => ({ id: c.id, code: c.driver.code, name: `${c.driver.firstName} ${c.driver.lastName}`, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: c.tireInventory ?? null, grid: c.currentPosition || undefined, wetPoints: c.driver.development?.wet ?? 0,
+            calibration: planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length),
+            // [GP3] En la carrera profesional, el plan usa la vida de los neumáticos que dejaron los libres y arranca con el plan del debrief.
+            // [GP4] Con el plan guardado de cada piloto, si lo hay; y dice qué compuestos midió la tanda larga.
+            ...(racePractice ? { lifeFactors: practiceLifeFactors(simulation.circuitId, racePractice.practice, c.driver.id, racePractice.seed, c.technical?.tyreWear ?? 1), suggested: racePractice.practice?.plans?.[c.driver.id] ?? racePractice.practice?.plan ?? null,
+              measured: racePractice.practice?.learning?.[c.driver.id]?.measured ?? [] } : {}) }))} />
+        </Suspense>
       )}
       {leaveAsk && (
         <LeaveRaceDialog kind={sharedRef.current ? 'anfitrion' : mode === 'career' ? 'profesional' : 'libre'} saved={Boolean(saveStore)}
@@ -2708,7 +3009,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
         {/* ── 2. CIRCUITO LIBRE + MURO EN SU FRANJA ── */}
         <main className={styles.centerArea}>
-          <div className={styles.canvasArea} data-formation={lightState === 'formation-lap' ? 'true' : undefined}>
+          <div className={styles.canvasArea} data-formation={lightState === 'formation-lap' ? 'true' : undefined} data-previa={preRace ? 'true' : undefined}>
             {/* [MJ4] Las vueltas, a la vista: el mismo contador que el invitado. */}
             <LapCounter lap={leaderLap} total={simulation.totalLaps} light={lightState} finished={isFinished} />
             <RaceCanvas
@@ -2721,7 +3022,21 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               playerTeamId={favoriteCar.team.id}
               weatherTest={mode === 'free' && devMode}
               onWeatherTest={index => { void sendOrder({ kind: 'weatherTest', index }); }}
+              preRace={preRace?.run ?? null}
+              audio={audio}
             />
+            {/* [GP5] La previa en la parrilla, encima del lienzo (que pasa a pantalla completa mientras dura). */}
+            {preRace && (
+              <Suspense fallback={null}>
+                <PreRaceScreen run={preRace.run} facts={preRace.facts} interview={preRace.interview} caption={preRace.caption} trackImage={preRace.trackImage} circuitName={preRace.circuitName} onDone={finishPreRace} />
+              </Suspense>
+            )}
+            {/* [GP6] La radio del ingeniero, antes de la vuelta de formación. */}
+            {startRadio && (
+              <Suspense fallback={null}>
+                <StartRadioScreen model={startRadio.model} teamColor={startRadio.teamColor} onDone={finishStartRadio} />
+              </Suspense>
+            )}
 
             {/* HUD de Banderas y Safety Car en Directo */}
             <RaceFlagsHUD
@@ -2751,6 +3066,15 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             {/* En desarrollo, `window.__guestPause` finge una pausa de invitado (para las capturas de revisión). */}
             <PauseStatus pause={slowView?.guestPause ?? (import.meta.env.DEV ? (globalThis as { __guestPause?: { name: string; remainingSec: number } }).__guestPause : undefined)} canResume onResume={() => { void sendOrder({ kind: 'guestResume' }); }} />
 
+            {/* [GP6] Panel de la vuelta de formación: temperaturas, cómo calentar y la salida, hasta que se apaga el semáforo. */}
+            {formationCars.length > 0 && (
+              <Suspense fallback={null}>
+                <FormationPanel cars={formationCars} phase={lightState}
+                  onWarm={(carId, warm: WarmMode) => { void sendOrder({ kind: 'startChoice', carId, warm }); }}
+                  onMode={(carId, mode: StartMode) => { void sendOrder({ kind: 'startChoice', carId, mode }); }}
+                  onStart={handleStartFormationLap} />
+              </Suspense>
+            )}
             {lightState === 'formation-lap' && (
               <div className={styles.formationBanner}>
                 <RotateCw size={16} className={styles.spinIcon} />
@@ -2799,6 +3123,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
                 result={(slowView?.result as RaceResult | null) ?? undefined}
                 onConfirmResult={() => { void sendOrder({ kind: 'confirmResult' }); }}
                 homeLabel={podiumHomeLabel(simulation.raceFormat, raceCounts)}
+                gpName={OFFICIAL_CIRCUITS[simulation.circuitId]?.officialGpName}
+                circuitName={OFFICIAL_CIRCUITS[simulation.circuitId]?.name}
+                year={mode === 'career' ? seasonYear(season) : undefined}
                 progress={!raceCounts || simulation.raceFormat === 'sprint' || !slowView?.result ? [] : (() => {
                   const after = developmentAfter(slowView.result as RaceResult);
                   return teamCars.map(c => roster[c.driver.id]).filter(Boolean).map(driver => ({

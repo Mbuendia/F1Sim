@@ -1,0 +1,154 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true · selects:0 · nota:Los patrocinadores se colocan solos: el que más paga va en el pontón y en las placas del alerón; los otros, en la tapa motor y en el morro. Se firman en Sede › Patrocinio. · Guardar:true · solo:true",
+    "presentacion": {
+      "titulo": "Scudería Errari Plan B",
+      "linea": "Tu coche, con la livery que acabas de guardar",
+      "pilotos": [
+        "44Lewis Hammertime",
+        "16Charles Lecheking"
+      ],
+      "botones": [
+        "Empezar la temporada",
+        "Ver la presentación"
+      ],
+      "contador": false,
+      "canvas": true
+    },
+    "presentacionMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "todos": {
+      "solo": false,
+      "siguiente": true,
+      "contador": "20261 / 10"
+    },
+    "inicio": {
+      "sede": true,
+      "panel": true
+    },
+    "panel": {
+      "coche": "modelo",
+      "segundos": 1.5,
+      "cabecera": "Patrocinio · 2 de 3 sitiosFijo por temporada30,2 M",
+      "leyenda": [
+        "1Pontón y placas del alerón · Lumetra",
+        "2Tapa motor · Solvane",
+        "3Morro · libre"
+      ],
+      "firmados": [
+        "El que más pagaLumetraPor Gran Premio0,6 MHasta latemporada 1Objetivoninguno: pago seguro1Pontón y placas del alerón",
+        "SolvanePor Gran Premio0,6 MHasta latemporada 2Objetivoninguno: pago seguro2Tapa motor"
+      ],
+      "libre": [
+        "El morro está libre: firma una oferta y se coloca sola."
+      ],
+      "ofertas": [
+        "Si firmas, va al morro.",
+        "Si firmas, va al morro.",
+        "Si firmas, va al morro."
+      ],
+      "minis": [
+        "silueta-lineas.webp 1200",
+        "silueta-relleno.webp 1200",
+        "silueta-lineas.webp 1200",
+        "ponton-placas.webp 400",
+        "tapa.webp 400",
+        "morro.webp 400",
+        "morro.webp 400",
+        "morro.webp 400"
+      ],
+      "caja": [
+        37,
+        14,
+        1366,
+        857
+      ]
+    },
+    "panelMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reducido": "none",
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true · selects:0 · nota:Los patrocinadores se colocan solos: el que más paga va en el pontón y en las placas del alerón; los otros, en la tapa motor y en el morro. Se firman en Sede › Patrocinio. · Guardar:true · solo:true",
+    "presentacion": {
+      "titulo": "Scudería Errari Plan B",
+      "linea": "Tu coche, con la livery que acabas de guardar",
+      "pilotos": [
+        "44Lewis Hammertime",
+        "16Charles Lecheking"
+      ],
+      "botones": [
+        "Empezar la temporada",
+        "Ver la presentación"
+      ],
+      "contador": false,
+      "canvas": true
+    },
+    "presentacionMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "todos": {
+      "solo": false,
+      "siguiente": true,
+      "contador": "20261 / 10"
+    },
+    "inicio": {
+      "sede": true,
+      "panel": true
+    },
+    "panel": {
+      "coche": "modelo",
+      "segundos": 1.5,
+      "cabecera": "Patrocinio · 2 de 3 sitiosFijo por temporada30,2 M",
+      "leyenda": [
+        "1Pontón y placas del alerón · Lumetra",
+        "2Tapa motor · Solvane",
+        "3Morro · libre"
+      ],
+      "firmados": [
+        "El que más pagaLumetraPor Gran Premio0,6 MHasta latemporada 1Objetivoninguno: pago seguro1Pontón y placas del alerón",
+        "SolvanePor Gran Premio0,6 MHasta latemporada 2Objetivoninguno: pago seguro2Tapa motor"
+      ],
+      "libre": [
+        "El morro está libre: firma una oferta y se coloca sola."
+      ],
+      "ofertas": [
+        "Si firmas, va al morro.",
+        "Si firmas, va al morro.",
+        "Si firmas, va al morro."
+      ],
+      "minis": [
+        "silueta-lineas.webp 1200",
+        "silueta-relleno.webp 1200",
+        "silueta-lineas.webp 1200",
+        "ponton-placas.webp 400",
+        "tapa.webp 400",
+        "morro.webp 400",
+        "morro.webp 400",
+        "morro.webp 400"
+      ],
+      "caja": [
+        25,
+        0,
+        340,
+        1960
+      ]
+    },
+    "panelMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reducido": "none",
+    "errores": []
+  }
+}

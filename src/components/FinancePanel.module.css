@@ -1,0 +1,69 @@
+/* [PW6, 11/12/2026] El dinero como la maqueta pw6-sede (?e=dinero): a la izquierda el saldo en vivo y los movimientos de la
+   ronda; a la derecha el saldo ronda a ronda y, debajo, la previsión de fin de temporada; plegado al final, el libro. En el
+   móvil, una columna. */
+.money { display: grid; gap: 16px; align-items: start; }
+.col { display: grid; gap: 16px; min-width: 0; }
+.card { display: grid; gap: 12px; padding: 16px 18px; border: 1px solid var(--line); border-top: 3px solid var(--accion); background: var(--panel); min-width: 0; }
+.card h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.16em; text-transform: uppercase; }
+.live { display: inline-flex; align-items: center; gap: 6px; color: var(--positivo); letter-spacing: 0.08em; }
+.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--positivo); animation: late 1.4s infinite; }
+.big { justify-items: start; font: 800 var(--letra-8) var(--font-datos); line-height: 0.9; letter-spacing: -0.01em; }
+.delta { display: inline-flex; align-items: center; gap: 8px; font: 800 var(--letra-3) var(--font-datos); }
+.muted { color: var(--text-2); font-size: var(--letra-2); }
+.dim { margin: 0; color: var(--text-3); font-size: var(--letra-1); }
+.pos { color: var(--positivo); }
+.neg { color: var(--negativo); }
+
+.movs { display: grid; }
+.mov { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line);
+  animation: entra var(--t-lento) calc(var(--t-rapido) * var(--i) * 0.6 + var(--t-medio)) both; }
+.mov > svg { justify-self: center; color: var(--text-2); }
+.mov span { font-size: var(--letra-2); }
+.mov span small { display: block; color: var(--text-3); font-size: var(--letra-1); }
+.mov b { font: 800 var(--letra-3) var(--font-datos); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.total { grid-template-columns: minmax(0, 1fr) auto; border-bottom: 0; }
+.total span { font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.1em; text-transform: uppercase; }
+
+.forecast { order: 2; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--info) 30%, var(--panel)); background: color-mix(in srgb, var(--info) 8%, var(--panel)); }
+.forecast svg { flex-shrink: 0; color: var(--info); }
+.forecast b { color: var(--text); font: 800 var(--letra-5) var(--font-datos); white-space: nowrap; }
+.forecast span { color: color-mix(in srgb, var(--info) 30%, var(--text)); font-size: var(--letra-1); line-height: 1.35; }
+.chartCard { order: 1; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.grid { stroke: var(--line); }
+.zero { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.axis { fill: var(--text-3); font: 600 var(--letra-1) var(--font-datos); }
+.line { fill: none; stroke: var(--info); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.forecastLine { fill: none; stroke: var(--info); stroke-width: 2; stroke-dasharray: 7 6; opacity: 0.8; }
+.markPos { fill: var(--positivo); stroke: var(--panel); stroke-width: 2; }
+.markNeg { fill: var(--negativo); stroke: var(--panel); stroke-width: 2; }
+.markValue { fill: var(--text); font: 700 var(--letra-1) var(--font-datos); }
+.markLabel { fill: var(--text-2); font: 600 var(--letra-1) var(--font-datos); }
+/* Un contorno del color del fondo para que las etiquetas se lean encima de las líneas. */
+.markValue, .markLabel { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.endPoint { fill: var(--panel); stroke: var(--info); stroke-width: 2; }
+.cross { stroke: var(--text-3); stroke-dasharray: 3 3; }
+.dot { fill: var(--text); }
+.tip { position: absolute; z-index: 1; padding: 6px 10px; border: 1px solid var(--line-strong); background: var(--bg); font: 700 var(--letra-1) var(--font-datos); white-space: nowrap;
+  pointer-events: none; transform: translate(-50%, -125%); }
+.tip small { display: block; color: var(--text-3); font-size: var(--letra-1); font-weight: 600; }
+
+.book { grid-column: 1 / -1; border: 1px solid var(--line); background: var(--panel); }
+.book summary { min-height: 44px; padding: 12px 16px; color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.book summary:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+.bookBody { display: grid; gap: 12px; padding: 0 12px 12px; }
+.bookBody .card { border-top-width: 1px; }
+.ledger { overflow-x: auto; }
+
+@media (min-width: 1000px) {
+  .money { grid-template-columns: 420px minmax(0, 1fr); }
+  .bookBody { grid-template-columns: 1fr 1fr; }
+  .ledger { grid-column: 1 / -1; }
+}
+
+@keyframes late { 50% { opacity: 0.25; } }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .live::before, .mov { animation: none; }
+}

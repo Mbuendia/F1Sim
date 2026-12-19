@@ -3,11 +3,13 @@
 // Al cerrar la temporada hay prima o recorte. Con la confianza a cero al cierre, el jugador es destituido y pasa al
 // equipo siguiente de menor nivel (decisión del usuario: la partida no termina); si ya dirige el de menos nivel, la
 // junta le da otra temporada. Solo se lleva la junta del equipo del jugador. Las cifras son diseño del juego.
+// [GP1] Además, en cada Gran Premio la junta fija un objetivo (gpObjective), que se enseña antes del fin de semana y
+// mueve la confianza al liquidar la carrera.
 import { TEAMS } from '../data/teams';
 
 export const BOARD = {
   START: 60,
-  /** Una carrera no mueve la confianza más que esto, hacia arriba o hacia abajo. */
+  /** El resultado de una carrera no mueve la confianza más que esto, hacia arriba o hacia abajo (sin contar el objetivo del Gran Premio, GP1). */
   MAX_STEP: 4,
   SKIP_PENALTY: 2,
   /** Cada ronda con el equipo en el límite de deuda. */
@@ -58,6 +60,56 @@ export function expectedBest(objective: number): number {
   return objective * 2 - 1;
 }
 
+/**
+ * [GP1] Objetivo de cada Gran Premio: lo que la junta pide según el nivel del equipo (el puesto de su objetivo de
+ * temporada) y, una de cada tres rondas más o menos, acabar por delante del rival directo (el equipo de nivel más
+ * parecido). Sale siempre el mismo para la misma ronda, así que no se guarda. Cifras de diseño del juego (maqueta GP1).
+ */
+export const GP_OBJECTIVE = { MET: 4, MISSED: -2, RIVAL_EVERY: 3, POINTS_PLACES: 10, PODIUM: 3 };
+export type GpObjectiveKind = 'podio' | 'puntuar-dos' | 'puntuar-uno' | 'terminar-dos' | 'rival';
+export interface GpObjective { kind: GpObjectiveKind; text: string; rivalId?: string }
+
+/** Objetivo de la junta según el puesto de temporada que espera: hasta ese puesto, este objetivo. */
+const LEVEL_OBJECTIVE: [number, GpObjectiveKind, string][] = [
+  [2, 'podio', 'Subir al podio con un coche'], [5, 'puntuar-dos', 'Puntuar con los dos coches'], [8, 'puntuar-uno', 'Puntuar con un coche'],
+  [Infinity, 'terminar-dos', 'Terminar con los dos coches'],
+];
+
+/** Número estable de un texto (FNV-1a): el mismo objetivo para la misma ronda, sin azar guardado. */
+function stableHash(text: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  return hash >>> 0;
+}
+
+export function gpObjective(input: { teamId: string; objective: number; round: number; year: number }): GpObjective {
+  const order = levelOrder(), index = order.indexOf(input.teamId);
+  const rivalId = index > 0 ? order[index - 1] : order[1];
+  if (rivalId && TEAMS[rivalId] && stableHash(`${input.teamId}:${input.year}:${input.round}`) % GP_OBJECTIVE.RIVAL_EVERY === 0) {
+    return { kind: 'rival', text: `Acabar por delante de ${TEAMS[rivalId].shortName}`, rivalId };
+  }
+  const [, kind, text] = LEVEL_OBJECTIVE.find(([upTo]) => input.objective <= upTo) ?? LEVEL_OBJECTIVE[LEVEL_OBJECTIVE.length - 1];
+  return { kind, text };
+}
+
+/** ¿Se cumplió el objetivo con el resultado? Cuentan los dos coches del equipo; un coche no clasificado no puntúa. */
+export function gpObjectiveMet(objective: Pick<GpObjective, 'kind' | 'rivalId'>, teamId: string, rows: { teamId: string; position: number | null }[]): boolean {
+  const places = (team: string) => rows.filter(row => row.teamId === team).map(row => row.position);
+  const own = places(teamId), classified = own.filter((place): place is number => place !== null);
+  const best = classified.length ? Math.min(...classified) : Infinity;
+  const allClassified = own.length >= 2 && classified.length === own.length;
+  switch (objective.kind) {
+    case 'podio': return best <= GP_OBJECTIVE.PODIUM;
+    case 'puntuar-dos': return allClassified && classified.every(place => place <= GP_OBJECTIVE.POINTS_PLACES);
+    case 'puntuar-uno': return best <= GP_OBJECTIVE.POINTS_PLACES;
+    case 'terminar-dos': return allClassified;
+    case 'rival': {
+      const theirs = places(objective.rivalId ?? '').filter((place): place is number => place !== null);
+      return best < (theirs.length ? Math.min(...theirs) : Infinity);
+    }
+  }
+}
+
 const clamp = (value: number) => Math.min(100, Math.max(0, value));
 
 function moved(board: BoardState, round: number, delta: number, reason: string): BoardState {
@@ -68,9 +120,10 @@ function moved(board: BoardState, round: number, delta: number, reason: string):
 /**
  * Movimiento de la confianza tras una ronda. Gran Premio: el mejor coche del equipo frente al puesto esperado. Ronda
  * saltada: baja. Sprint: nada. Y, en Gran Premio o ronda saltada, baja más si el equipo está en el límite de deuda.
+ * [GP1] En un Gran Premio con resultado, el objetivo que fijó la junta (`objective`) sube o baja aparte, con su motivo.
  */
 export function settleBoard(board: BoardState, round: { round: number; format: 'gp' | 'sprint' | 'saltada'; teamId: string;
-  rows?: { teamId: string; position: number | null }[]; atDebtLimit: boolean }): BoardState {
+  rows?: { teamId: string; position: number | null }[]; atDebtLimit: boolean; objective?: GpObjective }): BoardState {
   if (round.format === 'sprint') return board;
   let next = board;
   if (round.format === 'saltada') next = moved(next, round.round, -BOARD.SKIP_PENALTY, 'Ronda saltada: el equipo no ha corrido');
@@ -82,6 +135,10 @@ export function settleBoard(board: BoardState, round: { round: number; format: '
       const best = Math.min(...places);
       const delta = Math.min(BOARD.MAX_STEP, Math.max(-BOARD.MAX_STEP, Math.round((expected - best) / 2)));
       next = moved(next, round.round, delta, delta > 0 ? `Por encima de lo esperado: P${best} (se esperaba P${expected})` : `Por debajo de lo esperado: P${best} (se esperaba P${expected})`);
+    }
+    if (round.objective) {
+      const met = gpObjectiveMet(round.objective, round.teamId, round.rows);
+      next = moved(next, round.round, met ? GP_OBJECTIVE.MET : GP_OBJECTIVE.MISSED, `Objetivo del Gran Premio ${met ? 'cumplido' : 'fallado'}: ${round.objective.text}`);
     }
   }
   if (round.atDebtLimit) next = moved(next, round.round, -BOARD.DEBT_PENALTY, 'El equipo está en el límite de deuda');

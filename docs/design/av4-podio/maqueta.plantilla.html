@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV4 · Podio 3D (maqueta)</title>
+<!-- [AV4, maqueta del 19/12/2026] La ventana del podio con la escena 3D: el podio, los trofeos y la botella modelados en
+     Blender (scripts/blender/podio-av4/podio.py), los tres pilotos con el mono de la previa y las animaciones de Rocketbox
+     (MIT) de saludar, aplaudir y celebrar, champán y confeti. Debajo, la clasificación y los botones de la ventana de hoy.
+     Se construye con scratch/av4/construir.mjs, que mete el código y los modelos dentro: un solo archivo. -->
+<style>
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('../../../public/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; src: url('../../../public/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../../../public/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url('../../../public/fonts/barlow-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'F-Uno Titular'; src: url('../../../public/fonts/barlow-condensed-800i.woff2') format('woff2'); }
+:root {
+  --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d;
+  --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --positivo: #57d9a3; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff;
+  --font-ui: 'Barlow', system-ui, sans-serif; --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-titular: 'F-Uno Titular', 'Barlow Condensed', sans-serif;
+  --corte: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 var(--font-ui); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 18px; }
+.kicker { font: 700 14px var(--font-datos); letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+h1 { font-family: var(--font-titular); text-transform: uppercase; font-size: 52px; line-height: .95; }
+.muted { color: var(--text-2); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 12px; }
+.panel h2 { font: 700 16px var(--font-datos); letter-spacing: .16em; text-transform: uppercase; }
+.fila { display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: center; }
+.fila > span { font: 700 14px var(--font-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line-strong); }
+.seg button { flex: 1 1 0; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--c, var(--text-2)); border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.seg button[aria-pressed="true"] { background: var(--c, var(--text)); color: #050505; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { min-height: 44px; padding: 0 20px; background: var(--panel-2); border: 1px solid var(--line-strong); font: 700 15px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px; }
+.btn.rojo { background: var(--accion); border-color: var(--accion); clip-path: var(--corte); padding: 0 28px; }
+.medida { font: 600 15px var(--font-datos); color: var(--text-2); }
+.chip { font: 700 14px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--positivo); color: var(--positivo); }
+
+/* La ventana del podio, como en el juego. */
+.ventana { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 2px solid color-mix(in srgb, var(--aviso) 45%, transparent); padding: 22px 26px 26px; display: grid; gap: 16px; box-shadow: 0 0 60px color-mix(in srgb, var(--aviso) 18%, transparent); }
+.cabecera { text-align: center; }
+.cabecera .marca { font: 900 15px var(--font-datos); letter-spacing: 4px; color: var(--accion); }
+.cabecera h2 { font-family: var(--font-titular); font-size: 40px; text-transform: uppercase; line-height: 1; }
+.cabecera p { font: 700 14px var(--font-datos); letter-spacing: .22em; color: var(--aviso); }
+.escena { position: relative; aspect-ratio: 16 / 9; background: #07080b; overflow: hidden; border: 1px solid var(--line); }
+.escena canvas { width: 100%; height: 100%; display: block; }
+.rotulo { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: stretch; font-family: var(--font-datos); text-transform: uppercase; pointer-events: none; }
+.rotulo b { background: var(--accion); padding: 6px 12px; font-weight: 800; letter-spacing: .1em; font-size: 15px; }
+.rotulo span { background: rgba(5,5,5,.82); padding: 6px 12px; font-weight: 700; letter-spacing: .08em; font-size: 15px; }
+.tiempo { position: absolute; right: 12px; top: 12px; font: 700 14px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; background: rgba(5,5,5,.7); padding: 4px 10px; }
+.placas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.placa { display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--eq); padding: 10px 12px; }
+.placa .pos { grid-row: span 2; font-family: var(--font-titular); font-size: 40px; line-height: 1; color: var(--text-2); }
+.placa.p1 { border-color: color-mix(in srgb, var(--aviso) 60%, transparent); border-top-color: var(--eq); padding: 14px 12px; }
+.placa.p1 .pos { color: var(--aviso); font-size: 52px; }
+.placa .ban { grid-row: span 2; font-size: 24px; }
+.placa .nom b { display: block; font: 800 18px var(--font-datos); text-transform: uppercase; letter-spacing: .03em; }
+.placa .nom small { color: var(--text-2); font-size: 14px; }
+.placa .dif { grid-column: 3; font: 700 15px var(--font-datos); color: var(--text-2); letter-spacing: .06em; }
+.placa.p1 .dif { color: var(--aviso); }
+.igual { border-top: 1px dashed var(--line-strong); padding-top: 14px; display: grid; gap: 12px; }
+.igual > .kicker { color: var(--text-3); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { font: 700 14px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line-strong); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td i { display: inline-block; width: 4px; height: 14px; margin-right: 8px; vertical-align: -2px; }
+.botones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.notas ul { padding-left: 20px; display: grid; gap: 6px; }
+@media (max-width: 700px) {
+  .wrap { padding: 16px 12px 40px; }
+  h1 { font-size: 40px; }
+  .fila { grid-template-columns: 1fr; gap: 6px; }
+  .ventana { padding: 14px 10px 18px; }
+  .cabecera h2 { font-size: 28px; }
+  .escena { aspect-ratio: 4 / 5; }
+  .placas { grid-template-columns: 1fr; }
+  .placa.p1 { order: -1; }
+  td.eq { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV4 · Maqueta del podio 3D</p>
+    <h1>Podio 3D</h1>
+    <p class="muted">La parte de arriba de la ventana del podio pasa a ser una escena 3D. Tiene el podio, los trofeos y la botella modelados en Blender, y los tres pilotos con el mono de su equipo. La ceremonia va en tres tiempos: saludan al subir, reciben el trofeo y celebran con champán y confeti. Debajo siguen las placas, la clasificación y los botones de hoy.</p>
+  </header>
+
+  <section class="panel" aria-label="Probar la maqueta">
+    <div class="fila"><span>Podio</span>
+      <div class="seg" data-grupo="podio">
+        <button data-valor="monza" style="--c:var(--positivo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c3-8 6-11 8-11s5 3 8 11"/><path d="M4 18h16"/></svg>Monza</button>
+        <button data-valor="mexico" style="--c:var(--aviso)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20 9 8l4 7 3-4 5 9z"/></svg>México</button>
+        <button data-valor="vegas" style="--c:var(--morado)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.2L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.8z"/></svg>Las Vegas</button>
+      </div>
+    </div>
+    <div class="fila"><span>Desenfoque de tele</span>
+      <div class="seg" data-grupo="dof">
+        <button data-valor="si" style="--c:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>Sí</button>
+        <button data-valor="no" style="--c:var(--text-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/></svg>No</button>
+      </div>
+    </div>
+    <div class="fila"><span>Movimiento</span>
+      <div class="seg" data-grupo="mov">
+        <button data-valor="normal" style="--c:var(--accion)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Normal</button>
+        <button data-valor="reducido" style="--c:var(--positivo)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>Reducido</button>
+      </div>
+    </div>
+    <div class="acciones">
+      <button class="btn rojo" id="repetir">Repetir la ceremonia</button>
+      <button class="btn" data-salto="0">Saludo</button>
+      <button class="btn" data-salto="3.4">Trofeos</button>
+      <button class="btn" data-salto="8.2">Champán</button>
+    </div>
+    <p class="medida" id="medida">Cargando la escena…</p>
+  </section>
+
+  <div class="ventana" role="dialog" aria-label="Ceremonia del podio">
+    <div class="cabecera">
+      <div class="marca">F-UNO</div>
+      <h2 id="gp">GRAN PREMIO</h2>
+      <p>CEREMONIA OFICIAL DEL PODIO</p>
+    </div>
+    <div class="escena">
+      <canvas id="podio" aria-label="El podio en 3D: los tres primeros con su trofeo, champán y confeti"></canvas>
+      <div class="rotulo"><b>Podio</b><span id="rotulo-gp"></span></div>
+      <div class="tiempo" id="tiempo"></div>
+    </div>
+    <div class="placas" id="placas"></div>
+    <div class="igual">
+      <p class="kicker">Igual que hoy: progreso de tus pilotos, clasificación y botones</p>
+      <table><thead><tr><th>Pos</th><th>Piloto</th><th class="eq">Equipo</th><th>Tiempo</th><th>Ptos</th></tr></thead><tbody id="tabla"></tbody></table>
+      <div class="botones">
+        <button class="btn rojo">Confirmar resultado</button>
+        <button class="btn">Repetir carrera</button>
+        <button class="btn">Volver a la pantalla principal</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel notas" aria-label="Cómo está hecha">
+    <h2>Cómo está hecha</h2>
+    <ul id="notas">
+      <li><b>Podio, trofeos y botella:</b> modelados en Blender para el juego (<code>scripts/blender/podio-av4/podio.py</code>), sin archivos de fuera ni marcas reales. El cartel del fondo lo pinta el juego con el Gran Premio y el circuito.</li>
+      <li><b>Pilotos:</b> el mismo piloto con mono de la previa (GP5), con los colores de su equipo. Las animaciones de saludar, aplaudir y celebrar son de Microsoft Rocketbox (licencia MIT), como las de la previa.</li>
+      <li><b>Las manos:</b> cogen la copa por el pie y la botella por la parte de abajo, con la mano cerrada alrededor: en cada fotograma se gira la muñeca y cada dedo se apoya en la superficie de lo que coge. El pie de las copas es fino donde se coge, para que quepa en el puño.</li>
+      <li><b>La gorra:</b> hecha de nuevo a la medida de la cabeza: la copa sigue la cabeza, la banda va a media frente y la visera sale del mismo borde, curvada.</li>
+      <li><b>Champán y confeti:</b> se generan en el navegador, sin texturas: gotas con gravedad que salen del cuello de cada botella y papelitos con los colores de los tres equipos.</li>
+      <li><b>Cámara de tele:</b> desde abajo, delante del balcón; se acerca despacio. Con el desenfoque, el público de delante y el fondo quedan borrosos (el efecto que trae three.js). Arriba se mide lo que cuesta cada fotograma con él y sin él.</li>
+      <li><b>Reducir movimiento:</b> foto fija del podio, cada piloto con su trofeo, sin cámara ni confeti que se muevan.</li>
+    </ul>
+  </section>
+</main>
+<script>const MODELOS = /*MODELOS*/null;</script>
+<script>/*CODIGO*/</script>
+</body>
+</html>

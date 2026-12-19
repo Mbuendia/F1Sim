@@ -31,6 +31,13 @@ Adelantamientos en verde por carrera (mediana de 4 semillas; entre paréntesis, 
 | Monza | 10 (9, 11, 6, 11) | 20 (20, 28, 20, 19) | 20–45 | 31 en 2024 |
 | Baréin | 50 (33, 20, 67, 70) | 46,5 (29, 25, 70, 64) | 30–70 | grupo de muchos adelantamientos |
 
+**Con la salida de GP6 (18/12/2026, autorizado por el usuario: «Sí a todo»).** La salida ya depende de cada coche
+(reacción, tracción, prudente, normal o agresiva, y toques en la curva 1), así que se volvió a medir. Los
+adelantamientos en verde siguen en rango: Mónaco 0 (0, 0, 0, 0), Barcelona 37,5 (23, 39, 65, 36), Monza 27,5
+(27, 35, 26, 28) y Baréin 60 (51, 45, 69, 99). Lo nuevo son los pasos de la primera vuelta, que no cuentan en el
+recuento: antes nadie se pasaba al salir y ahora sí (mediana de pasos en la vuelta 1: Mónaco 8,5, Barcelona 19,5,
+Baréin 38,5 y Monza 48; cuentan también los que se devuelven en la misma vuelta).
+
 Remontadas del banco (8 coches, los 4 de delante con duro gastado; una carrera de 3 vueltas):
 
 | Remontada | Antes | Después | Límite |

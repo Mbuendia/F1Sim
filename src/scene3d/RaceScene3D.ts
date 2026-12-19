@@ -39,8 +39,11 @@ import { nearestFloodlights, nightLook, sunLightVector } from './sunLight';
 import { NightLights } from './nightLights';
 import { LAMP_COLOR, NIGHT_LAMP_STYLE, lampLights, type LampLight, type LampStyle } from './lampSpecs';
 import { litByLamps } from './lampGround';
+import { CloudLayer, cloudShaded } from './cloudLayer';
+import { CLOUD_QUALITY, cloudOffset, dryCloudCover, rainCloudFactor, sunDimming, windVector } from './clouds';
+import type { CloudLevel } from '../settings/clouds';
 import { SphereScreen, type SphereScene } from './sphereScreen';
-import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, standsOf, trailPoints, wetFilm } from './ambience';
+import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, standsOf, trailPoints, wetFilm, type Stand } from './ambience';
 import { createCrowd, createSky, createTrail, createWetFilm, finishTrail, setPointLook, updateSky, writeTrail } from './ambienceMeshes';
 import { sprayLevel } from '../renderer/WeatherRenderer';
 import { TEAMS } from '../data/teams';
@@ -65,7 +68,8 @@ function lampLit<T extends THREE.Object3D>(root: T): T {
   root.traverse(o => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || mesh.userData.noLampLight) return;
-    for (const mat of ([] as THREE.Material[]).concat(mesh.material)) if (mat.name !== 'led' && mat.name !== 'lamp' && !mat.userData.noLampLight) litByLamps(mat);
+    // [NB1] Y la sombra de las nubes en la luz del sol (encadenada a la de las farolas; apagada no cuesta).
+    for (const mat of ([] as THREE.Material[]).concat(mesh.material)) if (mat.name !== 'led' && mat.name !== 'lamp' && !mat.userData.noLampLight && litByLamps(mat)) cloudShaded(mat);
   });
   return root;
 }
@@ -135,6 +139,9 @@ export interface Frame3D {
   cloudCover?: number;
   /** [VS2] Lluvia (mm/h) y agua en pista (mm) por tramo, y el agua que pisa un coche; null en seco. */
   wet?: { rainMmH: readonly number[]; waterMm: readonly number[]; depthAt: (trackT: number) => number } | null;
+  /** [NB1] Viento de la carrera (km/h y de dónde sopla), que mueve las nubes, y semilla del cielo de la carrera. */
+  wind?: { speedKmh: number; direction: string } | null;
+  cloudSeed?: number;
 }
 
 /** [VS2] Ropa del público: los colores de los equipos y unos cuantos neutros. */
@@ -252,10 +259,18 @@ export class RaceScene3D {
   private fireworks: THREE.Points | null = null;
   /** [VS2] Ambiente: cielo, película de agua, estela, chispas y público (una llamada de dibujo cada uno). */
   private sky: THREE.Mesh | null = null;
+  /** [NB1] Nubes volumétricas (null en «sencillas»: la cúpula de antes), su nivel y lo que las ha movido el viento. */
+  private clouds: CloudLayer | null = null;
+  private cloudLevel: CloudLevel = 'sencillas';
+  private cloudDrift: { x: number; y: number } | null = null;
+  private cloudDriftAt = 0;
   private wetFilmMesh: THREE.Mesh | null = null;
   private sprayFx: THREE.Points | null = null;
   private sparkFx: THREE.Points | null = null;
   private crowd: THREE.Points | null = null;
+  /** [GP5] Los asientos del público (m, con su altura) y su color: la previa pone figuras donde pasa la cámara. */
+  private crowdSeatList: { x: number; y: number; z: number; color: string }[] = [];
+  private standList: Stand[] = [];
   /** [UX16] Puntos de los coches lejanos y el nivel de cada coche en el fotograma anterior (para el margen). */
   private dots: THREE.Points | null = null;
   private readonly carLevels = new Map<number, CarLevel>();
@@ -315,11 +330,42 @@ export class RaceScene3D {
     this.sunLight.shadow.map = null;
     this.composer?.composer.dispose();
     this.composer = null;
+    // [NB1] El paso de las nubes se rehace con su nivel.
+    if (this.clouds) { this.clouds.dispose(); this.clouds = new CloudLayer(this.renderer, this.cloudLevel); }
     this.scene.traverse(o => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.needsUpdate = true;
     });
+  }
+
+  /** [NB1] Nubes «altas», «bajas» o «sencillas» (la cúpula de antes). El vigilante de la carrera puede bajarlas. */
+  setClouds(level: CloudLevel): void {
+    this.cloudLevel = level;
+    if (!CLOUD_QUALITY[level]) { this.clouds?.dispose(); this.clouds = null; return; }
+    if (this.clouds) this.clouds.setLevel(level); else this.clouds = new CloudLayer(this.renderer, level);
+  }
+
+  /**
+   * [NB1] Nubes del fotograma: las de buen tiempo (clima del circuito, hora y semilla), las de lluvia (las del frente del
+   * clima) y lo que las mueve el viento, sumado fotograma a fotograma para que no salten si cambia. Devuelve la luz del
+   * sol que dejan pasar en lo que mira la cámara.
+   */
+  private updateClouds(frame: Frame3D, night: boolean, sunDir: THREE.Vector3, width: number, height: number): number {
+    const t = frame.raceTimeSec ?? 0;
+    const wind = windVector(frame.wind?.speedKmh ?? 10, frame.wind?.direction ?? 'O');
+    if (!this.cloudDrift) this.cloudDrift = cloudOffset(wind, t);
+    else {
+      const dt = Math.max(0, t - this.cloudDriftAt);
+      this.cloudDrift.x += wind.x * dt; this.cloudDrift.y += wind.y * dt;
+    }
+    this.cloudDriftAt = t;
+    const sky = this.sky?.material as THREE.ShaderMaterial | undefined;
+    if (!sky) return 1;
+    if (!this.clouds) { sky.uniforms.cloudOn.value = 0; return 1; }
+    const seed = frame.cloudSeed ?? 0;
+    const state = { cover: dryCloudCover(this.circuitId, t, seed), rain: rainCloudFactor(frame.cloudCover ?? 0), offset: this.cloudDrift, seed };
+    return this.clouds.update({ state, clock: t, night, sunDir, sky, width, height, at: W(frame.view.target.x, frame.view.target.y, 0) });
   }
 
   /** [PF4] Nivel de calidad en uso: sombras y corte del coche completo. */
@@ -490,11 +536,13 @@ export class RaceScene3D {
     const v = sunLightVector(sun);
     if (!this.sky) { this.sky = createSky(); this.scene.add(this.sky); }
     updateSky(this.sky, skyNow, new THREE.Vector3(v.x, v.z, v.y), this.camera, frame.raceTimeSec ?? 0);
+    // [NB1] Nubes volumétricas en la cúpula; la que tapa el sol solo baja su luz en la escena (el motor no cambia).
+    const sunThrough = this.updateClouds(frame, night, new THREE.Vector3(v.x, v.z, v.y), w, h);
     const target = W(view.target.x, view.target.y, 0);
     const r = frame.shadowRadius;
     this.sunLight.target.position.copy(target);
     this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(r * 2 + 200));
-    this.sunLight.intensity = look.sun;
+    this.sunLight.intensity = look.sun * sunDimming(sunThrough);
     this.sunLight.color.set(night ? '#dfe8ff' : '#fff4e0');
     this.hemi.intensity = look.hemi;
     this.hemi.groundColor.set(night ? '#101418' : '#40503a');
@@ -566,6 +614,7 @@ export class RaceScene3D {
       if (this.sunLight.castShadow !== sunShadow) this.sunLight.castShadow = sunShadow;
     }
     perfStats.gpuTimer?.begin();
+    this.clouds?.draw(this.renderer, this.camera, w, h);
     // [CR5] Resplandor de las luces de noche solo en calidad alta (en móvil la recomendada nunca lo es).
     if (bloomEnabled(level, night)) {
       if (!this.composer) {
@@ -594,6 +643,75 @@ export class RaceScene3D {
   project(x: number, y: number, z: number, width: number, height: number): { x: number; y: number; visible: boolean } {
     const p = W(x, y, z).project(this.camera);
     return { x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height, visible: p.z > -1 && p.z < 1 };
+  }
+
+  /** [AV2] Las gradas del circuito (las del escenario, las de OpenStreetMap y las del kit), para el sonido del público. */
+  stands(): readonly Stand[] {
+    return this.standList;
+  }
+
+  /** [GP5] Los asientos del público, para las figuras de la previa. */
+  crowdSeats(): readonly { x: number; y: number; z: number; color: string }[] {
+    return this.crowdSeatList;
+  }
+
+  /**
+   * [GP5] La altura de lo que hay encima de cada punto (una grada, sus escalones), o null si no hay nada: las figuras del
+   * público de la previa se ponen sobre los escalones que se ven, también en las gradas del escenario cuyos asientos
+   * calculados quedan por debajo. `z` es la altura del asiento calculado: vale lo que mira hacia arriba entre 1,2 m por
+   * debajo y 4 m por encima (no el techo ni los suelos de dentro), y de eso lo más alto. Solo piezas de menos de 200 m (no el terreno ni la pista), instancias
+   * incluidas, con un índice por celdas de 25 m.
+   */
+  standSurface(points: readonly { x: number; y: number; z: number }[]): (number | null)[] {
+    const CELL = 25, cells = new Map<string, number[]>();
+    const parts: { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; matrix: THREE.Matrix4; box: THREE.Box3 }[] = [];
+    const at = new THREE.Matrix4();
+    this.world.updateMatrixWorld(true);
+    this.world.traverse(o => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh || !mesh.visible) return;
+      const geometry = mesh.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const inst = mesh as THREE.InstancedMesh, count = inst.isInstancedMesh ? inst.count : 1;
+      for (let i = 0; i < count; i++) {
+        const matrix = inst.isInstancedMesh ? (inst.getMatrixAt(i, at), mesh.matrixWorld.clone().multiply(at)) : mesh.matrixWorld.clone();
+        const box = geometry.boundingBox!.clone().applyMatrix4(matrix);
+        if (box.max.x - box.min.x > 200 || box.max.z - box.min.z > 200 || box.max.y - box.min.y < 1.5) continue;
+        const id = parts.push({ geometry, material: mesh.material, matrix, box }) - 1;
+        for (let cx = Math.floor(box.min.x / CELL); cx <= Math.floor(box.max.x / CELL); cx++)
+          for (let cz = Math.floor(box.min.z / CELL); cz <= Math.floor(box.max.z / CELL); cz++) {
+            const key = `${cx},${cz}`, list = cells.get(key);
+            if (list) list.push(id); else cells.set(key, [id]);
+          }
+      }
+    });
+    const proxy = new THREE.Mesh(), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), normal = new THREE.Vector3();
+    const hits: THREE.Intersection[] = [];
+    proxy.matrixAutoUpdate = false;
+    return points.map(p => {
+      let best: number | null = null;
+      for (const id of cells.get(`${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)}`) ?? []) {
+        const part = parts[id], box = part.box;
+        if (p.x < box.min.x || p.x > box.max.x || p.y < box.min.z || p.y > box.max.z || box.max.y < p.z - 1.2) continue;
+        proxy.geometry = part.geometry;
+        proxy.material = part.material;
+        proxy.matrixWorld.copy(part.matrix);
+        ray.set(from.set(p.x, box.max.y + 1, p.y), down);
+        hits.length = 0;
+        proxy.raycast(ray, hits);
+        for (const h of hits) {
+          if (!h.face || h.point.y < p.z - 1.2 || h.point.y > p.z + 4) continue;
+          if (normal.copy(h.face.normal).transformDirection(part.matrix).y < 0.5) continue;
+          if (best === null || h.point.y > best) best = h.point.y;
+        }
+      }
+      return best;
+    });
+  }
+
+  /** [GP5] Mete en el circuito la parrilla viva de la previa (con la luz de las farolas de noche); la quita su dispose(). */
+  addPreRace(root: THREE.Object3D): void {
+    this.world.add(lampLit(root));
   }
 
   /** Punto del suelo bajo un punto de pantalla (o null si apunta al cielo). */
@@ -835,8 +953,10 @@ export class RaceScene3D {
     this.sprayFx = createTrail('estela', 26 * SPRAY.count, 1.5, 70);
     this.sparkFx = createTrail('chispas', 26 * SPARK_TRAIL.count, 0.24, 9);
     const stands = standsOf(items, kit?.pieces ?? [], piece => CIRCUIT_KIT.find(p => p.id === piece)?.dims);
+    this.standList = stands;
     const seats = stands.flatMap(stand => crowdSeats(stand, track.points, CROWD_COLORS.length, level === 'bajo' ? 0.5 : 1));
     this.crowd = createCrowd(seats, CROWD_COLORS, (x, y) => (relief ? relief.groundHeight(x, y) : 0));
+    this.crowdSeatList = seats.map(s => ({ x: s.x, y: s.y, z: (relief ? relief.groundHeight(s.x, s.y) : 0) + s.up, color: CROWD_COLORS[s.color % CROWD_COLORS.length] }));
     this.world.add(this.wetFilmMesh, this.sprayFx, this.sparkFx);
     if (this.crowd) this.world.add(this.crowd);
   }
@@ -941,6 +1061,8 @@ export class RaceScene3D {
     this.nightLights?.dispose();
     this.nightLights = null;
     this.sphereScreen?.dispose();
+    this.clouds?.dispose();
+    this.clouds = null;
     for (const slot of this.cars.values()) { slot.release?.(); if (slot.full) disposeModel(slot.full); }
     if (this.carModel) disposeModel(this.carModel.scene);
     if (this.lodModel) disposeModel(this.lodModel.scene);

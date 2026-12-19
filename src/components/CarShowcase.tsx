@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
+import { CarLoader } from './CarLoader';
 import { F1CarSilhouette } from './F1CarSilhouette';
 import { ModelCredit } from './ModelCredit';
 import { carCreditKey } from '../data/liveries';
@@ -33,15 +34,15 @@ export function supportsWebGL(doc: Pick<Document, 'createElement'> | undefined =
   }
 }
 
-/** Vitrina del monoplaza: visor 3D girable o, sin WebGL (o mientras carga), la silueta 2D. */
+/** Vitrina del monoplaza: visor 3D girable o, sin WebGL, la silueta 2D. [PW2] Mientras baja el visor, la silueta en líneas de la carga. */
 export const CarShowcase: React.FC<CarShowcaseProps> = ({ teamColor, accentColor, number, compound, label = 'Monoplaza', className, teamId, sponsors, livery }) => {
-  const [webgl, setWebgl] = useState(false);
-  useEffect(() => { setWebgl(supportsWebGL()); }, []);
+  // [PW2] Se sabe en el primer pintado (el juego no se pinta en el servidor): sin un instante de silueta 2D antes de la carga.
+  const [webgl] = useState(() => supportsWebGL());
   const fallback = <F1CarSilhouette teamColor={teamColor} width={260} label={label} />;
   return (
     <div className={className} data-car-showcase={webgl ? '3d' : '2d'} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: 190 }}>
       {webgl
-        ? <Suspense fallback={fallback}><Car3DViewer teamColor={teamColor} accentColor={accentColor} number={number} compound={compound} label={label} teamId={teamId} sponsors={sponsors} livery={livery} /></Suspense>
+        ? <Suspense fallback={<CarLoader inline />}><Car3DViewer teamColor={teamColor} accentColor={accentColor} number={number} compound={compound} label={label} teamId={teamId} sponsors={sponsors} livery={livery} /></Suspense>
         : fallback}
       {/* [R55] El modelo 3D es de un tercero: su atribución va junto a él. */}
       {webgl && <ModelCredit model={carCreditKey(activeCarYear())} />}

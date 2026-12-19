@@ -28,10 +28,13 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // cambian las tres huellas (antes 465b6e28…, b8c8c890… y 51788a0c…).
 // [MD26, autorizado por el usuario el 03/12/2026 («Sí, actualízalas»)] Errores de pilotaje con la frecuencia de cada circuito y Safety Car o VSC según
 // el tipo de incidente: cambian las tres huellas (antes 4801e119…, ee34422b… y 43f346f0…).
+// [GP6, autorizado por el usuario el 18/12/2026 («Sí, empieza»)] Arranque con reacción y tracción, carrera en paralelo hasta la
+// curva 1, toques, vuelta de formación que calienta y salida de cada rival con la semilla: cambian las huellas de
+// monza-seco, monaco-lluvia-sc, spa-vsc-roja-ordenes (antes 76a4b567…, 18e41fab…, 57742608…).
 const BEFORE = {
-  'monza-seco': '76a4b567377062458ec36dbda0855c51f33c98b4e359fd8446152bac10cc6165',
-  'monaco-lluvia-sc': '18e41fabb63cd60775b241412620da61abe24b8d451ae80dd2ea9a1f00f0229d',
-  'spa-vsc-roja-ordenes': '577426083c5b7bfc490614907a27257e21da42ac9bbe35067400f0460dc5a56e',
+  'monza-seco': 'd4794617246b80077316ef633a38dcb489ee73ecfb19968fa9d05737a778740e',
+  'monaco-lluvia-sc': '3349f53e0fb26ae919c48a247cc9a9f2da077223b1e5cbe450f0ff8b451a6ca0',
+  'spa-vsc-roja-ordenes': 'e80d3dbb80694251f7f78553cf6e550fbd0b2cec1367a73f4b64ec6e0c894c62',
 };
 const MODULES = ['carStep', 'neutralization', 'weather', 'teamOrders', 'wall', 'startAndResult'];
 

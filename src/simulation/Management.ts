@@ -1,19 +1,20 @@
 // [Sprint 4] Gestión del equipo entre carreras: lo que el director decide fuera de la pista. Reúne en un solo estado,
 // que va con la carrera profesional y se guarda con ella, las piezas de cada tarea (T4.1: dinero; T4.4: instalaciones; T4.6: equipo de boxes; T4.9: patrocinio; T4.10: junta; T4.7: contratos de pilotos; T4.8: reserva y cantera; T4.11: edades).
 // Todo son funciones puras: la temporada (Season.ts) las llama al anotar una carrera, un salto de ronda o el cierre.
-import { isPlayerLivery, type PlayerLivery } from '../data/playerLivery';
+import { isPlayerLivery, upgradeLivery, withSponsors, type PlayerLivery } from '../data/playerLivery';
 import { TEAMS } from '../data/teams';
+import { cleanHelmets, type HelmetConfig } from '../data/helmets';
 import { advanceStaff, closeStaffSeason, isStaff, roundStaffSalaries, startStaff } from './Staff';
 import type { StaffState } from './Staff';
-import { atDebtLimit, charge, closeFinanceSeason, credit, isFinance, settleRound, startFinance } from './Finance';
+import { atDebtLimit, balanceOf, charge, closeFinanceSeason, credit, FINANCE, interestOn, isFinance, settleRound, startFinance } from './Finance';
 import { closeBoard, isBoard, settleBoard, startBoard } from './Board';
-import type { BoardState } from './Board';
+import type { BoardState, GpObjective } from './Board';
 import type { FinanceState, RoundFormat } from './Finance';
 import { advanceFacilities, isFacilities, maintenanceOf, startFacilities } from './Facilities';
 import type { FacilitiesState } from './Facilities';
 import { advancePitCrews, isPitCrews, resetCrewSeason, startPitCrews } from './PitCrew';
 import type { PitCrewState } from './PitCrew';
-import { isSponsors, renewSponsors, roundSponsorship, startSponsors } from './Sponsors';
+import { carSponsors, isSponsors, renewSponsors, roundSponsorship, startSponsors } from './Sponsors';
 import type { ResultLine, SponsorsState } from './Sponsors';
 import { driverValue, isContracts, resolveMarket, rosterOf, roundSalaries, startContracts } from './Contracts';
 import type { Contract, ContractsState } from './Contracts';
@@ -48,6 +49,8 @@ export interface ManagementState {
   staff?: StaffState;
   /** [TL5] Tu librea (ausente en las partidas anteriores o si no la has hecho: la de tu equipo). */
   livery?: PlayerLivery;
+  /** [PW7] Los cascos que has cambiado, por piloto (los demás llevan el de por defecto). */
+  helmets?: Record<string, HelmetConfig>;
   /** [MD6] Desafío: el mercado mira el coche de cada año y cada invierno puede haber un fichaje sonado. */
   marketByForm?: boolean;
   /** [MD6] Tus pilotos que piden salir (ánimo por debajo de 20): dejan el equipo en el invierno. */
@@ -85,9 +88,18 @@ export function isManagement(data: unknown): boolean {
 }
 
 
-const withoutLivery = <T extends { livery?: unknown }>(state: T): Omit<T, 'livery'> => { const { livery: _drop, ...rest } = state; void _drop; return rest; };
+const withoutLivery = <T extends { livery?: unknown; helmets?: unknown }>(state: T): Omit<T, 'livery' | 'helmets'> => { const { livery: _drop, helmets: _helmets, ...rest } = state; void _drop; void _helmets; return rest; };
 
 /** La gestión de un objeto guardado, con sus piezas ausentes en su estado inicial; null si no es legible. */
+/**
+ * [PW5, 10/12/2026] Tu livery con los patrocinadores firmados en su sitio: se colocan solos, el que más paga en el pontón y
+ * en las placas del alerón, el segundo en la tapa motor y el tercero en el morro. La app lo aplica al guardar y al cargar,
+ * así lo guardado antes en los huecos deja de mandar.
+ */
+export function withPlacedSponsors(state: ManagementState): ManagementState {
+  return state.livery ? { ...state, livery: withSponsors(state.livery, carSponsors(state.sponsors, state.playerTeamId)) } : state;
+}
+
 export function readManagement(data: unknown): ManagementState | null {
   if (!isManagement(data)) return null;
   const state = data as Partial<ManagementState> & Pick<ManagementState, 'version' | 'playerTeamId' | 'finance'>;
@@ -99,8 +111,18 @@ export function readManagement(data: unknown): ManagementState | null {
     contracts, academy: state.academy ?? startAcademy(seed), ages: state.ages ?? agesFor(contracts),
     staff: isStaff(state.staff) ? state.staff : startStaff(state.finance.season, seed),
     // [TL5] Una librea que no se entiende se descarta (el coche vuelve a la de su equipo).
-    ...(isPlayerLivery(state.livery) ? { livery: state.livery } : {}),
+    // [PW3] Y una con «Geométrico» o «Fibra» se pone al día (Panal; liso con «Carbono visto»).
+    ...(isPlayerLivery(state.livery) ? { livery: upgradeLivery(state.livery) } : {}),
+    // [PW7] Un casco guardado que no se entiende se descarta: ese piloto vuelve al de por defecto.
+    ...(Object.keys(cleanHelmets(state.helmets)).length ? { helmets: cleanHelmets(state.helmets) } : {}),
   };
+}
+
+/** [PW7] Guarda el casco de un piloto; con null vuelve al de por defecto («Original»). */
+export function withHelmet(state: ManagementState, driverId: string, config: HelmetConfig | null): ManagementState {
+  const { [driverId]: _old, ...rest } = state.helmets ?? {};
+  void _old;
+  return { ...state, helmets: config ? { ...rest, [driverId]: config } : rest };
 }
 
 /** Lee la gestión guardada; si falta o no es legible, empieza con los saldos iniciales y ese equipo. */
@@ -122,12 +144,26 @@ export interface RoundSettlement {
   stops?: { teamId: string; serviceSec: number }[];
   /** [T4.9] Resultado oficial de la carrera, para los objetivos de patrocinio. Sin él no hay patrocinio que pagar. */
   result?: ResultLine[];
+  /** [GP1] Objetivo que la junta fijó para este Gran Premio; sin él, la junta solo mira el resultado (lo de siempre). */
+  objective?: GpObjective;
 }
 
 /**
  * Liquida una ronda (Gran Premio, sprint o ronda saltada): una sola vez por ronda y formato. Si ya estaba liquidada no
  * cambia nada, tampoco los daños.
  */
+/**
+ * [PW6, 11/12/2026] Lo que mueve una ronda normal del equipo del jugador sin contar puntos ni primas: el ingreso fijo, el
+ * patrocinio fijo, la operación, los intereses, el mantenimiento y los sueldos (pilotos, reserva y personal técnico).
+ * Es la previsión de la sede antes de jugar la primera ronda.
+ */
+export function fixedRoundNet(state: ManagementState): number {
+  const teamId = state.playerTeamId;
+  const sponsorship = (state.sponsors.teams[teamId]?.deals ?? []).reduce((sum, deal) => sum + deal.perRound, 0);
+  return FINANCE.ROUND_INCOME + sponsorship - FINANCE.OPERATION_COST - interestOn(balanceOf(state.finance, teamId)) - maintenanceOf(state.facilities, teamId)
+    - roundSalaries(state.contracts, teamId) - reserveSalary(state.academy, teamId) - roundStaffSalaries(state.staff, teamId);
+}
+
 export function settleManagementRound(state: ManagementState, round: RoundSettlement): ManagementState {
   let finance = settleRound(state.finance, { round: round.round, format: round.format, points: round.points, detailed: [state.playerTeamId] });
   if (finance === state.finance) return state;
@@ -141,7 +177,7 @@ export function settleManagementRound(state: ManagementState, round: RoundSettle
     }
   }
   // [T4.10] La junta juzga la ronda del equipo del jugador (con la deuda que tenía al empezarla).
-  const board = settleBoard(state.board, { round: round.round, format: round.format, teamId: state.playerTeamId, rows: round.result, atDebtLimit: atDebtLimit(state.finance, state.playerTeamId) });
+  const board = settleBoard(state.board, { round: round.round, format: round.format, teamId: state.playerTeamId, rows: round.result, atDebtLimit: atDebtLimit(state.finance, state.playerTeamId), objective: round.objective });
   // [T4.4] En un Gran Premio o una ronda saltada se paga el mantenimiento de las instalaciones y avanza la obra.
   if (round.format === 'sprint') return { ...state, finance, board };
   for (const teamId of Object.keys(state.facilities.teams)) {

@@ -8,6 +8,7 @@
     "sync:tasks": "node scripts/sync-task-index.mjs",
     "check:tasks": "node scripts/sync-task-index.mjs --check",
     "dashboard": "node scripts/build-dashboard.mjs",
+    "retratos": "node scripts/build-car-portraits.mjs",
     "prebuild": "npm run check:tasks",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
@@ -23,6 +24,7 @@
     "pixi.js": "^8.22.0",
     "qrcode-generator": "^1.5.2",
     "react": "^19.3.1",
+    "react-colorful": "^5.9.0",
     "react-dom": "^19.3.1",
     "three": "^0.185.1",
     "zustand": "^5.0.16"

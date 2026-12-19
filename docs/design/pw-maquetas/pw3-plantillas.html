@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW3 · plantillas, dibujos y acabados</title>
+<!-- [PW3, maqueta del 10/12/2026] Las 7 plantillas con su miniatura (aquí, la captura del coche de carbono del juego con cada
+     plantilla; las definitivas se dibujan a mano en VectorCraft), cada dibujo con su muestra y dónde se aplica, «Geométrico» convertido en panal,
+     sin «Fibra», y cada acabado con su bola de muestra. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; }
+  .stage { position: relative; overflow: hidden; background: #0a0a0a; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 56%; }
+  .stage .cap { position: absolute; left: 24px; top: 20px; display: grid; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(0,0,0,.65); border: 1px solid var(--line-strong); font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; }
+  .pill i { width: 14px; height: 14px; background: var(--c); }
+  .tools { background: var(--panel); border-left: 1px solid var(--line); padding: 16px 20px; display: grid; align-content: start; gap: 14px; overflow: auto; }
+  .sec h2 { display: flex; align-items: baseline; gap: 10px; font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); margin-bottom: 10px; }
+  .sec h2 b { color: #fff; letter-spacing: .06em; }
+  .zonas { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  .zonas button { padding: 0 6px; letter-spacing: .02em; white-space: nowrap; }
+  .pats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pat { display: grid; gap: 6px; padding: 8px; background: var(--panel-2); border: 1px solid var(--line); text-align: left; transition: border-color var(--t-rapido), background var(--t-rapido); }
+  .pat .head { display: flex; gap: 10px; align-items: center; }
+  .pat .head svg { width: 44px; height: 44px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .pat .head b { display: block; font: 800 17px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .pat .head span { font-size: 14px; color: var(--text-2); line-height: 1.25; }
+  .pat .where { display: block; opacity: .75; } .pat .where svg { width: 100%; height: auto; display: block; }
+  .pat.on { border-color: var(--accion); background: #1f1011; box-shadow: inset 0 0 0 1px var(--accion); }
+  .pat.on .where { opacity: 1; }
+  .nuevo { font: 800 14px var(--font-datos); color: #000; background: var(--aviso); padding: 1px 6px; letter-spacing: .06em; }
+  .acabados { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .acab { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; background: var(--panel-2); border: 1px solid var(--line); text-align: center; }
+  .acab b { font: 800 15px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .acab span { font-size: 14px; color: var(--text-2); line-height: 1.2; }
+  .acab.on { border-color: var(--accion); box-shadow: inset 0 0 0 1px var(--accion); }
+  .bola { width: 60px; height: 60px; border-radius: 50%; box-shadow: 0 10px 16px rgba(0,0,0,.55); }
+  .bola.brillo { background: radial-gradient(circle at 34% 28%, #fff 0 5%, #ff8a97 10%, #d7263d 34%, #7a1020 72%, #2b0509 100%); }
+  .bola.mate { background: radial-gradient(circle at 40% 34%, #c94a5c 0%, #ad2336 42%, #6a1422 86%, #3a0a12 100%); }
+  .bola.cromado { background: radial-gradient(circle at 34% 26%, #fff 0 6%, transparent 15%), linear-gradient(180deg, #f5f7fa 0%, #b8c0c8 26%, #3a4048 47%, #11151a 52%, #8d96a0 68%, #e8edf2 88%, #fff 100%); }
+  .bola.carbono { background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.6) 0 4%, transparent 13%), radial-gradient(circle at 42% 36%, transparent 28%, rgba(0,0,0,.8) 100%), url('../../../public/estetica/carbono-sarga.webp') center / 34px; }
+  .cambios { display: grid; gap: 6px; font-size: 15px; color: var(--text-2); line-height: 1.35; }
+  .cambios div { display: flex; gap: 8px; }
+  .cambios .ico { color: var(--aviso); margin-top: 2px; }
+
+  /* Tira de plantillas a lo ancho */
+  .tira { background: #0c0c0c; border-top: 1px solid var(--line); padding: 10px 24px 14px; }
+  .tira h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); margin-bottom: 8px; display: flex; gap: 12px; align-items: baseline; }
+  .tira h2 span { letter-spacing: .02em; font-weight: 600; color: var(--text-3); }
+  .tpls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .tpl { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 6px 8px; background: var(--panel-2); border: 1px solid var(--line); font: 800 15px var(--font-datos); text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); transition: transform var(--t-medio), border-color var(--t-rapido); }
+  .tpl svg { width: 100%; height: auto; }
+  .tpl.on { color: #fff; border-color: var(--accion); background: linear-gradient(180deg, #2a1113, #1a1a1a); transform: translateY(-4px); box-shadow: 0 10px 22px rgba(225,6,0,.22); }
+  .tpl.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accion); }
+
+  @media (max-width: 767px) {
+    body { display: block; height: auto; }
+    .top { padding: 10px 14px; gap: 10px; } .top h1 { font-size: 22px; } .top .nota, .top .ghost { display: none; }
+    .top .primary { min-height: 44px; padding: 0 16px; font-size: 17px; }
+    .main { grid-template-columns: 1fr; }
+    .stage { height: 250px; }
+    .stage .cap { left: 12px; top: 12px; }
+    .tira { padding: 10px 14px 12px; }
+    .tira h2 span { display: none; }
+    .tpls { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
+    .tpl { flex: 0 0 128px; }
+    .tools { border-left: 0; padding: 14px; }
+    .zonas button { padding: 0 6px; font-size: 14px; }
+    .acabados { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<script src="coche.js"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Muestras (escala de la muestra) -->
+    <pattern id="p-rayas" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="16" height="16" fill="#d7263d"/><rect width="8" height="16" fill="#f4f4f4"/></pattern>
+    <pattern id="p-panal" width="17.32" height="30" patternUnits="userSpaceOnUse"><rect width="17.32" height="30" fill="#d7263d"/><path d="M8.66 0 L17.32 5 L17.32 15 L8.66 20 L0 15 L0 5 Z M8.66 20 V30" fill="none" stroke="#f4f4f4" stroke-width="2.4"/></pattern>
+    <linearGradient id="p-degradado" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#d7263d"/></linearGradient>
+  </defs>
+</svg>
+
+<header class="top">
+  <h1>Tu livery · <em>Escudería Brava</em></h1>
+  <span class="nota">Antes: nombres sin dibujo y «Geométrico» parecía «Rayas»</span>
+  <span class="spacer"></span>
+  <button class="ghost"><svg class="ico"><use href="#RotateCcw"/></svg>Deshacer</button>
+  <button class="primary"><svg class="ico"><use href="#Save"/></svg>Guardar</button>
+</header>
+
+<div class="main">
+  <div class="stage">
+    <img src="../md-maquetas/editor-a.webp" alt="Tu coche en el estudio">
+    <div class="cap">
+      <span class="kicker">Estudio · tu coche</span>
+      <span class="pill"><i style="--c:#d7263d"></i>Plantilla Flecha</span>
+      <span class="pill"><i style="--c:#f4f4f4"></i>Pontones · Panal · Brillo</span>
+    </div>
+  </div>
+  <aside class="tools">
+    <section class="sec">
+      <h2>DIBUJO DE LA ZONA <b>Pontones</b></h2>
+      <div class="seg zonas" role="radiogroup" aria-label="Zona">
+        <button>Morro</button><button class="on">Pontones</button><button>Tapa motor</button><button>Alerones</button>
+      </div>
+      <div class="pats" id="pats"></div>
+    </section>
+    <section class="sec">
+      <h2>ACABADO <b>Pontones</b></h2>
+      <div class="acabados">
+        <button class="acab on"><i class="bola brillo"></i><b>Brillo</b><span>Refleja los focos</span></button>
+        <button class="acab"><i class="bola mate"></i><b>Mate</b><span>Sin reflejos</span></button>
+        <button class="acab"><i class="bola cromado"></i><b>Cromado</b><span>Como un espejo</span></button>
+        <button class="acab"><i class="bola carbono"></i><b>Carbono visto</b><span>La fibra, de verdad</span></button>
+      </div>
+    </section>
+    <div class="cambios">
+      <div><svg class="ico"><use href="#Info"/></svg><span>«Geométrico» pasa a <b>Panal</b>: de lejos ya no se confunde con «Rayas».</span></div>
+      <div><svg class="ico"><use href="#Info"/></svg><span>«Fibra» sale de los dibujos: el acabado <b>Carbono visto</b> ya pone la fibra.</span></div>
+    </div>
+  </aside>
+</div>
+
+<section class="tira">
+  <h2>PLANTILLA <span>el coche del juego con cada plantilla; las definitivas, dibujadas a mano en VectorCraft</span></h2>
+  <div class="tpls" id="tpls"></div>
+</section>
+
+<span class="mk-tag">Maqueta · PW3 · plantillas, dibujos y acabados</span>
+<script>
+  const TPL = [['flecha', 'Flecha'], ['ola', 'Ola'], ['toma', 'Toma de aire'], ['clasica', 'Clásica'], ['mitades', 'Mitades'], ['panel', 'Panel'], ['bloques', 'Bloques']];
+  document.getElementById('tpls').innerHTML = TPL.map(([id, name], i) =>
+    `<button class="tpl${i === 0 ? ' on' : ''}">${cocheSVG({ plantilla: id, ancho: 170, p: '#d7263d', s: '#f4f4f4', a: '#111' })}${name}</button>`).join('');
+
+  // El coche en gris con la zona elegida (pontones) pintada con el dibujo: así se ve dónde se aplica.
+  const zonaSVG = patron => cocheSVG({ p: '#3a3a3a', plantilla: 'liso', ancho: 150, zona: { id: 'pontones', base: patron === 'liso' ? '#f4f4f4' : '#d7263d', marca: '#f4f4f4', patron } });
+  const PATS = [
+    ['Liso', 'Un solo color', '#f4f4f4', 'liso', false],
+    ['Rayas', 'En diagonal, hacia atrás', 'url(#p-rayas)', 'rayas', false],
+    ['Degradado', 'Del secundario al principal', 'url(#p-degradado)', 'degradado', false],
+    ['Panal', 'Hexágonos, antes «Geométrico»', 'url(#p-panal)', 'panal', true],
+  ];
+  document.getElementById('pats').innerHTML = PATS.map(([name, desc, sample, car, nuevo]) =>
+    `<button class="pat${nuevo ? ' on' : ''}"><span class="head"><svg viewBox="0 0 44 44"><rect width="44" height="44" fill="${sample}"/></svg><span><b>${name}${nuevo ? ' <span class="nuevo">NUEVO</span>' : ''}</b><span>${desc}</span></span></span>
+      <span class="where">${zonaSVG(car)}</span></button>`).join('');
+</script>
+</body>
+</html>

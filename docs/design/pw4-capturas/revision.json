@@ -1,0 +1,158 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true",
+    "coche": {
+      "estado": "modelo",
+      "segundos": 4.6
+    },
+    "bloque": {
+      "casillas": [
+        "principal Principal#E8002D",
+        "secundario Secundario#3D000C",
+        "acento Acento#FFFFFF",
+        "dorsal Dorsal#FFFFFF"
+      ],
+      "elegida": "principal",
+      "selector": true,
+      "hex": "E8002D",
+      "equipo": [
+        "#e10019",
+        "#fff200",
+        "#ffffff",
+        "#141414"
+      ],
+      "ultimos": [],
+      "colorNativo": 0,
+      "caja": [
+        797,
+        66,
+        457,
+        656
+      ]
+    },
+    "color": {
+      "rotulo": [
+        "Cambias el secundario",
+        "#3D000C · franja baja, morro y alerones"
+      ],
+      "cuenta": true,
+      "animacion": "_markRun_315st_1"
+    },
+    "colorSeQuita": {
+      "rotulo": null
+    },
+    "hex": {
+      "secundario": "Secundario#1F8A70",
+      "ultimos": [
+        "#1f8a70"
+      ],
+      "noVale": "Secundario#1F8A70",
+      "aviso": "true rgb(255, 210, 63)"
+    },
+    "zona": {
+      "rotulo": [
+        "Cambias la zona de los pontones",
+        "#22305A · solo los pontones"
+      ],
+      "propio": "true",
+      "nota": "Los pontones llevan su propio color; el dibujo y el acabado se eligen abajo, en «Zonas»."
+    },
+    "medidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "alerones": {
+      "rotulo": [
+        "Cambias los alerones",
+        "Plantilla · solo los alerones y sus placas"
+      ]
+    },
+    "reducido": {
+      "animacion": "none"
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true",
+    "coche": {
+      "estado": "modelo",
+      "segundos": 4.6
+    },
+    "bloque": {
+      "casillas": [
+        "principal Principal#E8002D",
+        "secundario Secundario#3D000C",
+        "acento Acento#FFFFFF",
+        "dorsal Dorsal#FFFFFF"
+      ],
+      "elegida": "principal",
+      "selector": true,
+      "hex": "E8002D",
+      "equipo": [
+        "#e10019",
+        "#fff200",
+        "#ffffff",
+        "#141414"
+      ],
+      "ultimos": [],
+      "colorNativo": 0,
+      "caja": [
+        16,
+        436,
+        358,
+        646
+      ]
+    },
+    "color": {
+      "rotulo": [
+        "Cambias el secundario",
+        "#3D000C · franja baja, morro y alerones"
+      ],
+      "cuenta": true,
+      "animacion": "_markRun_315st_1"
+    },
+    "colorSeQuita": {
+      "rotulo": null
+    },
+    "hex": {
+      "secundario": "Secundario#1F8A70",
+      "ultimos": [
+        "#1f8a70"
+      ],
+      "noVale": "Secundario#1F8A70",
+      "aviso": "true rgb(255, 210, 63)"
+    },
+    "zona": {
+      "rotulo": [
+        "Cambias la zona de los pontones",
+        "#22305A · solo los pontones"
+      ],
+      "propio": "true",
+      "nota": "Los pontones llevan su propio color; el dibujo y el acabado se eligen abajo, en «Zonas»."
+    },
+    "medidas": {
+      "pagina": 0,
+      "cortados": [
+        "template:Toma de aire",
+        "template:Clásica",
+        "template:Mitades",
+        "template:Panel",
+        "template:Bloques"
+      ],
+      "desplazamientoX": [
+        "templates:Plantilla 948>336"
+      ]
+    },
+    "alerones": {
+      "rotulo": [
+        "Cambias los alerones",
+        "Plantilla · solo los alerones y sus placas"
+      ]
+    },
+    "reducido": {
+      "animacion": "none"
+    },
+    "errores": []
+  }
+}

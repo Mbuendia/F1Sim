@@ -12,6 +12,7 @@ const index = buildTaskIndex(markdown);
 const detail = new Map([...markdown.matchAll(/^\* \*\*(\S+) — (.+?):\*\* `\[([x ])\]([^`\n]*)`/gm)].map(([, id, , , text]) => [id, text.trim()]));
 const sprintOf = id => {
   if (/^V\d/.test(id)) return 'Sprint 3.7';
+  if (/^AV\d/.test(id)) return 'Sprint 21';
   if (/^N\d/.test(id)) return 'Sprint 5';
   if (/^IA\d/.test(id)) return 'Sprint 6';
   // Sprints 7 a 14 (planificados el 24/10/2026).
@@ -36,6 +37,8 @@ const sprintOf = id => {
   if (/^T4\./.test(id)) return 'Sprint 4';
   if (/^T3\./.test(id)) return 'Sprint 3';
   if (/^MOB/.test(id)) return 'Fuera de sprint';
+  // [NB1, 17/12/2026] Nubes en el cielo: tarea fuera de sprint.
+  if (/^NB\d/.test(id)) return 'Fuera de sprint';
   const r = /^R(\d+)/.exec(id);
   if (r) return +r[1] >= 47 ? 'Sprint 2.11' : +r[1] >= 43 ? 'Sprint 2.10' : 'Sprint 2.9';
   if (/^Q/.test(id)) return 'Sprint 2.8';

@@ -26,6 +26,24 @@ export const PROJECTS: Record<string, ProjectSpec> = {
   neumaticos: { label: 'Gestión de neumáticos', description: 'Menos desgaste a cambio de un neumático que tarda más en calentar.', effect: { tyreWear: -0.04, tyreHeat: -0.02 }, researchRaces: 3, productionRaces: 1 },
 };
 
+/** [PW8] Nombre de cada campo del efecto, para las tarjetas (antes → después). */
+export const EFFECT_LABEL: Record<EffectField, string> = {
+  fastCornerGrip: 'Curva rápida', slowCornerGrip: 'Curva lenta', cooling: 'Refrigeración', dragFactor: 'Resistencia al aire',
+  tyreWear: 'Desgaste de neumáticos', tyreHeat: 'Calentamiento del neumático',
+};
+/** En estos campos, menos es mejor. */
+const LOWER_IS_BETTER: ReadonlySet<EffectField> = new Set(['dragFactor', 'tyreWear']);
+
+export interface ProjectEffect { field: EffectField; label: string; before: 100; after: number; gain: boolean }
+
+/** [PW8] Efecto de un proyecto con tu coche de hoy = 100 (curva rápida +0,6 % → 100 → 100,6) y si es ganancia o pérdida. */
+export function projectEffects(key: string): ProjectEffect[] {
+  return Object.entries(PROJECTS[key]?.effect ?? {}).map(([field, change]) => {
+    const f = field as EffectField, v = change as number;
+    return { field: f, label: EFFECT_LABEL[f], before: 100, after: Math.round(1000 * (1 + v)) / 10, gain: LOWER_IS_BETTER.has(f) ? v < 0 : v > 0 };
+  });
+}
+
 /** Túnel de viento disponible (%) por posición en constructores. */
 export const ATR_PERCENT: Record<number, number> = { 1: 70, 2: 75, 3: 80, 4: 85, 5: 90, 6: 95, 7: 100, 8: 105, 9: 110, 10: 115 };
 export const MAX_ACTIVE = 2;
@@ -82,6 +100,14 @@ export function statusAt(project: Project, raceIndex: number): 'investigacion' |
   if (project.installed) return 'instalado';
   if (raceIndex >= project.readyRace) return 'listo';
   return raceIndex >= project.researchEndRace ? 'produccion' : 'investigacion';
+}
+
+/** [PW8] Celdas por carrera de un proyecto: investigación, después fabricación (con la espera de la fábrica), y la de hoy. */
+export function projectTimeline(project: Project, raceIndex: number): { race: number; phase: 'investigacion' | 'fabricacion'; done: boolean; today: boolean }[] {
+  return Array.from({ length: Math.max(0, project.readyRace - project.startedRace) }, (_, i) => {
+    const race = project.startedRace + i;
+    return { race, phase: race < project.researchEndRace ? 'investigacion' : 'fabricacion', done: race < raceIndex, today: race === raceIndex };
+  });
 }
 
 export function activeProjects(program: DevelopmentProgram, teamId: string): Project[] {

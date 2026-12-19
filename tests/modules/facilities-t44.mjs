@@ -168,16 +168,20 @@ export default async function run({ server, assert, test }) {
   });
 
   await test('T4.4: interfaz', async () => {
-    const props = { facilities: fresh.facilities, teamId: PLAYER, canAfford: () => true, onUpgrade() {} };
+    // [PW6, autorizado por el usuario el 11/12/2026 («Empieza»)] El panel es la fábrica de PW6: el plano con los cuatro
+    // edificios y la ficha de la instalación elegida, con un solo botón de ampliar. Pide lo mismo que antes sin contar un
+    // botón por fila: las cuatro con su nivel, coste, rondas y mantenimiento, y sin poder ampliar con obra o sin dinero.
+    const props = { facilities: fresh.facilities, teamId: PLAYER, balance: finance.balanceOf(fresh.finance, PLAYER), canAfford: () => true, onUpgrade() {} };
+    const upgrades = h => h.match(/<button[^>]*data-upgrade[^>]*>/g) ?? [];
     const html = await render('/src/components/FacilitiesPanel.tsx', 'FacilitiesPanel', props);
     const level = fac.initialLevel(PLAYER);
-    assert(IDS.every(id => html.includes(fac.FACILITY_LABEL[id])) && (html.match(new RegExp(`Nivel ${level} de 5`, 'g')) ?? []).length === 4, 'T4.4: el panel enseña las cuatro instalaciones con su nivel', html.slice(0, 200));
-    assert(html.includes(finance.formatMoney(fac.upgradeCost(level + 1))) && new RegExp(`${fac.buildRounds(level + 1)} rondas`).test(html) && html.includes(finance.formatMoney(fac.maintenanceOf(fresh.facilities, PLAYER))) && (html.match(/<button/g) ?? []).length === 4 && !/disabled=""/.test(html),
-      'T4.4: cada instalación dice lo que cuesta ampliarla y cuánto tarda, y el panel el mantenimiento por ronda');
+    assert(IDS.every(id => html.includes(fac.FACILITY_LABEL[id])) && (html.match(new RegExp(`Nivel ${level} de 5`, 'g')) ?? []).length >= 4, 'T4.4: el panel enseña las cuatro instalaciones con su nivel', html.slice(0, 200));
+    assert(html.includes(finance.formatMoney(fac.upgradeCost(level + 1))) && new RegExp(`${fac.buildRounds(level + 1)} rondas`).test(html) && html.includes(finance.formatMoney(fac.maintenanceOf(fresh.facilities, PLAYER))) && upgrades(html).length === 1 && !/disabled/.test(upgrades(html)[0]),
+      'T4.4: la instalación elegida dice lo que cuesta ampliarla y cuánto tarda, y el panel el mantenimiento por ronda');
     const working = fac.startWork(fresh, PLAYER, 'simulador', 2).management;
     const busy = await render('/src/components/FacilitiesPanel.tsx', 'FacilitiesPanel', { ...props, facilities: working.facilities });
-    assert(/En obra/.test(busy) && new RegExp(`${fac.buildRounds(level + 1)} rondas`).test(busy) && (busy.match(/disabled=""/g) ?? []).length === (busy.match(/<button/g) ?? []).length, 'T4.4: con una obra en curso se ve cuánto le queda y no se puede empezar otra');
+    assert(/En obra/.test(busy) && new RegExp(`${fac.buildRounds(level + 1)} rondas`).test(busy) && upgrades(busy).every(tag => /disabled/.test(tag)), 'T4.4: con una obra en curso se ve cuánto le queda y no se puede empezar otra');
     const short = await render('/src/components/FacilitiesPanel.tsx', 'FacilitiesPanel', { ...props, canAfford: () => false });
-    assert((short.match(/disabled=""/g) ?? []).length === 4, 'T4.4: sin dinero no se puede empezar la obra');
+    assert(upgrades(short).length === 1 && /disabled/.test(upgrades(short)[0]), 'T4.4: sin dinero no se puede empezar la obra');
   });
 }

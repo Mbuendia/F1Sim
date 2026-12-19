@@ -1,0 +1,11 @@
+/* [PW2, 10/12/2026] Visor del coche.
+   - El lienzo aparece con un fundido cuando el coche ya está pintado, y sin fundido con «reducir movimiento».
+   - Mientras tanto, encima, la silueta de carga (CarLoader). */
+.viewer { position: relative; width: 100%; height: 190px; }
+.viewer[data-studio] { height: 100%; }
+.host { position: absolute; inset: 0; }
+.host canvas { display: block; opacity: 0; transition: opacity 0.45s ease; }
+.viewer[data-car-model="geometria"] canvas, .viewer[data-car-model="modelo"] canvas { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .host canvas { transition: none; }
+}

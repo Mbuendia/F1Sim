@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight } from '../icons';
 import { formatMoney } from '../simulation/Finance';
 import type { WinterReport } from '../simulation/Winter';
-import { Helmet } from './DriverContractsPanel';
+import { Helmet } from './Helmet';
 import m from './Management.module.css';
 import s from './Screens.module.css';
 
@@ -91,7 +91,7 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
                     <span className={`${m.row} ${m.wrap}`}>
                       {row.drivers.map(driver => (
                         <span key={driver.code} className={m.row} style={{ gap: 6 }}>
-                          <Helmet teamId={row.teamId} number={driver.number} size={26} />{driver.name} <span className={m.dim}>{driver.age}</span>
+                          <Helmet driverId={driver.id} teamId={row.teamId} number={driver.number} size={32} />{driver.name} <span className={m.dim}>{driver.age}</span>
                         </span>
                       ))}
                     </span>
@@ -129,3 +129,5 @@ export function WinterScreen({ report, onConfirm, initialStep = 0, onLivery, pre
     </div>
   );
 }
+
+export default WinterScreen;

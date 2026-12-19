@@ -1,0 +1,101 @@
+{
+  "ancho": 2400,
+  "alto": 540,
+  "pxPorMetro": 406.78,
+  "ejeTrasero": 372.1,
+  "ejeDelantero": 1763.9,
+  "suelo": 471.2,
+  "ruedas": {
+    "wheel_FR": [
+      1763.7,
+      327.2,
+      177.6
+    ],
+    "wheel_RR": [
+      370.8,
+      328.1,
+      177.5
+    ]
+  },
+  "pegatinas": {
+    "decal_engine": [
+      579.8,
+      177.4,
+      783.2,
+      243.2
+    ],
+    "decal_nose": [
+      1873.7,
+      238.8,
+      1930.8,
+      259.5
+    ],
+    "decal_rearwing": [
+      137.4,
+      112.1,
+      193.4,
+      150.2
+    ],
+    "decal_sidepod": [
+      1007.0,
+      213.3,
+      1210.4,
+      260.5
+    ],
+    "decal_endplate": [
+      108.9,
+      159.8,
+      212.8,
+      210.7
+    ],
+    "decal_enginebig": [
+      645.7,
+      216.5,
+      876.7,
+      285.8
+    ],
+    "decal_fin": [
+      784.2,
+      57.8,
+      922.9,
+      72.0
+    ],
+    "decal_frontwing": [
+      1990.9,
+      355.0,
+      2118.0,
+      390.4
+    ],
+    "decal_halo": [
+      1280.6,
+      100.5,
+      1306.2,
+      109.6
+    ],
+    "decal_nosecone": [
+      1944.7,
+      331.5,
+      2071.8,
+      359.3
+    ],
+    "decal_noseside": [
+      1407.8,
+      265.8,
+      1638.8,
+      311.9
+    ],
+    "decal_nosetop": [
+      1979.4,
+      296.0,
+      2152.6,
+      336.2
+    ],
+    "decal_sidepodside": [
+      894.0,
+      268.1,
+      1090.3,
+      319.0
+    ]
+  },
+  "nota": "x = ejeTrasero + u * (ejeDelantero - ejeTrasero); y = suelo - metros * pxPorMetro (las medidas del dibujo de las liveries del juego)"
+}

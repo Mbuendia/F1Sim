@@ -177,6 +177,8 @@ export interface RoundView extends CalendarRound {
   /** [R52] En la ronda que toca, si su sprint ya se ha disputado (falta el Gran Premio). */
   sprintDone?: boolean;
   winner?: { driverCode: string; driverName: string; teamName: string };
+  /** [GP1] En una ronda disputada, dónde acabó cada coche del equipo pedido (null: no clasificado). */
+  mine?: (number | null)[];
 }
 
 /** [R52] Grandes Premios del campeonato: los sprints puntúan, pero no ocupan ronda ni cuentan como carrera disputada. */
@@ -188,8 +190,11 @@ export function grandsPrixRun(championship: ChampionshipState): number {
   return grandsPrix(championship).length;
 }
 
-/** El calendario con el estado de cada ronda: los Grandes Premios del campeonato ocupan, en orden, las rondas no saltadas. */
-export function calendarView(championship: ChampionshipState, season: SeasonState = emptySeason()): RoundView[] {
+/**
+ * El calendario con el estado de cada ronda: los Grandes Premios del campeonato ocupan, en orden, las rondas no saltadas.
+ * [GP1] Con `teamId`, cada ronda disputada lleva también dónde acabaron los coches de ese equipo.
+ */
+export function calendarView(championship: ChampionshipState, season: SeasonState = emptySeason(), teamId?: string): RoundView[] {
   const skipped = new Set(season.skipped), races = grandsPrix(championship);
   let raced = 0, nextFound = false;
   return seasonCalendar(season).map(entry => {
@@ -198,7 +203,8 @@ export function calendarView(championship: ChampionshipState, season: SeasonStat
     if (race) {
       raced++;
       const first = race.rows.find(row => row.position === 1);
-      return { ...entry, status: 'disputada' as const, winner: first && { driverCode: first.driverCode, driverName: first.driverName, teamName: first.teamName } };
+      const view = { ...entry, status: 'disputada' as const, winner: first && { driverCode: first.driverCode, driverName: first.driverName, teamName: first.teamName } };
+      return teamId ? { ...view, mine: race.rows.filter(row => row.teamId === teamId).map(row => row.position) } : view;
     }
     if (!nextFound) {
       nextFound = true;
@@ -308,7 +314,7 @@ function teamPoints(result: RaceResult): Record<string, number> {
 
 /** [T4.1] La gestión tras liquidar esa ronda; si la carrera profesional no lleva gestión, nada. */
 function settledManagement(career: CareerProgress, round: number | undefined, format: 'gp' | 'sprint' | 'saltada', points: Record<string, number>,
-  extra: Pick<RoundSettlement, 'damages' | 'stops' | 'result'> = {}): { management?: ManagementState } {
+  extra: Pick<RoundSettlement, 'damages' | 'stops' | 'result' | 'objective'> = {}): { management?: ManagementState } {
   if (!career.management || round === undefined) return {};
   return { management: settleManagementRound(career.management, { round, format, points, ...extra }) };
 }
@@ -352,6 +358,8 @@ export function settleRace(career: CareerProgress, race: {
   tyres?: Record<string, TireSet[]>;
   /** [T4.2] Daños de los coches en esta carrera: se cobran a su equipo al liquidar la ronda. */
   damages?: RoundSettlement['damages'];
+  /** [GP1] Objetivo que la junta fijó para este Gran Premio (el sprint no lo mira). */
+  objective?: RoundSettlement['objective'];
   /** [T4.6] Paradas de la carrera, para la estadística de cada equipo de boxes. */
   stops?: RoundSettlement['stops'];
 }): SettledCareer {
@@ -361,7 +369,7 @@ export function settleRace(career: CareerProgress, race: {
   const round = nextRound(career.championship, career.season)?.round;
   // [T4.1] El dinero de la ronda se liquida con el resultado: una sola vez por ronda y formato.
   const management = settledManagement(career, round, race.format, teamPoints(race.result), {
-    damages: race.damages, stops: race.stops,
+    damages: race.damages, stops: race.stops, objective: race.objective,
     // [T4.9] Los objetivos de patrocinio se evalúan con el resultado oficial (ya con sanciones).
     result: race.result.rows.map(row => ({ teamId: row.teamId, position: row.position, points: row.points })),
   });

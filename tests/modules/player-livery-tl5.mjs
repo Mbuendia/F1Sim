@@ -49,25 +49,25 @@ export default async function run({ server, assert, test }) {
 
   await test('TL5.2: el editor enseña el coche en 3D y se actualiza con cada cambio', () => {
     const html = renderToStaticMarkup(createElement(LiveryEditor, { teamId: 'mclaren', year: 2025, number: 4, sponsors: ['Brivio', 'Calindra', ''], value: L.defaultPlayerLivery('#ff8000', '#111111', ['Brivio']), onSave: () => {}, onSkip: () => {} }));
-    const radios = (html.match(/role="radio"/g) ?? []).length, colors = (html.match(/type="color"/g) ?? []).length, selects = (html.match(/<select/g) ?? []).length;
+    // [PW4, autorizado por el usuario el 10/12/2026 («Empieza»)] Los colores ya no son type="color": las 4 casillas de «Qué pintas».
+    const radios = (html.match(/role="radio"/g) ?? []).length, colors = (html.match(/data-paint="(principal|secundario|acento|dorsal)"/g) ?? []).length, selects = (html.match(/<select/g) ?? []).length;
     const ed = src('src/components/LiveryEditor.tsx');
     const live = /setTimeout\(\(\) => setShown\(draft\), 220\)/.test(ed) && /playerSeasonLivery\(shown, teamId, year\)/.test(ed) && /<Car3DViewer[^>]*livery=\{livery\}/s.test(ed);
     const turns = /gira solo/.test(src('src/components/Car3DViewer.tsx'));
     const slots = L.LIVERY_SLOTS.join(',') === 'ponton,tapa,morro,placas';
-    assert(radios === L.LIVERY_TEMPLATES.length && colors === 4 && selects === 4 && live && turns && slots,
-      'TL5: plantillas, tres colores y dorsal, cuatro huecos (pontón, tapa motor, morro y placas) y el coche 3D girando que se repinta con cada cambio',
+    // [PW5, autorizado por el usuario el 10/12/2026 («Empieza»)] Los patrocinadores se colocan solos: el editor ya no tiene desplegables.
+    assert(radios === L.LIVERY_TEMPLATES.length && colors === 4 && selects === 0 && live && turns && slots,
+      'TL5: plantillas, tres colores y dorsal, los cuatro sitios de los patrocinadores (pontón, tapa motor, morro y placas) sin desplegables y el coche 3D girando que se repinta con cada cambio',
       `plantillas ${radios} | colores ${colors} | huecos ${selects} | en vivo ${live} | gira ${turns}`);
   });
 
+  // [PW5, autorizado por el usuario el 10/12/2026 («Empieza»)] Ya no se eligen: tu coche lleva los firmados en su sitio.
   await test('TL5.3: solo los patrocinadores de tu equipo; un hueco puede ir vacío', () => {
-    const html = renderToStaticMarkup(createElement(LiveryEditor, { teamId: 'mclaren', year: 2025, number: 4, sponsors: ['Brivio', 'Calindra', ''], value: L.defaultPlayerLivery('#ff8000', '#111111', []), onSave: () => {}, onSkip: () => {} }));
-    const first = html.split('<select')[1]?.split('</select>')[0] ?? '';
-    const options = [...first.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map(m => m[1]);
     const empty = L.playerLiveryArt(sample('flecha', SETS[0]), 'mclaren', 2025).side.every(sh => !('logo' in sh));
-    const placed = L.playerLiveryArt(sample('flecha', SETS[0], { tapa: 'Calindra' }), 'mclaren', 2025).side.filter(sh => 'logo' in sh).map(sh => sh.logo);
+    const placed = L.playerLiveryArt(L.withSponsors(sample('flecha', SETS[0], { tapa: 'Otro' }), ['Brivio', 'Calindra', '']), 'mclaren', 2025).side.filter(sh => 'logo' in sh).map(sh => sh.logo);
     const app = /carSponsors\(management\.sponsors, teamId\)/.test(src('src/App.tsx'));
-    assert(options.join('|') === 'Vacío|Brivio|Calindra' && empty && placed.join() === 'Calindra' && app,
-      'TL5: cada hueco ofrece «Vacío» y los patrocinadores firmados por tu equipo; un hueco vacío no pinta nada', `opciones ${options.join(', ')} | vacío ${empty} | ${placed} | firmados ${app}`);
+    assert(empty && placed.join() === 'Brivio,Calindra' && app,
+      'TL5: tu coche lleva los patrocinadores firmados por tu equipo en su sitio; un hueco libre no pinta nada', `vacío ${empty} | ${placed} | firmados ${app}`);
   });
 
   await test('TL5.4: se guarda en la partida y se recupera; las partidas antiguas siguen con la de su equipo', () => {

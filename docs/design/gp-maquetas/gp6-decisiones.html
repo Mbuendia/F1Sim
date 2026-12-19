@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP6 · decisiones de última hora</title>
+<!-- [GP6, maqueta del 11/12/2026] Justo antes de salir, el ingeniero habla por radio con cada piloto: salida agresiva,
+     normal o prudente (con lo que gana y lo que arriesga) y el rival al que vigilar entre los coches de alrededor.
+     ?e=formacion: la vuelta de formación, con la temperatura de neumáticos y frenos frente a su banda buena; calentar
+     suave, en su punto o fuerte. Peso «notable pero no decisivo»: de media, 1 o 2 puestos en la primera vuelta. El
+     modo de motor en la vuelta 1 se descartó en el interrogatorio. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .dec { display: grid; grid-template-columns: 1fr 1fr 340px; gap: 14px; align-items: start; }
+  .radio { padding: 14px; display: grid; gap: 12px; }
+  .radio header { display: flex; align-items: center; gap: 10px; }
+  .radio header .num { font-size: 30px; color: var(--equipo); }
+  .radio header b { font: 800 20px var(--font-datos); text-transform: uppercase; }
+  .burbuja { position: relative; padding: 12px 14px 12px 50px; background: #10171f; border: 1px solid #22344a; color: #d5e6ff; font-size: 16px; line-height: 1.45; }
+  .burbuja .ico { position: absolute; left: 14px; top: 13px; width: 24px; height: 24px; color: var(--info); }
+  .burbuja b { color: #fff; }
+  .onda { display: flex; gap: 3px; align-items: center; height: 18px; margin-top: 6px; }
+  .onda i { width: 3px; background: var(--info); height: calc(var(--h) * 1px); animation: onda 1s calc(var(--d) * 90ms) infinite alternate ease-in-out; }
+  @keyframes onda { to { transform: scaleY(.35); } }
+  .op3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .op { display: grid; gap: 6px; align-content: start; padding: 12px 10px; min-height: 120px; text-align: left; background: var(--panel-2); border: 1px solid var(--line-strong); position: relative; }
+  .op b { display: flex; align-items: center; gap: 6px; font: 800 18px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .op b .ico { color: var(--c); }
+  .op .gana { font: 700 15px var(--font-datos); color: var(--positivo); }
+  .op .riesgo { font: 700 15px var(--font-datos); color: var(--aviso); }
+  .op .riesgo.alto { color: var(--negativo); }
+  .op .barra-r { height: 6px; background: #222; position: relative; margin-top: 2px; }
+  .op .barra-r::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--c); }
+  .op.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #1a1a1a); box-shadow: 0 0 0 1px var(--c) inset, 0 0 22px color-mix(in srgb, var(--c) 30%, transparent); }
+  .op.on::after { content: '✓'; position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #000; font: 900 14px/1 var(--font-datos); }
+  .rivales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .riv { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 8px 10px; min-height: 56px; text-align: left; background: var(--panel-2); border: 1px solid var(--line-strong); }
+  .riv .p { font: 800 18px var(--font-datos); color: var(--text-2); }
+  .riv b { font: 800 16px var(--font-datos); text-transform: uppercase; display: block; }
+  .riv small { font: 600 14px var(--font-datos); color: var(--text-2); }
+  .riv.on { border-color: var(--aviso); background: rgba(255,200,40,.08); }
+  .riv.on .p { color: var(--aviso); }
+  .parrilla { padding: 14px; display: grid; gap: 10px; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .slot { display: grid; grid-template-columns: 28px 1fr; gap: 6px; align-items: center; padding: 6px 8px; background: var(--panel-2); border-left: 3px solid var(--line-strong); font: 700 15px var(--font-datos); }
+  .slot:nth-child(even) { margin-top: 18px; margin-bottom: -18px; }
+  .slot.tuyo { border-left-color: var(--equipo); background: linear-gradient(90deg, rgba(215,38,61,.25), var(--panel-2)); }
+  .slot.vig { border-left-color: var(--aviso); }
+  .slot .p { color: var(--text-3); }
+  .peso { padding: 12px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+  .peso b { font: 800 20px var(--font-datos); }
+
+  /* Vuelta de formación */
+  .form { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+  .temps { padding: 16px; display: grid; gap: 18px; }
+  .temp { display: grid; gap: 8px; }
+  .temp .cab { display: flex; align-items: baseline; gap: 10px; }
+  .temp .cab b { font: 800 18px var(--font-datos); text-transform: uppercase; }
+  .temp .cab .num { font-size: 30px; margin-left: auto; }
+  .escala { position: relative; height: 26px; background: linear-gradient(90deg, #2a4fff 0%, #3a3a3a 30%, #3a3a3a 70%, #ff3b2f 100%); }
+  .escala .banda { position: absolute; top: -4px; bottom: -4px; left: var(--a); width: var(--w); border: 2px solid var(--positivo); background: rgba(87,217,163,.25); }
+  .escala .aguja { position: absolute; top: -8px; bottom: -8px; left: var(--v); width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #000; }
+  .escala .aguja::after { content: attr(data-t); position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font: 800 14px var(--font-datos); white-space: nowrap; }
+  .marcas-t { display: flex; justify-content: space-between; font: 700 14px var(--font-datos); color: var(--text-3); }
+  .ruedas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .ruedas > div { display: grid; gap: 2px; justify-items: center; padding: 8px; background: var(--panel-2); border: 1px solid var(--line); }
+  .ruedas small { font: 700 14px var(--font-datos); color: var(--text-2); }
+  .ruedas b { font: 800 20px var(--font-datos); }
+  .ruedas .frio { color: #7aa2ff; }
+  .calent { padding: 16px; display: grid; gap: 12px; }
+  .calent .op { min-height: 104px; }
+  .resumen-sal { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px; background: rgba(87,217,163,.1); border: 1px solid rgba(87,217,163,.5); }
+  .resumen-sal .ico { width: 30px; height: 30px; color: var(--positivo); }
+  .semaforo { display: flex; gap: 10px; justify-content: center; padding: 10px; background: #050505; border: 1px solid var(--line); }
+  .semaforo i { width: 30px; height: 30px; border-radius: 50%; background: #2a0000; border: 2px solid #3d0d0d; }
+  .semaforo i.on { background: #ff1a10; box-shadow: 0 0 16px #ff1a10; border-color: #ff6d66; }
+
+  @media (max-width: 1199px) { .dec { grid-template-columns: 1fr 1fr; } .parrilla { grid-column: 1 / -1; } .form { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) {
+    .dec { grid-template-columns: 1fr; }
+    .op3 { grid-template-columns: 1fr; }
+    .op { min-height: 0; grid-template-columns: 1fr auto; }
+    .op .barra-r { grid-column: 1 / -1; }
+    .op .gana { padding-right: 28px; }
+    .rivales { grid-template-columns: 1fr; }
+    .ruedas { grid-template-columns: repeat(2, 1fr); }
+    .pie .primary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+<div id="cab"></div>
+<div class="page" style="padding-top:14px">
+  <div class="panel" id="linea"></div>
+  <section id="radio" class="dec"></section>
+  <section id="formacion" class="form" hidden>
+    <article class="panel temps">
+      <p class="h2"><svg class="ico"><use href="#Thermometer"/></svg>Vuelta de formación · Valeria Arranz <span class="dim" style="margin-left:auto;letter-spacing:0;text-transform:none">curva 9 de 16</span></p>
+      <div class="temp">
+        <div class="cab"><b>Neumáticos (medio)</b><span class="num">86 °C</span></div>
+        <div class="escala"><span class="banda" style="--a:55.6%;--w:16.7%"></span><span class="aguja" style="--v:51.1%" data-t="ahora"></span></div>
+        <div class="marcas-t"><span>40 °C</span><span>banda buena 90–105 °C</span><span>130 °C</span></div>
+      </div>
+      <div class="ruedas"><div><small>Del. izq.</small><b>89°</b></div><div><small>Del. der.</small><b>91°</b></div><div><small>Tras. izq.</small><b class="frio">82°</b></div><div><small>Tras. der.</small><b class="frio">83°</b></div></div>
+      <div class="temp">
+        <div class="cab"><b>Frenos</b><span class="num">420 °C</span></div>
+        <div class="escala"><span class="banda" style="--a:33.3%;--w:33.3%"></span><span class="aguja" style="--v:35.6%" data-t="ahora"></span></div>
+        <div class="marcas-t"><span>100 °C</span><span>banda buena 400–700 °C</span><span>1.000 °C</span></div>
+      </div>
+    </article>
+    <aside style="display:grid;gap:14px">
+      <article class="panel calent">
+        <p class="h2"><svg class="ico"><use href="#Flame"/></svg>Cómo calentar lo que queda de vuelta</p>
+        <div class="op3">
+          <button class="op" style="--c:var(--info)"><b>Suave</b><span class="gana">Cuida el juego</span><span class="riesgo">Sale frío: −0,4 s en la curva 1</span></button>
+          <button class="op on" style="--c:var(--positivo)"><b>En su punto</b><span class="gana">Entra en la banda</span><span class="riesgo" style="color:var(--text-2)">Lo normal</span></button>
+          <button class="op" style="--c:var(--negativo)"><b>Fuerte</b><span class="gana">Agarre desde la salida</span><span class="riesgo alto">Se pasa: más desgaste en el primer tramo</span></button>
+        </div>
+        <div class="resumen-sal"><svg class="ico"><use href="#Check"/></svg><span>Con «En su punto» llega a la parrilla con <b>96 °C</b> en neumáticos y <b>510 °C</b> en frenos: salida <b>agresiva</b> sin penalización.</span></div>
+      </article>
+      <article class="panel" style="padding:14px;display:grid;gap:10px">
+        <p class="h2"><svg class="ico"><use href="#Flag"/></svg>La salida</p>
+        <div class="semaforo"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <p class="muted">Arranz sale 6.ª, agresiva, vigilando a <b style="color:#fff">KES · Kestrel</b>. Moreno sale 11.º, prudente.</p>
+        <button class="primary"><svg class="ico"><use href="#Play"/></svg>A la salida</button>
+      </article>
+    </aside>
+  </section>
+  <div class="panel pie" id="pie" style="padding:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="muted">El ingeniero lo recordará por radio en la primera vuelta. Puedes cambiarlo hasta que se apaguen los semáforos.</span><span class="spacer"></span><button class="primary"><svg class="ico"><use href="#Flag"/></svg>A la vuelta de formación</button></div>
+</div>
+<script>
+  const e = GP.estado();
+  document.getElementById('cab').innerHTML = GP.cabecera();
+  document.getElementById('linea').innerHTML = GP.lineaTiempo(4);
+  const onda = Array.from({ length: 22 }, (_, i) => `<i style="--h:${4 + Math.round(Math.abs(Math.sin(i * 1.7)) * 14)};--d:${i % 7}"></i>`).join('');
+  // Mismo código de colores que el ritmo de GP4 (verde, azul, rojo anaranjado), siempre con icono y texto.
+  const SALIDAS = [['Prudente', '±0 puestos', 'Riesgo bajo', 18, 'var(--positivo)', '', 'Shield'], ['Normal', '+0,5 puestos', 'Riesgo medio', 45, 'var(--info)', '', 'Gauge'], ['Agresiva', '+1,5 puestos', 'Riesgo alto: toque en la curva 1', 80, '#ff5a3c', 'alto', 'Flame']];
+  const pilotos = [
+    { p: GP.pilotos[0], sal: 2, rival: 0, texto: '«Valeria, sales sexta por el lado limpio. Kestrel arranca mal con el blando: <b>si sales fuerte, la curva 1 es tuya</b>.»',
+      riv: [['P5', 'KES', 'Kestrel · blando, sale mal'], ['P7', 'VOL', 'Volta · frena muy tarde'], ['P4', 'NOR', 'Nordia · mismo plan que tú'], ['P8', 'AUR', 'Aurum · más rápido en carrera']] },
+    { p: GP.pilotos[1], sal: 0, rival: 1, texto: '«Marco, lado sucio y tráfico delante. <b>Sal limpio y piensa en la parada</b>: tu duro aguanta más que el de ellos.»',
+      riv: [['P10', 'HAL', 'Halcón · se defiende fuerte'], ['P12', 'SIE', 'Sierra · medio, viene a por ti'], ['P9', 'FER', 'Ferro · arranca muy bien'], ['P13', 'LUM', 'Lumen · más lento']] },
+  ];
+  document.getElementById('radio').innerHTML = pilotos.map(({ p, sal, rival, texto, riv }) => `
+    <article class="panel radio">
+      <header><span class="num">${p.num}</span><b>${p.name}</b><span class="spacer"></span><span class="datos dim">${p.code === 'ARR' ? 'P6 · lado limpio' : 'P11 · lado sucio'}</span></header>
+      <div class="burbuja"><svg class="ico"><use href="#Radio"/></svg>${texto}<div class="onda">${onda}</div></div>
+      <p class="h2">Salida</p>
+      <div class="op3">${SALIDAS.map(([n, g, r, pr, c, cls, ic], i) => `<button class="op ${i === sal ? 'on' : ''}" style="--c:${c}" aria-pressed="${i === sal}"><b><svg class="ico s"><use href="#${ic}"/></svg>${n}</b><span class="gana">${g}</span><span class="riesgo ${cls}">${r}</span><span class="barra-r" style="--p:${pr}%"></span></button>`).join('')}</div>
+      <p class="h2">Rival a vigilar</p>
+      <div class="rivales">${riv.map(([pos, c, d], i) => `<button class="riv ${i === rival ? 'on' : ''}"><span class="p">${pos}</span><span><b>${c}</b><small>${d}</small></span></button>`).join('')}</div>
+    </article>`).join('') + `
+    <aside class="panel parrilla">
+      <p class="h2"><svg class="ico"><use href="#ListOrdered"/></svg>Tu zona de la parrilla</p>
+      <div class="slots">${[['P3', 'AUR'], ['P4', 'NOR'], ['P5', 'KES', 'vig'], ['P6', 'ARR', 'tuyo'], ['P7', 'VOL'], ['P8', 'AUR'], ['P9', 'FER'], ['P10', 'HAL'], ['P11', 'MOR', 'tuyo'], ['P12', 'SIE', 'vig']].map(([p, c, cls]) => `<div class="slot ${cls ?? ''}"><span class="p">${p}</span><span>${c}</span></div>`).join('')}</div>
+      <div class="peso" style="margin-top:24px"><span class="h2">Lo que se juega</span><b>1 o 2 puestos</b><span class="muted">de media en la primera vuelta: notable, pero la carrera se decide después.</span></div>
+    </aside>`;
+  if (e === 'formacion') { document.getElementById('radio').hidden = true; document.getElementById('formacion').hidden = false; document.getElementById('pie').hidden = true; }
+</script>
+</body>
+</html>

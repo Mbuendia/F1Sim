@@ -160,6 +160,10 @@ export interface TeamCarView {
   paceMode: string; boxOrder: unknown; delegated: boolean; reading: unknown; proposals: unknown[];
   /** [R44] Cruce de compuestos según el agua; [Q12] estado del ritmo; [Q13] reincorporación estimada si parase ahora. */
   crossover: unknown; paceStatus: unknown; rejoin: unknown;
+  /** [GP6] Decisiones de la previa, temperatura de cada rueda (del. izq., del. der., tras. izq., tras. der.) y de los
+   *  frenos (para la vuelta de formación) y lo que el ingeniero le ha dicho por radio. */
+  start?: { mode: string; warm: string; watchCarId: number | null; wheelsC: [number, number, number, number]; brakeC: number;
+    contact: string | null; radio: { kind: string; text: string; lap: number; timeSec: number }[] };
   pit: { waitingForBox: boolean; boxWaitTimer: number; isPitting: boolean; currentStopTimer: number; stopDuration: number;
     crewBenefit: unknown; scheduledLap: number; totalPitStops: number; stopLog: unknown[];
     /** [OF4] Paradas programadas pendientes (vuelta y compuesto; null: lo elige el muro). */
@@ -226,6 +230,12 @@ export function teamView(sim: RaceSimulation, teamId: string, shared?: { notices
         reading: plain(reading),
         proposals: plain(sim.getWallProposals(car.id)) ?? [],
         crossover: plain(sim.getTyreCrossover(car.id)),
+        start: {
+          mode: car.startChoice?.mode ?? 'normal', warm: car.startChoice?.warm ?? 'punto', watchCarId: car.startChoice?.watchCarId ?? null,
+          wheelsC: [car.tires.tempFL ?? car.tires.tempCelsius, car.tires.tempFR ?? car.tires.tempCelsius, car.tires.tempRL ?? car.tires.tempCelsius, car.tires.tempRR ?? car.tires.tempCelsius]
+            .map(v => Math.round(v * 10) / 10) as [number, number, number, number],
+          brakeC: Math.round(car.brakeTempCelsius), contact: car.launch?.contact ?? null, radio: plain((car.engineerRadio ?? []).slice(-4)) ?? [],
+        },
         paceStatus: plain(sim.getPaceStatus(car.id)),
         rejoin: plain(sim.getRejoinEstimate(car.id)),
         pit: {

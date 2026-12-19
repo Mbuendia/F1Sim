@@ -2,7 +2,7 @@ import { Clock, UserPlus } from '../icons';
 import { ROLE_EFFECT, ROLE_LABEL, STAFF, STAFF_ROLES, initials, roundStaffSalaries } from '../simulation/Staff';
 import type { StaffMember, StaffRole, StaffState } from '../simulation/Staff';
 import { formatMoney } from '../simulation/Finance';
-import { Pips } from './FacilitiesPanel';
+import { Pips } from './Pips';
 import { Chip } from './ui/Tile';
 import m from './Management.module.css';
 

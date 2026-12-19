@@ -5,13 +5,13 @@
 // pestañas, «Muro» (por defecto si juega) y «Tiempos», para no tener que bajar por la clasificación hasta el muro; un
 // solo selector de ritmo (el del bloque de paradas) y avisos durante la salida.
 // No sabe nada de la red: recibe lo que hay en el almacén de la carrera y devuelve las órdenes.
-import { RacePlanScreen } from './RacePlanScreen';
+
 import { planOrders } from '../utils/racePlan';
 import { LeaveRaceDialog } from './LeaveRaceDialog';
 import { useLeaveGuard } from '../utils/leaveRace';
 import { LapCounter } from './LapCounter';
 import { RotateNotice } from './RotateNotice';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CloudSun, Hand, ListOrdered, LogOut, Play, Radio, X } from '../icons';
 import RaceFlagsHUD from './RaceFlagsHUD';
@@ -37,6 +37,9 @@ import { Leaderboard } from './Leaderboard';
 import { BoxControls } from './BoxControls';
 import type { LinkLabel } from './RoomScreens';
 import s from './ClientRace.module.css';
+
+// [GP4, 12/12/2026] El plan de carrera se carga aparte.
+const RacePlanScreen = lazy(() => import('./RacePlanScreen'));
 
 const LINK_TEXT: Record<LinkLabel, string> = { none: 'Sin enlace', connecting: 'Conectando', direct: 'Directo', fallback: 'Respaldo', down: 'Caído' };
 
@@ -140,10 +143,12 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
       </header>
       {/* [MJ11, 20/11/2026] Antes de la salida, el invitado planifica sus coches; la salida la da el anfitrión. */}
       {player && slow?.light === 'idle' && own.length > 0 && (
+        <Suspense fallback={null}>
         <RacePlanScreen role="invitado" totalLaps={slow.totalLaps} circuitId={circuitId} look={{ team: own[0].team, number: own[0].driver.number, compound: own[0].tires.compound }}
           cars={own.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: null, grid: c.currentPosition || undefined,
             calibration: circuitId ? planCalibration(circuitId, planCarOf(c as unknown as Parameters<typeof planCarOf>[0], circuitId), c.currentPosition || 1, cars.length) : null }))}
           onConfirm={async plans => { for (const [id, plan] of Object.entries(plans)) for (const order of planOrders(Number(id), plan)) await onOrder(order); }} />
+        </Suspense>
       )}
       {leaveAsk && <LeaveRaceDialog kind={player ? 'invitado' : 'espectador'} roomCode={roomCode} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); onLeave(); }} />}
       <PauseStatus pause={slow?.guestPause} canResume={Boolean(myUid && slow?.guestPause?.uid === myUid)} mine={Boolean(myUid && slow?.guestPause?.uid === myUid)} onResume={() => onResumePause?.()} />

@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-05",
+  "measured": "2026-12-18",
   "step": 0.05,
   "seeds": [
     11,
@@ -23,9 +23,9 @@
           "circuit": "monaco",
           "seed": 11,
           "green": 0,
-          "outLap": 7,
+          "outLap": 4,
           "crippled": 0,
-          "firstLap": 0,
+          "firstLap": 21,
           "neutral": 0,
           "laps": 78
         },
@@ -33,9 +33,9 @@
           "circuit": "monaco",
           "seed": 23,
           "green": 0,
-          "outLap": 4,
-          "crippled": 8,
-          "firstLap": 1,
+          "outLap": 3,
+          "crippled": 0,
+          "firstLap": 10,
           "neutral": 0,
           "laps": 78
         },
@@ -43,9 +43,9 @@
           "circuit": "monaco",
           "seed": 37,
           "green": 0,
-          "outLap": 4,
+          "outLap": 7,
           "crippled": 0,
-          "firstLap": 0,
+          "firstLap": 6,
           "neutral": 0,
           "laps": 78
         },
@@ -53,9 +53,9 @@
           "circuit": "monaco",
           "seed": 51,
           "green": 0,
-          "outLap": 7,
+          "outLap": 3,
           "crippled": 0,
-          "firstLap": 0,
+          "firstLap": 7,
           "neutral": 0,
           "laps": 78
         }
@@ -73,153 +73,153 @@
         {
           "circuit": "barcelona",
           "seed": 11,
-          "green": 21,
-          "outLap": 4,
+          "green": 23,
+          "outLap": 3,
           "crippled": 0,
-          "firstLap": 17,
+          "firstLap": 16,
           "neutral": 0,
           "laps": 66
         },
         {
           "circuit": "barcelona",
           "seed": 23,
-          "green": 55,
-          "outLap": 1,
-          "crippled": 8,
-          "firstLap": 5,
+          "green": 39,
+          "outLap": 4,
+          "crippled": 4,
+          "firstLap": 16,
           "neutral": 0,
           "laps": 66
         },
         {
           "circuit": "barcelona",
           "seed": 37,
-          "green": 44,
-          "outLap": 1,
+          "green": 65,
+          "outLap": 2,
           "crippled": 0,
-          "firstLap": 11,
+          "firstLap": 27,
           "neutral": 0,
           "laps": 66
         },
         {
           "circuit": "barcelona",
           "seed": 51,
-          "green": 30,
-          "outLap": 4,
-          "crippled": 10,
-          "firstLap": 18,
+          "green": 36,
+          "outLap": 1,
+          "crippled": 0,
+          "firstLap": 23,
           "neutral": 0,
           "laps": 66
         }
       ],
       "green": [
-        21,
-        55,
-        44,
-        30
+        23,
+        39,
+        65,
+        36
       ],
-      "median": 37
+      "median": 37.5
     },
     "monza": {
       "races": [
         {
           "circuit": "monza",
           "seed": 11,
-          "green": 20,
-          "outLap": 8,
+          "green": 27,
+          "outLap": 3,
           "crippled": 0,
-          "firstLap": 22,
-          "neutral": 0,
+          "firstLap": 43,
+          "neutral": 20,
           "laps": 53
         },
         {
           "circuit": "monza",
           "seed": 23,
-          "green": 28,
-          "outLap": 8,
+          "green": 35,
+          "outLap": 5,
           "crippled": 0,
-          "firstLap": 12,
+          "firstLap": 44,
           "neutral": 0,
           "laps": 53
         },
         {
           "circuit": "monza",
           "seed": 37,
-          "green": 20,
-          "outLap": 14,
+          "green": 26,
+          "outLap": 9,
           "crippled": 0,
-          "firstLap": 13,
+          "firstLap": 56,
           "neutral": 0,
           "laps": 53
         },
         {
           "circuit": "monza",
           "seed": 51,
-          "green": 19,
-          "outLap": 2,
+          "green": 28,
+          "outLap": 0,
           "crippled": 0,
-          "firstLap": 31,
+          "firstLap": 52,
           "neutral": 0,
           "laps": 53
         }
       ],
       "green": [
-        20,
-        28,
-        20,
-        19
+        27,
+        35,
+        26,
+        28
       ],
-      "median": 20
+      "median": 27.5
     },
     "bahrain": {
       "races": [
         {
           "circuit": "bahrain",
           "seed": 11,
-          "green": 29,
-          "outLap": 6,
+          "green": 51,
+          "outLap": 4,
           "crippled": 0,
-          "firstLap": 17,
+          "firstLap": 53,
           "neutral": 0,
           "laps": 57
         },
         {
           "circuit": "bahrain",
           "seed": 23,
-          "green": 25,
+          "green": 45,
           "outLap": 1,
-          "crippled": 12,
-          "firstLap": 6,
+          "crippled": 13,
+          "firstLap": 60,
           "neutral": 0,
           "laps": 57
         },
         {
           "circuit": "bahrain",
           "seed": 37,
-          "green": 70,
-          "outLap": 1,
+          "green": 69,
+          "outLap": 0,
           "crippled": 0,
-          "firstLap": 11,
-          "neutral": 0,
+          "firstLap": 24,
+          "neutral": 5,
           "laps": 57
         },
         {
           "circuit": "bahrain",
           "seed": 51,
-          "green": 64,
+          "green": 99,
           "outLap": 1,
           "crippled": 0,
-          "firstLap": 24,
-          "neutral": 0,
+          "firstLap": 23,
+          "neutral": 22,
           "laps": 57
         }
       ],
       "green": [
-        29,
-        25,
-        70,
-        64
+        51,
+        45,
+        69,
+        99
       ],
-      "median": 46.5
+      "median": 60
     }
   }
 }

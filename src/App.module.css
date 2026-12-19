@@ -277,8 +277,11 @@
 .flagChip { font-family: var(--font-titular); }
 
 /* [TL5] Pantalla del editor de tu librea. */
+/* [PW3] #root no deja desplazar: la pantalla de la livery lleva su propio desplazamiento (la tira de plantillas y el
+   coche se quedan fijos dentro de él). */
+.liveryScroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .liveryScreen {
-  min-height: 100vh;
+  min-height: 100%;
   box-sizing: border-box;
   padding: 24px 16px;
   max-width: 1100px;
@@ -290,3 +293,7 @@
 
 /* [TL6] Presentación de la temporada a pantalla completa. */
 .presentationScreen { min-height: 100vh; box-sizing: border-box; padding: 16px; background: var(--negro); color: var(--text); }
+
+/* [GP5] La previa en la parrilla: el lienzo de la carrera ocupa toda la pantalla mientras dura, como en la tele (también
+   en el móvil con el circuito oculto). */
+.raceShell[data-layout] .canvasArea[data-previa='true'] { position: fixed; inset: 0; z-index: 90; visibility: visible; pointer-events: auto; }

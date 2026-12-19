@@ -104,7 +104,10 @@ export default async function run({ server, assert, test }) {
   await test('MJ2.1: el botón de pausa alterna', async () => {
     const toggles = src('src/components/SpeedControls.tsx').includes('onClick={() => onSpeedChange(isPaused ? currentSpeed : 0)}');
     const app = src('src/App.tsx');
-    const space = app.includes('handleSpeedChange(isPaused ? 1 : 0)') && app.includes("speed === 0 ? { kind: 'pause', paused: true } : { kind: 'speed', value: speed }");
+    // [PW1, 10/12/2026] Cambio autorizado por el usuario: en pausa, Espacio sigue a la velocidad que se llevaba (antes, a ×1).
+    const { raceKeySpeed } = await load('/src/utils/raceSpeeds.ts');
+    const space = raceKeySpeed(' ', true, 4) === 4 && raceKeySpeed(' ', false, 4) === 0 && app.includes('raceKeySpeed(e.key, isPaused, speedMultiplier)')
+      && app.includes("speed === 0 ? { kind: 'pause', paused: true } : { kind: 'speed', value: speed }");
     const r = await race();
     await ask(r, () => r.host.order({ kind: 'pause', paused: true }));
     const paused = engine(r).isPaused;

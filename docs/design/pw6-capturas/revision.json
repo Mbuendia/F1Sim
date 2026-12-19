@@ -1,0 +1,168 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · sede:true · fabrica:true",
+    "fabrica": {
+      "pestanas": [
+        "Fábrica (activa)",
+        "Dinero",
+        "Patrocinio"
+      ],
+      "saldo": "Saldo38,0 M38,0 M",
+      "etiquetas": [
+        "Túnel de vientoNivel 44",
+        "ProducciónNivel 44",
+        "SimuladorNivel 44",
+        "Banco de fiabilidadNivel 44"
+      ],
+      "ficha": "InstalaciónTúnel de vientoNivel 4 de 5Cada nivel ganado quita una carrera de investigación a los proyectos.Si lo amplías a nivel 5Investigación de cada proyectosin rebaja → −1 carreraMantenimiento por ronda0,2 M → 0,3 MEl edificiocrece un tamañoCoste9,0 MObra4 rondasSaldo después29,0 MAmpliar a nivel 5Solo una obra a la vez. Mientras dura, verás la grúa y los andamios en el plano.SimuladorNivel 4P",
+      "imagenes": [
+        "suelo.webp 1320",
+        "tunel-4.webp 1320",
+        "produccion-4.webp 1320",
+        "simulador-4.webp 1320",
+        "banco-4.webp 1320"
+      ],
+      "plano": [
+        39,
+        244,
+        963,
+        700
+      ]
+    },
+    "fabricaMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "obra": {
+      "antes": "38,0 M",
+      "contando": "31,2 M",
+      "despues": "29,0 M",
+      "aviso": "−9,0 M · obra",
+      "habilitado": true,
+      "etiqueta": "Banco de fiabilidadEn obra · 4 → 5 · quedan 4 rondas4→5",
+      "grua": true,
+      "ficha": "Obra en marchaBanco de fiabilidadNivel 4 → 5Acaba enquedan 4 rondasPagado−9,0 MCuando acabeRiesgo añadido de avería por desgaste100 % → 80 %Mantenimiento por ronda0,2 M → 0,3 MEl edificiocrece un tamañoSolo una obra a la vez: las demás instalaciones esperan a que acabe esta.Túnel de vientoNivel 4Sim"
+    },
+    "obraMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "rondas": "saltar:true · si:true · saltar:true · si:true",
+    "dinero": {
+      "saldo": "22,4 M",
+      "delta": "−3,3 M en la ronda 2",
+      "movimientos": [
+        "OperaciónOperación del equipo (ronda saltada)−1,8 MInstalacionesMantenimiento de las instalaciones−0,8 MSueldosSueldos de los pilotos−0,7 MCanteraSueldo del piloto reserva−0,03 MTotal de la ronda−3,3 M",
+        "OperaciónOperación del equipo (ronda saltada)−1,8 M",
+        "InstalacionesMantenimiento de las instalaciones−0,8 M",
+        "SueldosSueldos de los pilotos−0,7 M",
+        "CanteraSueldo del piloto reserva−0,03 M",
+        "Total de la ronda−3,3 M"
+      ],
+      "prevision": "−49,8 MPrevisión a fin de temporada, sin obras nuevas y con rondas como las jugadas (−3,3 M por ronda de media; quedan 22).",
+      "marcas": [
+        "−9,0 MObra: Banco de fiabilid…",
+        "−1,8 MOperación del equipo (r…",
+        "−1,8 MOperación del equipo (r…"
+      ],
+      "junta": true
+    },
+    "ayuda": "22,4 MRonda 2",
+    "dineroMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reducido": {
+      "filas": "none",
+      "grua": "none",
+      "edificio": "none"
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · sede:true · fabrica:true",
+    "fabrica": {
+      "pestanas": [
+        "Fábrica (activa)",
+        "Dinero",
+        "Patrocinio"
+      ],
+      "saldo": "Saldo38,0 M38,0 M",
+      "etiquetas": [
+        "Túnel de vientoNivel 44",
+        "ProducciónNivel 44",
+        "SimuladorNivel 44",
+        "Banco de fiabilidadNivel 44"
+      ],
+      "ficha": "InstalaciónTúnel de vientoNivel 4 de 5Cada nivel ganado quita una carrera de investigación a los proyectos.Si lo amplías a nivel 5Investigación de cada proyectosin rebaja → −1 carreraMantenimiento por ronda0,2 M → 0,3 MEl edificiocrece un tamañoCoste9,0 MObra4 rondasSaldo después29,0 MAmpliar a nivel 5Solo una obra a la vez. Mientras dura, verás la grúa y los andamios en el plano.SimuladorNivel 4P",
+      "imagenes": [
+        "suelo.webp 1320",
+        "tunel-4.webp 1320",
+        "produccion-4.webp 1320",
+        "simulador-4.webp 1320",
+        "banco-4.webp 1320"
+      ],
+      "plano": [
+        26,
+        345,
+        338,
+        246
+      ]
+    },
+    "fabricaMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "obra": {
+      "antes": "38,0 M",
+      "contando": "31,2 M",
+      "despues": "29,0 M",
+      "aviso": "−9,0 M · obra",
+      "habilitado": true,
+      "etiqueta": "Banco de fiabilidadEn obra · 4 → 5 · quedan 4 rondas4→5",
+      "grua": true,
+      "ficha": "Obra en marchaBanco de fiabilidadNivel 4 → 5Acaba enquedan 4 rondasPagado−9,0 MCuando acabeRiesgo añadido de avería por desgaste100 % → 80 %Mantenimiento por ronda0,2 M → 0,3 MEl edificiocrece un tamañoSolo una obra a la vez: las demás instalaciones esperan a que acabe esta.Túnel de vientoNivel 4Sim"
+    },
+    "obraMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "rondas": "saltar:true · si:true · saltar:true · si:true",
+    "dinero": {
+      "saldo": "22,4 M",
+      "delta": "−3,3 M en la ronda 2",
+      "movimientos": [
+        "OperaciónOperación del equipo (ronda saltada)−1,8 MInstalacionesMantenimiento de las instalaciones−0,8 MSueldosSueldos de los pilotos−0,7 MCanteraSueldo del piloto reserva−0,03 MTotal de la ronda−3,3 M",
+        "OperaciónOperación del equipo (ronda saltada)−1,8 M",
+        "InstalacionesMantenimiento de las instalaciones−0,8 M",
+        "SueldosSueldos de los pilotos−0,7 M",
+        "CanteraSueldo del piloto reserva−0,03 M",
+        "Total de la ronda−3,3 M"
+      ],
+      "prevision": "−49,9 MPrevisión a fin de temporada, sin obras nuevas y con rondas como las jugadas (−3,3 M por ronda de media; quedan 22).",
+      "marcas": [
+        "−9,0 MObra: Banco de fiabilid…",
+        "−1,8 MOperación del equipo (r…",
+        "−1,8 MOperación del equipo (r…"
+      ],
+      "junta": true
+    },
+    "ayuda": "38,0 MInicio de la temporada",
+    "dineroMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reducido": {
+      "filas": "none",
+      "grua": "none",
+      "edificio": "none"
+    },
+    "errores": []
+  }
+}

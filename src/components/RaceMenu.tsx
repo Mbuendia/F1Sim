@@ -1,7 +1,9 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Menu, X } from '../icons';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Menu, RotateCcw, X } from '../icons';
 import styles from './RaceMenu.module.css';
 import { LiveAiStatusBadge } from './AiStatusBadge';
+import { RestartRaceDialog, type RestartRaceInfo } from './RestartRaceDialog';
 
 // [IA4] Los ajustes de la radio (y con ellos el código del modelo) se cargan al abrir el menú, no al arrancar el juego.
 const RadioSettings = lazy(() => import('./RadioSettings'));
@@ -23,6 +25,11 @@ interface RaceMenuProps {
   audio?: { level: number; labels: string[]; onLevel: (level: number) => void; /** [MJ8, 19/11/2026] Ya no se enseñan en carrera: están en Ajustes. */ credits?: { id: string; label: string; text: string }[] };
   /** [IA4] Mostrar los ajustes de la radio (radio básica o con IA y la descarga del modelo). */
   radioSettings?: boolean;
+  /** [PW1, 10/12/2026] «Reiniciar carrera», lo último del menú y con confirmación. Solo lo recibe quien puede reiniciar:
+   *  el anfitrión o una carrera sin sala. Sin él, el menú no lo enseña. */
+  onRestartRace?: () => void;
+  /** [PW1] Lo que dice la ventana de confirmación: la vuelta y, si se saben, el circuito, el tiempo y tus pilotos. */
+  raceLap?: RestartRaceInfo;
 }
 
 // R32: menú secundario de carrera. Las herramientas de prueba (Safety Car y bandera roja) viven aquí, cerradas por
@@ -38,8 +45,14 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
   saveName,
   audio,
   radioSettings = false,
+  onRestartRace,
+  raceLap,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
+  // [PW1] Ventana de «Reiniciar carrera»: al cerrarla sin reiniciar, el foco vuelve al botón del menú.
+  const [confirming, setConfirming] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRestart = useCallback(() => { setConfirming(false); triggerRef.current?.focus(); }, []);
   const [name, setName] = useState(saveName || 'Mi partida');
   useEffect(() => { if (saveName) setName(saveName); }, [saveName]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -68,6 +81,7 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
   return (
     <div ref={rootRef} className={styles.root}>
       <button
+        ref={triggerRef}
         type="button"
         className={styles.trigger}
         aria-haspopup="menu"
@@ -129,7 +143,19 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
               </button>
             </>
           )}
+          {/* [PW1, 10/12/2026] Lo último y en rojo, separado del resto; antes de reiniciar pide confirmarlo. */}
+          {onRestartRace && (
+            <button type="button" role="menuitem" data-danger className={`${styles.item} ${styles.danger}`}
+              onClick={() => { setOpen(false); setConfirming(true); }}>
+              <RotateCcw size={16} aria-hidden="true" />Reiniciar carrera
+            </button>
+          )}
         </div>
+      )}
+      {confirming && onRestartRace && createPortal(
+        <RestartRaceDialog lap={raceLap?.lap ?? 0} totalLaps={raceLap?.total ?? 0} circuit={raceLap?.circuit} elapsed={raceLap?.elapsed}
+          drivers={raceLap?.drivers} onCancel={cancelRestart} onConfirm={() => { setConfirming(false); onRestartRace(); }} />,
+        document.body,
       )}
     </div>
   );

@@ -86,6 +86,7 @@ import * as neutralization from './race/neutralization';
 import * as wall from './race/wall';
 import * as weather from './race/weather';
 import * as carStep from './race/carStep';
+import type { StartChoice } from './StartDecisions';
 
 // Q20: distancia previa a la entrada de boxes en la que un coche que va a parar se coloca en el eje.
 export const PIT_APPROACH_METERS = 250;
@@ -795,6 +796,8 @@ export class RaceSimulation {
   private prepareRace() { return startAndResult.prepareRace(this); }
 
   startRaceSequence() { return startAndResult.startRaceSequence(this); }
+  /** [GP6] Decisiones de la previa de un coche (salida, vuelta de formación, rival a vigilar); el motivo si no valen. */
+  setStartChoice(carId: number, patch: Partial<StartChoice>): string | null { return startAndResult.setStartChoice(this, carId, patch); }
 
   // [Q15] Banderas azules: consulta común de tráfico y ajustes de cesión (ajustes de juego, no cifras FIA).
   static readonly BLUE_FLAG_GAP_SEC = DEFAULT_RULES.blueFlagGapSec;
@@ -972,6 +975,7 @@ export class RaceSimulation {
       if (racing) this.cars.forEach((car, index) => {
         useRng(this.stream(`coche-${car.id}`));
         this.issuePlannedStop(car);
+        wall.watchRival(this, car);
         this.runStrategist(car);
         const wasInPitLane = car.isInPitLane;
         // [R13] Drive-through / stop-and-go pendiente: entrar en boxes (no se cumple bajo neutralización).

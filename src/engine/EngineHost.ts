@@ -23,6 +23,8 @@ export type EngineOrder =
   /** [MJ11, 20/11/2026] Plan de carrera: el neumático de salida (solo antes del semáforo) y el programa de paradas (una o dos). */
   | { kind: 'startTyre'; carId: number; compound: TireCompound }
   | { kind: 'planStops'; carId: number; stops: { lap: number; compound: TireCompound }[] }
+  /** [GP6, 18/12/2026] Decisiones de la previa: salida y vuelta de formación (antes del semáforo) y rival a vigilar. */
+  | { kind: 'startChoice'; carId: number; mode?: 'prudente' | 'normal' | 'agresiva'; warm?: 'suave' | 'punto' | 'fuerte'; watchCarId?: number | null }
   | { kind: 'teamOrder'; teamId: string; mode: TeamOrderMode; favouredCarId?: number }
   | { kind: 'acceptProposal'; carId: number; proposalId: string }
   | { kind: 'discardProposal'; carId: number; proposalId: string }
@@ -84,7 +86,7 @@ const TEAM_ORDERS = ['libre', 'mantener', 'dejar-pasar'];
 type Compliance = import('../simulation/TeamRadio').Compliance;
 const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 /** Órdenes sobre un coche, sobre un equipo o sobre la tirada de suerte (las demás son generales, del anfitrión). */
-const CAR_ORDERS = ['box', 'cancelBox', 'schedulePit', 'pace', 'acceptProposal', 'discardProposal', 'delegate', 'startTyre', 'planStops'];
+const CAR_ORDERS = ['box', 'cancelBox', 'schedulePit', 'pace', 'acceptProposal', 'discardProposal', 'delegate', 'startTyre', 'planStops', 'startChoice'];
 const LUCK_ORDERS = ['luckReward', 'luckClear'];
 /** [MJ2, 19/11/2026] Pausas de los invitados: cada jugador tiene unas pocas por carrera, de un minuto como mucho (decisión del usuario:
  *  «Pausa sola, con límite»). Seguir puede quien la pidió o el anfitrión; si nadie lo hace, sigue sola. */
@@ -366,7 +368,8 @@ export class EngineHost {
       case 'planStops': {
         const stops = Array.isArray(o.stops) ? o.stops as { lap: unknown; compound: unknown }[] : null;
         // [ES6, 26/11/2026] Hasta tres paradas, las que planea el optimizador (antes dos: «Usar esta» con tres se rechazaba).
-        if (!stops || stops.length < 1 || stops.length > 3) return reject('El plan lleva de una a tres paradas');
+        // [GP4, 12/12/2026] Hasta cinco, las del deslizador del plan (el motor admite las que se programen).
+        if (!stops || stops.length < 1 || stops.length > 5) return reject('El plan lleva de una a cinco paradas');
         if (!stops.every(stop => isId(stop.lap) && (stop.lap as number) >= 1 && (stop.lap as number) < sim.totalLaps && COMPOUNDS.includes(String(stop.compound)))) return reject('Parada no válida');
         const ok = sim.programPitStops(car!.id, stops.map(stop => ({ lap: stop.lap as number, compound: stop.compound as TireCompound })));
         if (ok) { car!.pitStop.playerControlled = true; if (car!.wallDelegated) car!.wallDelegated = false; }
@@ -382,6 +385,18 @@ export class EngineHost {
           return done(true, '');
         }
         return done(sim.issuePaceOrder(car!.id, o.mode as 'push' | 'balanced' | 'save'), 'El ritmo no se puede cambiar ahora');
+      // [GP6, 18/12/2026] La salida y la vuelta de formación solo antes del semáforo; el rival a vigilar, también en carrera.
+      case 'startChoice': {
+        // En el multijugador no hay radio del ingeniero: todo sigue como estaba.
+        if (this.isShared) return reject('Las decisiones de la previa no se dan en el multijugador');
+        const patch: Record<string, unknown> = {};
+        if (o.mode !== undefined) patch.mode = o.mode;
+        if (o.warm !== undefined) patch.warm = o.warm;
+        if (o.watchCarId !== undefined) { if (o.watchCarId !== null && !isId(o.watchCarId)) return reject('Rival no válido'); patch.watchCarId = o.watchCarId; }
+        if (!Object.keys(patch).length) return reject('Orden sin cambios');
+        const why = sim.setStartChoice(car!.id, patch);
+        return done(why === null, why ?? '');
+      }
       case 'acceptProposal':
         return done(typeof o.proposalId === 'string' && sim.acceptWallProposal(car!.id, o.proposalId), 'La propuesta no existe o ya no se puede aplicar');
       case 'discardProposal':

@@ -1,0 +1,221 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true",
+    "coche": {
+      "estado": "modelo",
+      "segundos": 3.8,
+      "imagenes": 18,
+      "cargadas": true
+    },
+    "panal": {
+      "elegido": [
+        "panal"
+      ],
+      "plantillaElegida": "Flecha"
+    },
+    "disposicion": {
+      "ventana": [
+        1440,
+        900
+      ],
+      "tira": [
+        186,
+        791,
+        1068,
+        109
+      ],
+      "coche": [
+        186,
+        66,
+        595,
+        372
+      ],
+      "pieDeLaTira": 900,
+      "miniaturas": 7,
+      "anchoMiniatura": 128,
+      "nombres": [
+        "Flecha",
+        "Ola",
+        "Toma de aire",
+        "Clásica",
+        "Mitades",
+        "Panel",
+        "Bloques"
+      ],
+      "desplazable": false,
+      "tarjetasDibujo": 4,
+      "bolas": [
+        "brillo:false",
+        "mate:false",
+        "cromado:false",
+        "carbono:true"
+      ],
+      "textos": [
+        "LisoUn solo color",
+        "RayasEn diagonal, hacia atrás",
+        "DegradadoSe funde hacia atrás",
+        "PanalHexágonos",
+        "BrilloRefleja los focos",
+        "MateSin reflejos",
+        "CromadoComo un espejo",
+        "Carbono vistoLa fibra, de verdad"
+      ]
+    },
+    "medidasArriba": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "final": {
+      "contenedor": "DIV._liveryScroll_i81wb_563",
+      "tira": [
+        186,
+        767,
+        1068,
+        109
+      ],
+      "guardar": [
+        1138,
+        711,
+        116,
+        40
+      ],
+      "guardarVisible": true
+    },
+    "alerones": {
+      "tarjetas": [
+        "liso"
+      ],
+      "imagen": "alerones-liso.webp",
+      "cargada": true,
+      "nota": true
+    },
+    "medidasAlerones": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · editor:true",
+    "coche": {
+      "estado": "modelo",
+      "segundos": 3.7,
+      "imagenes": 18,
+      "cargadas": true
+    },
+    "panal": {
+      "elegido": [
+        "panal"
+      ],
+      "plantillaElegida": "Flecha"
+    },
+    "disposicion": {
+      "ventana": [
+        390,
+        844
+      ],
+      "tira": [
+        16,
+        306,
+        358,
+        115
+      ],
+      "coche": [
+        16,
+        66,
+        358,
+        224
+      ],
+      "pieDeLaTira": 420,
+      "miniaturas": 7,
+      "anchoMiniatura": 114,
+      "nombres": [
+        "Flecha",
+        "Ola",
+        "Toma de aire",
+        "Clásica",
+        "Mitades",
+        "Panel",
+        "Bloques"
+      ],
+      "desplazable": true,
+      "tarjetasDibujo": 4,
+      "bolas": [
+        "brillo:false",
+        "mate:false",
+        "cromado:false",
+        "carbono:true"
+      ],
+      "textos": [
+        "LisoUn solo color",
+        "RayasEn diagonal, hacia atrás",
+        "DegradadoSe funde hacia atrás",
+        "PanalHexágonos",
+        "BrilloRefleja los focos",
+        "MateSin reflejos",
+        "CromadoComo un espejo",
+        "Carbono vistoLa fibra, de verdad"
+      ]
+    },
+    "medidasArriba": {
+      "pagina": 0,
+      "cortados": [
+        "template:Toma de aire",
+        "template:Clásica",
+        "template:Mitades",
+        "template:Panel",
+        "template:Bloques"
+      ],
+      "desplazamientoX": [
+        "templates:Plantilla 948>336"
+      ]
+    },
+    "tarjetas": [
+      29,
+      0,
+      332,
+      244
+    ],
+    "tiraDeslizada": {
+      "scrollLeft": 612,
+      "ultimaVisible": true
+    },
+    "medidasDeslizada": {
+      "pagina": 0,
+      "cortados": [
+        "template:Flecha",
+        "template:Ola",
+        "template:Toma de aire",
+        "template:Clásica",
+        "template:Mitades"
+      ],
+      "desplazamientoX": [
+        "templates:Plantilla 948>336"
+      ]
+    },
+    "alerones": {
+      "tarjetas": [
+        "liso"
+      ],
+      "imagen": "alerones-liso.webp",
+      "cargada": true,
+      "nota": true
+    },
+    "medidasAlerones": {
+      "pagina": 0,
+      "cortados": [
+        "template:Flecha",
+        "template:Ola",
+        "template:Toma de aire",
+        "template:Clásica",
+        "template:Mitades"
+      ],
+      "desplazamientoX": [
+        "templates:Plantilla 948>336"
+      ]
+    },
+    "errores": []
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · equipo:true · parrilla:true",
+    "equipo": {
+      "vitrinas": [
+        "cuadros · 44Editar casco",
+        "rayo · 16Editar casco",
+        "rayo · 74Editar casco"
+      ],
+      "vitrinaCaja": [
+        53,
+        227,
+        647,
+        220
+      ],
+      "pilotos": "44Editar casco44Lewis Hammertime41 años · 9,6 M por temporadaHasta la temporada 216Editar casco16Charles Lecheking28 años · 7,2 M por temporadaVence esta temporadaLa negociación de la temporada que vi",
+      "reserva": true,
+      "rivales": [
+        "norris:corona",
+        "piastri:degradado",
+        "verstappen:chevron",
+        "hadjar:degradado",
+        "russell:franjas",
+        "antonelli:llamas",
+        "alonso:chevron",
+        "stroll:rayo",
+        "sainz:llamas",
+        "albon:cuadros",
+        "lawson:estrellas",
+        "lindblad:llamas",
+        "ocon:corona",
+        "bearman:estrellas",
+        "gasly:estrellas",
+        "colapinto:franjas",
+        "hulkenberg:rayo",
+        "bortoleto:chevron"
+      ],
+      "filaParrilla": 8
+    },
+    "equipoMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "editor": {
+      "titulo": "Casco de Lewis Hammertime",
+      "diseños": [
+        "franjas",
+        "estrellas",
+        "llamas",
+        "chevron",
+        "rayo",
+        "cuadros (elegido)",
+        "corona",
+        "degradado"
+      ],
+      "huecos": [
+        "Base",
+        "Segundo",
+        "Detalle",
+        "Dorsal"
+      ],
+      "adornos": [
+        "⚑Bandera",
+        "★Estrellas",
+        "ABIniciales"
+      ],
+      "original": true,
+      "personal": false
+    },
+    "editorMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cambios": {
+      "diseño": "llamas",
+      "estrellas": 3,
+      "bandera": "/F1Sim/flags/gb.svg",
+      "iniciales": [
+        "LH",
+        "44"
+      ],
+      "original": false
+    },
+    "vuelta": {
+      "vitrina": "llamas",
+      "guardado": {
+        "hamilton": {
+          "design": "llamas",
+          "base": "#141414",
+          "second": "#ffd23f",
+          "detail": "#F4F4F4",
+          "number": "#F4F4F4",
+          "flag": true,
+          "stars": true,
+          "initials": true
+        }
+      }
+    },
+    "reducido": {
+      "fila": "none",
+      "vitrina": "none",
+      "grande": "none"
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · equipo:true · parrilla:true",
+    "equipo": {
+      "vitrinas": [
+        "cuadros · 44Editar casco",
+        "rayo · 16Editar casco",
+        "rayo · 74Editar casco"
+      ],
+      "vitrinaCaja": [
+        41,
+        280,
+        311,
+        220
+      ],
+      "pilotos": "44Editar casco44Lewis Hammertime41 años · 9,6 M por temporadaHasta la temporada 216Editar casco16Charles Lecheking28 años · 7,2 M por temporadaHasta la temporada 3La negociación de la temporada que vi",
+      "reserva": true,
+      "rivales": [
+        "norris:corona",
+        "piastri:degradado",
+        "verstappen:chevron",
+        "hadjar:degradado",
+        "russell:franjas",
+        "antonelli:llamas",
+        "alonso:chevron",
+        "stroll:rayo",
+        "sainz:llamas",
+        "albon:cuadros",
+        "lawson:estrellas",
+        "lindblad:llamas",
+        "ocon:corona",
+        "bearman:estrellas",
+        "gasly:estrellas",
+        "colapinto:franjas",
+        "hulkenberg:rayo",
+        "bortoleto:chevron"
+      ],
+      "filaParrilla": 4
+    },
+    "equipoMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "editor": {
+      "titulo": "Casco de Lewis Hammertime",
+      "diseños": [
+        "franjas",
+        "estrellas",
+        "llamas",
+        "chevron",
+        "rayo",
+        "cuadros (elegido)",
+        "corona",
+        "degradado"
+      ],
+      "huecos": [
+        "Base",
+        "Segundo",
+        "Detalle",
+        "Dorsal"
+      ],
+      "adornos": [
+        "⚑Bandera",
+        "★Estrellas",
+        "ABIniciales"
+      ],
+      "original": true,
+      "personal": false
+    },
+    "editorMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cambios": {
+      "diseño": "llamas",
+      "estrellas": 3,
+      "bandera": "/F1Sim/flags/gb.svg",
+      "iniciales": [
+        "LH",
+        "44"
+      ],
+      "original": false
+    },
+    "vuelta": {
+      "vitrina": "llamas",
+      "guardado": {
+        "hamilton": {
+          "design": "llamas",
+          "base": "#141414",
+          "second": "#ffd23f",
+          "detail": "#F4F4F4",
+          "number": "#F4F4F4",
+          "flag": true,
+          "stars": true,
+          "initials": true
+        }
+      }
+    },
+    "reducido": {
+      "fila": "none",
+      "vitrina": "none",
+      "grande": "none"
+    },
+    "errores": []
+  }
+}

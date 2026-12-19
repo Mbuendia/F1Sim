@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · maquetas de «El fin de semana del Gran Premio»</title>
+<!-- [Sprint 20, 11/12/2026] Índice de las maquetas de GP1 a GP6, hechas todas al principio del sprint, en escritorio y en
+     móvil, con las respuestas del interrogatorio del 11/12/2026. Cada tarjeta abre la maqueta (y sus estados) y enseña
+     las capturas. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 40px; }
+  header { display: grid; gap: 8px; margin-bottom: 22px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p { max-width: 920px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pw { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
+  .pw h2 { display: flex; gap: 12px; align-items: baseline; font: 800 24px var(--font-titular); text-transform: uppercase; }
+  .pw h2 b { color: var(--accion); }
+  .pw p { color: var(--text-2); font-size: 16px; line-height: 1.4; }
+  .estados { display: flex; gap: 8px; flex-wrap: wrap; }
+  .estados a { text-decoration: none; color: inherit; }
+  .shots { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: start; }
+  .shots img { width: 100%; display: block; border: 1px solid var(--line); }
+  .shots .movil { max-height: 200px; object-fit: cover; object-position: top; }
+  @media (max-width: 767px) { body { padding: 16px 14px 28px; } header .titular { font-size: 36px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<header>
+  <span class="kicker">Sprint 20 · maquetas del 11/12/2026</span>
+  <span class="titular">El fin de semana del <em>Gran Premio</em></span>
+  <p>Las seis maquetas van todas al principio, en escritorio y en móvil, antes de implementar nada. El ejemplo es la ronda 9, el Gran Premio de España en Barcelona; el equipo, los pilotos y los rivales son inventados. Las tomas de helicóptero (calendario y presentación) están hechas con la escena 3D del propio juego en el navegador, como irá en el juego. El fondo de la previa es un fotograma del vídeo de prueba: vale como idea, pero el resultado final lleva los coches con la livery de la temporada, gradas llenas, más gente y máquinas en boxes, y pilotos con el mono de su equipo.</p>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+  const GPS = [
+    ['GP1', 'Calendario y fin de semana', 'El calendario en su propia vista; al tocar la próxima ronda eliges el formato y entras al fin de semana sesión a sesión, con los juegos de neumáticos y el objetivo de la junta.', 'gp1-calendario.html', [['Calendario', '', 'gp1-calendario'], ['Formato', '?e=formato', 'gp1-formato'], ['Fin de semana', '?e=finde', 'gp1-finde']]],
+    ['GP2', 'Presentación del circuito', 'Cámara de helicóptero sobre el circuito 3D con rótulos de curvas, DRS y adelantamiento; unos 25 s, «Saltar» siempre a la vista. Sale sola la primera vez y se repite.', 'gp2-presentacion.html', [['Curvas y DRS', '', 'gp2-presentacion'], ['Neumáticos', '?e=neumaticos', 'gp2-neumaticos']]],
+    ['GP3', 'Libres que cambian el fin de semana', 'Un programa por piloto y sesión; acierto del setup con pistas del ingeniero, degradación medida (con una «i» que explica la gráfica) y puesto probable con los rivales espiados; debrief del viernes.', 'gp3-libres.html', [['Programas', '', 'gp3-libres'], ['Qué es la gráfica', '?e=info', 'gp3-info'], ['Sesión', '?e=sesion', 'gp3-sesion'], ['Debrief', '?e=debrief', 'gp3-debrief']]],
+    ['GP4', 'Plan de carrera', 'De 0 a 5 paradas con un deslizador; los neumáticos se reparten solos; arrastras cada parada como un deslizador, también fuera de la ventana verde, y tocas un tramo para cambiar el compuesto. Ritmo con selector de color.', 'gp4-plan.html', [['Plan', '', 'gp4-plan'], ['Fuera de la ventana', '?e=fuera', 'gp4-fuera'], ['Compuesto', '?e=compuesto', 'gp4-compuesto']]],
+    ['GP5', 'Previa en la parrilla', 'Cámara de televisión sobre la parrilla viva, cuenta atrás real (15, 5, 3 y 1 min y 15 s) y datos de la parrilla; unos 30 s (15 s en la sprint), saltable.', 'gp5-previa.html', [['5 minutos', '', 'gp5-previa'], ['15 segundos', '?e=quince', 'gp5-quince']]],
+    ['GP6', 'Decisiones de última hora', 'Por radio, salida prudente, normal o agresiva y el rival a vigilar; en la vuelta de formación, cómo calentar neumáticos y frenos. De media, 1 o 2 puestos en la vuelta 1.', 'gp6-decisiones.html', [['Radio', '', 'gp6-decisiones'], ['Vuelta de formación', '?e=formacion', 'gp6-formacion']]],
+  ];
+  document.getElementById('grid').innerHTML = GPS.map(([id, titulo, texto, pagina, estados]) => `
+    <article class="pw"><h2><b>${id}</b>${titulo}</h2><p>${texto}</p>
+      <div class="estados">${estados.map(([n, q]) => `<a class="ghost" href="${pagina}${q}">${n}<svg class="ico s"><use href="#ChevronRight"/></svg></a>`).join('')}</div>
+      <div class="shots"><img src="capturas/${estados[0][2]}.png" alt="${titulo}, escritorio" loading="lazy"><img class="movil" src="capturas/${estados[0][2]}-movil.png" alt="${titulo}, móvil" loading="lazy"></div>
+    </article>`).join('');
+</script>
+</body>
+</html>

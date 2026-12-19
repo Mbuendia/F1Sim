@@ -2,6 +2,8 @@
 // escenario.glb): oscuro, se encienden los focos uno a uno, el coche sube en la plataforma y la cámara gira a su alrededor
 // (unos 6 s; se puede pasar). Tu coche va primero y luego los otros nueve por puesto previsto. Al lado, lo que cambia
 // respecto al año anterior. Con «reducir movimiento» se ve quieto; sin 3D, quedan las tarjetas.
+// [PW5, 10/12/2026] Tras tu livery al crear la carrera, solo tu coche (maqueta pw5-patrocinios, ?e=presentacion): el
+// mismo escenario, tu equipo y tus pilotos encima, «Empezar la temporada» y «Ver la presentación» (los 10 coches).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -15,6 +17,8 @@ import { dressCar, loadCarModel, loadModel } from '../renderer/modelScene';
 import { supportsWebGL } from './CarShowcase';
 import styles from './SeasonPresentation.module.css';
 import { regulationFor } from '../rules/regulations';
+import { portraitsFor } from '../data/seasonPortraits';
+import { premadePortrait } from '../renderer/carPortraitFiles';
 
 /** Duración del efecto de cada coche (s). */
 export const REVEAL_SECONDS = 6;
@@ -65,8 +69,9 @@ function LiveryCompare({ card, year, previousYear, portraits }: { card: Presenta
   );
 }
 
-export default function SeasonPresentation({ presentation, onDone, doneLabel = 'Continuar', embedded = false }: { presentation: Presentation; onDone: () => void; doneLabel?: string; /** Dentro del invierno: sin «Saltar» ni botón final (el invierno sigue con el suyo). */ embedded?: boolean }) {
-  const { year, previousYear, cards } = presentation;
+export default function SeasonPresentation({ presentation, onDone, doneLabel = 'Continuar', embedded = false, playerOnly = false, onAll, note }: { presentation: Presentation; onDone: () => void; doneLabel?: string; /** [PW5] Solo tu coche, con «Ver la presentación» (onAll) para los 10 y una línea bajo tu equipo (note). */ playerOnly?: boolean; onAll?: () => void; note?: string; /** Dentro del invierno: sin «Saltar» ni botón final (el invierno sigue con el suyo). */ embedded?: boolean }) {
+  const { year, previousYear } = presentation;
+  const cards = useMemo(() => { const mine = presentation.cards.filter(c => c.player); return playerOnly && mine.length ? mine : presentation.cards; }, [presentation.cards, playerOnly]);
   // [MD12] El reglamento votado de la temporada (Desafío desde 2027) o el del año.
   const rules = presentation.rules ?? regulationFor(year);
   const [index, setIndex] = useState(0);
@@ -78,18 +83,25 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
 
   // Retratos de lado de cada coche con la librea de este año y la del anterior (para compararlas).
   useEffect(() => {
-    if (!webgl) return;
+    // [PW5] Solo tu coche: sin la comparación de liveries, no hacen falta los retratos.
+    if (!webgl || playerOnly) return;
     let cancelled = false;
+    // [PW2] Con la livery de siempre de ese año sale el retrato ya hecho, que lleva el dorsal del primer piloto de ese año.
+    // Sin retrato hecho (tu livery, otro año), el dorsal del primer piloto de la tarjeta, como hasta ahora.
+    const withPremade = <J extends { id: string; number: number; livery: object; year: number }>(job: J): J => {
+      const number = portraitsFor(job.year).find(p => p.id === job.id)?.number;
+      return number !== undefined && premadePortrait({ ...job, number }, import.meta.env.BASE_URL) ? { ...job, number } : job;
+    };
     const jobs = cards.flatMap(c => [
       ...(c.livery ? [{ id: c.teamId, number: c.drivers[0]?.number ?? 1, key: `pres-${c.teamId}-${year}-${c.livery.artKey ?? c.livery.primary}`, livery: c.livery, year, as: `${c.teamId}-${year}` }] : []),
       ...(previousYear !== null && c.previousLivery ? [{ id: c.teamId, number: c.drivers[0]?.number ?? 1, key: `pres-${c.teamId}-${previousYear}-${c.previousLivery.artKey ?? c.previousLivery.primary}`, livery: c.previousLivery, year: previousYear, as: `${c.teamId}-${previousYear}` }] : []),
-    ]);
+    ]).map(withPremade);
     import('../renderer/carPortraits3d').then(async ({ buildCarPortraits, carPortrait }) => {
       await buildCarPortraits(jobs, import.meta.env.BASE_URL);
       if (!cancelled) setPortraits(Object.fromEntries(jobs.map(j => [j.as, carPortrait(j.id, j.key) ?? ''])));
     }).catch(() => { /* sin modelo: quedan las muestras de color */ });
     return () => { cancelled = true; };
-  }, [cards, year, previousYear, webgl]);
+  }, [cards, year, previousYear, webgl, playerOnly]);
 
   // El escenario 3D: se monta una vez y cambia de coche con cada tarjeta.
   useEffect(() => {
@@ -218,6 +230,26 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
   useEffect(() => { if (card) sceneRef.current?.show(card); }, [card]);
 
   if (!card) return null;
+  if (playerOnly) {
+    return (
+      <section className={`${styles.presentation} ${styles.solo}`} aria-label={`Presentación de tu coche, temporada ${year}`} data-player-only>
+        <div className={styles.stage}>
+          {webgl ? <div ref={hostRef} className={styles.canvas} role="img" aria-label={`Tu coche, de ${card.name}, en el escenario`} /> : null}
+          <div className={styles.soloTitle}>
+            <span className={styles.kicker}>Presentación · temporada {year}</span>
+            <h1>{card.name}</h1>
+            {note && <p>{note}</p>}
+            <ul className={styles.soloDrivers}>{card.drivers.map(d => <li key={d.id}><b>{d.number}</b>{d.name}</li>)}</ul>
+          </div>
+          <div className={styles.soloFoot}>
+            <button type="button" className={styles.primary} onClick={onDone}>{doneLabel} <ArrowRight size={20} aria-hidden /></button>
+            {onAll && <button type="button" onClick={onAll}>Ver la presentación</button>}
+            <p>Solo tu coche, que gira en la plataforma. Los 10 coches salen en <b>«Ver la presentación»</b> y, cada invierno, en la pretemporada.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   const last = index === cards.length - 1;
   return (
     <section className={styles.presentation} aria-label={`Presentación de la temporada ${year}`}>

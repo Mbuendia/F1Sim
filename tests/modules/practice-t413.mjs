@@ -66,15 +66,18 @@ export default async function run({ server, assert, test }) {
     const result = practice.runPractice(input({ alonso: 'setup', stroll: 'setup' }));
     const km = 3 * practice.PRACTICE.LAPS_PER_SESSION * sim.activeTrack.lapLengthMeters / 1000;
     assert(Object.keys(result.km).length === 20 && Object.values(result.km).every(value => Math.abs(value - km) < 0.06), 'T4.13: los veinte coches suman los mismos kilómetros de libres', `${Object.values(result.km)[0]} km`);
-    assert(Object.keys(result.tyreUse).length === 20 && Object.values(result.tyreUse).every(use => use.soft === 1 && use.medium === 1 && use.hard === 1), 'T4.13: cada piloto gasta un juego de cada compuesto de seco');
+    // [GP3, autorizado por el usuario el 11/12/2026 («Empieza»)] los libres van por sesiones y cada una gasta un juego por piloto, el de su programa (buscar el setup, blando; los rivales, uno de cada); antes, un juego de cada compuesto para todos.
+    assert(Object.keys(result.tyreUse).length === 20 && Object.values(result.tyreUse).every(use => use.soft + use.medium + use.hard === 3) && MINE.every(id => result.tyreUse[id].soft === 3) && Object.entries(result.tyreUse).filter(([id]) => !MINE.includes(id)).every(([, use]) => use.soft === 1 && use.medium === 1 && use.hard === 1), 'T4.13: cada sesión gasta un juego por piloto, el de su programa');
     const tyres = practice.practiceTyres('silverstone', result.tyreUse);
-    const ok = Object.values(tyres).every(sets => ['soft', 'medium', 'hard'].every(compound => {
+    // [GP3, autorizado por el usuario el 12/12/2026 («Sí, cámbiala»)] los juegos usados de cada compuesto son los que gastaron los libres (uno por sesión, el de su programa); antes, uno de cada compuesto.
+    const ok = Object.entries(tyres).every(([driverId, sets]) => ['soft', 'medium', 'hard'].every(compound => {
       const all = sets.filter(set => set.compound === compound), used = all.filter(set => set.state === 'usado');
-      return all.length === ALLOCATION[compound] && used.length === 1 && used.every(set => set.laps === practice.PRACTICE.SET_LAPS && set.tires.health < 100 && set.tires.health >= 40);
+      return all.length === ALLOCATION[compound] && used.length === result.tyreUse[driverId][compound] && used.every(set => set.laps === practice.PRACTICE.SET_LAPS && set.tires.health < 100 && set.tires.health >= 40);
     }));
     assert(ok && Object.keys(tyres).length === 20, 'T4.13: el inventario del fin de semana cuadra: la asignación de siempre con los juegos de los libres ya usados');
     const one = practice.runPractice(input({ alonso: 'setup', stroll: 'setup' }, { sprintWeekend: true }));
-    assert(Object.values(one.tyreUse).every(use => use.soft === 0 && use.medium === 1 && use.hard === 0) && Object.values(one.km)[0] < Object.values(result.km)[0] / 2, 'T4.13: en fin de semana sprint hay una sola sesión: un juego y un tercio de los kilómetros');
+    // [GP3, autorizado por el usuario el 11/12/2026 («Empieza»)] en la sprint, la única sesión gasta el juego del programa (buscar el setup, blando; los rivales, medio); antes, un medio para todos.
+    assert(Object.values(one.tyreUse).every(use => use.soft + use.medium + use.hard === 1) && MINE.every(id => one.tyreUse[id].soft === 1) && Object.entries(one.tyreUse).filter(([id]) => !MINE.includes(id)).every(([, use]) => use.medium === 1) && Object.values(one.km)[0] < Object.values(result.km)[0] / 2, 'T4.13: en fin de semana sprint hay una sola sesión: un juego y un tercio de los kilómetros');
   });
 
   await test('T4.13: los rivales afinan su setup', () => {
@@ -111,12 +114,14 @@ export default async function run({ server, assert, test }) {
     const { PracticePanel } = await server.ssrLoadModule('/src/components/PracticePanel.tsx');
     const props = { drivers: [{ id: 'alonso', code: 'ALO' }, { id: 'stroll', code: 'STR' }], programs: { alonso: 'tanda-larga' }, sprintWeekend: false, onProgram() {}, onRun() {} };
     const before = renderToStaticMarkup(createElement(PracticePanel, { ...props, result: null }));
-    assert(/Entrenamientos libres/.test(before) && /3 sesiones/.test(before) && /<button[^>]*>Hacer los entrenamientos libres/.test(before) && (before.match(/type="radio"/g) ?? []).length === 6
+    // [GP3, autorizado por el usuario el 11/12/2026 («Empieza»)] el botón pasa de «Hacer los entrenamientos libres» a «Empezar la FP1» (los libres van sesión a sesión).
+    assert(/Entrenamientos libres/.test(before) && /3 sesiones/.test(before) && /<button[^>]*>[\s\S]*?Empezar la FP1/.test(before) && (before.match(/type="radio"/g) ?? []).length === 6
       && /<input[^>]*checked=""[^>]*value="tanda-larga"/.test(before) && /<input[^>]*checked=""[^>]*value="setup"/.test(before) && !/<select/.test(before),
       'T4.13: antes de hacerlos, cada piloto elige su programa (por defecto, buscar el setup) y hay un botón para hacerlos');
     const result = practice.runPractice(input({ alonso: 'setup', stroll: 'clasificacion' }));
     const after = renderToStaticMarkup(createElement(PracticePanel, { ...props, result }));
-    assert(/Hechos/.test(after) && !/Hacer los entrenamientos libres/.test(after) && /El setup más rápido está entre estos/.test(after) && /Ritmo a una vuelta/.test(after) && !/type="radio"/.test(after),
+    // [GP3, autorizado por el usuario el 11/12/2026 («Empieza»)] hechos, ya no hay botón de ninguna sesión y el setup se enseña con su acierto y las pistas del ingeniero (antes, «El setup más rápido está entre estos»).
+    assert(/Hechos/.test(after) && !/Empezar la FP/.test(after) && /Acierto del setup/.test(after) && /Ritmo a una vuelta/.test(after) && !/type="radio"/.test(after),
       'T4.13: hechos, se enseña lo aprendido de cada piloto y ya no se pueden repetir');
     const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
     assert(/<PracticePanel/.test(app) && /setCarSetups\(\{ \.\.\.practice\?\.rivalSetups, \.\.\.playerSetups \}\)/.test(app) && /practiceTyres\(selectedCircuitId, practice\.tyreUse\)/.test(app)

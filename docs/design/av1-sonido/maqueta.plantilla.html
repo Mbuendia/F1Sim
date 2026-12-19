@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV1 · Sonido del motor (maqueta)</title>
+<!-- [AV1, maqueta del 18/12/2026] Página de escucha: el motor se genera en el navegador con datos reales del juego
+     (la salida y la vuelta 3 en Monza del coche 7). Se construye con scratch/av1/construir.mjs, que mete dentro la voz
+     del motor (engine-voice.js) y la traza: así es un solo archivo que se abre en cualquier equipo. -->
+<style>
+:root {
+  --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d;
+  --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --positivo: #57d9a3; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff;
+  --font-ui: 'Barlow', system-ui, sans-serif; --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --corte: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 16px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.kicker { font: 700 14px var(--font-datos); letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+h1 { font: italic 800 clamp(30px, 6vw, 46px)/0.95 var(--font-datos); text-transform: uppercase; margin: 6px 0 10px; }
+.muted { color: var(--text-2); line-height: 1.45; }
+.dim { color: var(--text-3); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+.lbl { font: 700 14px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line-strong); background: #0b0b0b; }
+.seg button { min-height: 44px; padding: 0 14px; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); border-left: 1px solid var(--line);
+  transition: background 150ms, color 150ms; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: #fff; color: #000; }
+.seg button .rec { font-size: 12px; letter-spacing: .08em; color: var(--positivo); }
+.seg button.on .rec { color: #0a7a4c; }
+.play { justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 34px; background: var(--accion);
+  clip-path: var(--corte); font: italic 800 22px var(--font-datos); text-transform: uppercase; letter-spacing: .03em; }
+.play.on { background: #fff; color: #000; }
+.tele { grid-template-columns: auto auto 1fr; align-items: end; gap: 18px 26px; }
+.big { font: 800 64px/0.9 var(--font-datos); font-variant-numeric: tabular-nums; }
+.unit { font: 700 15px var(--font-datos); letter-spacing: .1em; color: var(--text-3); text-transform: uppercase; }
+.bars { display: grid; gap: 8px; min-width: 0; }
+.bar { display: grid; grid-template-columns: 112px 1fr 64px; gap: 10px; align-items: center; font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.track { height: 12px; background: #1d1d1d; position: relative; overflow: hidden; }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; }
+.fill.rpm { background: linear-gradient(90deg, var(--positivo) 0 62%, var(--aviso) 62% 84%, var(--accion) 84%); }
+.fill.thr { background: var(--positivo); }
+.fill.brk { background: var(--accion); }
+.val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chip { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.chip.on { border-color: var(--morado); color: var(--morado); }
+.chip.cut.on { border-color: var(--aviso); color: var(--aviso); }
+.lights { display: inline-flex; gap: 6px; }
+.lights[hidden] { display: none; }
+.lights i { width: 18px; height: 18px; border-radius: 50%; background: #2a0a0a; border: 1px solid #3a1414; }
+.lights i.on { background: var(--accion); border-color: #ff4d42; box-shadow: 0 0 10px rgba(225, 6, 0, .7); }
+.time { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.time .track { height: 6px; }
+.time .fill { background: #fff; }
+.manual { display: none; }
+.manual.show { display: grid; }
+.slider { display: grid; grid-template-columns: 92px 1fr 70px; gap: 10px; align-items: center; }
+input[type=range] { width: 100%; accent-color: var(--accion); min-height: 44px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.ghost { min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong); background: #101010; font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; }
+.notes { display: grid; gap: 10px; }
+.notes h2 { font: 700 16px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.notes ul { padding-left: 20px; display: grid; gap: 6px; color: var(--text-2); line-height: 1.45; }
+.notes b { color: var(--text); font-weight: 600; }
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; gap: 6px; }
+  .tele { grid-template-columns: auto auto; }
+  .bars { grid-column: 1 / -1; }
+  .big { font-size: 52px; }
+  .seg button { flex: 1 1 45%; flex-direction: column; gap: 0; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
+  .seg button .rec { font-size: 11px; }
+  .bar { grid-template-columns: 108px 1fr 52px; }
+  .play { justify-self: stretch; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .seg button { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV1 · Maqueta de sonido</p>
+    <h1>El motor, generado en el navegador</h1>
+    <p class="muted">Suena con datos reales del juego: la salida y la vuelta 3 en Monza del coche 7. No se descarga ningún archivo: cada explosión del motor se calcula al momento, según la marcha, las vueltas y el acelerador, y la cámara cambia lo que oyes.</p>
+  </header>
+
+  <section class="panel" aria-label="Opciones">
+    <div class="row"><span class="lbl">Escena</span>
+      <div class="seg" id="escena" role="radiogroup" aria-label="Escena">
+        <button data-v="vuelta" class="on" role="radio" aria-checked="true">Vuelta en Monza</button>
+        <button data-v="salida" role="radio" aria-checked="false">Salida</button>
+        <button data-v="mano" role="radio" aria-checked="false">A mano</button>
+      </div></div>
+    <div class="row"><span class="lbl">Cámara</span>
+      <div class="seg" id="camara" role="radiogroup" aria-label="Cámara">
+        <button data-v="a-bordo" class="on" role="radio" aria-checked="true">A bordo</button>
+        <button data-v="persecucion" role="radio" aria-checked="false">Persecución</button>
+        <button data-v="tv" role="radio" aria-checked="false">TV</button>
+        <button data-v="helicoptero" role="radio" aria-checked="false">Helicóptero</button>
+        <button data-v="vista" role="radio" aria-checked="false">Vista general</button>
+      </div></div>
+    <div class="row"><span class="lbl">Motor</span>
+      <div class="seg" id="motor" role="radiogroup" aria-label="Motor">
+        <button data-v="completo" class="on" role="radio" aria-checked="true">Completo <span class="rec">Recomendado</span></button>
+        <button data-v="sencillo" role="radio" aria-checked="false">Sencillo</button>
+      </div></div>
+    <div class="row"><span class="lbl">Coches</span>
+      <div class="seg" id="coches" role="radiogroup" aria-label="Coches que suenan">
+        <button data-v="1" role="radio" aria-checked="false">Solo el seguido</button>
+        <button data-v="3" class="on" role="radio" aria-checked="true">Tres en fila <span class="rec">Recomendado</span></button>
+      </div></div>
+    <button class="play" id="play" aria-pressed="false">▶ Escuchar</button>
+  </section>
+
+  <section class="panel tele" aria-label="Telemetría del coche seguido" aria-live="off">
+    <div><div class="big" id="kmh">0</div><div class="unit">km/h</div></div>
+    <div><div class="big" id="gear">N</div><div class="unit">Marcha</div></div>
+    <div class="bars">
+      <div class="bar">rpm<div class="track"><div class="fill rpm" id="rpmBar"></div></div><span class="val" id="rpm">0</span></div>
+      <div class="bar">Acelerador<div class="track"><div class="fill thr" id="thrBar"></div></div><span class="val" id="thr">0 %</span></div>
+      <div class="bar">Freno<div class="track"><div class="fill brk" id="brkBar"></div></div><span class="val" id="brk">0 %</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="drs">DRS</span>
+      <span class="chip cut" id="cut">Cambio</span>
+      <span class="chip" id="cam">A bordo</span>
+      <span class="lights" id="lights" aria-label="Semáforo" hidden><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="time"><div class="track"><div class="fill" id="timeBar"></div></div><span class="val dim" id="time">0,0 s</span></div>
+  </section>
+
+  <section class="panel manual" id="manual" aria-label="Control a mano">
+    <div class="slider"><span class="lbl">rpm</span><input type="range" id="mRpm" min="4000" max="13000" step="50" value="9000"><span class="val" id="mRpmV">9.000</span></div>
+    <div class="slider"><span class="lbl">Acelerador</span><input type="range" id="mThr" min="0" max="100" step="1" value="100"><span class="val" id="mThrV">100 %</span></div>
+    <div class="buttons"><button class="ghost" id="mUp">Subir marcha</button><button class="ghost" id="mLim">Al corte</button><button class="ghost" id="mLift">Soltar</button></div>
+  </section>
+
+  <section class="notes">
+    <h2>Qué se decide con esta maqueta</h2>
+    <ul>
+      <li><b>Motor completo o sencillo.</b> El completo calcula cada explosión de los seis cilindros, el escape y el turbo. El sencillo son tres osciladores con un filtro y suena a sintetizador. Medido en el ordenador de desarrollo, gastan casi lo mismo: la escena entera con tres coches, un 6 % de un núcleo con cualquiera de los dos. Lo que más gasta es el eco de las cámaras exteriores, y en el juego se haría con uno más barato.</li>
+      <li><b>Cuántos coches suenan.</b> Con «Tres en fila» se oye pasar al seguido y a los dos de detrás (en TV se nota mucho); en móvil se puede bajar a uno solo si va justo.</li>
+      <li><b>La cámara.</b> A bordo: admisión y viento. Persecución: el escape. TV: cámaras fijas junto a la pista, con el cambio de tono al pasar (efecto Doppler) y el eco. Helicóptero: lejos y apagado. Vista general: un rumor muy bajo.</li>
+      <li>Con el sonido apagado no se crea nada de audio, como ya pasa en el juego. Los avisos de semáforo, radio y banderas no cambian en esta tarea.</li>
+    </ul>
+  </section>
+</main>
+<script type="module">
+const TRAZA = /*TRAZA*/null;
+const VOZ = /*VOZ*/'';
+const LAP_M = 5793, C = 343, GRID = 0.05;
+
+// ---------- Datos: series de muestras {t, kmh, gear, rpm, thr, brk, drs, s (metros), light} ----------
+function buildSeries(kind) {
+  if (kind === 'vuelta') {
+    const t0 = TRAZA.lap[0][0];
+    return TRAZA.lap.map(r => ({ t: r[0] - t0, kmh: r[1], gear: r[2], rpm: r[3], thr: r[4], brk: r[5], drs: r[6], s: (r[7] - 3) * LAP_M, light: 'racing' }));
+  }
+  // Salida: una luz por segundo y 1,2 s de espera; antes de apagarse, el motor arriba con el embrague pisado.
+  const pre = TRAZA.start.filter(r => r[8].startsWith('lights-') && r[8] !== 'lights-out');
+  const out = TRAZA.start.filter(r => r[8] === 'racing' || r[8] === 'lights-out');
+  const tOut = 6.2;
+  const rows = [{ t: 0, kmh: 0, gear: 0, rpm: 6500, thr: 25, brk: 100, drs: 0, s: pre[0][7] * LAP_M, light: 'grid' }];
+  pre.forEach((r, i) => rows.push({ t: 0.6 + i * (tOut - 0.6) / pre.length, kmh: 0, gear: 1, rpm: r[3], thr: 100, brk: 100, drs: 0, s: r[7] * LAP_M, light: r[8] }));
+  out.forEach(r => rows.push({ t: tOut + r[0], kmh: r[1], gear: r[2], rpm: r[3], thr: r[4], brk: r[5], drs: r[6], s: r[7] * LAP_M, light: 'racing' }));
+  return rows;
+}
+function at(series, t, wrap) {
+  const dur = series[series.length - 1].t;
+  if (wrap) t = ((t % dur) + dur) % dur; else t = Math.max(0, Math.min(dur, t));
+  let lo = 0, hi = series.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (series[mid].t <= t) lo = mid; else hi = mid; }
+  const a = series[lo], b = series[hi], k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0, mix = (x, y) => x + (y - x) * k;
+  let s = b.s - a.s < -LAP_M / 2 ? mix(a.s, b.s + LAP_M) : mix(a.s, b.s);
+  return { t, kmh: mix(a.kmh, b.kmh), gear: k < 0.5 ? a.gear : b.gear, rpm: a.gear === b.gear ? mix(a.rpm, b.rpm) : (k < 0.5 ? a.rpm : b.rpm),
+    thr: mix(a.thr, b.thr), brk: mix(a.brk, b.brk), drs: k < 0.5 ? a.drs : b.drs, s, light: k < 0.5 ? a.light : b.light };
+}
+
+// ---------- Cámara: distancia, Doppler, filtro, panorama ----------
+const TV_CAMS = Array.from({ length: 10 }, (_, k) => k * LAP_M / 10 + 140);
+const wrapM = d => ((d + LAP_M / 2) % LAP_M + LAP_M) % LAP_M - LAP_M / 2;
+function cameraAt(cam, lead) {
+  const v = lead.kmh / 3.6;
+  if (cam === 'a-bordo') return { s: lead.s, lat: 0, h: 0.9, v };
+  if (cam === 'persecucion') return { s: lead.s - 4.5, lat: 0, h: 3, v };
+  if (cam === 'helicoptero') return { s: lead.s - 35, lat: 30, h: 60, v };
+  if (cam === 'vista') return { s: lead.s, lat: 260, h: 240, v: 0 };
+  // TV: la primera cámara fija que el coche aún no ha dejado 70 m atrás.
+  const s = ((lead.s % LAP_M) + LAP_M) % LAP_M;
+  const next = TV_CAMS.find(c => c >= s - 70) ?? TV_CAMS[0] + LAP_M;
+  return { s: next, lat: 14, h: 4, v: 0 };
+}
+function hear(cam, camPos, voice, isLead) {
+  const d = wrapM(voice.s - camPos.s), r = Math.max(0.5, Math.hypot(d, camPos.lat, camPos.h));
+  const vr = (voice.kmh / 3.6 - camPos.v) * d / r;              // > 0: se aleja de la cámara
+  const pitch = Math.min(1.6, Math.max(0.62, C / (C + vr)));
+  const onboard = cam === 'a-bordo' && isLead;
+  // Distancia: algo más suave que la física (como mezcla la televisión), para que lo lejano se siga oyendo.
+  const gain = onboard ? 0.95 : Math.min(1, Math.pow(7 / r, 0.75)) * (MAKEUP[cam] ?? 1);
+  const lp = onboard ? 9000 : Math.min(17000, Math.max(650, 17000 * Math.exp(-r / 160)));
+  const pan = onboard ? 0 : Math.max(-1, Math.min(1, d / (Math.abs(d) + camPos.lat + 3))) * (cam === 'tv' ? 0.9 : 0.35);
+  return { pitch, gain, lp, pan, r };
+}
+const MAKEUP = { tv: 1.8, helicoptero: 1.8, vista: 2 };
+const REVERB = { 'a-bordo': 0.04, persecucion: 0.1, tv: 0.32, helicoptero: 0.45, vista: 0.6 };
+
+// ---------- Audio ----------
+let ctx = null, rig = null, playing = false, startedAt = 0, startPos = 0, workletReady = null;
+const opts = { escena: 'vuelta', camara: 'a-bordo', motor: 'completo', coches: 3 };
+const VOICE_SHIFT = { vuelta: [[0, 0], [0.9, 0], [1.8, 0]], salida: [[0, 0], [0.12, -16], [0.26, -32]] };
+
+function impulse(ac, sec = 1.6) {
+  const len = Math.round(ac.sampleRate * sec), buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  return buf;
+}
+function noiseBuffer(ac) {
+  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+const shaperCurve = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2.2 * x); } return c; })();
+
+async function ensureWorklet(ac) {
+  // Abierta como archivo (file://) el navegador no deja cargar la voz desde un blob; desde un data: sí.
+  if (!ac.__voz) {
+    const blob = URL.createObjectURL(new Blob([VOZ], { type: 'text/javascript' }));
+    const data = `data:text/javascript;base64,${btoa(unescape(encodeURIComponent(VOZ)))}`;
+    ac.__voz = ac.audioWorklet.addModule(blob).catch(() => ac.audioWorklet.addModule(data));
+  }
+  return ac.__voz;
+}
+
+/** Monta el sonido (en directo o para grabar) y programa toda la escena desde `from` segundos. */
+async function build(ac, from, o) {
+  if (o.motor === 'completo') await ensureWorklet(ac);
+  const master = ac.createGain(); master.gain.value = 0.9;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.15;
+  master.connect(comp).connect(ac.destination);
+  const verb = ac.createConvolver(); verb.buffer = impulse(ac);
+  const verbSend = ac.createGain(); verbSend.gain.value = REVERB[o.camara];
+  verbSend.connect(verb).connect(master);
+  const nodes = [];
+  const voices = [];
+  const shifts = (VOICE_SHIFT[o.escena] ?? [[0, 0]]).slice(0, o.coches);
+  shifts.forEach(([dt, ds], k) => {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+    const shelf = ac.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 2400; shelf.gain.value = 0;
+    const g = ac.createGain(); g.gain.value = 0;
+    const pan = ac.createStereoPanner();
+    lp.connect(shelf).connect(g).connect(pan); pan.connect(master); pan.connect(verbSend);
+    let src, params;
+    if (o.motor === 'completo') {
+      src = new AudioWorkletNode(ac, 'motor-v6', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { seed: 7 + k * 13 } });
+      src.connect(lp);
+      params = { rpm: src.parameters.get('rpm'), carga: src.parameters.get('carga'), tono: src.parameters.get('tono'), corte: src.parameters.get('corte') };
+    } else {
+      const sum = ac.createGain(); sum.gain.value = 0;
+      const shaper = ac.createWaveShaper(); shaper.curve = shaperCurve;
+      const filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 1900; filt.Q.value = 3;
+      const oscs = [['sawtooth', 1, 0.5], ['square', 0.5, 0.25], ['sine', 1 / 6, 0.35]].map(([type, ratio, level]) => {
+        const osc = ac.createOscillator(); osc.type = type; const lv = ac.createGain(); lv.gain.value = level; osc.connect(lv).connect(filt); osc.start(); nodes.push(osc); return { osc, ratio };
+      });
+      filt.connect(shaper).connect(sum).connect(lp);
+      params = { oscs, sum };
+    }
+    shelf.gain.value = o.camara === 'a-bordo' && k === 0 ? 5 : 0;
+    voices.push({ dt, ds, lp, shelf, g, pan, params, src });
+  });
+  // Viento a bordo: ruido filtrado que sube con la velocidad.
+  const wind = ac.createBufferSource(); wind.buffer = noiseBuffer(ac); wind.loop = true;
+  const windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 700; windF.Q.value = 0.6;
+  const windG = ac.createGain(); windG.gain.value = 0;
+  wind.connect(windF).connect(windG).connect(master); wind.start(); nodes.push(wind);
+
+  const series = o.escena === 'mano' ? null : buildSeries(o.escena);
+  const wrap = o.escena === 'vuelta';
+  const t0 = ac.currentTime + 0.05;
+  if (series) {
+    const dur = series[series.length - 1].t;
+    const prevGear = voices.map(() => null);
+    // La primera muestra fija el valor; las siguientes van en rampa hasta él.
+    let first = true;
+    const put = (param, value, when) => (first ? param.setValueAtTime(value, when) : param.linearRampToValueAtTime(value, when));
+    for (let t = from; t <= dur + 1e-6; t += GRID) {
+      const when = t0 + (t - from);
+      const lead = at(series, t, wrap);
+      const camPos = cameraAt(o.camara, lead);
+      voices.forEach((vc, k) => {
+        const st = at(series, t - vc.dt, wrap); st.s += vc.ds;
+        if (!wrap && t - vc.dt < 0) { st.kmh = 0; }
+        const h = hear(o.camara, camPos, st, k === 0);
+        const load = st.light === 'grid' ? 0.25 : Math.min(1, st.thr / 100);
+        if (o.motor === 'completo') {
+          const p = vc.params;
+          // Cambio de marcha: las vueltas saltan de golpe; al subir, además, un corte de encendido de 45 ms.
+          if (prevGear[k] !== null && st.gear !== prevGear[k]) {
+            p.rpm.setValueAtTime(st.rpm, when);
+            if (st.gear > prevGear[k]) { p.corte.setValueAtTime(1, when); p.corte.setValueAtTime(0, when + 0.045); }
+          } else put(p.rpm, st.rpm, when);
+          put(p.carga, load, when);
+          put(p.tono, h.pitch, when);
+        } else {
+          const { oscs, sum } = vc.params;
+          oscs.forEach(({ osc, ratio }) => { put(osc.frequency, st.rpm / 20 * ratio, when); put(osc.detune, 1200 * Math.log2(h.pitch), when); });
+          put(sum.gain, 0.12 + 0.3 * load, when);
+          if (prevGear[k] !== null && st.gear > prevGear[k]) { sum.gain.setValueAtTime(0.05, when); sum.gain.linearRampToValueAtTime(0.12 + 0.3 * load, when + 0.05); }
+        }
+        prevGear[k] = st.gear;
+        put(vc.g.gain, h.gain, when);
+        put(vc.lp.frequency, h.lp, when);
+        put(vc.pan.pan, h.pan, when);
+      });
+      put(windG.gain, o.camara === 'a-bordo' ? 0.2 * Math.min(1.2, (lead.kmh / 330) ** 2) : 0, when);
+      first = false;
+    }
+  } else {
+    manualApply(voices, ac, o);
+    voices.forEach(vc => { vc.g.gain.value = 0; });
+  }
+  return { master, voices, nodes, series, wrap, t0, from, windG, verbSend };
+}
+
+// ---------- A mano ----------
+const manual = { rpm: 9000, thr: 100, cutUntil: 0 };
+function manualApply(voices, ac, o) {
+  const now = ac.currentTime;
+  voices.forEach((vc, k) => {
+    const st = { s: -12 * k, kmh: 200, rpm: manual.rpm - k * 300, thr: manual.thr };
+    const camPos = cameraAt(o.camara, { s: 0, kmh: 200 });
+    const h = hear(o.camara, camPos, { ...st, kmh: o.camara === 'tv' ? 0 : 200 }, k === 0);
+    const load = st.thr / 100;
+    if (o.motor === 'completo') {
+      vc.params.rpm.setTargetAtTime(st.rpm, now, 0.05); vc.params.carga.setTargetAtTime(load, now, 0.03); vc.params.tono.setTargetAtTime(h.pitch, now, 0.05);
+    } else {
+      vc.params.oscs.forEach(({ osc, ratio }) => osc.frequency.setTargetAtTime(st.rpm / 20 * ratio, now, 0.05));
+      vc.params.sum.gain.setTargetAtTime(0.12 + 0.3 * load, now, 0.03);
+    }
+    vc.g.gain.setTargetAtTime(h.gain * (k === 0 ? 1 : 0.6), now, 0.05);
+    vc.lp.frequency.setTargetAtTime(h.lp, now, 0.05);
+    vc.pan.pan.setTargetAtTime(h.pan, now, 0.05);
+  });
+}
+
+async function start(from = 0) {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  rig = await build(ctx, from, opts);
+  playing = true; startedAt = rig.t0; startPos = from;
+  setPlayButton();
+  requestAnimationFrame(tick);
+}
+function stopRig() {
+  if (!rig) return;
+  const r = rig; rig = null;
+  r.master.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  setTimeout(() => {
+    r.nodes.forEach(n => { try { n.stop(); } catch {} });
+    r.voices.forEach(v => { if (v.src) { v.src.port.postMessage('fin'); v.src.disconnect(); } });
+    r.master.disconnect();
+  }, 120);
+}
+function position() { return rig ? Math.max(0, ctx.currentTime - startedAt) + startPos : 0; }
+async function restart() { if (!playing) return; const pos = rig?.series ? position() : 0; stopRig(); await start(rig?.series === null ? 0 : pos); }
+function stop() { playing = false; stopRig(); setPlayButton(); $('time').textContent = 'pulsa Escuchar'; }
+
+// ---------- Pantalla ----------
+const $ = id => document.getElementById(id);
+// Como en el juego: coma decimal y punto de miles también en las cifras de cuatro (9.000).
+const fmt = (x, d = 0) => { const [i, f] = Math.abs(x).toFixed(d).split('.'); return (x < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (f ? ',' + f : ''); };
+const CAM_LABEL = { 'a-bordo': 'A bordo', persecucion: 'Persecución', tv: 'TV', helicoptero: 'Helicóptero', vista: 'Vista general' };
+function show(st, pos, dur) {
+  $('kmh').textContent = fmt(st.kmh); $('gear').textContent = st.gear ? st.gear : 'N';
+  $('rpm').textContent = fmt(st.rpm); $('rpmBar').style.width = `${Math.min(100, (st.rpm - 3000) / 9500 * 100)}%`;
+  $('thr').textContent = `${fmt(st.thr)} %`; $('thrBar').style.width = `${st.thr}%`;
+  $('brk').textContent = `${fmt(st.brk)} %`; $('brkBar').style.width = `${st.brk}%`;
+  $('drs').classList.toggle('on', Boolean(st.drs));
+  $('cam').textContent = CAM_LABEL[opts.camara]; $('cam').classList.add('on');
+  const lights = $('lights'); lights.hidden = opts.escena !== 'salida';
+  const lit = /^lights-(\d)$/.exec(st.light ?? '');
+  [...lights.children].forEach((i, k) => i.classList.toggle('on', Boolean(lit) && k < Number(lit[1])));
+  $('timeBar').style.width = dur ? `${Math.min(100, pos / dur * 100)}%` : '0%';
+  $('time').textContent = dur ? `${fmt(pos, 1)} de ${fmt(dur, 1)} s` : playing ? 'en directo' : 'pulsa Escuchar';
+}
+let lastGear = 0, cutFlash = 0;
+function tick() {
+  if (!playing || !rig) return;
+  if (rig.series) {
+    const dur = rig.series[rig.series.length - 1].t, pos = position();
+    if (pos >= dur) { stop(); show(at(rig.series, dur, false), dur, dur); return; }
+    const st = at(rig.series, pos, rig.wrap);
+    if (st.gear > lastGear && lastGear) cutFlash = performance.now() + 160;
+    lastGear = st.gear;
+    $('cut').classList.toggle('on', performance.now() < cutFlash);
+    show(st, pos, dur);
+  } else {
+    const gear = Math.min(8, Math.max(1, Math.round(manual.rpm / 1600)));
+    show({ kmh: 0, gear, rpm: manual.rpm, thr: manual.thr, brk: 0, drs: 0, light: 'racing' }, 0, 0);
+    $('cut').classList.toggle('on', performance.now() < manual.cutUntil);
+  }
+  requestAnimationFrame(tick);
+}
+function setPlayButton() { const b = $('play'); b.classList.toggle('on', playing); b.setAttribute('aria-pressed', String(playing)); b.textContent = playing ? '■ Parar' : '▶ Escuchar'; }
+
+function bindSeg(id, key, parse = v => v) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...$(id).children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+    const prevScene = opts.escena;
+    opts[key] = parse(b.dataset.v);
+    $('manual').classList.toggle('show', opts.escena === 'mano');
+    if (key === 'escena' && prevScene !== opts.escena && playing) { stopRig(); start(0); return; }
+    void restart();
+  });
+}
+bindSeg('escena', 'escena'); bindSeg('camara', 'camara'); bindSeg('motor', 'motor'); bindSeg('coches', 'coches', Number);
+$('play').addEventListener('click', () => { if (playing) stop(); else void start(0); });
+const onManual = () => {
+  manual.rpm = Number($('mRpm').value); manual.thr = Number($('mThr').value);
+  $('mRpmV').textContent = fmt(manual.rpm); $('mThrV').textContent = `${manual.thr} %`;
+  if (rig && !rig.series) manualApply(rig.voices, ctx, opts);
+};
+$('mRpm').addEventListener('input', onManual); $('mThr').addEventListener('input', onManual);
+$('mUp').addEventListener('click', () => {
+  if (!rig || rig.series) return;
+  manual.cutUntil = performance.now() + 160;
+  const now = ctx.currentTime;
+  rig.voices.forEach(vc => { if (vc.params.corte) { vc.params.corte.setValueAtTime(1, now); vc.params.corte.setValueAtTime(0, now + 0.045); } });
+  $('mRpm').value = String(Math.max(4000, manual.rpm * 0.78)); onManual();
+});
+$('mLim').addEventListener('click', () => { $('mRpm').value = '12900'; $('mThr').value = '100'; onManual(); });
+$('mLift').addEventListener('click', () => { $('mThr').value = '0'; onManual(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+show({ kmh: 0, gear: 0, rpm: 0, thr: 0, brk: 0, drs: 0, light: '' }, 0, 0);
+
+// ---------- Para grabar la escucha a un archivo (lo usa el script de capturas) ----------
+window.grabar = async (escena, camara, motor = 'completo', coches = 3, desde = 0, hasta = null) => {
+  const series = buildSeries(escena), dur = (hasta ?? series[series.length - 1].t) - desde;
+  const ac = new OfflineAudioContext(2, Math.ceil((dur + 0.3) * 44100), 44100);
+  await build(ac, desde, { escena, camara, motor, coches });
+  const buf = await ac.startRendering();
+  const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(n * 2);
+  for (let i = 0; i < n; i++) { pcm[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
+  const bytes = new Uint8Array(pcm.buffer); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+</script>
+</body>
+</html>

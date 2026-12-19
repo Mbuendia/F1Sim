@@ -4,7 +4,9 @@ import type { AcademyState, Junior } from '../simulation/Academy';
 import { negotiationOpen, pairOf, rosterOf, seasonSalary, seatsTaken } from '../simulation/Contracts';
 import type { ContractsState } from '../simulation/Contracts';
 import { formatMoney } from '../simulation/Finance';
-import { Helmet } from './DriverContractsPanel';
+import { PenLine } from '../icons';
+import { Helmet } from './Helmet';
+import h from './Helmets.module.css';
 import m from './Management.module.css';
 
 const hundred = (value: number) => Math.round(value * 100);
@@ -49,6 +51,8 @@ interface Props {
   /** Sube al reserva a titular para la temporada siguiente. */
   onPromote: () => void;
   message?: string | null;
+  /** [PW7] Abre el editor del casco del reserva; sin él, la vitrina no lleva «Editar casco». */
+  onEditHelmet?: (driverId: string) => void;
 }
 
 /**
@@ -56,7 +60,7 @@ interface Props {
  * titular en la próxima ronda, y solo en esa), el ascenso a titular cuando se abre la negociación, y los jóvenes libres
  * por si el director prefiere apoyar a otro. El reserva va a la izquierda y los jóvenes, como fichas, a su derecha.
  */
-export function ReservePanel({ academy, contracts, teamId, season, round, onStandIn, onSignReserve, onPromote, message }: Props) {
+export function ReservePanel({ academy, contracts, teamId, season, round, onStandIn, onSignReserve, onPromote, message, onEditHelmet }: Props) {
   const reserve = reserveOf(academy, teamId);
   const roster = rosterOf(contracts);
   const seat = academy.standIns[teamId];
@@ -68,8 +72,12 @@ export function ReservePanel({ academy, contracts, teamId, season, round, onStan
       <span className={m.label}>Reserva</span>
       {reserve && (
         <div className={m.stack}>
+          <div className={h.vitrina} data-vitrina>
+            <Helmet driverId={reserve.driver.id} teamId={teamId} number={reserve.driver.number} size={240} person={reserve.driver} className={h.vitrinaHelmet} />
+            {onEditHelmet && <button type="button" className={h.edit} onClick={() => onEditHelmet(reserve.driver.id)}><PenLine size={16} aria-hidden="true" />Editar casco</button>}
+          </div>
           <div className={m.row}>
-            <Helmet teamId={teamId} number={reserve.driver.number} size={40} />
+            <span className={h.dorsal}>{reserve.driver.number}</span>
             <span className={m.juniorName}>{reserve.driver.firstName} {reserve.driver.lastName}</span>
           </div>
           <Facts junior={reserve} />
@@ -108,3 +116,5 @@ export function ReservePanel({ academy, contracts, teamId, season, round, onStan
     </section>
   );
 }
+
+export default ReservePanel;
