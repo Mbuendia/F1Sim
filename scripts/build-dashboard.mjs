@@ -33,6 +33,10 @@ const sprintOf = id => {
   if (/^ES\d/.test(id)) return 'Sprint 16';
   // Sprint 17: modo Desafío (planificado el 16/11/2026).
   if (/^MD\d/.test(id)) return 'Sprint 17';
+  // Sprints 18, 19 y 20 (añadidos aquí el 19/12/2026: hasta entonces sus tareas caían en el Sprint 2.1).
+  if (/^LU\d/.test(id)) return 'Sprint 18';
+  if (/^PW\d/.test(id)) return 'Sprint 19';
+  if (/^GP\d/.test(id)) return 'Sprint 20';
   if (/^G\d/.test(id)) return 'Sprint 4.5';
   if (/^T4\./.test(id)) return 'Sprint 4';
   if (/^T3\./.test(id)) return 'Sprint 3';
