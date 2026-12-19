@@ -1,0 +1,222 @@
+/* [GP5] La previa en la parrilla, encima del lienzo de la carrera (que ocupa toda la pantalla mientras dura). */
+.tv {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-ui);
+  pointer-events: none;
+}
+/* Oscurece arriba y abajo para que se lean la barra y la banda, como en la tele. */
+.tv::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--negro) 55%, transparent), transparent 26%, transparent 60%, color-mix(in srgb, var(--negro) 82%, transparent));
+}
+.tv > * { position: relative; }
+
+/* Sin 3D: la cuenta atrás y los datos sobre el dibujo del circuito. */
+.flat {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, var(--panel-2), var(--bg) 70%);
+}
+/* El dibujo, entre el reloj y la banda de datos (no debajo del reloj). */
+.flat img { position: absolute; left: 50%; top: 40%; translate: -50% 0; height: 46%; width: auto; max-width: 80vw; object-fit: contain; opacity: 0.38; }
+.flatName { position: absolute; left: 0; right: 0; top: 18%; text-align: center; font: 800 var(--letra-4) var(--font-datos); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+
+/* ── Arriba: en directo, los pasos y «Saltar» ── */
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 24px;
+}
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--accion);
+  font: 800 var(--letra-1) var(--font-datos);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.live::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--text); animation: parpadeo 1.2s infinite; }
+@keyframes parpadeo { 50% { opacity: 0.2; } }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.steps li {
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  background: color-mix(in srgb, var(--negro) 50%, transparent);
+  font: 700 var(--letra-1) var(--font-datos);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.steps li[data-on='true'] { background: var(--text); border-color: var(--text); color: var(--negro); }
+.skip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--text) 50%, transparent);
+  background: color-mix(in srgb, var(--negro) 60%, transparent);
+  color: var(--text);
+  font: 800 var(--letra-2) var(--font-datos);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background var(--t-rapido), border-color var(--t-rapido);
+}
+.skip:hover { background: var(--accion); border-color: var(--accion); }
+.skip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* ── El reloj ── */
+.clock {
+  position: absolute;
+  left: 50%;
+  top: 23%;
+  translate: -50% 0;
+  min-width: 420px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 26px 16px;
+  background: color-mix(in srgb, var(--negro) 88%, transparent);
+  border-top: 4px solid var(--accion);
+  animation: entra var(--t-lento) both;
+}
+.clockNum { font: 800 var(--letra-8) var(--font-datos); line-height: 0.9; font-variant-numeric: tabular-nums; }
+.clock small { font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+.tv[data-urgente='true'] .clock { background: color-mix(in srgb, var(--accion-oscuro) 94%, transparent); border-top-color: var(--text); }
+.tv[data-urgente='true'] .clock small { color: var(--text); }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+
+/* «Despejad la parrilla» */
+.banner { position: absolute; left: 0; right: 0; top: 47%; display: grid; place-items: center; }
+.banner span {
+  padding: 8px 22px;
+  background: var(--text);
+  color: var(--negro);
+  font: 800 var(--letra-4) var(--font-datos);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: entra var(--t-medio) both;
+}
+
+/* ── Rótulos pegados a lo que señalan ── */
+.callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -7px 0 0 -7px;
+  transition: opacity var(--t-medio);
+}
+.callout[data-visible='false'] { opacity: 0; visibility: hidden; }
+.callout[data-lado='izquierda'] { flex-direction: row-reverse; translate: calc(-100% + 14px) 0; }
+.callout i { width: 14px; height: 14px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 25%, transparent); flex-shrink: 0; }
+.callout span {
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--negro) 85%, transparent);
+  border-left: 3px solid var(--aviso);
+  font: 700 var(--letra-1) var(--font-datos);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ── Abajo: la entrevista, la banda de datos y el avance ── */
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  padding: 0 24px 20px;
+}
+.said {
+  justify-self: center;
+  max-width: 760px;
+  margin: 0 0 6px;
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--negro) 85%, transparent);
+  font: 600 var(--letra-3) var(--font-ui);
+  text-align: center;
+  animation: entra var(--t-medio) both;
+}
+.said b { display: block; font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.12em; text-transform: uppercase; color: var(--aviso); }
+.said[data-who='piloto'] b, .said[data-who='ingeniero'] b { color: var(--equipo); }
+/* El rótulo de la tele bajo quien habla, abajo a la izquierda: el nombre en blanco y el papel en el color de la previa. */
+.caption {
+  justify-self: start;
+  display: grid;
+  margin: 0 0 4px;
+  animation: entra var(--t-medio) both;
+}
+.caption b {
+  padding: 6px 16px 4px;
+  background: var(--text);
+  color: var(--negro);
+  font: 800 var(--letra-4) var(--font-datos);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.caption span {
+  justify-self: start;
+  padding: 4px 16px;
+  background: var(--accion);
+  font: 700 var(--letra-2) var(--font-datos);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border-top: 3px solid var(--info);
+}
+.band > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 10px 18px; border-right: 1px solid var(--line); }
+.band dt { font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+.band dd { margin: 0; font: 800 var(--letra-5) var(--font-datos); line-height: 1; font-variant-numeric: tabular-nums; }
+.band .own dd { color: var(--accion-hover); }
+.progress { height: 4px; background: linear-gradient(90deg, var(--accion) var(--avance, 0%), var(--line-strong) var(--avance, 0%)); }
+
+/* Móvil: la barra en dos filas, el reloj más pequeño y la banda en dos columnas. */
+@media (max-width: 767px) {
+  .top { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .live { order: 0; }
+  .skip { order: 1; min-height: var(--toque); padding: 0 14px; }
+  .steps { order: 2; width: 100%; gap: 4px; }
+  .steps li { padding: 5px 8px; }
+  .clock { top: auto; bottom: 252px; min-width: 0; width: calc(100% - 24px); padding: 8px 12px 10px; }
+  .flat img { top: 25%; height: 33%; }
+  .clockNum { font-size: var(--letra-7); }
+  .clock small { font-size: var(--letra-1); text-align: center; }
+  .banner { top: 38%; }
+  .banner span { font-size: var(--letra-3); padding: 6px 14px; }
+  .callout span { padding: 3px 6px; }
+  .bottom { padding: 0 12px 12px; gap: 6px; }
+  /* El subtítulo de la entrevista, encima del reloj (que en el móvil va abajo, sobre la banda). */
+  .caption { position: absolute; left: 12px; bottom: 392px; }
+  .caption b { font-size: var(--letra-3); padding: 4px 10px 3px; }
+  .caption span { font-size: var(--letra-1); padding: 3px 10px; }
+  .said { position: absolute; left: 50%; bottom: 332px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); margin: 0; font-size: var(--letra-2); padding: 6px 10px; }
+  .band > div { flex: 1 1 45%; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  .band dd { font-size: var(--letra-4); }
+}

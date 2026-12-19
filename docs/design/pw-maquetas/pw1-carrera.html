@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW1 · controles de carrera</title>
+<!-- [PW1, maqueta del 10/12/2026] La carrera con los controles nuevos: barra con pausa y velocidades ×1 a ×8 (teclas 1 a 4),
+     muro con el ritmo con icono y color, la fila de boxes (compuesto, chip de morro, BOX del color del compuesto y Seguir),
+     órdenes de equipo con el estratega y el menú ≡ con «Reiniciar carrera» y su ventana. Estado: ?e=reiniciar.
+     Fondo: captura nocturna de Lusail del Sprint 18. Equipo y pilotos inventados (Escudería Brava, VAR y MOR). -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  body { height: 100vh; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  /* Barra de carrera */
+  .bar { height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--panel); border-top: 3px solid var(--accion); border-bottom: 1px solid var(--line); }
+  .sq { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-strong); background: #0d0d0d; }
+  .flag { font: italic 800 17px var(--font-datos); letter-spacing: .04em; padding: 4px 10px; background: #2fd27a; color: #04140a; clip-path: var(--corte-s); }
+  .lap, .clock { display: flex; flex-direction: column; line-height: 1; padding: 0 6px; }
+  .lap small, .clock small { font: 700 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); }
+  .lap span { font: 800 26px var(--font-datos); }
+  .lap span em { font-style: normal; color: var(--text-3); font-size: 18px; }
+  .clock span { font: 800 22px var(--font-datos); font-variant-numeric: tabular-nums; }
+  .speed { display: flex; align-items: stretch; border: 1px solid var(--line-strong); background: #0b0b0b; margin-left: 4px; }
+  .speed button { position: relative; min-width: 56px; height: 44px; display: grid; place-items: center; font: 800 20px var(--font-datos); color: var(--text-2); }
+  .speed button + button { border-left: 1px solid var(--line); }
+  .speed button.on { background: var(--accion); color: #fff; box-shadow: inset 0 -3px 0 #fff; }
+  .speed button.pause { min-width: 50px; color: #fff; background: #1b1b1b; }
+  .speed kbd { position: absolute; right: 3px; bottom: 2px; font: 700 10px var(--font-datos); color: var(--text-3); line-height: 1; }
+  .speed button.on kbd { color: rgba(255,255,255,.75); }
+  .speed .cycle { display: none; }
+  .spacer { flex: 1; }
+  .barbtn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); background: #0d0d0d; font: 700 16px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; }
+  .barbtn.open { border-color: var(--accion); background: #1a0b0a; }
+
+  /* Rejilla: posiciones | pista y muro | detalle */
+  .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 320px; min-height: 0; }
+  .tower { border-right: 1px solid var(--line); background: var(--panel); padding: 10px 0; overflow: hidden; }
+  .tower h2, .detail h2 { font: 800 14px var(--font-datos); letter-spacing: .16em; color: var(--text-3); padding: 0 14px 8px; }
+  .row { display: grid; grid-template-columns: 26px 4px 1fr auto 22px; align-items: center; gap: 8px; height: 38px; padding: 0 12px; font: 700 16px var(--font-datos); }
+  .row .p { color: var(--text-3); text-align: right; }
+  .row i { width: 4px; height: 20px; background: var(--c); }
+  .row .gap { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .row .tyre { width: 20px; height: 20px; border-width: 3px; font-size: 0; }
+  .row.mio { background: linear-gradient(90deg, rgba(215,38,61,.28), rgba(215,38,61,.05)); box-shadow: inset 3px 0 0 var(--equipo); }
+  .center { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; }
+  .center > *, .pilots > * { min-width: 0; }
+  .canvas { position: relative; background: #0a0d14 url('../../lu6/despues/lusail-persecucion.png') -170px -40px / 1123px auto no-repeat; border-bottom: 1px solid var(--line); }
+  .canvas .tag3d { position: absolute; left: 392px; top: 220px; transform: translate(-50%, -100%); font: 800 15px var(--font-datos); background: var(--equipo); color: #fff; padding: 3px 12px; white-space: nowrap; }
+  .canvas .tag3d::after { content: ''; position: absolute; left: 50%; top: 100%; border: 6px solid transparent; border-top-color: var(--equipo); transform: translateX(-50%); }
+  .canvas .tools { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+  .canvas .tools span { width: 44px; height: 44px; display: grid; place-items: center; background: rgba(10,10,10,.82); border: 1px solid var(--line-strong); }
+
+  /* Muro */
+  .wall { background: var(--panel); padding: 10px 12px 12px; }
+  .wall-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .wall-head .titular { font-size: 26px; }
+  .wall-head .team { font: 800 14px var(--font-datos); letter-spacing: .14em; color: var(--equipo); }
+  .orders { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .orders > small { font: 800 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); white-space: nowrap; }
+  .orders .seg button { min-height: 40px; padding: 0 12px; }
+  .orders .seg button.on { background: #fff; color: #000; }
+  .pilots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pilot { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--equipo); padding: 10px 12px; display: grid; gap: 9px; }
+  .id { display: flex; align-items: center; gap: 10px; }
+  .id .titular { font-size: 26px; white-space: nowrap; }
+  .id .titular em { font-style: normal; color: var(--text-3); font-size: 18px; }
+  .id .pos { font: 800 20px var(--font-datos); color: var(--text-2); }
+  .radio { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); font: 700 15px var(--font-datos); text-transform: uppercase; }
+  .gauges { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 12px; align-items: center; }
+  .gauges .meter { font-size: 14px; }
+  .gauges .meter .tyre { width: 20px; height: 20px; border-width: 3px; font-size: 11px; }
+  .stops { display: inline-flex; align-items: center; gap: 4px; font: 800 16px var(--font-datos); color: var(--text-2); }
+  .label { font: 800 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); min-width: 62px; }
+  .pace { display: flex; align-items: center; gap: 10px; }
+  .pace .seg { flex: 1; }
+  .pace .seg button { flex: 1; min-height: 42px; padding: 0 8px; }
+  .pace .seg button[data-v=ahorro].on { background: var(--positivo); color: #032016; }
+  .pace .seg button[data-v=normal].on { background: #fff; color: #000; }
+  .pace .seg button[data-v=ataque].on { background: var(--accion); color: #fff; }
+  .effect { font: 600 14px var(--font-ui); color: var(--text-2); margin: -4px 0 0 72px; }
+  .stop { display: flex; align-items: center; gap: 4px; }
+  .stop .label { min-width: 58px; }
+  .stop .chip { padding: 0 12px 0 8px; }
+  .compound { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; transition: transform var(--t-rapido); }
+  .compound .tyre { width: 28px; height: 28px; }
+  .compound.on { box-shadow: 0 0 0 2px #fff; transform: scale(1.06); background: #2a2a2a; }
+  .stop .chip { margin-left: auto; }
+  .nose { width: 30px; height: 16px; fill: currentColor; stroke: none; }
+  .act { display: flex; gap: 8px; }
+  .box-wrap { position: relative; flex: 1; }
+  .box { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--k); color: #000; clip-path: var(--corte);
+    font-family: var(--font-titular); font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+  .box small { font: 700 15px var(--font-datos); letter-spacing: .04em; text-transform: none; }
+  .box .tyre { width: 28px; height: 28px; background: #0f0f0f; }
+  .box-wrap.aceptada { animation: brillo 1.6s ease-in-out infinite; }
+  @keyframes brillo { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,255,255,.2)); } 50% { filter: drop-shadow(0 0 14px var(--k)); } }
+  .seguir { min-width: 112px; }
+  .status { display: flex; align-items: center; gap: 8px; font: 600 14px var(--font-ui); color: var(--text-2); min-height: 22px; }
+  .status b { color: #fff; font-weight: 700; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--positivo); box-shadow: 0 0 10px var(--positivo); }
+
+  /* Detalle */
+  .detail { border-left: 1px solid var(--line); background: var(--panel); padding: 10px 0; }
+  .kv { display: flex; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid #1c1c1c; font: 700 16px var(--font-datos); }
+  .kv span { color: var(--text-3); font-weight: 600; }
+  .sectors { display: flex; gap: 4px; padding: 12px 14px; }
+  .sectors i { flex: 1; height: 8px; background: var(--c); }
+
+  /* Menú de carrera y su ventana */
+  .menu { position: fixed; top: 64px; right: 12px; width: 360px; z-index: 40; padding: 14px 16px 16px; display: grid; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  .menu header { display: flex; align-items: center; justify-content: space-between; }
+  .menu .grp { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .menu .grp > small { font: 800 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); }
+  .save { display: flex; gap: 8px; }
+  .save input { flex: 1; min-height: 44px; padding: 0 12px; background: #0b0b0b; border: 1px solid var(--line-strong); }
+  .tests { display: flex; gap: 8px; }
+  .tests .ghost { flex: 1; font-size: 15px; padding: 0 10px; }
+  .menu .danger { width: 100%; }
+  .dialogo h2 { font-size: 34px; margin: 6px 0 10px; }
+  .dialogo p { color: var(--text-2); line-height: 1.45; }
+  .dialogo .lost { display: flex; gap: 14px; margin: 16px 0 20px; padding: 12px 14px; background: #160807; border: 1px solid #4a1612; }
+  .dialogo .lost div { display: grid; }
+  .dialogo .lost small { font: 700 14px var(--font-datos); letter-spacing: .12em; color: var(--text-3); text-transform: uppercase; }
+  .dialogo .lost b { font: 800 22px var(--font-datos); }
+  .dialogo .acts { display: flex; gap: 10px; justify-content: flex-end; }
+  .dialogo .acts .ghost { min-height: 48px; padding: 0 22px; box-shadow: 0 0 0 2px var(--foco); }
+  .dialogo .acts .reset { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; background: var(--accion); color: #fff; font: 800 17px var(--font-datos); letter-spacing: .06em; text-transform: uppercase; clip-path: var(--corte-s); }
+  [hidden] { display: none !important; }
+  .tabs-movil { display: none; }
+
+  /* Móvil: barra corta, la pestaña Muro a pantalla entera y las pestañas abajo */
+  @media (max-width: 767px) {
+    body { height: auto; min-height: 100vh; overflow: visible; display: block; padding-bottom: 72px; }
+    .bar { gap: 6px; padding: 0 6px; position: sticky; top: 0; z-index: 30; }
+    .clock, .speed button.step, .barbtn span, .flag { display: none; }
+    .lap span { font-size: 22px; }
+    .speed { margin-left: auto; }
+    .speed .cycle { display: grid; min-width: 58px; background: var(--accion); color: #fff; }
+    .barbtn { padding: 0 11px; }
+    .shell { display: block; }
+    .tower, .detail, .canvas { display: none; }
+    .wall { padding: 10px 10px 14px; }
+    .orders { flex-direction: column; align-items: stretch; gap: 6px; }
+    .orders .seg { display: grid; grid-template-columns: 1fr 1fr; }
+    .orders .seg button { border-left: 0 !important; border-top: 1px solid var(--line); }
+    .pilots { grid-template-columns: 1fr; }
+    .gauges { grid-template-columns: 1fr 1fr; }
+    .effect { margin-left: 0; }
+    .pace { flex-direction: column; align-items: stretch; gap: 6px; }
+    .stop { flex-wrap: wrap; }
+    .stop .label { width: 100%; }
+    .tabs-movil { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: 64px; background: var(--panel); border-top: 1px solid var(--line); z-index: 30; }
+    .tabs-movil span { display: grid; place-items: center; align-content: center; gap: 2px; font: 700 14px var(--font-datos); color: var(--text-3); }
+    .tabs-movil span.on { color: #fff; box-shadow: inset 0 3px 0 var(--accion); }
+    .menu { top: auto; bottom: 0; right: 0; left: 0; width: auto; border-left: 0; border-right: 0; }
+    .radio span { display: none; }
+    .radio { width: 44px; justify-content: center; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<header class="bar">
+  <button class="sq" aria-label="Volver"><svg class="ico"><use href="#ArrowLeft"/></svg></button>
+  <span class="flag">VERDE</span>
+  <div class="lap"><small>VUELTA</small><span>23 <em>/ 57</em></span></div>
+  <div class="speed" role="group" aria-label="Velocidad de la carrera">
+    <button class="pause" title="Pausa (Espacio)" aria-label="Pausar (Espacio)"><svg class="ico l"><use href="#Pause"/></svg></button>
+    <button class="step">×1</button>
+    <button class="step">×2</button>
+    <button class="step on">×4</button>
+    <button class="step">×8</button>
+    <button class="cycle" aria-label="Velocidad ×4; pulsar para cambiar">×4</button>
+  </div>
+  <div class="clock"><small>TIEMPO GP</small><span>00:41:12</span></div>
+  <span class="spacer"></span>
+  <button class="barbtn"><svg class="ico"><use href="#Radio"/></svg><span>Radio</span></button>
+  <button class="barbtn" id="menuBtn"><svg class="ico"><use href="#Menu"/></svg><span>Menú</span></button>
+</header>
+
+<div class="shell">
+  <aside class="tower" aria-label="Posiciones">
+    <h2>POSICIONES · LUSAIL</h2>
+    <div class="row"><span class="p">1</span><i style="--c:#3b6cf6"></i><span>KAI</span><span class="gap">Líder</span><span class="tyre m"></span></div>
+    <div class="row"><span class="p">2</span><i style="--c:#18b6a3"></i><span>DUV</span><span class="gap">+1,8</span><span class="tyre h"></span></div>
+    <div class="row"><span class="p">3</span><i style="--c:#ff8a1f"></i><span>RAM</span><span class="gap">+4,2</span><span class="tyre m"></span></div>
+    <div class="row mio"><span class="p">4</span><i style="--c:var(--equipo)"></i><span>VAR</span><span class="gap">+6,9</span><span class="tyre m"></span></div>
+    <div class="row"><span class="p">5</span><i style="--c:#9b5cff"></i><span>OKO</span><span class="gap">+9,4</span><span class="tyre s"></span></div>
+    <div class="row"><span class="p">6</span><i style="--c:#3b6cf6"></i><span>BEL</span><span class="gap">+12,1</span><span class="tyre m"></span></div>
+    <div class="row mio"><span class="p">7</span><i style="--c:var(--equipo)"></i><span>MOR</span><span class="gap">+14,7</span><span class="tyre h"></span></div>
+    <div class="row"><span class="p">8</span><i style="--c:#18b6a3"></i><span>SIL</span><span class="gap">+17,0</span><span class="tyre h"></span></div>
+    <div class="row"><span class="p">9</span><i style="--c:#ff8a1f"></i><span>TOR</span><span class="gap">+19,6</span><span class="tyre h"></span></div>
+    <div class="row"><span class="p">10</span><i style="--c:#c9c9c9"></i><span>LAN</span><span class="gap">+22,3</span><span class="tyre s"></span></div>
+    <div class="row"><span class="p">11</span><i style="--c:#9b5cff"></i><span>ROC</span><span class="gap">+24,0</span><span class="tyre m"></span></div>
+    <div class="row"><span class="p">12</span><i style="--c:#c9c9c9"></i><span>ELM</span><span class="gap">+26,8</span><span class="tyre m"></span></div>
+  </aside>
+
+  <main class="center">
+    <div class="canvas" aria-label="Pista en 3D">
+      <span class="tag3d">VAR · P4</span>
+      <div class="tools"><span><svg class="ico"><use href="#Camera"/></svg></span><span><svg class="ico"><use href="#ZoomIn"/></svg></span><span><svg class="ico"><use href="#ZoomOut"/></svg></span></div>
+    </div>
+
+    <section class="wall" aria-label="Muro de boxes">
+      <div class="wall-head"><span class="titular">Muro</span><span class="team">ESCUDERÍA BRAVA</span></div>
+      <div class="orders">
+        <small>ÓRDENES DE EQUIPO</small>
+        <div class="seg" role="radiogroup" aria-label="Órdenes de equipo">
+          <button class="on"><svg class="ico"><use href="#Swords"/></svg>Lucha libre</button>
+          <button><svg class="ico"><use href="#Lock"/></svg>Mantener</button>
+          <button><svg class="ico"><use href="#ArrowUpDown"/></svg>Pasa VAR</button>
+          <button><svg class="ico"><use href="#ArrowUpDown"/></svg>Pasa MOR</button>
+        </div>
+      </div>
+      <div class="pilots">
+        <article class="pilot">
+          <div class="id"><span class="titular">VAR <em>#12</em></span><span class="pos">P4</span><span class="spacer"></span>
+            <span class="switch on"><i></i><svg class="ico s"><use href="#Bot"/></svg>Estratega</span>
+            <button class="radio"><svg class="ico s"><use href="#Radio"/></svg><span>Radio</span></button></div>
+          <div class="gauges">
+            <div class="meter"><span class="tyre m">M</span><b style="--p:62%"></b><span>62 %</span></div>
+            <div class="meter"><svg class="ico s"><use href="#Zap"/></svg><b style="--p:78%;--c:var(--info)"></b><span>78 %</span></div>
+            <div class="meter"><svg class="ico s"><use href="#Fuel"/></svg><b style="--p:88%"></b><span>+0,4 v</span></div>
+            <span class="stops"><svg class="ico s"><use href="#Wrench"/></svg>1</span>
+          </div>
+          <div class="pace"><span class="label">RITMO</span>
+            <div class="seg" role="radiogroup" aria-label="Ritmo de VAR">
+              <button data-v="ahorro"><svg class="ico"><use href="#Shield"/></svg>Ahorro</button>
+              <button data-v="normal"><svg class="ico"><use href="#Gauge"/></svg>Normal</button>
+              <button data-v="ataque" class="on"><svg class="ico"><use href="#Flame"/></svg>Ataque</button>
+            </div></div>
+          <p class="effect">Ataque: unas 3 décimas más rápido por vuelta y más desgaste de neumáticos.</p>
+          <div class="stop"><span class="label">PARADA</span>
+            <span class="compound"><span class="tyre s">S</span></span><span class="compound"><span class="tyre m">M</span></span><span class="compound on"><span class="tyre h">H</span></span><span class="compound"><span class="tyre i">I</span></span><span class="compound"><span class="tyre w">W</span></span>
+            <button class="chip on" aria-pressed="true"><svg class="nose" viewBox="0 0 40 20"><path d="M2 12 C9 10 17 8.5 26 8.6 L33 11 L33 13.6 L2 13.6 Z"/><path d="M27 13.6 H39 V18 H27 Z" opacity=".75"/></svg>Morro</button>
+          </div>
+          <div class="act">
+            <div class="box-wrap aceptada" style="--k:var(--k-h)"><button class="box"><svg class="ico l"><use href="#Check"/></svg>Aceptada · V24</button></div>
+            <button class="ghost seguir">Seguir</button>
+          </div>
+          <div class="status"><span class="dot"></span><span>Entra en la <b>vuelta 24</b>: duros y morro nuevo. Sale <b>P8</b>, a 1,2 s de SIL.</span></div>
+        </article>
+
+        <article class="pilot">
+          <div class="id"><span class="titular">MOR <em>#31</em></span><span class="pos">P7</span><span class="spacer"></span>
+            <span class="switch"><i></i><svg class="ico s"><use href="#Bot"/></svg>Estratega</span>
+            <button class="radio"><svg class="ico s"><use href="#Radio"/></svg><span>Radio</span></button></div>
+          <div class="gauges">
+            <div class="meter"><span class="tyre h">H</span><b style="--p:81%"></b><span>81 %</span></div>
+            <div class="meter"><svg class="ico s"><use href="#Zap"/></svg><b style="--p:54%;--c:var(--info)"></b><span>54 %</span></div>
+            <div class="meter"><svg class="ico s"><use href="#Fuel"/></svg><b style="--p:93%"></b><span>+0,7 v</span></div>
+            <span class="stops"><svg class="ico s"><use href="#Wrench"/></svg>0</span>
+          </div>
+          <div class="pace"><span class="label">RITMO</span>
+            <div class="seg" role="radiogroup" aria-label="Ritmo de MOR">
+              <button data-v="ahorro" class="on"><svg class="ico"><use href="#Shield"/></svg>Ahorro</button>
+              <button data-v="normal"><svg class="ico"><use href="#Gauge"/></svg>Normal</button>
+              <button data-v="ataque"><svg class="ico"><use href="#Flame"/></svg>Ataque</button>
+            </div></div>
+          <p class="effect">Ahorro: cuida neumáticos y combustible; unas 3 décimas más lento.</p>
+          <div class="stop"><span class="label">PARADA</span>
+            <span class="compound"><span class="tyre s">S</span></span><span class="compound on"><span class="tyre m">M</span></span><span class="compound"><span class="tyre h">H</span></span><span class="compound"><span class="tyre i">I</span></span><span class="compound"><span class="tyre w">W</span></span>
+            <button class="chip" aria-pressed="false"><svg class="nose" viewBox="0 0 40 20"><path d="M2 12 C9 10 17 8.5 26 8.6 L33 11 L33 13.6 L2 13.6 Z"/><path d="M27 13.6 H39 V18 H27 Z" opacity=".75"/></svg>Morro</button>
+          </div>
+          <div class="act">
+            <div class="box-wrap" style="--k:var(--k-m)"><button class="box"><span class="tyre m">M</span>Box · medio</button></div>
+            <button class="ghost seguir" disabled style="opacity:.45">Seguir</button>
+          </div>
+          <div class="status"><span>Si para ahora sale <b>P11</b>, entre ROC y ELM.</span></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <aside class="detail" aria-label="Detalle del piloto">
+    <h2>DETALLE · VAR #12</h2>
+    <div class="kv"><span>Última vuelta</span>1:24,105</div>
+    <div class="kv"><span>Mejor vuelta</span>1:23,412</div>
+    <div class="kv"><span>Con el de delante</span>+2,7 s (RAM)</div>
+    <div class="kv"><span>Con el de detrás</span>−2,5 s (OKO)</div>
+    <div class="kv"><span>Neumático</span>Medio · 14 v</div>
+    <div class="kv"><span>Velocidad punta</span>318 km/h</div>
+    <div class="sectors"><i style="--c:var(--morado)"></i><i style="--c:var(--positivo)"></i><i style="--c:var(--aviso)"></i></div>
+  </aside>
+</div>
+
+<nav class="tabs-movil" aria-label="Pestañas de la carrera">
+  <span><svg class="ico"><use href="#Flag"/></svg>Pista</span><span><svg class="ico"><use href="#ListOrdered"/></svg>Tiempos</span>
+  <span class="on"><svg class="ico"><use href="#Radio"/></svg>Muro</span><span><svg class="ico"><use href="#Gauge"/></svg>Detalle</span>
+</nav>
+
+<div class="menu panel" id="menu" hidden role="menu" aria-label="Menú de carrera">
+  <header><span class="kicker">Menú de carrera</span><button class="sq" aria-label="Cerrar"><svg class="ico"><use href="#X"/></svg></button></header>
+  <div class="grp"><small>PARTIDA</small><div class="save"><input value="Brava · Lusail" aria-label="Nombre de la partida"><button class="ghost"><svg class="ico"><use href="#Save"/></svg>Guardar</button></div></div>
+  <div class="grp"><span class="switch on"><i></i><svg class="ico s"><use href="#Dices"/></svg>Variante D20</span></div>
+  <div class="grp"><small>SONIDO</small><div class="seg"><button>Apagado</button><button class="on">Bajo</button><button>Alto</button></div></div>
+  <div class="grp"><small>PRUEBAS</small><div class="tests"><button class="ghost"><svg class="ico"><use href="#Siren"/></svg>Safety Car</button><button class="ghost"><svg class="ico"><use href="#Flag"/></svg>Bandera roja</button></div></div>
+  <button class="danger"><svg class="ico"><use href="#RotateCcw"/></svg>Reiniciar carrera</button>
+</div>
+
+<div class="velo" id="velo" hidden>
+  <div class="dialogo" role="alertdialog" aria-labelledby="t-reset">
+    <span class="kicker">Reiniciar la carrera</span>
+    <h2 class="titular" id="t-reset">¿Empezar de nuevo?</h2>
+    <p>Vas por la vuelta 23 de 57 en Lusail. Si reinicias, se pierde todo lo corrido y la carrera vuelve a la parrilla.</p>
+    <div class="lost"><div><small>Vuelta</small><b>23 / 57</b></div><div><small>VAR</small><b>P4</b></div><div><small>MOR</small><b>P7</b></div><div><small>Corrido</small><b>41 min</b></div></div>
+    <div class="acts"><button class="ghost" autofocus>Cancelar</button><button class="reset"><svg class="ico"><use href="#RotateCcw"/></svg>Reiniciar</button></div>
+  </div>
+</div>
+
+<span class="mk-tag">Maqueta · PW1 · controles de carrera</span>
+<script>
+  if (new URLSearchParams(location.search).get('e') === 'reiniciar') {
+    document.getElementById('menu').hidden = false;
+    document.getElementById('velo').hidden = false;
+    document.getElementById('menuBtn').classList.add('open');
+  }
+</script>
+</body>
+</html>

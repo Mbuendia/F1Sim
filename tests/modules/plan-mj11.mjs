@@ -27,7 +27,8 @@ export default async function run({ server, assert, test }) {
     const gates = app.includes("if (gate === 'directo') { if (autoRequested.current) simulation.startRaceSequence(); else setPlanOpen(true); }")
       && (app.match(/if \(autoStartingRef\.current\) simulation\.startRaceSequence\(\); else setPlanOpen\(true\);/g) ?? []).length === 2
       && /autoStartingRef\.current = true;\n\s*if \(latest\.qualifying\) latest\.fromQualifying\(\);\n\s*else if \(latest\.penalties\) latest\.fromPenalties\(\);\n\s*autoStartingRef\.current = false;/.test(app);
-    const go = app.includes("await sendOrder({ kind: 'startSequence' });") && app.includes('{planOpen && !autoRace && (') && /A la parrilla/.test(src('src/components/RacePlanScreen.tsx'));
+    // [GP4, autorizado por el usuario el 12/12/2026 («Empieza»)] El botón dice «Ir a la parrilla», como en la maqueta de GP4 (antes, «A la parrilla»).
+    const go = app.includes("await sendOrder({ kind: 'startSequence' });") && app.includes('{planOpen && !autoRace && (') && /Ir a la parrilla/.test(src('src/components/RacePlanScreen.tsx'));
     assert(gates && go, 'MJ11: en GP directo, tras la clasificación y tras las sanciones se abre el plan (al simular, la salida va sola); «A la parrilla» manda el plan y da la salida', JSON.stringify({ gates, go }));
   });
 

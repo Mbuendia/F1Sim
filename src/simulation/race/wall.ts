@@ -70,7 +70,8 @@ import { applyAttributes, fitnessNoiseFactor, overtakeAdvantageNeeded, wetGripFa
 import type { DriverAttributes } from '../DriverDevelopment';
 import type { QualiEntrant } from '../Qualifying';
 import { technicalWith } from '../Development';
-import { pitWindow, tyreInfo, undercutRisk } from '../PitWindow';
+import { pitWindow, tyreInfo, undercutRisk, PIT_WINDOW } from '../PitWindow';
+import { watchedPitText } from '../StartDecisions';
 import type { PitWindow } from '../PitWindow';
 import { classify, constructorStandings, pointsTable, resultDifferences } from '../RaceResult';
 import type { EndReason, RaceResult, ResultEntry } from '../RaceResult';
@@ -376,6 +377,26 @@ export function runStrategist(sim: RaceSimulation, car: CarState) {
   }
 }
 
+/**
+* [GP6, 18/12/2026] El rival vigilado: en cuanto entra en boxes, el ingeniero lo dice por radio y, si viene por detrás
+* a tiro de undercut, el estratega cubre su parada esa vuelta y la siguiente (ver `stopDecision`).
+*/
+export function watchRival(sim: RaceSimulation, car: CarState) {
+  const choice = car.startChoice;
+  if (!choice || choice.watchCarId === null || car.status !== 'running') return;
+  const rival = sim.getCarById(choice.watchCarId);
+  if (!rival || rival.status === 'out') return;
+  const inPit = rival.isInPitLane || rival.pitStop.isPitting;
+  if (inPit && !choice.rivalInPit) {
+    const behind = rival.currentPosition > car.currentPosition;
+    const gap = behind ? rival.gapToLeaderSec - car.gapToLeaderSec : car.gapToLeaderSec - rival.gapToLeaderSec;
+    const gapSec = Number.isFinite(gap) && gap >= 0 ? gap : null;
+    (car.engineerRadio ??= []).push({ kind: 'vigilado', text: watchedPitText(rival.driver.code, gapSec, behind), lap: car.currentLap, timeSec: sim.raceTimeSec });
+    if (behind && gapSec !== null && gapSec <= PIT_WINDOW.UNDERCUT_GAP_SEC + 1) choice.coverUntilLap = car.currentLap + 1;
+  }
+  choice.rivalInPit = inPit;
+}
+
 /** [ES11, 26/11/2026] La próxima parada del plan de la IA llega antes de que se acabe el neumático (con una vuelta de margen). */
 function planReaches(car: CarState, lapsLeftOnTyre: number): boolean {
   const next = car.pitStop.aiPlan ? car.pitStop.plannedStops?.[0] : undefined;
@@ -410,6 +431,11 @@ export function stopDecision(sim: RaceSimulation, car: CarState, st: StrategySta
   else if (!reason && lapsLeftOnTyre <= STRATEGY.PIT_LAPS_MARGIN && lapsLeftOnTyre < lapsToEnd
     && (lapsToEnd > STRATEGY.FINAL_LAPS || car.tires.health < STRATEGY.FINAL_LAPS_HEALTH) && !planReaches(car, lapsLeftOnTyre)) reason = 'desgaste';
   else if (!reason && !compliance.satisfied && lapsToEnd <= 3) reason = 'reglamento S30.5m';
+  // [GP6] El rival vigilado acaba de parar por detrás, a tiro de undercut: se le cubre una vuelta antes de lo que se
+  // pararía por desgaste o de lo que diga el plan.
+  const nextPlanned = car.pitStop.plannedStops?.[0];
+  const planSoon = nextPlanned !== undefined && nextPlanned.lap > car.currentLap && nextPlanned.lap - car.currentLap <= 1;
+  if (!reason && (car.startChoice?.coverUntilLap ?? -1) >= car.currentLap && (lapsLeftOnTyre <= STRATEGY.PIT_LAPS_MARGIN + 1 || planSoon) && lapsLeftOnTyre < lapsToEnd) reason = 'cubrir';
   if (!reason) return null;
   const critical = car.tires.health <= STRATEGY.CRITICAL_HEALTH;
   if (!critical && !underSc && reason === 'desgaste') {
@@ -452,6 +478,7 @@ export function stopDecision(sim: RaceSimulation, car: CarState, st: StrategySta
     : reason === 'lluvia inminente' ? 'Lluvia inminente: el neumático no aguanta y no conviene montar seco'
     : reason === 'pinchazo' ? 'Pinchazo: hay que entrar ya a cambiar la rueda'
     : reason === 'neumático destrozado' ? 'Neumático destrozado: hay que entrar ya'
+    : reason === 'cubrir' ? `Cubrir a ${sim.getCarById(car.startChoice?.watchCarId ?? -1)?.driver.code ?? 'tu rival'}: ha parado y lo vigilas`
     : 'Reglamento: aún tiene que montar otro compuesto de seco';
   return { compound, reason, text };
 }

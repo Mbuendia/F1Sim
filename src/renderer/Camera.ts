@@ -30,6 +30,8 @@ export class Camera {
   mode3d: CameraMode3D = 'vista';
   /** Zoom de las cenitales 3D (botones de la barra y rueda). */
   zoom3d = 1;
+  /** [LU3, 09/12/2026] En 3D, el zoom de la barra lo hace la cámara puesta (lo enlaza RaceCanvas con el director 3D). */
+  zoom3dHandler: ((factor: number) => void) | null = null;
   currentMode: CameraMode = 'overview';
   lastTrack: TrackDefinition | null = null;
   
@@ -129,7 +131,10 @@ export class Camera {
   }
 
   zoomBy(factor: number) {
-    if (this.view3d) { this.zoom3d = Math.max(0.3, Math.min(6, this.zoom3d * factor)); return; }
+    if (this.view3d) {
+      if (this.zoom3dHandler) { this.zoom3dHandler(factor); return; }
+      this.zoom3d = Math.max(0.3, Math.min(6, this.zoom3d * factor)); return;
+    }
     if (this.currentMode === 'free') {
       this.targetZoom = Math.max(0.1, Math.min(16.0, this.targetZoom * factor));
       return;

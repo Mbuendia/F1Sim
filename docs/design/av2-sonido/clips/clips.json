@@ -1,0 +1,134 @@
+{
+ "lluvia": {
+  "file": "lluvia.m4a",
+  "kb": 54.4,
+  "seconds": 10.2,
+  "kbps": 40,
+  "loopStart": 0.1,
+  "loopEnd": 10.1,
+  "sources": [
+   {
+    "title": "Rain on concrete",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/rain-on-concrete-s1289.html"
+   },
+   {
+    "title": "Rain on puddle",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/rain-on-puddle-s1290.html"
+   }
+  ]
+ },
+ "publico-fondo": {
+  "file": "publico-fondo.m4a",
+  "kb": 52.7,
+  "seconds": 10.2,
+  "kbps": 40,
+  "loopStart": 0.1,
+  "loopEnd": 10.1,
+  "sources": [
+   {
+    "title": "Festival concert people crowd",
+    "author": "stephan (PDsounds.org)",
+    "license": "Dominio público",
+    "source": "https://commons.wikimedia.org/wiki/File:Festival_concert_people_crowd.ogg"
+   }
+  ]
+ },
+ "publico-ovacion": {
+  "file": "publico-ovacion.m4a",
+  "kb": 41.9,
+  "seconds": 8,
+  "kbps": 40,
+  "sources": [
+   {
+    "title": "Applause: 600 People",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/applause-600-people-s0021.html"
+   }
+  ]
+ },
+ "bocinas": {
+  "file": "bocinas.m4a",
+  "kb": 17.7,
+  "seconds": 2.9,
+  "kbps": 40,
+  "sprite": [
+   {
+    "start": 0,
+    "dur": 0.64
+   },
+   {
+    "start": 0.72,
+    "dur": 0.67
+   },
+   {
+    "start": 1.47,
+    "dur": 1.35
+   }
+  ],
+  "sources": [
+   {
+    "title": "Gas fog horn #1",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/gas-fog-horn-1-s1048.html"
+   },
+   {
+    "title": "Gas fog horn #2",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/gas-fog-horn-2-s1049.html"
+   }
+  ]
+ },
+ "pistola": {
+  "file": "pistola.m4a",
+  "kb": 31.6,
+  "seconds": 2.83,
+  "kbps": 48,
+  "sprite": [
+   {
+    "start": 0,
+    "dur": 0.42
+   },
+   {
+    "start": 0.48,
+    "dur": 0.4
+   },
+   {
+    "start": 0.94,
+    "dur": 0.52
+   },
+   {
+    "start": 1.52,
+    "dur": 0.37
+   },
+   {
+    "start": 1.95,
+    "dur": 0.42
+   },
+   {
+    "start": 2.43,
+    "dur": 0.34
+   }
+  ],
+  "sources": [
+   {
+    "title": "Impact wrench #1",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/impact-wrench-1-s0964.html"
+   },
+   {
+    "title": "Impact wrench #2",
+    "author": "Joseph SARDIN",
+    "license": "CC0 1.0",
+    "source": "https://bigsoundbank.com/impact-wrench-2-s0965.html"
+   }
+  ]
+ }
+}

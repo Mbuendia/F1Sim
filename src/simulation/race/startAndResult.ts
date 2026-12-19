@@ -89,6 +89,7 @@ import { gridThird, rivalPlanFor, styleFor, RIVAL_PLAN, type RivalStyle } from '
 import { fasterWear } from '../BackupPlans';
 import { TYRE_CURVES } from '../../data/tyreCurves';
 import { optimizeStrategy } from '../StrategyOptimizer';
+import { DEFAULT_START, launchFor, rivalStartMode, START, startRadioText, warmTyreTarget, WHEEL_OFFSET_C, START_MODES, WARM_MODES, type StartChoice } from '../StartDecisions';
 
 /** Coloca en el pit lane, en fila ante el semáforo, a los coches que salen desde boxes (ya al final de `cars`). */
 export function placePitLaneStarters(sim: RaceSimulation) {
@@ -396,9 +397,38 @@ export function assignRivalPlans(sim: RaceSimulation) {
   }
 }
 
+/**
+* [GP6, 18/12/2026] Cambia las decisiones de la previa de un coche. La salida y cómo calienta solo valen hasta que se
+* apaga el semáforo; el rival a vigilar, mientras el coche corre (no puede ser él mismo). Devuelve el motivo si no vale.
+*/
+export function setStartChoice(sim: RaceSimulation, carId: number, patch: Partial<StartChoice>): string | null {
+  const car = sim.getCarById(carId);
+  if (!car) return 'Coche inexistente';
+  if (patch.mode !== undefined && !START_MODES.includes(patch.mode)) return 'Salida desconocida';
+  if (patch.warm !== undefined && !WARM_MODES.includes(patch.warm)) return 'Forma de calentar desconocida';
+  if ((patch.mode !== undefined || patch.warm !== undefined) && !sim.beforeLights()) return 'La salida y la vuelta de formación solo se eligen antes del semáforo';
+  if (patch.watchCarId !== undefined && patch.watchCarId !== null && (patch.watchCarId === carId || !sim.getCarById(patch.watchCarId))) return 'Rival no válido';
+  const current = car.startChoice ?? { ...DEFAULT_START };
+  car.startChoice = { mode: patch.mode ?? current.mode, warm: patch.warm ?? current.warm, watchCarId: patch.watchCarId !== undefined ? patch.watchCarId : current.watchCarId };
+  return null;
+}
+
+/** [GP6] Los rivales eligen su salida con la semilla (calientan «en su punto»); los coches del jugador sin elección, la normal. */
+export function assignRivalStarts(sim: RaceSimulation) {
+  const rng = sim.stream(`salida-rivales-${sim.circuitId}`) ?? random;
+  const grid = sim.cars.filter(car => !car.pitLaneStart);
+  grid.forEach((car, i) => {
+    if (car.startChoice) return;
+    if (sim.playerCars.includes(car.driver.id) && !car.engineerRadio?.some(r => r.kind === 'salida')) { car.startChoice = { ...DEFAULT_START }; return; }
+    const mode = rivalStartMode({ raceCraft: car.driver.raceCraft, grid: i + 1, fieldSize: grid.length, compound: car.tires.compound }, rng());
+    car.startChoice = { mode, warm: 'punto', watchCarId: null };
+  });
+}
+
 export function startRaceSequence(sim: RaceSimulation) {
   if (sim.lightState === 'idle') {
     if (sim.autoStartTyres) { assignRivalPlans(sim); sim.chooseStartTyres(); }
+    assignRivalStarts(sim);
     sim.lightState = 'formation-lap';
     sim.lightsTimer = 0;
     sim.cars.forEach((car, idx) => {
@@ -430,6 +460,8 @@ export function updateFormationLap(sim: RaceSimulation, dt: number) {
     car.telemetry.rpm = Math.round(9500 + tireWeaveWave * 800);
 
     car.tires.health = Math.max(99.6, car.tires.health - dt * 0.005);
+    // [GP6] Calienta neumáticos y frenos hacia lo que se haya elegido para lo que queda de vuelta.
+    warmUp(car, dt);
 
     if (car.progress < 0.90) {
       allCompleted = false;
@@ -443,7 +475,37 @@ export function updateFormationLap(sim: RaceSimulation, dt: number) {
   }
 }
 
+/** [GP6] Un paso de la vuelta de formación: cada rueda y los frenos se acercan a su objetivo (suave, en su punto, fuerte). */
+export function warmUp(car: CarState, dt: number) {
+  const warm = car.startChoice?.warm ?? DEFAULT_START.warm;
+  const k = Math.min(1, dt * START.WARM_RATE);
+  const tyre = warmTyreTarget(car.tires.compound, warm);
+  const t = car.tires;
+  t.tempFL = (t.tempFL ?? t.tempCelsius) + (tyre + WHEEL_OFFSET_C.FL - (t.tempFL ?? t.tempCelsius)) * k;
+  t.tempFR = (t.tempFR ?? t.tempCelsius) + (tyre + WHEEL_OFFSET_C.FR - (t.tempFR ?? t.tempCelsius)) * k;
+  t.tempRL = (t.tempRL ?? t.tempCelsius) + (tyre + WHEEL_OFFSET_C.RL - (t.tempRL ?? t.tempCelsius)) * k;
+  t.tempRR = (t.tempRR ?? t.tempCelsius) + (tyre + WHEEL_OFFSET_C.RR - (t.tempRR ?? t.tempCelsius)) * k;
+  t.tempCelsius = (t.tempFL + t.tempFR + t.tempRL + t.tempRR) / 4;
+  car.brakeTempCelsius += (START.BRAKE_C[warm] - car.brakeTempCelsius) * k;
+}
+
+/** [GP6] Al apagarse el semáforo: el arranque de cada coche y, en los del jugador, el ingeniero recuerda la salida. */
+export function armLaunches(sim: RaceSimulation) {
+  for (const car of sim.cars) {
+    if (car.pitLaneStart || car.status !== 'running') continue;
+    const rng = sim.stream(`salida-${sim.circuitId}-${car.id}`) ?? random;
+    const choice = car.startChoice ?? DEFAULT_START;
+    const t = car.tires, rear = ((t.tempRL ?? t.tempCelsius) + (t.tempRR ?? t.tempCelsius)) / 2;
+    car.launch = launchFor(choice.mode, t.compound, rear, t.tempCelsius, rng(), sim.raceTimeSec);
+    if (sim.playerCars.includes(car.driver.id)) {
+      (car.engineerRadio ??= []).push({ kind: 'salida', text: startRadioText(choice.mode, car.driver.firstName), lap: Math.max(1, car.currentLap), timeSec: sim.raceTimeSec });
+    }
+  }
+}
+
 export function updateGridParking(sim: RaceSimulation, dt: number) {
+  // [GP6] Hasta pararse en su sitio sigue calentando como se haya elegido.
+  for (const car of sim.cars) if (!car.pitLaneStart) warmUp(car, dt);
   // [R49] Los coches que salen desde el pit lane van al final de `cars` y no ocupan puesto en la parrilla.
   const gridCars = sim.cars.filter(car => !car.pitLaneStart);
   gridCars.forEach((car, idx) => {
@@ -553,6 +615,7 @@ export function updateStartLights(sim: RaceSimulation, dt: number) {
       car.energy ??= EnergyModel.create();
       car.energy.standingStart = true;
     }
+    armLaunches(sim);
     sim.armLightsOut();
   }
 }

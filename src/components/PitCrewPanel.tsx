@@ -1,6 +1,6 @@
 import { CREW_PLANS, CREW_PLAN_EFFECT, CREW_PLAN_LABEL, crewStats } from '../simulation/PitCrew';
 import type { CrewPlan, PitCrew } from '../simulation/PitCrew';
-import { Pips } from './FacilitiesPanel';
+import { Pips } from './Pips';
 import m from './Management.module.css';
 
 const seconds = (value: number) => `${value.toFixed(1).replace('.', ',')} s`;

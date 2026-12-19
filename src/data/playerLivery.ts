@@ -5,8 +5,8 @@
 // pintar zonas sueltas del modelo (ver data/liveryArt.ts y renderer/liveryPaint.ts).
 import type { ArtShape, LiveryArt, Pt } from './liveryArt';
 import type { SeasonLivery } from './seasonLiveries';
-import { DEFAULT_ZONE, FINISHES, FINISH_VALUES, LIVERY_ZONES, PATTERNS, ZONE_PATTERNS, ZONE_REGIONS, patternShapes } from './liveryZones';
-import type { LiveryZone, ZoneStyle } from './liveryZones';
+import { DEFAULT_ZONE, FINISHES, FINISH_VALUES, LEGACY_PATTERNS, LIVERY_ZONES, PATTERNS, ZONE_PATTERNS, ZONE_REGIONS, isOwnColor, patternShapes, upgradeZoneStyle } from './liveryZones';
+import type { LiveryZone, ZoneColor, ZoneStyle } from './liveryZones';
 import type { FinishShape, LiveryFinish } from './liveryArt';
 
 /** Huecos para patrocinadores: el costado del pontón, la tapa motor, el lateral del morro y las placas del alerón. */
@@ -88,8 +88,11 @@ function isZones(data: unknown): boolean {
   return Object.entries(data as Record<string, unknown>).every(([zone, v]) => {
     if (!(LIVERY_ZONES as readonly string[]).includes(zone) || !v || typeof v !== 'object') return false;
     const st = v as Record<string, unknown>;
-    return (st.color === 'plantilla' || st.color === 0 || st.color === 1 || st.color === 2)
-      && (PATTERNS as readonly unknown[]).includes(st.pattern) && ZONE_PATTERNS[zone as LiveryZone].includes(st.pattern as never)
+    // [PW4] O un color propio (#rrggbb).
+    return (st.color === 'plantilla' || st.color === 0 || st.color === 1 || st.color === 2 || isOwnColor(st.color))
+      // [PW3] Un dibujo de antes («Fibra», «Geométrico») vale donde valía (fuera de los alerones): al cargar se pone al día.
+      && ((PATTERNS as readonly unknown[]).includes(st.pattern) ? ZONE_PATTERNS[zone as LiveryZone].includes(st.pattern as never)
+        : zone !== 'alerones' && (LEGACY_PATTERNS as readonly unknown[]).includes(st.pattern))
       && (FINISHES as readonly unknown[]).includes(st.finish);
   });
 }
@@ -120,17 +123,33 @@ function engineTag(teamId: string, year: number): string {
 /** El dibujo de la librea del jugador, listo para proyectar (con los patrocinadores en sus huecos y el motor del año). */
 /** [MD18] Lo que una zona tiene de verdad (lo no anotado, como en TL5). */
 export function zoneStyle(l: PlayerLivery, zone: LiveryZone): ZoneStyle {
-  return { ...DEFAULT_ZONE, ...(l.zones?.[zone] ?? {}) };
+  // [PW3] Al día, si se guardó con un dibujo que ya no está.
+  return upgradeZoneStyle({ ...DEFAULT_ZONE, ...(l.zones?.[zone] ?? {}) });
 }
 
+/** [PW3] Una livery guardada, al día: las zonas con un dibujo que ya no está pasan a los de ahora; lo demás no cambia. */
+export function upgradeLivery(l: PlayerLivery): PlayerLivery {
+  if (!l.zones) return l;
+  const zones = Object.fromEntries(Object.entries(l.zones).map(([zone, st]) => [zone, upgradeZoneStyle(st)])) as PlayerLivery['zones'];
+  return { ...l, zones };
+}
+
+/** [PW4] El color de una zona que no es la plantilla: uno de tus tres o el suyo propio. */
+function zoneColorHex(l: PlayerLivery, c: Exclude<ZoneColor, 'plantilla'>): string {
+  return isOwnColor(c) ? c : l.colors[c];
+}
+/** [PW4] Con un color propio, el dibujo de la zona va del primero de tus colores (acento, secundario, principal) que se distinga. */
+function ownMark(l: PlayerLivery, own: string): string {
+  return [l.colors[2], l.colors[1], l.colors[0]].find(c => colorDistance(c, own) >= 60) ?? (colorDistance(own, '#ffffff') < 220 ? '#111111' : '#ffffff');
+}
 /** [MD18] El dibujo de las zonas que se han tocado: su color y su dibujo, recortados a cada zona. */
 function zoneShapes(l: PlayerLivery, view: 'side' | 'top'): ArtShape[] {
   const out: ArtShape[] = [];
   for (const zone of ['tapa', 'pontones', 'morro'] as const) {
     const st = zoneStyle(l, zone);
     if (st.color === 'plantilla' && st.pattern === 'liso') continue;
-    const base = st.color === 'plantilla' ? l.colors[0] : l.colors[st.color];
-    const mark = st.color === 'plantilla' ? l.colors[2] : l.colors[(st.color + 1) % 3];
+    const base = st.color === 'plantilla' ? l.colors[0] : zoneColorHex(l, st.color);
+    const mark = st.color === 'plantilla' ? l.colors[2] : isOwnColor(st.color) ? ownMark(l, st.color) : l.colors[(st.color + 1) % 3];
     for (const region of ZONE_REGIONS[zone][view]) {
       const shapes: ArtShape[] = st.color === 'plantilla' ? [] : [{ poly: region, color: base }];
       shapes.push(...patternShapes(st.pattern, region, mark, base));
@@ -169,6 +188,19 @@ export function playerLiveryArt(l: PlayerLivery, teamId: string, year: number): 
   };
 }
 
+/**
+ * [PW5, 10/12/2026] Los patrocinadores se colocan solos (ya en orden, el que más paga primero; Sponsors.carSponsors): el
+ * primero en el pontón y en las placas del alerón, el segundo en la tapa motor y el tercero en el morro. Un hueco libre va
+ * vacío.
+ */
+export function sponsorSlots(names: readonly string[]): PlayerLivery['slots'] {
+  const [first, second, third] = names;
+  return { ...(first ? { ponton: first, placas: first } : {}), ...(second ? { tapa: second } : {}), ...(third ? { morro: third } : {}) };
+}
+
+/** [PW5] Tu livery con los patrocinadores firmados en su sitio (lo guardado de antes en sus huecos deja de mandar). */
+export const withSponsors = (l: PlayerLivery, names: readonly string[]): PlayerLivery => ({ ...l, slots: sponsorSlots(names) });
+
 /** Clave estable de una librea (para la caché de los lienzos proyectados). */
 const keyOf = (l: PlayerLivery, teamId: string, year: number) => `jugador-${teamId}-${year}-${l.template}-${l.colors.join('')}-${l.numberColor}-${LIVERY_SLOTS.map(s => l.slots[s] ?? '').join('|')}${l.zones && Object.keys(l.zones).length ? `-${JSON.stringify(l.zones)}` : ''}`;
 
@@ -179,7 +211,7 @@ export function playerSeasonLivery(l: PlayerLivery, teamId: string, year: number
   const [tplAlerones, tplPlacas] = t.wings(p, s, a);
   // [MD18] Los alerones, con el color de su zona si se ha elegido.
   const wing = zoneStyle(l, 'alerones');
-  const [alerones, placas] = wing.color === 'plantilla' ? [tplAlerones, tplPlacas] : [l.colors[wing.color], l.colors[wing.color]];
+  const [alerones, placas] = wing.color === 'plantilla' ? [tplAlerones, tplPlacas] : [zoneColorHex(l, wing.color), zoneColorHex(l, wing.color)];
   const sponsors = LIVERY_SLOTS.map(slot => l.slots[slot] ?? '');
   return {
     primary: p, secondary: s, sponsors,

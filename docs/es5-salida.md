@@ -15,6 +15,13 @@ medio y duro; los rivales salen con el neumático que elige el motor. De cada ca
 La salida del motor no depende de la semilla (con 11, 23 y 37 sale exactamente lo mismo), así que basta una
 simulación por caso.
 
+**Desde GP6 (18/12/2026, Sprint 20).** La salida ya depende de la semilla: cada coche reacciona y tracciona distinto,
+los rivales eligen salida prudente, normal o agresiva, y hay toques en la curva 1. La tabla sigue con una simulación
+por caso (semilla 11), así que cada celda lleva algo de ruido. Dos cambios en la medida: el compuesto se monta antes
+de la vuelta de formación (como en el juego, donde se elige en el plan), para que llegue a la parrilla caliente como
+los demás; y el coche medido no se rompe ni se estrella al azar (las tiradas se hacen igual, así que la carrera de los
+demás no cambia). Unos 45 s por circuito (unos 17 minutos los 23).
+
 ## Cómo volver a medir
 
 ```
@@ -40,3 +47,9 @@ Los rivales salen con medio, así que el medio ni gana ni pierde puestos. El bla
 Barcelona y 7 en Monza) porque en el motor es más de 1 s por vuelta más rápido y entra antes en temperatura; el duro
 puede perder muchos (10 en Barcelona) por salir frío. Los segundos de tráfico son pequeños y a veces negativos: con la
 parrilla delante, el rebufo ayuda.
+
+**Desde GP6 (18/12/2026).** Con la salida nueva, la media de los 23 circuitos en la primera vuelta es: desde P10,
+blando +0,5 puestos, medio −0,6 y duro −1,7 (antes +2,9, 0 y −5,4); desde P3, +0,3, −1,0 y −2,1; desde P17, +2,4,
++0,7 y −0,6. El blando sigue siendo el que más gana y el duro el que más pierde, pero la diferencia es menor: los
+neumáticos llegan a la parrilla calientes después de la vuelta de formación, y la reacción y los toques de cada
+salida pesan tanto como el compuesto. Desde P10 en Barcelona: blando +1, medio −1, duro −2; en Monza: +1, +3, +1.

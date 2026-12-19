@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP5 · estudios de personajes y del coche en la parrilla</title>
+<!-- [GP5, 17/12/2026] Tras rechazar la primera previa con sus fotos de referencia, el usuario pidió ver antes en Blender
+     el piloto (mono puesto y bajado con chaleco), un mecánico, el ingeniero de pista, los entrevistadores con el micro y
+     el coche con su equipo. Con su visto bueno se meten en la parrilla del juego. Renders en EEVEE, luz de día. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 48px; }
+  header { display: grid; gap: 8px; margin-bottom: 26px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p, section > p { max-width: 980px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  section { margin-top: 34px; display: grid; gap: 14px; }
+  h2 { font: 800 28px var(--font-titular); text-transform: uppercase; display: flex; gap: 12px; align-items: baseline; }
+  h2 b { color: var(--accion); }
+  .uno, .par { display: grid; gap: 14px; }
+  .par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); display: grid; align-content: start; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px 12px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  figcaption b { color: var(--text); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+  /* El rótulo de la tele sobre el plano de la entrevista, como saldrá en el juego. */
+  .tele .marco { position: relative; }
+  .rotulo { position: absolute; left: 4%; bottom: 9%; display: grid; grid-template-columns: auto auto; align-items: stretch;
+    font-family: var(--font-datos); text-transform: uppercase; }
+  .rotulo span { padding: 6px 14px; }
+  .rotulo .quien { background: var(--text); color: var(--bg); font-weight: 800; font-size: 22px; letter-spacing: .03em; clip-path: var(--corte-s); }
+  .rotulo .cargo { background: var(--accion); color: var(--text); font-weight: 700; font-size: 16px; letter-spacing: .08em; display: flex; align-items: center; }
+  ol.pide { margin: 0; padding-left: 22px; color: var(--text-2); font-size: 17px; line-height: 1.5; max-width: 980px; }
+  ol.pide b { color: var(--text); }
+  @media (max-width: 900px) { body { padding: 16px 14px 30px; } header .titular { font-size: 36px; } .par { grid-template-columns: 1fr; } .rotulo .quien { font-size: 15px; } .rotulo .cargo { font-size: 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="etiqueta">GP5 · Sprint 20 · 17/12/2026</span>
+  <h1 class="titular">La parrilla, <em>con gente de verdad</em></h1>
+  <p>Estudios en Blender antes de tocar el juego, hechos sobre tus fotos de referencia: cómo visten el piloto, el mecánico,
+    el ingeniero de pista y los periodistas, cómo se coge el micro y cómo está el coche en su casilla. El equipo de ejemplo
+    es verde con lima; en el juego, cada uno lleva los colores y patrocinadores (de parodia) de su equipo.</p>
+</header>
+
+<section>
+  <h2><b>0</b> Lo que corregí de tu revisión</h2>
+  <ol class="pide">
+    <li><b>Piernas del piloto.</b> Eran tubos finos sacados del cuerpo. Ahora cada pernera es recta y con anchura de persona (16 a 20 cm), sin las abolladuras de antes.</li>
+    <li><b>Chaleco.</b> Copia el de tu foto 2: cuello redondo, cremallera delante, tacos de refrigeración, ribete en los bordes, costuras y los logos de los patrocinadores.</li>
+    <li><b>Logos que no se distinguían.</b> En el chaleco oscuro van en blanco y lima, en la camiseta blanca del piloto en oscuro y en la camisa del ingeniero en verde.</li>
+    <li><b>Lo que atravesaba el chaleco.</b> El mono bajado ya no es un rollo hinchado. Cuelga por detrás como tela, con la cremallera abierta y las mangas atadas con un nudo en la cadera.</li>
+    <li><b>Cascos del ingeniero.</b> Tapan las orejas del todo, con almohadillas, diadema por encima del pelo y micro de varilla.</li>
+    <li><b>Comentarista «calvo» pintado.</b> Fuera: ahora es un periodista canoso con su pelo de verdad.</li>
+    <li><b>Cámara de tele.</b> Es una cámara de hombro completa, con objetivo y parasol, visor delante del ojo derecho, asa con micro y batería. La mano derecha va en la empuñadura del zoom y la izquierda bajo el objetivo.</li>
+    <li><b>Cómo cogen las cosas.</b> Los dedos se cierran de verdad alrededor del mango del micro, la tableta descansa en la palma y la acreditación va pegada al cuello, sin atravesar la ropa.</li>
+  </ol>
+</section>
+
+<section>
+  <h2><b>1</b> El piloto antes de subirse: mono bajado y chaleco</h2>
+  <div class="par">
+    <figure><img src="bajado-frente.jpg" alt="Piloto con el mono bajado a la cintura y el chaleco de refrigeración"><figcaption><b>Frente</b>Camiseta ignífuga blanca, chaleco de refrigeración, mono atado a la cintura, gorra del equipo y botines.</figcaption></figure>
+    <figure><img src="bajado-detalle.jpg" alt="Detalle del chaleco con sus logos"><figcaption><b>Chaleco</b>Cuello redondo, cremallera, tacos, ribete y costuras. Logos en blanco y lima.</figcaption></figure>
+    <figure><img src="cintura-0.jpg" alt="La cintura del mono bajado, de frente"><figcaption><b>Cintura</b>La cremallera queda abierta y asoma la camiseta. Las mangas dan la vuelta y se atan en la cadera, con los puños lima colgando.</figcaption></figure>
+    <figure><img src="cintura-1.jpg" alt="La cintura del mono bajado, por detrás"><figcaption><b>Por detrás</b>La parte de arriba del mono cuelga sobre la cadera como tela, con sus pliegues. Ya no atraviesa el chaleco.</figcaption></figure>
+    <figure><img src="bajado-espalda.jpg" alt="Piloto de espaldas"><figcaption><b>Espalda</b>Logo grande en el chaleco y piernas rectas hasta los botines.</figcaption></figure>
+    <figure><img src="puesto-frente.jpg" alt="Piloto con el mono puesto"><figcaption><b>Mono puesto</b>Para cuando va hacia el coche: el mismo mono cerrado hasta el cuello.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>2</b> El ingeniero de pista (tú)</h2>
+  <p>Se le reconoce por los cascos de radio grandes, la camisa del equipo con logos, la tableta, la radio en el cinturón y la acreditación con la cinta lima.</p>
+  <div class="par">
+    <figure><img src="ingeniero-detalle.jpg" alt="Cascos del ingeniero tapando las orejas"><figcaption><b>Cascos</b>Las orejeras van sobre las orejas, con almohadilla contra la cabeza. La cinta de la acreditación va pegada al cuello de la camisa.</figcaption></figure>
+    <figure><img src="ingeniero-mano.jpg" alt="La tableta apoyada en la palma"><figcaption><b>Tableta</b>Apoyada en la palma izquierda, con los dedos por debajo y la pantalla vuelta hacia él.</figcaption></figure>
+    <figure><img src="ingeniero-frente.jpg" alt="El ingeniero de pista de frente"><figcaption><b>Entero</b>Camisa blanca del equipo, pantalón azul marino y radio al cinto.</figcaption></figure>
+    <figure><img src="mecanico-frente.jpg" alt="Un mecánico sin casco"><figcaption><b>Mecánico</b>Sin casco: chaqueta del equipo, camiseta blanca y cascos de radio. Sin acreditación colgando, porque estorba al trabajar.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> Los periodistas y la cámara de tele</h2>
+  <div class="par">
+    <figure><img src="rubia-mano.jpg" alt="La periodista coge el micro con el puño"><figcaption><b>El micro</b>Puño cerrado en el mango, codo abajo y la rejilla inclinada hacia quien contesta. Cubo rojo de la cadena (parodia: CIELO).</figcaption></figure>
+    <figure><img src="rubia-detalle.jpg" alt="La periodista con el pinganillo"><figcaption><b>Pinganillo</b>Dentro de la oreja derecha, con el tubo transparente bajando por detrás.</figcaption></figure>
+    <figure><img src="canoso-detalle.jpg" alt="El periodista canoso con su pelo"><figcaption><b>Periodista</b>Canoso, con su pelo y su barba. Chaqueta azul marino y acreditación roja de la cadena.</figcaption></figure>
+    <figure><img src="camara-detalle.jpg" alt="El cámara con la cámara al hombro"><figcaption><b>Cámara</b>Al hombro derecho, el ojo en el visor, la mano derecha en la empuñadura del zoom y la izquierda bajo el objetivo.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>4</b> La entrevista, según la clasificación</h2>
+  <p>Si tu mejor coche sale entre los tres primeros, entrevistan a tu piloto. Si no, te entrevistan a ti, el ingeniero de pista. Siempre con el rótulo de la tele, con nombre y cargo.</p>
+  <div class="par">
+    <figure class="tele"><div class="marco"><img src="entrevista-piloto-tele.jpg" alt="Plano de tele de la entrevista al piloto">
+      <div class="rotulo"><span class="quien">R. Vega</span><span class="cargo">Piloto · 14</span></div></div>
+      <figcaption><b>Top 3</b>Entrevista a tu piloto: ella a su derecha, casi de perfil, y el micro bajo su barbilla. Así sale en tu foto 1.</figcaption></figure>
+    <figure class="tele"><div class="marco"><img src="entrevista-ingeniero-tele.jpg" alt="Plano de tele de la entrevista al ingeniero">
+      <div class="rotulo"><span class="quien">Ingeniero de pista</span><span class="cargo">Coche 14</span></div></div>
+      <figcaption><b>Fuera del top 3</b>Te entrevistan a ti, con los cascos y la tableta. El nombre queda para cuando haya avatar.</figcaption></figure>
+    <figure><img src="entrevista-piloto-ancho.jpg" alt="La entrevista vista desde atrás del cámara"><figcaption><b>Plano abierto</b>El cámara de tele en la bisectriz, a dos metros y medio. Los dos se abren hacia él.</figcaption></figure>
+    <figure><img src="entrevista-piloto-mano.jpg" alt="La mano con el micro de cerca"><figcaption><b>De cerca</b>Los dedos alrededor del mango y la rejilla de malla.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>5</b> El coche en su casilla, con todo su equipo</h2>
+  <div class="par">
+    <figure><img src="equipo-tres-cuartos.jpg" alt="El coche en la casilla con su equipo"><figcaption><b>Casilla</b>Mantas en las cuatro ruedas, aire acondicionado con su tubo, carro del ingeniero con dos pantallas, sombrilla, cartel del piloto, generador y ruedas de repuesto. Sin escalera.</figcaption></figure>
+    <figure><img src="equipo-mantas.jpg" alt="Manta de la rueda delantera izquierda"><figcaption><b>Mantas</b>Cada una con su rótulo (DEL IZQ…), el aro del color del equipo y el cable a la caja de control.</figcaption></figure>
+    <figure><img src="equipo-arriba.jpg" alt="La casilla desde arriba"><figcaption><b>Desde arriba</b>La casilla pintada y el equipo alrededor, sin tapar el coche.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>6</b> Con tu visto bueno, en el juego</h2>
+  <ol class="pide">
+    <li>Parrilla escalonada solo en la previa: cada coche en su casilla, alternando lado (el motor de carrera no cambia).</li>
+    <li>Estos personajes en la parrilla: mecánicos sin casco, ingenieros con cascos y tableta, la entrevista según la clasificación y su rótulo.</li>
+    <li>Gradas llenas de gente de colores (sin detalle de cada persona) y los famosos andando de atrás hacia delante, parándose a mirar los coches.</li>
+    <li>Un vídeo base fijo con una o dos diferencias según cómo haya clasificado tu equipo.</li>
+  </ol>
+</section>
+</body>
+</html>

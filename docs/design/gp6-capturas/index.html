@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP6 · decisiones de la previa, capturas del juego</title>
+<!-- [GP6, 18/12/2026] Capturas del juego ya hecho: el lienzo real de carrera de Barcelona con la radio del ingeniero o el
+     panel de la vuelta de formación encima, como en App. scratch/gp6-arnes.html fija el estado (radio, formación o
+     semáforo), el puesto de tu primer coche, cómo calientas y la salida. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 48px; }
+  header { display: grid; gap: 8px; margin-bottom: 26px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p, section > p { max-width: 980px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  header ul { max-width: 980px; color: var(--text-2); font-size: 16px; line-height: 1.45; margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  header li b { color: var(--text); }
+  section { margin-top: 34px; display: grid; gap: 14px; }
+  h2 { font: 800 28px var(--font-titular); text-transform: uppercase; display: flex; gap: 12px; align-items: baseline; }
+  h2 b { color: var(--accion); }
+  .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); display: grid; align-content: start; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px 12px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  figcaption b { color: var(--text); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+  .moviles { display: grid; grid-template-columns: repeat(4, minmax(0, 260px)); gap: 14px; }
+  @media (max-width: 900px) { body { padding: 16px 14px 30px; } header .titular { font-size: 36px; } .par, .moviles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="etiqueta">GP6 · Sprint 20 · 18/12/2026</span>
+  <h1 class="titular">Decisiones de la previa: <em>el juego</em></h1>
+  <p>Después de la previa (o del plan, si la previa está apagada), en la carrera de la trayectoria y en la carrera libre.
+    En el multijugador no sale. Lo que eliges cuenta en el motor de carrera:</p>
+  <ul>
+    <li><b>La salida:</b> prudente, normal o agresiva, con los colores e iconos del ritmo de GP4. Medido con el motor en
+      8 circuitos, 4 puestos y 5 semillas: la prudente pierde 1,0 puestos de media en la vuelta 1, la normal se queda
+      igual y la agresiva gana 0,4. De la prudente a la agresiva van 1,4 puestos.</li>
+    <li><b>El riesgo:</b> un toque en la curva 1 casi siempre es un roce (pierdes de 1,5 a 4 s); a veces te vas por la
+      escapatoria (4 a 8 s) y rara vez haces un trompo. Con toda la parrilla en la misma salida: agresiva, 11 % de las
+      salidas; normal, 5 %; prudente, 2 %. Con los neumáticos fríos, la agresiva arriesga más.</li>
+    <li><b>La vuelta de formación:</b> suave llega por debajo de la banda buena (pierde 0,3–0,4 s hasta la curva 1),
+      en su punto llega dentro y fuerte se pasa (más desgaste hasta la primera parada). Se cambia hasta el semáforo.</li>
+    <li><b>El rival a vigilar:</b> entre los dos de delante y los dos de detrás. Cuando entra en boxes, el ingeniero lo
+      dice por radio y el estratega propone cubrir su parada una vuelta antes; un coche delegado para solo.</li>
+    <li><b>Los rivales:</b> cada uno elige su salida con la semilla, según su piloto y su sitio. Desde la vuelta 2 la
+      salida ya no cambia nada.</li>
+  </ul>
+</header>
+
+<section>
+  <h2><b>1</b> Radio del ingeniero, escritorio</h2>
+  <div class="par">
+    <figure><img src="radio-escritorio.png" alt="Radio del ingeniero con una tarjeta por coche"><figcaption><b>Radio · sales 6.º y 9.º</b>Una tarjeta por coche: lo que dice el ingeniero (puesto, lado, metros a la curva 1 y la clave), las tres salidas con lo que ganan y lo que arriesgan, y cuatro rivales a vigilar con una línea de sus datos. A la derecha, tu zona de la parrilla y lo que se juega. Por defecto, normal y ningún rival.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>2</b> Vuelta de formación y semáforo, escritorio</h2>
+  <div class="par">
+    <figure><img src="formacion-escritorio.png" alt="Panel de la vuelta de formación en su punto"><figcaption><b>Vuelta de formación · en su punto</b>Temperatura de las cuatro ruedas y de los frenos frente a su banda buena, cómo calentar lo que queda de vuelta y el resumen. A la derecha, la salida elegida (se puede cambiar) y qué hace cada coche.</figcaption></figure>
+    <figure><img src="formacion-suave-escritorio.png" alt="Panel de la vuelta de formación con suave"><figcaption><b>Vuelta de formación · suave</b>Los neumáticos van por debajo de la banda: el resumen avisa de que, con la salida agresiva, el riesgo de toque sube.</figcaption></figure>
+    <figure><img src="semaforo-escritorio.png" alt="El semáforo con el panel en la parrilla"><figcaption><b>Semáforo</b>Ya en la parrilla, con tres luces encendidas: los neumáticos llegan con esta temperatura. La salida se cambia hasta que se apagan.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> Móvil</h2>
+  <p>La radio va en una columna que se desplaza; el panel de la vuelta de formación ocupa la parte de abajo y también se desplaza.</p>
+  <div class="moviles">
+    <figure><img src="radio-movil.png" alt="Radio del ingeniero en el móvil"><figcaption><b>Radio</b>Arriba: el ingeniero y la salida.</figcaption></figure>
+    <figure><img src="radio-movil-abajo.png" alt="Final de la radio en el móvil"><figcaption><b>Radio</b>Abajo: rivales, tu zona y «A la vuelta de formación».</figcaption></figure>
+    <figure><img src="formacion-movil.png" alt="Vuelta de formación en el móvil"><figcaption><b>Formación</b>Neumáticos y frenos.</figcaption></figure>
+    <figure><img src="semaforo-movil.png" alt="Semáforo en el móvil"><figcaption><b>Semáforo</b>Luces y panel.</figcaption></figure>
+  </div>
+</section>
+</body>
+</html>

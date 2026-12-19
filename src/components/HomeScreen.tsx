@@ -1,11 +1,17 @@
 import { getRuleSet, DEFAULT_RULE_SET_ID } from '../rules/ruleSets';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useContext, lazy, Suspense } from 'react';
 import styles from './HomeScreen.module.css';
 import { DRIVERS } from '../data/drivers';
-import { DriverContractsPanel } from './DriverContractsPanel';
-import { ReservePanel } from './ReservePanel';
-import type { AcademyState } from '../simulation/Academy';
-import type { ContractsState } from '../simulation/Contracts';
+// [PW7] Los pilotos con sus vitrinas, la reserva, los cascos de la parrilla y el editor del casco se bajan al abrir
+// Equipo (con el dibujo del casco, fuera del paquete principal).
+const DriverContractsPanel = lazy(() => import('./DriverContractsPanel'));
+const ReservePanel = lazy(() => import('./ReservePanel'));
+const HelmetGrid = lazy(() => import('./HelmetGrid'));
+const HelmetEditor = lazy(() => import('./HelmetEditor'));
+import { HelmetsContext } from './HelmetsContext';
+import { helmetFor, type HelmetConfig } from '../data/helmets';
+import { reserveOf, type AcademyState } from '../simulation/Academy';
+import { rosterOf, type ContractsState } from '../simulation/Contracts';
 import { TEAMS, STARTING_GRID_ORDER } from '../data/teams';
 import { DATA_YEARS, driverSheetFor } from '../data/seasons';
 import type { TeamForm } from '../data/seasons';
@@ -14,22 +20,25 @@ import { buildTrackFromSvg } from '../utils/svgTrackParser';
 import { RaceResultHistory } from '../types/f1';
 import { ChampionshipTable } from './ChampionshipTable';
 import { SaveGamePanel } from './SaveGamePanel';
-import { SetupPanel } from './SetupPanel';
 import type { CarSetup } from '../simulation/Setup';
 import type { SaveGameMessage } from './SaveGamePanel';
 import type { SlotSummary } from '../simulation/SaveGame';
 import { WeatherScenarioSelect } from './WeatherScenarioSelect';
 import { WeatherOutlook } from './WeatherOutlook';
-import { FinancePanel } from './FinancePanel';
-import { FacilitiesPanel } from './FacilitiesPanel';
 import { PitCrewPanel } from './PitCrewPanel';
 import { StaffPanel } from './StaffPanel';
 import type { StaffState } from '../simulation/Staff';
-import { SponsorsPanel } from './SponsorsPanel';
+// [PW5] El panel de Patrocinio se baja al abrir la sede (fuera del paquete principal).
+const SponsorsPanel = lazy(() => import('./SponsorsPanel'));
+// [PW6] La fábrica y el dinero de la sede, igual.
+const FacilitiesPanel = lazy(() => import('./FacilitiesPanel'));
+const FinancePanel = lazy(() => import('./FinancePanel'));
+import { MoneyCounter } from './MoneyCounter';
+import { levelOf, upgradeCost } from '../simulation/Facilities';
 import { HubHeader } from './HubHeader';
 import { BoardPanel } from './BoardPanel';
 import type { BoardState } from '../simulation/Board';
-import { SeasonStrip } from './SeasonStrip';
+import type { GpObjective } from '../simulation/Board';
 import type { HubSection } from '../simulation/Hub';
 import type { TeamSponsors } from '../simulation/Sponsors';
 import type { CrewPlan, PitCrew } from '../simulation/PitCrew';
@@ -38,13 +47,14 @@ import type { FinanceState } from '../simulation/Finance';
 import { balanceOf, formatMoney } from '../simulation/Finance';
 import { CarShowcase } from './CarShowcase';
 import { RaceFormatSelect } from './RaceFormatSelect';
-import { ComponentsPanel } from './ComponentsPanel';
-import { DevelopmentPanel } from './DevelopmentPanel';
+// [PW8] La pestaña Coche (reglaje, desarrollo, piezas y unidad de potencia, con el coche 3D) se carga aparte.
+const CarWorkshop = lazy(() => import('./CarWorkshop'));
 import type { DevelopmentProgram } from '../simulation/Development';
 import type { ComponentState, ComponentType } from '../simulation/ComponentPool';
 import type { RaceFormatId } from './RaceFormatSelect';
 import type { ChampionshipState } from '../simulation/Championship';
-import { SeasonCalendar } from './SeasonCalendar';
+// [GP1] El calendario de la temporada se baja al abrir la pestaña Fin de semana (fuera del paquete principal).
+const SeasonCalendar = lazy(() => import('./SeasonCalendar'));
 import { SeasonHistory } from './SeasonHistory';
 import { DriverAttributesCard } from './DriverAttributesCard';
 import { SEASON_RACES } from '../simulation/Season';
@@ -53,9 +63,14 @@ import type { DriverAttributes } from '../simulation/DriverDevelopment';
 import type { Driver } from '../types/f1';
 import { FlagIcon } from './FlagIcon';
 import { F1WheelSvg } from './F1WheelSvg';
-import { Play, MapPin, History, Sparkles, Wrench, Users, ExternalLink, Flag, CheckCircle2, Zap, RotateCw, RotateCcw, Globe, Disc, Gauge, Award, Flame, Target, Activity, TrendingUp, Compass, Layers, ShieldAlert, Trophy, Rocket, Wind, Settings, CircleDot, Medal, TrendingDown, Timer, CloudRain, AlertTriangle, CarFront, BarChart3, Shield, Ruler, RefreshCw, Siren, FlaskConical, Mountain } from '../icons';
+import { Play, MapPin, History, Sparkles, Wrench, Users, ExternalLink, Flag, CheckCircle2, Zap, RotateCw, RotateCcw, Globe, Disc, Gauge, Award, Flame, Target, Activity, TrendingUp, Compass, Layers, ShieldAlert, Trophy, Rocket, Wind, Settings, CircleDot, Medal, TrendingDown, Timer, CloudRain, AlertTriangle, CarFront, BarChart3, Shield, Ruler, RefreshCw, Siren, FlaskConical, Mountain, Building2 } from '../icons';
 import { animate } from 'animejs';
 import { pitLossSecFor, pitSpeedKmhFor } from '../data/pitLoss';
+
+/** [PW6] Pestañas de la sede. */
+type SedeTab = 'fabrica' | 'dinero' | 'patrocinio';
+const SEDE_TABS: [SedeTab, string][] = [['fabrica', 'Fábrica'], ['dinero', 'Dinero'], ['patrocinio', 'Patrocinio']];
+const SEDE_ICON: Record<SedeTab, typeof Building2> = { fabrica: Building2, dinero: TrendingUp, patrocinio: Award };
 
 
 interface HomeScreenProps {
@@ -70,6 +85,12 @@ interface HomeScreenProps {
   hub?: {
     teamName: string; accent: string; seasonNumber: number; seasonYear?: number; totalRounds?: number; round: number | null; kpis: { label: string; value: string }[];
     badges: Partial<Record<HubSection, number>>; inicio: (go: (section: HubSection) => void) => React.ReactNode; correr: React.ReactNode;
+    /** [GP1] La pestaña Fin de semana enseña el fin de semana de la ronda que toca (`correr`) en lugar del calendario. */
+    weekendOpen?: boolean;
+    /** [GP1] Diálogo para elegir el formato antes de entrar al fin de semana. */
+    formatDialog?: React.ReactNode;
+    /** [GP2] Presentación del circuito (al entrar al fin de semana o pedida desde él). */
+    presentation?: React.ReactNode;
   };
   selectedDriverId: string;
   selectedCircuitId: string;
@@ -114,13 +135,15 @@ interface HomeScreenProps {
     onImport: (text: string) => void; onDelete: (id: string) => void;
   };
   /** [R51] Temporada: calendario, Gran Premio que toca, salto de ronda e historial de temporadas cerradas. */
-  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void; onQuickSimulate?: () => void };
+  season?: { rounds: RoundView[]; seasonNumber: number; seasonYear?: number; archive: SeasonSummary[]; onSelectNext: () => void; onSkip: () => void; onSimulate?: () => void; onQuickSimulate?: () => void;
+    /** [GP1] Entrar al fin de semana, el objetivo de la junta y la lluvia de la ronda que toca. */
+    onEnter?: () => void; objective?: GpObjective | null; rainPercent?: number };
   /** [R51] Atributos actuales de un piloto (R45), para su ficha. */
   driverAttributes?: (driver: Driver) => DriverAttributes;
   /** [TL2] Fuerza y motor de cada equipo el año de la temporada (carrera profesional); sin ella, los de teams.ts. */
   teamForm?: TeamForm | null;
-  /** [T4.1] Dinero del equipo del jugador. */
-  finance?: { state: FinanceState; teamId: string };
+  /** [T4.1] Dinero del equipo del jugador. [PW6] Con las rondas de la temporada y lo que mueve una ronda normal (la previsión). */
+  finance?: { state: FinanceState; teamId: string; totalRounds?: number; fixedPerRound?: number };
   /** [T4.4] Instalaciones de la fábrica del equipo del jugador. */
   facilities?: { state: FacilitiesState; teamId: string; canAfford: (cost: number) => boolean; onUpgrade: (facility: FacilityId) => void };
   /** [T4.10] Junta del equipo del jugador. */
@@ -138,7 +161,9 @@ interface HomeScreenProps {
   reserve?: { academy: AcademyState; message: string | null; onStandIn: (seatId: string | null) => void; onSignReserve: (juniorId: string) => void; onPromote: () => void };
   contracts?: { state: ContractsState; teamId: string; season: number; round: number; ages?: Record<string, number>; message: string | null; onOffer: (driverId: string, salary: number, seasons: number) => void };
   /** [T4.9] Patrocinio del equipo del jugador y rótulos del coche de cada equipo. */
-  sponsors?: { team: TeamSponsors; onSign: (offerId: string) => void; carOf: (teamId: string) => string[] };
+  sponsors?: { team: TeamSponsors; onSign: (offerId: string) => void; carOf: (teamId: string) => string[]; /** [PW5] La vitrina: tu equipo, si llevas tu livery y el dorsal. */ teamId?: string; ownLivery?: boolean; number?: number };
+  /** [PW7] Guarda el casco de uno de tus pilotos (null vuelve al de por defecto); sin él, los cascos no se editan. */
+  onSaveHelmet?: (driverId: string, config: HelmetConfig | null) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -179,13 +204,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   reserve,
   sponsors,
   board,
-  directive
+  directive,
+  onSaveHelmet
 }) => {
   const nextRound = season?.rounds.find(round => round.status === 'siguiente');
   const freeRace = Boolean(nextRound) && nextRound?.circuitId !== selectedCircuitId;
   const [activeTab, setActiveTab] = useState<'drivers' | 'circuits'>('drivers');
   // Menú del paddock: una pestaña por sección y «Correr», la última, con la selección de carrera y la entrada a pista.
   const [section, setSection] = useState<HubSection>(hub ? 'inicio' : 'finde');
+  // [PW6] Pestaña de la sede y lo que movió el saldo de arriba (al empezar una obra).
+  const [sedeTab, setSedeTab] = useState<SedeTab>('fabrica');
+  // La nota va con el saldo que dejó la obra: si el saldo cambia por otra cosa (una ronda), deja de verse.
+  const [sedeNote, setSedeNote] = useState<{ text: string; balance: number } | null>(null);
+  // [PW7] El piloto cuyo casco se edita (en Equipo); al cambiar de sección se cierra el editor.
+  const [editingHelmet, setEditingHelmet] = useState<string | null>(null);
+  useEffect(() => { setEditingHelmet(null); }, [section]);
+  const savedHelmets = useContext(HelmetsContext);
   const [driverSubTab, setDriverSubTab] = useState<'specs' | 'strategy' | 'records'>('specs');
   const [circuitSubTab, setCircuitSubTab] = useState<'overview' | 'drs' | 'telemetry'>('overview');
   const [inspectedDriverId, setInspectedDriverId] = useState<string>(selectedDriverId);
@@ -310,8 +344,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
       {hub && section === 'inicio' && hub.inicio(setSection)}
       {section === 'inicio' && directive}
-      {/* [UX9] Fin de semana: primero la carrera que toca (libres, espionaje, formato y salida) y después el calendario. */}
-      {hub && section === 'finde' && hub.correr}
+      {/* [UX9] Fin de semana. [GP1] Abre en el calendario; al entrar, el fin de semana de la ronda que toca (sesiones, libres,
+          espionaje y salida), y el formato se elige antes, en su diálogo. */}
+      {hub && section === 'finde' && hub.weekendOpen && hub.correr}
+      {hub && section === 'finde' && hub.formatDialog}
+      {hub && section === 'finde' && hub.presentation}
       {!hub && (
       <header className={styles.header}>
         <div className={styles.brandGroup}>
@@ -326,7 +363,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </header>
       )}
 
-      {section === 'finde' && raceHistory.length > 0 && (
+      {section === 'finde' && !hub?.weekendOpen && raceHistory.length > 0 && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
             <History size={14} aria-hidden="true" />
@@ -352,18 +389,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'finde' && season && (
+      {section === 'finde' && !hub?.weekendOpen && season && (
         <section className={styles.sectionBlock}>
-          <SeasonStrip rounds={season.rounds} />
-          <h2 className={styles.sectionHeading}>
-            <span>Temporada {season.seasonYear ?? season.seasonNumber}{nextRound ? ` · ronda ${nextRound.round} de ${season.rounds.length || SEASON_RACES}` : ''}</span>
-          </h2>
-          <SeasonCalendar rounds={season.rounds} seasonNumber={season.seasonYear ?? season.seasonNumber} selectedCircuitId={selectedCircuitId}
-            onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} onQuickSimulate={season.onQuickSimulate} />
+          <Suspense fallback={null}>
+            <SeasonCalendar rounds={season.rounds} seasonNumber={season.seasonYear ?? season.seasonNumber} selectedCircuitId={selectedCircuitId}
+              onSelectNext={season.onSelectNext} onSkip={season.onSkip} onSimulate={season.onSimulate} onQuickSimulate={season.onQuickSimulate}
+              onEnter={season.onEnter} objective={season.objective} rainPercent={season.rainPercent} />
+          </Suspense>
         </section>
       )}
 
-      {section === 'finde' && season && season.archive.length > 0 && (
+      {section === 'finde' && !hub?.weekendOpen && season && season.archive.length > 0 && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
             <span>Historial de temporadas ({season.archive.length})</span>
@@ -372,7 +408,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'finde' && championship && championship.races.length > 0 && (
+      {section === 'finde' && !hub?.weekendOpen && championship && championship.races.length > 0 && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
             <span>Campeonato ({championship.races.length})</span>
@@ -381,49 +417,87 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'sede' && finance && (
-        <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Finanzas · saldo {formatMoney(balanceOf(finance.state, finance.teamId))}</span>
-          </h2>
-          <FinancePanel finance={finance.state} teamId={finance.teamId} />
-        </section>
-      )}
-
-      {section === 'sede' && facilities && (
-        <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Instalaciones de la fábrica</span>
-          </h2>
-          <FacilitiesPanel facilities={facilities.state} teamId={facilities.teamId} canAfford={facilities.canAfford} onUpgrade={facilities.onUpgrade} />
-        </section>
-      )}
-
-      {section === 'sede' && (directive ?? (board && <BoardPanel board={board} />))}
-
-      {section === 'sede' && sponsors && (
-        <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Patrocinio ({sponsors.team.deals.length} de 3)</span>
-          </h2>
-          <SponsorsPanel sponsors={sponsors.team} onSign={sponsors.onSign} />
+      {/* [PW6] La sede con pestañas: la fábrica (plano y ficha), el dinero (con la junta al final) y el patrocinio de PW5,
+          con el saldo arriba, que cuenta cuando cambia (al empezar una obra, con lo que costó). */}
+      {section === 'sede' && (
+        <section className={`${styles.sectionBlock} ${styles.sede}`} aria-label="Sede">
+          <div className={styles.sedeBar}>
+            <div className={styles.sedeTabs} role="tablist" aria-label="Sede">
+              {SEDE_TABS.map(([id, label]) => {
+                const Icon = SEDE_ICON[id];
+                return (
+                  <button key={id} type="button" role="tab" data-sede-tab={id} aria-selected={sedeTab === id} className={sedeTab === id ? styles.sedeTabOn : undefined}
+                    onClick={() => setSedeTab(id)}>
+                    <Icon size={18} />{label}
+                  </button>
+                );
+              })}
+            </div>
+            {finance && (
+              <span className={styles.sedeBalance}>
+                <small>Saldo</small>
+                <MoneyCounter value={balanceOf(finance.state, finance.teamId)} note={sedeNote?.balance === balanceOf(finance.state, finance.teamId) ? sedeNote.text : undefined} />
+              </span>
+            )}
+          </div>
+          <div role="tabpanel" aria-label={SEDE_TABS.find(([id]) => id === sedeTab)?.[1]}>
+            <Suspense fallback={<p className={styles.sedeLoading}>Cargando…</p>}>
+              {sedeTab === 'fabrica' && facilities && (
+                <FacilitiesPanel facilities={facilities.state} teamId={facilities.teamId} canAfford={facilities.canAfford}
+                  balance={finance ? balanceOf(finance.state, finance.teamId) : 0}
+                  onUpgrade={facility => {
+                    const cost = upgradeCost(levelOf(facilities.state, facilities.teamId, facility) + 1);
+                    if (finance) setSedeNote({ text: `−${formatMoney(cost)} · obra`, balance: balanceOf(finance.state, finance.teamId) - cost });
+                    facilities.onUpgrade(facility);
+                  }} />
+              )}
+              {sedeTab === 'dinero' && finance && (
+                <FinancePanel finance={finance.state} teamId={finance.teamId} totalRounds={finance.totalRounds} fixedPerRound={finance.fixedPerRound} />
+              )}
+              {sedeTab === 'dinero' && (directive ?? (board && <BoardPanel board={board} />))}
+              {sedeTab === 'patrocinio' && sponsors && (
+            <SponsorsPanel sponsors={sponsors.team} onSign={sponsors.onSign} ownLivery={sponsors.ownLivery ?? true}
+              car={sponsors.teamId && (() => {
+                const own = { ...TEAMS[sponsors.teamId], ...teamForm?.[sponsors.teamId] };
+                return <CarShowcase teamId={own.id} livery={own.livery} sponsors={sponsors.ownLivery ? undefined : sponsors.carOf(own.id)} teamColor={own.color} accentColor={own.accentColor}
+                  number={sponsors.number ?? 1} compound="medium" label={`Tu coche con sus patrocinadores · ${own.name}`} />;
+              })()} />
+              )}
+            </Suspense>
+          </div>
         </section>
       )}
 
       {section === 'equipo' && contracts && (
         <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Pilotos</span>
-          </h2>
-          <DriverContractsPanel contracts={contracts.state} teamId={contracts.teamId} season={contracts.season} round={contracts.round} onOffer={contracts.onOffer} message={contracts.message} ages={contracts.ages} />
-          {reserve && (
-            <ReservePanel academy={reserve.academy} contracts={contracts.state} teamId={contracts.teamId} season={contracts.season} round={contracts.round}
-              onStandIn={reserve.onStandIn} onSignReserve={reserve.onSignReserve} onPromote={reserve.onPromote} message={reserve.message} />
-          )}
+          <Suspense fallback={<p className={styles.sedeLoading}>Cargando…</p>}>
+          {(() => {
+            // [PW7] Editor del casco (maqueta pw7-cascos): ocupa Equipo hasta volver con «Equipo».
+            const person = editingHelmet ? rosterOf(contracts.state)[editingHelmet] ?? (reserve ? reserveOf(reserve.academy, contracts.teamId)?.driver : undefined) : undefined;
+            if (editingHelmet && person && onSaveHelmet) {
+              return <HelmetEditor driverId={editingHelmet} teamId={contracts.teamId} number={person.number} name={`${person.firstName} ${person.lastName}`} year={sheetYear}
+                value={helmetFor(editingHelmet, contracts.teamId, savedHelmets)} person={person} onChange={config => onSaveHelmet(editingHelmet, config)} onBack={() => setEditingHelmet(null)} />;
+            }
+            const onEditHelmet = onSaveHelmet ? setEditingHelmet : undefined;
+            return (
+              <>
+                <h2 className={styles.sectionHeading}>
+                  <span>Pilotos</span>
+                </h2>
+                <DriverContractsPanel contracts={contracts.state} teamId={contracts.teamId} season={contracts.season} round={contracts.round} onOffer={contracts.onOffer} message={contracts.message} ages={contracts.ages} onEditHelmet={onEditHelmet} />
+                {reserve && (
+                  <ReservePanel academy={reserve.academy} contracts={contracts.state} teamId={contracts.teamId} season={contracts.season} round={contracts.round}
+                    onStandIn={reserve.onStandIn} onSignReserve={reserve.onSignReserve} onPromote={reserve.onPromote} message={reserve.message} onEditHelmet={onEditHelmet} />
+                )}
+                <HelmetGrid contracts={contracts.state} teamId={contracts.teamId} />
+              </>
+            );
+          })()}
+          </Suspense>
         </section>
       )}
 
-      {section === 'equipo' && staff && (
+      {section === 'equipo' && !editingHelmet && staff && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
             <span>Personal técnico</span>
@@ -432,7 +506,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'equipo' && pitCrew && (
+      {section === 'equipo' && !editingHelmet && pitCrew && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
             <span>Equipo de boxes</span>
@@ -441,39 +515,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      {section === 'coche' && development && (
+      {/* [PW8] Coche: Reglaje · Desarrollo · Piezas · Unidad de potencia, con el coche 3D en las tres últimas. [UX9] El reglaje
+          es del coche: pasa de «Correr» a la pestaña Coche. */}
+      {section === 'coche' && (setup || development || components) && (
         <section className={styles.sectionBlock}>
           <h2 className={styles.sectionHeading}>
-            <span>Desarrollo del coche</span>
+            <span>Coche · {TEAMS[selectedDriver.teamId]?.name ?? ''}</span>
           </h2>
-          <DevelopmentPanel program={development.program} teamId={selectedDriver.teamId}
-            drivers={Object.values(roster).filter(d => d.teamId === selectedDriver.teamId)}
-            raceIndex={development.raceIndex} constructorsPosition={development.constructorsPosition}
-            onStart={development.onStart} onInstall={development.onInstall} costs={development.costs} />
+          <Suspense fallback={<p className={styles.sedeLoading}>Cargando…</p>}>
+            <CarWorkshop teamId={selectedDriver.teamId} drivers={Object.values(roster).filter(d => d.teamId === selectedDriver.teamId)}
+              accent={TEAMS[selectedDriver.teamId]?.accentColor}
+              setup={setup ? { setups: setup.setups, onChange: setup.onChange } : undefined}
+              development={development ? { program: development.program, raceIndex: development.raceIndex, constructorsPosition: development.constructorsPosition,
+                onStart: development.onStart, onInstall: development.onInstall, costs: development.costs } : undefined}
+              components={components ? { state: components, onFitNew: onFitComponent, onUndo: onUndoComponent, costOf: componentCostOf, onRefit: onRefitComponent } : undefined} />
+          </Suspense>
         </section>
       )}
 
-      {section === 'coche' && components && (
-        <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Componentes de la unidad de potencia</span>
-          </h2>
-          <ComponentsPanel state={components} drivers={Object.values(roster).filter(d => d.teamId === selectedDriver.teamId)}
-            onFitNew={onFitComponent} onUndo={onUndoComponent} costOf={componentCostOf} onRefit={onRefitComponent} />
-        </section>
-      )}
-
-      {/* [UX9] El reglaje es del coche: pasa de «Correr» a la pestaña Coche. */}
-      {section === 'coche' && setup && (
-        <section className={styles.sectionBlock}>
-          <h2 className={styles.sectionHeading}>
-            <span>Reglaje</span>
-          </h2>
-          <SetupPanel drivers={Object.values(roster).filter(d => d.teamId === selectedDriver.teamId)} setups={setup.setups} onChange={setup.onChange} />
-        </section>
-      )}
-
-      <div className={styles.mainLayout3Col} style={hub ? { display: 'none' } : undefined}>
+      {/* [PW2] Con paddock, la vista antigua no se monta. Oculta con display: none seguía bajando el coche 3D de la ficha
+          y dibujándolo en cada fotograma sin verse. */}
+      {!hub && (
+      <div className={styles.mainLayout3Col}>
         <div className={styles.leftColumn}>
           <div className={styles.tabButtonsRow}>
             <button 
@@ -1296,6 +1359,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 };

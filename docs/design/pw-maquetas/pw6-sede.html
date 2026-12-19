@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW6 · sede y dinero</title>
+<!-- [PW6, maqueta del 10/12/2026] La sede es un plano isométrico de la fábrica (aquí, dibujo provisional hecho con código; el
+     definitivo se dibuja en VectorCraft): un edificio por instalación, con un tamaño por nivel. Tocar un edificio abre su ficha
+     con lo que cambia al ampliarlo. ?e=obra: justo después de pulsar «Ampliar», grúa, andamios y el saldo que baja contando.
+     ?e=dinero: saldo vivo, movimientos de la ronda con la previsión y el gráfico del saldo de la temporada. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .saldo-top { display: grid; justify-items: end; position: relative; }
+  .saldo-top small { font: 700 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); }
+  .saldo-top b { font: 800 30px var(--font-datos); line-height: 1; font-variant-numeric: tabular-nums; }
+  .gasto { position: absolute; right: 0; top: 100%; margin-top: 4px; font: 800 16px var(--font-datos); color: #ff5a4f; background: rgba(255,90,79,.12); border: 1px solid rgba(255,90,79,.5); padding: 1px 8px; animation: sube 1.6s ease-out both; white-space: nowrap; }
+  @keyframes sube { 0% { opacity: 0; transform: translateY(-6px); } 15% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+
+  /* Fábrica */
+  .fabrica { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: calc(100vh - 71px); }
+  .plano { position: relative; overflow: hidden; background: radial-gradient(70% 60% at 50% 45%, #1b1d22, #070708); display: grid; place-items: center; }
+  .plano > svg { width: 100%; height: 100%; }
+  .plano .ayuda { position: absolute; left: 20px; bottom: 16px; display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--text-2); }
+  .et > rect { fill: rgba(5,5,5,.86); stroke: #3d3d3d; }
+  .et text { font-family: 'Barlow Condensed'; font-weight: 800; font-size: 15px; fill: #fff; letter-spacing: .04em; }
+  .et .pip { fill: #333; } .et .pip.on { fill: #e10600; }
+  .et.sel > rect { stroke: #5aa9ff; stroke-width: 2; }
+  .et.obra > rect { stroke: #ffd23f; }
+  .et.obra text.o { fill: #ffd23f; }
+  .anillo { fill: none; stroke: #5aa9ff; stroke-width: 2; stroke-dasharray: 8 6; animation: gira 12s linear infinite; }
+  @keyframes gira { to { stroke-dashoffset: -280; } }
+  .ficha { background: var(--panel); border-left: 1px solid var(--line); padding: 18px 20px; display: grid; align-content: start; gap: 14px; overflow: auto; }
+  .ficha .titular { font-size: 34px; }
+  .nivel { display: flex; align-items: center; gap: 10px; font: 800 16px var(--font-datos); letter-spacing: .08em; }
+  .nivel i { width: 26px; height: 8px; background: #2c2c2c; } .nivel i.on { background: var(--accion); } .nivel i.va { background: repeating-linear-gradient(45deg, #ffd23f 0 4px, #6b5a12 4px 8px); }
+  .efecto { font-size: 16px; color: var(--text-2); line-height: 1.4; }
+  .ficha h3 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); }
+  .cambio { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); }
+  .cambio span { font-size: 15px; color: var(--text-2); }
+  .cambio b { font: 800 18px var(--font-datos); white-space: nowrap; }
+  .cambio b .de { color: var(--text-3); font-weight: 700; }
+  .cambio b.bien { color: var(--positivo); } .cambio b.mal { color: var(--negativo); }
+  .costes { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
+  .costes div { padding: 8px 10px; display: grid; gap: 2px; } .costes div + div { border-left: 1px solid var(--line); }
+  .costes small { font: 700 14px var(--font-datos); letter-spacing: .1em; color: var(--text-3); }
+  .costes b { font: 800 20px var(--font-datos); }
+  .ficha .primary { width: 100%; }
+  .regla { display: flex; gap: 8px; font-size: 14px; color: var(--text-3); line-height: 1.35; }
+  .otras { display: grid; gap: 6px; }
+  .otras button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; background: var(--panel-2); border: 1px solid var(--line); font: 700 16px var(--font-datos); letter-spacing: .03em; text-align: left; }
+  .otras button span { flex: 1; } .otras button b { color: var(--text-2); }
+  .progreso { height: 10px; background: #262626; position: relative; overflow: hidden; }
+  .progreso::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: repeating-linear-gradient(45deg, #ffd23f 0 8px, #c9a516 8px 16px); animation: avanza 1s linear infinite; background-size: 22.6px 22.6px; }
+  @keyframes avanza { to { background-position: 22.6px 0; } }
+
+  /* Dinero */
+  .dinero { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 16px; padding: 18px 24px; align-items: start; }
+  .card-d { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px 18px; display: grid; gap: 12px; }
+  .card-d h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); display: flex; gap: 10px; align-items: center; }
+  .vivo { display: inline-flex; align-items: center; gap: 6px; color: var(--positivo); letter-spacing: .08em; }
+  .vivo::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--positivo); animation: late 1.4s infinite; }
+  @keyframes late { 50% { opacity: .25; } }
+  .grande { font: 800 92px var(--font-datos); line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .grande small { font-size: 40px; color: var(--text-2); margin-left: 6px; }
+  .delta { display: inline-flex; align-items: center; gap: 8px; font: 800 18px var(--font-datos); color: var(--positivo); }
+  .movs { display: grid; }
+  .mov { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line); animation: entra .4s calc(var(--i) * 90ms + 200ms) both; }
+  .mov .ico { justify-self: center; color: var(--text-2); }
+  .mov span { font-size: 16px; } .mov span small { display: block; font-size: 14px; color: var(--text-3); }
+  .mov b { font: 800 18px var(--font-datos); font-variant-numeric: tabular-nums; }
+  .mov b.mas { color: var(--positivo); } .mov b.menos { color: var(--negativo); }
+  .mov.total { border-bottom: 0; grid-template-columns: 1fr auto; } .mov.total span { font: 800 16px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; }
+  .prev { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #10171f; border: 1px solid #22344a; }
+  .prev b { font: 800 30px var(--font-datos); color: #fff; white-space: nowrap; }
+  .prev span { font-size: 15px; color: #cfe3ff; line-height: 1.35; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .eje { font: 600 14px 'Barlow Condensed'; fill: #8f8f8f; }
+  .chart .lab { font: 700 15px 'Barlow Condensed'; fill: #fff; }
+  .chart .lab2 { font: 600 14px 'Barlow Condensed'; fill: #b5b5b5; }
+  .tip { position: absolute; pointer-events: none; padding: 6px 10px; background: #050505; border: 1px solid var(--line-strong); font: 700 15px var(--font-datos); white-space: nowrap; transform: translate(-50%, -120%); opacity: 0; transition: opacity var(--t-rapido); }
+  .tip small { display: block; color: var(--text-3); font-weight: 600; font-size: 14px; }
+
+  @media (max-width: 767px) {
+    .top { padding: 10px 14px; gap: 10px; flex-wrap: wrap; } .top h1 { font-size: 22px; } .top .seg { order: 3; width: 100%; } .top .seg button { flex: 1; }
+    .saldo-top b { font-size: 24px; }
+    .fabrica { grid-template-columns: 1fr; height: auto; }
+    .plano { height: 340px; }
+    .plano .ayuda { display: none; }
+    .ficha { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
+    .dinero { grid-template-columns: 1fr; padding: 14px; }
+    .grande { font-size: 72px; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+
+<header class="top">
+  <h1>Sede · <em>Escudería Brava</em></h1>
+  <div class="seg" role="tablist"><button class="on" id="tab-f"><svg class="ico"><use href="#Building2"/></svg>Fábrica</button><button id="tab-d"><svg class="ico"><use href="#TrendingUp"/></svg>Dinero</button></div>
+  <span class="spacer"></span>
+  <span class="saldo-top" id="saldo-top"><small>SALDO</small><b id="saldo-num">24,6 M</b></span>
+</header>
+
+<section class="fabrica" id="fabrica">
+  <div class="plano"><svg id="plano" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" aria-label="Plano de la fábrica"></svg>
+    <span class="ayuda"><svg class="ico"><use href="#Hand"/></svg>Toca un edificio para ver su ficha</span></div>
+  <aside class="ficha" id="ficha"></aside>
+</section>
+
+<section class="dinero" id="dinero" hidden>
+  <div style="display:grid;gap:16px">
+    <article class="card-d">
+      <h2>SALDO <span class="vivo">EN VIVO</span></h2>
+      <span class="grande"><span id="grande">24,6</span><small>M</small></span>
+      <span class="delta"><svg class="ico"><use href="#TrendingUp"/></svg>+1,6 M en la ronda 3</span>
+    </article>
+    <article class="card-d">
+      <h2>MOVIMIENTOS DE LA RONDA 3</h2>
+      <div class="movs">
+        <div class="mov" style="--i:0"><svg class="ico"><use href="#Trophy"/></svg><span>Premio de la carrera<small>Valeria Arranz, quinta</small></span><b class="mas">+2,8 M</b></div>
+        <div class="mov" style="--i:1"><svg class="ico"><use href="#Award"/></svg><span>Patrocinio<small>Brisaluz y Cardumen</small></span><b class="mas">+0,4 M</b></div>
+        <div class="mov" style="--i:2"><svg class="ico"><use href="#Users"/></svg><span>Sueldos de los pilotos</span><b class="menos">−0,9 M</b></div>
+        <div class="mov" style="--i:3"><svg class="ico"><use href="#Wrench"/></svg><span>Equipo técnico</span><b class="menos">−0,4 M</b></div>
+        <div class="mov" style="--i:4"><svg class="ico"><use href="#Building2"/></svg><span>Mantenimiento de la sede<small>cuatro instalaciones</small></span><b class="menos">−0,3 M</b></div>
+        <div class="mov total" style="--i:5"><span>Total de la ronda</span><b class="mas">+1,6 M</b></div>
+      </div>
+    </article>
+  </div>
+  <div style="display:grid;gap:16px">
+    <article class="card-d">
+      <h2>SALDO RONDA A RONDA · TEMPORADA 2026</h2>
+      <div class="chart" id="chart"><svg id="grafico" viewBox="0 0 760 300" aria-label="Saldo de cada ronda; la línea discontinua es la previsión"></svg><div class="tip" id="tip"></div></div>
+    </article>
+    <div class="prev"><svg class="ico l" style="color:#5aa9ff"><use href="#Target"/></svg><b>31,2 M</b><span>Previsión a fin de temporada, sin obras nuevas y con premios como los de ahora (+0,3 M por ronda de media).</span></div>
+  </div>
+</section>
+
+<span class="mk-tag" id="tag">Maqueta · PW6 · fábrica</span>
+<script>
+  const estado = new URLSearchParams(location.search).get('e');
+  const obra = estado === 'obra';
+  const fmt = v => v.toFixed(1).replace('.', ',');
+
+  // ── Plano isométrico ──
+  const O = [500, 60];
+  const iso = (x, y, z = 0) => [O[0] + (x - y) * 0.866, O[1] + (x + y) * 0.5 - z];
+  const P = (...pts) => pts.map(p => iso(...p).map(n => n.toFixed(1)).join(',')).join(' ');
+  const poly = (pts, fill, extra = '') => `<polygon points="${pts}" fill="${fill}" ${extra}/>`;
+  const GRIS = { t: '#4a505a', l: '#2c3038', r: '#20232a' };
+  function caja(x, y, w, d, h, c = GRIS, z0 = 0) {
+    return poly(P([x, y + d, z0], [x + w, y + d, z0], [x + w, y + d, z0 + h], [x, y + d, z0 + h]), c.l)
+      + poly(P([x + w, y, z0], [x + w, y + d, z0], [x + w, y + d, z0 + h], [x + w, y, z0 + h]), c.r)
+      + poly(P([x, y, z0 + h], [x + w, y, z0 + h], [x + w, y + d, z0 + h], [x, y + d, z0 + h]), c.t);
+  }
+  const ventanas = (x, y, w, d, z1, z2) =>
+    poly(P([x + 10, y + d, z1], [x + w - 10, y + d, z1], [x + w - 10, y + d, z2], [x + 10, y + d, z2]), 'rgba(90,169,255,.38)')
+    + poly(P([x + w, y + 8, z1], [x + w, y + d - 8, z1], [x + w, y + d - 8, z2], [x + w, y + 8, z2]), 'rgba(90,169,255,.24)');
+  const franja = (x, y, w, d, h) =>
+    poly(P([x, y + d, h - 5], [x + w, y + d, h - 5], [x + w, y + d, h], [x, y + d, h]), '#d7263d')
+    + poly(P([x + w, y, h - 5], [x + w, y + d, h - 5], [x + w, y + d, h], [x + w, y, h]), '#a51b2e');
+  const circulo = (cx, cy, cz, r, plano) => Array.from({ length: 36 }, (_, i) => {
+    const t = i / 36 * Math.PI * 2;
+    return plano === 'x' ? iso(cx, cy + r * Math.cos(t), cz + r * Math.sin(t)) : iso(cx + r * Math.cos(t), cy + r * Math.sin(t), cz);
+  }).map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+
+  // Tamaño de cada edificio según su nivel (1 a 5).
+  const NIV = { tunel: 3, simulador: 2, produccion: 2, banco: 1 };
+  const B = {
+    tunel: L => ({ x: 50, y: 60, w: 150 + 22 * L, d: 66 + 6 * L, h: 30 + 9 * L }),
+    simulador: L => ({ x: 340, y: 70, w: 84 + 12 * L, d: 84 + 12 * L, h: 30 + 10 * L }),
+    produccion: L => ({ x: 50, y: 330, w: 150 + 20 * L, d: 104 + 8 * L, h: 26 + 7 * L }),
+    banco: L => ({ x: 350, y: 340, w: 92 + 16 * L, d: 84 + 12 * L, h: 28 + 9 * L }),
+  };
+  function tunel(b) {
+    const { x, y, w, d, h } = b, r = Math.min(d, h) * 0.42, cy = y + d / 2, cz = h * 0.52;
+    let s = caja(x, y, w, d, h) + ventanas(x, y, w, d, h * 0.35, h * 0.62) + franja(x, y, w, d, h);
+    s += poly(circulo(x + w + 0.5, cy, cz, r + 6, 'x'), '#5c6470') + poly(circulo(x + w + 1, cy, cz, r, 'x'), '#0d0f12');
+    for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2, [a, b2] = iso(x + w + 1, cy, cz), [c, e] = iso(x + w + 1, cy + r * .9 * Math.cos(t), cz + r * .9 * Math.sin(t)); s += `<line x1="${a}" y1="${b2}" x2="${c}" y2="${e}" stroke="#7d8794" stroke-width="3"/>`; }
+    return s + caja(x + 20, y + 10, w * 0.55, 18, 14, { t: '#5a616c', l: '#363b44', r: '#2a2e35' }, h);
+  }
+  function simulador(b) {
+    const { x, y, w, d, h } = b, R = w * 0.3, [cx, cy] = iso(x + w / 2, y + d / 2, h), rx = R * 1.2247, ry = R * 0.7071;
+    return caja(x, y, w, d, h) + ventanas(x, y, w, d, h * 0.4, h * 0.7) + franja(x, y, w, d, h)
+      + `<path d="M${cx - rx} ${cy} A${rx} ${rx} 0 0 1 ${cx + rx} ${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z" fill="url(#cupula)"/>`
+      + `<path d="M${cx - rx * .15} ${cy - rx * .98} L${cx + rx * .15} ${cy - rx * .98} L${cx + rx * .12} ${cy + ry * .2} L${cx - rx * .12} ${cy + ry * .2} Z" fill="rgba(0,0,0,.35)"/>`;
+  }
+  function produccion(b) {
+    const { x, y, w, d, h } = b, n = 4, a = w / n, t = 18;
+    let s = caja(x, y, w, d, h) + ventanas(x, y, w, d, h * 0.3, h * 0.6) + franja(x, y, w, d, h);
+    for (let i = 0; i < n; i++) {
+      const x0 = x + i * a;
+      s += poly(P([x0, y, h], [x0 + a, y, h + t], [x0 + a, y + d, h + t], [x0, y + d, h]), '#555c67')
+        + poly(P([x0 + a, y, h], [x0 + a, y, h + t], [x0 + a, y + d, h + t], [x0 + a, y + d, h]), 'rgba(90,169,255,.5)')
+        + poly(P([x0, y + d, h], [x0 + a, y + d, h + t], [x0 + a, y + d, h]), '#30353d');
+    }
+    return s;
+  }
+  function banco(b) {
+    const { x, y, w, d, h } = b;
+    return caja(x, y, w, d, h) + ventanas(x, y, w, d, h * 0.45, h * 0.68) + franja(x, y, w, d, h)
+      + caja(x + w - 26, y + 10, 16, 16, 44, { t: '#6b727d', l: '#3b4049', r: '#2d3138' }, h)
+      + caja(x + 14, y + 14, 34, 22, 10, { t: '#5a616c', l: '#363b44', r: '#2a2e35' }, h);
+  }
+  const DIBUJO = { tunel, simulador, produccion, banco };
+  const NOMBRE = { tunel: 'TÚNEL DE VIENTO', simulador: 'SIMULADOR', produccion: 'PRODUCCIÓN', banco: 'BANCO DE FIABILIDAD' };
+  const movil = innerWidth < 768;
+  function etiqueta(id, b, extra = 0) {
+    const L = NIV[id], [ax, ay] = iso(b.x + b.w / 2, b.y + b.d / 2, b.h + extra), y = ay - 46;
+    const sel = id === 'banco', enObra = obra && sel;
+    if (movil) {
+      const cy = ay - 60, col = enObra ? '#ffd23f' : sel ? '#5aa9ff' : '#777';
+      return `<line x1="${ax}" y1="${ay - 6}" x2="${ax}" y2="${cy + 40}" stroke="${col}" stroke-width="4"/><circle cx="${ax}" cy="${cy}" r="42" fill="#050505" stroke="${col}" stroke-width="5"/>
+        <text x="${ax}" y="${cy + (enObra ? 12 : 16)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="${enObra ? 34 : 46}" fill="${enObra ? '#ffd23f' : '#fff'}">${enObra ? '1→2' : L}</text>`;
+    }
+    const txt = enObra ? `${NOMBRE[id]} · OBRA` : NOMBRE[id];
+    const W = Math.max(txt.length * 8.2 + 24, 150);
+    const pips = Array.from({ length: 5 }, (_, i) => `<rect class="pip${i < L ? ' on' : ''}" x="${-W / 2 + 12 + i * 16}" y="${y + 6}" width="12" height="5"/>`).join('');
+    return `<line x1="${ax}" y1="${ay - 6}" x2="${ax}" y2="${y + 20}" stroke="${enObra ? '#ffd23f' : sel ? '#5aa9ff' : '#555'}" stroke-width="1.5"/>
+      <g class="et${sel ? ' sel' : ''}${enObra ? ' obra' : ''}"><rect x="${ax - W / 2}" y="${y - 22}" width="${W}" height="42"/>
+      <text x="${ax - W / 2 + 12}" y="${y - 4}" class="${enObra ? 'o' : ''}">${txt}</text><g transform="translate(${ax},0)">${pips}</g>
+      <text x="${ax + W / 2 - 12}" y="${y + 13}" text-anchor="end" style="font-size:14px;fill:#b5b5b5">${enObra ? 'N1 → N2 · 2 rondas' : 'NIVEL ' + L}</text></g>`;
+  }
+  function andamios(b) {
+    const { x, y, w, d, h } = b; let s = '';
+    for (let xi = x; xi <= x + w + .1; xi += w / 6) { const [a1, b1] = iso(xi, y + d + 6, 0), [a2, b2] = iso(xi, y + d + 6, h + 8); s += `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}"/>`; }
+    for (let yi = y; yi <= y + d + .1; yi += d / 5) { const [a1, b1] = iso(x + w + 6, yi, 0), [a2, b2] = iso(x + w + 6, yi, h + 8); s += `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}"/>`; }
+    for (let z = 10; z <= h + 8; z += 12) { const [a1, b1] = iso(x, y + d + 6, z), [a2, b2] = iso(x + w + 6, y + d + 6, z), [a3, b3] = iso(x + w + 6, y, z); s += `<polyline points="${a1},${b1} ${a2},${b2} ${a3},${b3}" fill="none"/>`; }
+    return `<g stroke="#c9a516" stroke-width="1.4" opacity=".9">${s}</g>`;
+  }
+  function grua(b) {
+    const mx = b.x + b.w + 40, my = b.y + b.d * 0.5, top = b.h + 120;
+    const [x0, y0] = iso(mx, my, 0), [x1, y1] = iso(mx, my, top), [jx, jy] = iso(b.x - 30, my, top + 2), [cx2, cy2] = iso(mx + 46, my, top);
+    const [hx, hy] = iso(b.x + b.w * 0.42, my, top + 1), [kx, ky] = iso(b.x + b.w * 0.42, my, b.h + 30);
+    let lat = ''; for (let z = 0; z < top; z += 14) { const [a, c] = iso(mx, my, z), [a2, c2] = iso(mx, my, z + 14); lat += `<line x1="${a - 5}" y1="${c}" x2="${a2 + 5}" y2="${c2}"/>`; }
+    return `<g stroke="#ffd23f" stroke-width="3" stroke-linecap="square" fill="none">
+      <line x1="${x0 - 5}" y1="${y0}" x2="${x1 - 5}" y2="${y1}"/><line x1="${x0 + 5}" y1="${y0}" x2="${x1 + 5}" y2="${y1}"/>
+      <g stroke-width="1.4">${lat}</g>
+      <line x1="${cx2}" y1="${cy2}" x2="${jx}" y2="${jy}"/><line x1="${x1}" y1="${y1 - 24}" x2="${jx}" y2="${jy}" stroke-width="1.4"/><line x1="${x1}" y1="${y1 - 24}" x2="${cx2}" y2="${cy2}" stroke-width="1.4"/>
+      <line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y1 - 24}"/></g>
+      ${caja(mx + 30, my - 8, 18, 16, 10, { t: '#9aa3ad', l: '#5c6470', r: '#454c56' }, top - 12)}
+      <line x1="${hx}" y1="${hy}" x2="${kx}" y2="${ky}" stroke="#ddd" stroke-width="1.2"/>
+      ${caja(b.x + b.w * 0.42 - 12, my - 8, 24, 16, 10, { t: '#d7263d', l: '#8f1424', r: '#6d0f1c' }, b.h + 20)}`;
+  }
+  function fantasma(b) { // contorno del tamaño que tendrá al nivel 2
+    const { x, y, w, d, h } = b, e = 'fill="none" stroke="#ffd23f" stroke-width="1.6" stroke-dasharray="6 5" opacity=".85"';
+    return `<polygon points="${P([x, y, h], [x + w, y, h], [x + w, y + d, h], [x, y + d, h])}" ${e}/>
+      <polyline points="${P([x, y + d, 0], [x + w, y + d, 0], [x + w, y, 0])}" ${e}/>
+      <polyline points="${P([x, y + d, 0], [x, y + d, h])}" ${e}/><polyline points="${P([x + w, y + d, 0], [x + w, y + d, h])}" ${e}/><polyline points="${P([x + w, y, 0], [x + w, y, h])}" ${e}/>`;
+  }
+
+  function plano() {
+    const W = 600, D = 600;
+    let s = `<defs><radialGradient id="cupula" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#9aa3ad"/><stop offset="1" stop-color="#3a4048"/></radialGradient>
+      <filter id="brillo" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#5aa9ff" flood-opacity=".95"/></filter></defs>`;
+    s += poly(P([0, 0, 0], [W, 0, 0], [W, D, 0], [0, D, 0]), '#16181c', 'stroke="#2a2d33" stroke-width="2"');
+    s += poly(P([0, 600, 0], [600, 600, 0], [600, 600, -16], [0, 600, -16]), '#0d0e10') + poly(P([600, 0, 0], [600, 600, 0], [600, 600, -16], [600, 0, -16]), '#09090b');
+    s += poly(P([0, 290, 0], [W, 290, 0], [W, 316, 0], [0, 316, 0]), '#24272d') + poly(P([300, 0, 0], [326, 0, 0], [326, D, 0], [300, D, 0]), '#24272d');
+    for (let i = 10; i < W; i += 40) s += poly(P([i, 301, 0], [i + 18, 301, 0], [i + 18, 305, 0], [i, 305, 0]), '#5b5f66');
+    const orden = ['tunel', 'produccion', 'simulador', 'banco'];
+    let etiquetas = '';
+    for (const id of orden) {
+      const b = B[id](NIV[id]);
+      if (id === 'banco') {
+        s += `<polygon class="anillo" points="${circulo(b.x + b.w / 2, b.y + b.d / 2, 0, Math.max(b.w, b.d) * 0.82)}"/>`;
+        if (obra) s += fantasma(B.banco(2));
+        s += `<g filter="url(#brillo)">${DIBUJO[id](b)}</g>`;
+        if (obra) s += andamios(b) + grua(b);
+      } else s += DIBUJO[id](b);
+      etiquetas += etiqueta(id, b, id === 'simulador' ? b.w * 0.36 : id === 'produccion' ? 18 : id === 'tunel' ? 14 : 44);
+    }
+    document.getElementById('plano').innerHTML = s + etiquetas;
+  }
+  plano();
+
+  // ── Ficha ──
+  const otras = `<div class="otras">
+      <button><svg class="ico"><use href="#Wind"/></svg><span>Túnel de viento</span><b>Nivel 3</b><svg class="ico"><use href="#ChevronRight"/></svg></button>
+      <button><svg class="ico"><use href="#Monitor"/></svg><span>Simulador</span><b>Nivel 2</b><svg class="ico"><use href="#ChevronRight"/></svg></button>
+      <button><svg class="ico"><use href="#Wrench"/></svg><span>Producción</span><b>Nivel 2</b><svg class="ico"><use href="#ChevronRight"/></svg></button></div>`;
+  document.getElementById('ficha').innerHTML = obra ? `
+    <span class="kicker" style="color:#ffd23f">Obra en marcha</span>
+    <span class="titular">Banco de fiabilidad</span>
+    <span class="nivel">NIVEL 1 → 2 <i class="on"></i><i class="va"></i><i></i><i></i><i></i></span>
+    <div class="progreso" style="--p:8%"></div>
+    <div class="cambio"><span>Acaba en</span><b>2 rondas</b><span>Pagado</span><b class="mal">−3,0 M</b></div>
+    <h3>CUANDO ACABE</h3>
+    <div class="cambio"><span>Riesgo de avería por desgaste</span><b class="bien"><span class="de">100 % →</span> 80 %</b><span>Mantenimiento por ronda</span><b class="mal"><span class="de">0,04 →</span> 0,08 M</b><span>El edificio</span><b>crece un tamaño</b></div>
+    <p class="regla"><svg class="ico s"><use href="#Hourglass"/></svg>Solo una obra a la vez: las demás instalaciones esperan a que acabe esta.</p>${otras}`
+  : `
+    <span class="kicker">Instalación</span>
+    <span class="titular">Banco de fiabilidad</span>
+    <span class="nivel">NIVEL 1 DE 5 <i class="on"></i><i></i><i></i><i></i><i></i></span>
+    <p class="efecto">Menos riesgo de avería por desgaste de los componentes.</p>
+    <h3>SI LO AMPLÍAS A NIVEL 2</h3>
+    <div class="cambio"><span>Riesgo de avería por desgaste</span><b class="bien"><span class="de">100 % →</span> 80 %</b><span>Mantenimiento por ronda</span><b class="mal"><span class="de">0,04 →</span> 0,08 M</b><span>El edificio</span><b>crece un tamaño</b></div>
+    <div class="costes"><div><small>COSTE</small><b>3,0 M</b></div><div><small>OBRA</small><b>2 rondas</b></div><div><small>SALDO DESPUÉS</small><b>21,6 M</b></div></div>
+    <button class="primary"><svg class="ico"><use href="#Building2"/></svg>Ampliar a nivel 2</button>
+    <p class="regla"><svg class="ico s"><use href="#Info"/></svg>Solo una obra a la vez. Mientras dura, verás la grúa y los andamios en el plano.</p>${otras}`;
+
+  // ── Saldo que cuenta ──
+  function cuenta(el, de, a, ms, suf = '') {
+    const t0 = performance.now();
+    const paso = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(de + (a - de) * e) + suf; if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso); setTimeout(() => { el.textContent = fmt(a) + suf; }, ms + 100);
+  }
+  if (obra) {
+    cuenta(document.getElementById('saldo-num'), 24.6, 21.6, 1200, ' M');
+    document.getElementById('saldo-top').insertAdjacentHTML('beforeend', '<span class="gasto">−3,0 M · obra</span>');
+    document.getElementById('tag').textContent = 'Maqueta · PW6 · obra en marcha';
+  }
+
+  // ── Dinero ──
+  if (estado === 'dinero') {
+    document.getElementById('fabrica').hidden = true; document.getElementById('dinero').hidden = false;
+    document.getElementById('tab-f').classList.remove('on'); document.getElementById('tab-d').classList.add('on');
+    document.getElementById('saldo-top').style.visibility = 'hidden';
+    document.getElementById('tag').textContent = 'Maqueta · PW6 · dinero';
+    cuenta(document.getElementById('grande'), 23.0, 24.6, 1200);
+    const REAL = [26.0, 21.9, 23.0, 24.6], FIN = 31.2, HOY = 3;
+    const VW = movil ? 340 : 760, L0 = movil ? 46 : 60, R0 = VW - 18;
+    const X = r => L0 + r * ((R0 - L0) / 24), Y = v => 262 - (v - 15) * (240 / 20);
+    document.getElementById('grafico').setAttribute('viewBox', `0 0 ${VW} 300`);
+    const valor = r => r <= HOY ? REAL[r] : REAL[HOY] + (FIN - REAL[HOY]) * (r - HOY) / (24 - HOY);
+    let g = '';
+    for (const v of [15, 20, 25, 30, 35]) g += `<line x1="${L0}" x2="${R0}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262626"/><text class="eje" x="${L0 - 8}" y="${Y(v) + 5}" text-anchor="end">${v} M</text>`;
+    for (const r of (movil ? [1, 12, 24] : [1, 6, 12, 18, 24])) g += `<text class="eje" x="${X(r)}" y="290" text-anchor="middle">R${r}</text>`;
+    g += `<path d="M${X(HOY)} ${Y(REAL[HOY])} L${X(24)} ${Y(FIN)}" fill="none" stroke="#5aa9ff" stroke-width="2" stroke-dasharray="7 6" opacity=".8"/>`;
+    g += `<path d="${REAL.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(' ')}" fill="none" stroke="#5aa9ff" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const marca = (r, v, color, l1, l2, dx, anchor) => `<circle cx="${X(r)}" cy="${Y(v)}" r="6" fill="${color}" stroke="#101010" stroke-width="2"/>
+      <text class="lab" x="${X(r) + dx}" y="${Y(v) + 26}" text-anchor="${anchor}">${l1}</text><text class="lab2" x="${X(r) + dx}" y="${Y(v) + 44}" text-anchor="${anchor}">${l2}</text>`;
+    g += marca(1, 21.9, '#ff5a4f', '−4,5 M', 'Obra del túnel', -4, 'start');
+    g += marca(3, 24.6, '#57d9a3', '+2,8 M', 'Premio, quinta', 10, 'start');
+    g += `<circle cx="${X(24)}" cy="${Y(FIN)}" r="5" fill="#101010" stroke="#5aa9ff" stroke-width="2"/><text class="lab" x="${X(24)}" y="${Y(FIN) - 14}" text-anchor="end">31,2 M · previsión</text>`;
+    g += `<line id="cruz" x1="0" x2="0" y1="20" y2="262" stroke="#8f8f8f" stroke-dasharray="3 3" opacity="0"/><circle id="punto" r="5" fill="#fff" opacity="0"/>`;
+    g += `<rect x="${L0}" y="10" width="${R0 - L0}" height="256" fill="transparent" id="zona"/>`;
+    const svg = document.getElementById('grafico'); svg.innerHTML = g;
+    const tip = document.getElementById('tip'), cruz = document.getElementById('cruz'), punto = document.getElementById('punto');
+    svg.addEventListener('mousemove', ev => {
+      const box = svg.getBoundingClientRect(), sx = (ev.clientX - box.left) * VW / box.width;
+      const r = Math.max(0, Math.min(24, Math.round((sx - L0) / ((R0 - L0) / 24)))), v = valor(r);
+      cruz.setAttribute('x1', X(r)); cruz.setAttribute('x2', X(r)); cruz.setAttribute('opacity', 1);
+      punto.setAttribute('cx', X(r)); punto.setAttribute('cy', Y(v)); punto.setAttribute('opacity', 1);
+      tip.innerHTML = `${fmt(v)} M<small>Ronda ${r}${r > HOY ? ' · previsión' : ''}</small>`;
+      tip.style.left = (X(r) * box.width / VW) + 'px'; tip.style.top = (Y(v) * box.height / 300) + 'px'; tip.style.opacity = 1;
+    });
+    svg.addEventListener('mouseleave', () => { tip.style.opacity = 0; cruz.setAttribute('opacity', 0); punto.setAttribute('opacity', 0); });
+  }
+</script>
+</body>
+</html>

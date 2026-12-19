@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB1 · maqueta de las nubes en el cielo</title>
+<!-- [NB1, 17/12/2026] Maqueta de las nubes volumétricas: capturas de la escena real de la carrera con el prototipo
+     (scratch/nb1-nubes.ts, montado por scratch/nb1-arnes.html), antes y después, en escritorio y móvil; el ajuste
+     «Nubes» con su bajada sola; y el contrato de tests propuesto. Nada de esto es código del juego todavía. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 48px; }
+  header { display: grid; gap: 8px; margin-bottom: 26px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p, section > p, .nota { max-width: 980px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  section { margin-top: 34px; display: grid; gap: 14px; }
+  h2 { font: 800 28px var(--font-titular); text-transform: uppercase; display: flex; gap: 12px; align-items: baseline; }
+  h2 b { color: var(--accion); }
+  .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); display: grid; }
+  figure img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; display: block; }
+  figcaption { padding: 10px 14px 12px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  figcaption b { color: var(--text); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+  figcaption b.antes { color: var(--text-3); }
+  figcaption b.despues { color: var(--positivo); }
+  .moviles { display: grid; grid-template-columns: repeat(3, 390px); gap: 14px; }
+  .lista { display: grid; gap: 8px; max-width: 980px; color: var(--text-2); font-size: 16px; line-height: 1.45; padding-left: 20px; }
+  .lista strong { color: var(--text); }
+
+  /* Ajuste «Nubes»: cada opción con su color, su icono y su texto; el resaltado se desliza. */
+  .ajuste { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 18px 20px; display: grid; gap: 14px; max-width: 720px; }
+  .ajuste .fila { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .ajuste .nombre { font: 800 22px var(--font-titular); text-transform: uppercase; }
+  .sel { position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-strong); background: #0b0b0b; }
+  .sel .marca { position: absolute; top: 0; bottom: 0; width: calc(100% / 3); background: color-mix(in srgb, var(--c) 18%, transparent);
+    box-shadow: inset 0 -3px 0 var(--c); transition: transform 220ms cubic-bezier(.2,.8,.2,1), background 220ms, box-shadow 220ms; }
+  .sel button { position: relative; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none;
+    font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); cursor: pointer; }
+  .sel button .ico { width: 18px; height: 18px; stroke: var(--c); fill: none; stroke-width: 2; }
+  .sel button.on { color: #fff; }
+  .sel button + button { border-left: 1px solid var(--line); }
+  .explica { color: var(--text-2); font-size: 15px; line-height: 1.4; min-height: 42px; }
+  .aviso { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--panel-2); border-left: 3px solid #57d9a3; color: var(--text-2); font-size: 15px; }
+  .aviso .ico { width: 18px; height: 18px; stroke: #57d9a3; fill: none; stroke-width: 2; flex-shrink: 0; }
+
+  table { border-collapse: collapse; max-width: 1100px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); line-height: 1.4; }
+  th { font: 700 13px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+  td:first-child { font: 700 15px var(--font-datos); color: var(--accion); white-space: nowrap; }
+  td { color: var(--text-2); }
+  @media (max-width: 900px) {
+    body { padding: 16px 14px 30px; } header .titular { font-size: 36px; }
+    .par { grid-template-columns: 1fr; } .moviles { grid-template-columns: 1fr; }
+    .sel button { padding: 0 10px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<header>
+  <span class="kicker">NB1 · fuera de sprint · maqueta del 17/12/2026</span>
+  <span class="titular">Nubes en el <em>cielo</em></span>
+  <p>Todas las capturas salen de la escena 3D real de la carrera, en el navegador, con un prototipo que cambia la cúpula del cielo por nubes volumétricas calculadas en 3D. El ruido de las nubes se genera al cargar (no se baja ninguna textura). De SunshineClouds2 (licencia MIT) solo se toman las ideas: ruido de Perlin y Worley con degradado de altura, luz del sol con absorción y bordes iluminados. A la izquierda, el cielo de hoy; a la derecha, con las nubes.</p>
+</header>
+
+<section>
+  <h2><b>1</b> De día, según el circuito</h2>
+  <p>Cada circuito tiene su cielo típico, que cambia con la hora y con la semilla de la carrera. En Barcelona salen pocos cúmulos; en Spa, bastantes más. Las nubes se mueven despacio, con el viento de la carrera.</p>
+  <div class="par">
+    <figure><img src="nb1-dia-antes-escritorio.png" alt="Barcelona a las 15:00 con el cielo de hoy"><figcaption><b class="antes">Hoy</b>Barcelona, 15:00, en seco: el cielo sale limpio.</figcaption></figure>
+    <figure><img src="nb1-dia-escritorio.png" alt="Barcelona a las 15:00 con nubes"><figcaption><b class="despues">Con nubes</b>Barcelona, pocas nubes (cobertura 35 %).</figcaption></figure>
+  </div>
+  <div class="par">
+    <figure><img src="nb1-spa-escritorio.png" alt="Spa con más nubes"><figcaption><b class="despues">Con nubes</b>Spa, en seco pero más nublado (cobertura 60 %).</figcaption></figure>
+    <figure><img src="nb1-sombras-escritorio.png" alt="Vista general de Barcelona con sombras de nubes"><figcaption><b class="despues">Sombras</b>Vista general de Barcelona: manchas de sombra suaves que cruzan la hierba y el circuito con el viento.</figcaption></figure>
+  </div>
+  <p class="nota">Cuando una nube pasa por delante del sol, la luz de la escena baja (hasta un 75 % con las nubes de lluvia). Es solo imagen: la temperatura del asfalto y el resto del motor no cambian.</p>
+</section>
+
+<section>
+  <h2><b>2</b> Atardecer y noche</h2>
+  <p>Al atardecer, las nubes se tiñen de naranja por el lado del sol y quedan más frías por el otro. De noche son oscuras por arriba y las iluminan desde abajo los focos y la ciudad; las estrellas se ven entre ellas, no a través. En estas cuatro tomas la cámara de persecución mira unos metros más arriba para que se vea el cielo.</p>
+  <div class="par">
+    <figure><img src="nb1-atardecer-antes-escritorio.png" alt="Zandvoort al atardecer con el cielo de hoy"><figcaption><b class="antes">Hoy</b>Zandvoort, 16:30, sol bajo.</figcaption></figure>
+    <figure><img src="nb1-atardecer-escritorio.png" alt="Zandvoort al atardecer con nubes"><figcaption><b class="despues">Con nubes</b>Zandvoort: nubes teñidas por el sol bajo.</figcaption></figure>
+  </div>
+  <div class="par">
+    <figure><img src="nb1-noche-antes-escritorio.png" alt="Las Vegas de noche con el cielo de hoy"><figcaption><b class="antes">Hoy</b>Las Vegas, 22:00, con focos.</figcaption></figure>
+    <figure><img src="nb1-noche-escritorio.png" alt="Las Vegas de noche con nubes"><figcaption><b class="despues">Con nubes</b>Las Vegas: nubes iluminadas desde abajo, con estrellas entre ellas.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> Con lluvia</h2>
+  <p>Son las mismas nubes, pero más bajas, densas y oscuras. Llegan y se van con el frente de lluvia del clima, y tapan el sol.</p>
+  <div class="par">
+    <figure><img src="nb1-lluvia-antes-escritorio.png" alt="Spa con lluvia y el cielo de hoy"><figcaption><b class="antes">Hoy</b>Spa con lluvia (6 mm/h): el cielo es un gris plano.</figcaption></figure>
+    <figure><img src="nb1-lluvia-escritorio.png" alt="Spa con lluvia y nubes de lluvia"><figcaption><b class="despues">Con nubes</b>Spa: base de nube baja y oscura, y luz del sol al 25 %.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>4</b> En el móvil</h2>
+  <p>Así se ve la carrera en un móvil de 390 px de ancho, con la misma escena. La última toma usa la calidad «bajas», con la mitad de muestras por rayo.</p>
+  <div class="moviles">
+    <figure><img src="nb1-dia-antes-movil.png" alt="Móvil, Barcelona, cielo de hoy"><figcaption><b class="antes">Hoy</b>Barcelona.</figcaption></figure>
+    <figure><img src="nb1-dia-movil.png" alt="Móvil, Barcelona con nubes"><figcaption><b class="despues">Altas</b>Barcelona.</figcaption></figure>
+    <figure><img src="nb1-dia-bajas-movil.png" alt="Móvil, Barcelona con nubes en calidad baja"><figcaption><b class="despues">Bajas</b>Barcelona, la mitad de muestras.</figcaption></figure>
+    <figure><img src="nb1-atardecer-movil.png" alt="Móvil, Zandvoort al atardecer"><figcaption><b class="despues">Altas</b>Zandvoort al atardecer.</figcaption></figure>
+    <figure><img src="nb1-noche-movil.png" alt="Móvil, Las Vegas de noche"><figcaption><b class="despues">Altas</b>Las Vegas de noche.</figcaption></figure>
+    <figure><img src="nb1-lluvia-movil.png" alt="Móvil, Spa con lluvia"><figcaption><b class="despues">Altas</b>Spa con lluvia.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>5</b> El ajuste «Nubes»</h2>
+  <p>Está en Ajustes, con los gráficos. Por defecto el juego elige según el aparato: «altas» en el ordenador y «bajas» en el móvil. Si los fotogramas caen, baja solo a «sencillas», que es la cúpula de hoy, y lo avisa una vez.</p>
+  <div class="ajuste">
+    <div class="fila">
+      <span class="nombre">Nubes</span>
+      <div class="sel" role="radiogroup" aria-label="Nubes">
+        <span class="marca"></span>
+        <button role="radio" data-c="#b18cff" data-t="Nubes en 3D con todo el detalle: se calculan a media resolución y con su luz y sus sombras." class="on" aria-checked="true"><svg class="ico"><use href="#Sparkles"/></svg>Altas</button>
+        <button role="radio" data-c="#5aa9ff" data-t="Las mismas nubes con la mitad de muestras y sin sombras en el suelo: para móviles y ordenadores flojos." aria-checked="false"><svg class="ico"><use href="#Layers"/></svg>Bajas</button>
+        <button role="radio" data-c="#57d9a3" data-t="La cúpula de hoy, con nubes planas: lo más ligero. Es a la que baja el juego solo si caen los fotogramas." aria-checked="false"><svg class="ico"><use href="#Battery"/></svg>Sencillas</button>
+      </div>
+    </div>
+    <div class="explica"></div>
+    <div class="aviso"><svg class="ico"><use href="#Info"/></svg>Las nubes han bajado a «sencillas» para que la carrera siga fluida. Puedes cambiarlo en Ajustes.</div>
+  </div>
+</section>
+
+<section>
+  <h2><b>6</b> Contrato de tests propuesto</h2>
+  <p>Seis tests en el módulo nuevo <code>clouds-nb1</code>, solo para lo que protege funciones críticas: que el motor no cambie, el peso, la bajada sola en aparatos flojos y que no se rompa nada de antes. Del aspecto (atardecer, noche, lluvia) das tú el visto bueno con las capturas.</p>
+  <table>
+    <tr><th>Test</th><th>Qué comprueba</th></tr>
+    <tr><td>NB1.1</td><td>El cielo en seco sale de una función pura (circuito, hora y semilla → cobertura de 0 a 1) para los 24 circuitos. Con la misma entrada da lo mismo; cambia con la hora y con la semilla (poco). Los circuitos del desierto salen más despejados que Spa o Silverstone. La nubosidad del clima no cambia: T3.2 (<code>cloudCoverAt(0) === 0</code>) sigue en verde.</td></tr>
+    <tr><td>NB1.2</td><td>Las nubes se desplazan con el viento de la carrera (dirección y velocidad del clima). Las de lluvia siguen al frente del clima: suben cuando llueve y se van cuando pasa, sin saltos de un segundo a otro.</td></tr>
+    <tr><td>NB1.3</td><td>El motor no cambia: la huella de sus ficheros (clima, neumáticos, coche, carrera) es la misma de antes. Que la nube tape el sol solo baja la luz de la escena (<code>RaceScene3D</code>), y la temperatura de pista de VS3 sigue igual.</td></tr>
+    <tr><td>NB1.4</td><td>Ajuste «Nubes: altas / bajas / sencillas» guardado con los gráficos. Por defecto, «altas» en ordenador y «bajas» en móvil. Si el vigilante de calidad baja de nivel, las nubes pasan solas a «sencillas» (la cúpula de hoy, sin cálculo 3D) y sale el aviso una vez. Cada opción tiene su color, su icono y su texto, con iconos del juego apuntados en <code>docs/md28-iconos.md</code>.</td></tr>
+    <tr><td>NB1.5</td><td>Peso: ninguna textura ni fichero nuevo que bajar (el ruido se genera al cargar). El paquete principal sigue en 85 KB (PF8) y las nubes van en el trozo de la escena 3D. El cielo sigue siendo un solo objeto de ambiente (VS2: como mucho 6). Si la instalación pasa de 9.596 KB, te pido subir el límite con la cifra medida.</td></tr>
+    <tr><td>NB1.6</td><td>Capturas de antes y después en escritorio y móvil (día, atardecer, noche, lluvia y sombras) en <code>docs/design/nb1-capturas/</code>. Siguen en la batería VS2, VS3, T3.2, PF4, PF8, MD28, OF1 y los de las luces de noche (LU).</td></tr>
+  </table>
+  <p class="nota">Decisiones que propongo, con mi recomendación: (1) «altas» a media resolución (una cuarta parte de los píxeles), reconstruida a pantalla completa; (2) la cobertura de cada circuito, una tabla hecha a mano según su clima típico; (3) las sombras en el suelo solo de día y solo en «altas». La velocidad no se puede medir en el navegador sin ventana de los tests; la mediré en el juego con la tarjeta gráfica real y te daré la cifra.</p>
+</section>
+
+<script>
+  const sel = document.querySelector('.sel'), marca = sel.querySelector('.marca'), explica = document.querySelector('.explica');
+  const pick = (button, i) => {
+    sel.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === button); b.setAttribute('aria-checked', String(b === button)); });
+    marca.style.transform = `translateX(${i * 100}%)`; marca.style.setProperty('--c', button.dataset.c); explica.textContent = button.dataset.t;
+  };
+  sel.querySelectorAll('button').forEach((b, i) => { b.style.setProperty('--c', b.dataset.c); b.addEventListener('click', () => pick(b, i)); });
+  pick(sel.querySelector('button.on'), 0);
+</script>
+</body>
+</html>

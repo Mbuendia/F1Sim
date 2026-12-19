@@ -1,0 +1,14 @@
+/* [PW6, 11/12/2026] El saldo que cuenta hasta su cifra, con lo que lo movió a su izquierda («−3,0 M · obra»), dentro del
+   flujo para no tapar nada a ningún ancho. */
+.counter { position: relative; display: inline-flex; align-items: center; gap: 10px; }
+.value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { order: -1; padding: 1px 8px; border: 1px solid; font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.03em; white-space: nowrap;
+  animation: sube 1.6s ease-out both, se-va var(--t-pausado) ease-in 5s forwards; }
+.down { color: var(--negativo); border-color: color-mix(in srgb, var(--negativo) 50%, transparent); background: color-mix(in srgb, var(--negativo) 12%, transparent); }
+.up { color: var(--positivo); border-color: color-mix(in srgb, var(--positivo) 50%, transparent); background: color-mix(in srgb, var(--positivo) 12%, transparent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes sube { 0% { opacity: 0; transform: translateY(-6px); } 15% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+@keyframes se-va { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .note { animation: se-va 0.01s linear 6s forwards; }
+}

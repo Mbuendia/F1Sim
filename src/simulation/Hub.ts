@@ -108,15 +108,61 @@ export function pendingDecisions(input: { teamId: string; management: Management
 /** Sesión del fin de semana: hecha, la que toca o por venir. */
 export interface WeekendSession { name: string; done: boolean; current: boolean }
 
+/** [GP1] Formato del fin de semana: solo la carrera, con clasificación o sprint. */
+export type WeekendFormat = 'directo' | 'clasificacion' | 'sprint';
+
 /**
  * Sesiones del fin de semana según el formato elegido. En una ronda sprint con el sprint ya corrido (`sprintDone`) se
  * enseñan las cuatro, con las dos del sprint hechas.
  */
-export function weekendSessions(format: 'directo' | 'clasificacion' | 'sprint', sprintDone: boolean, practiceDone?: boolean): WeekendSession[] {
+export function weekendSessions(format: WeekendFormat, sprintDone: boolean, practiceDone?: boolean, practiceProgress?: { done: number; total: number }): WeekendSession[] {
   const names = format === 'sprint' || sprintDone ? ['Clasificación sprint', 'Sprint', 'Clasificación', 'Carrera']
     : format === 'clasificacion' ? ['Clasificación', 'Carrera'] : ['Carrera'];
   const doneCount = sprintDone ? 2 : 0;
-  const sessions = names.map((name, i) => ({ name, done: i < doneCount, current: i === doneCount }));
-  // [T4.13] Los libres son el primer paso del fin de semana; son opcionales, así que no quitan el «ahora» a la sesión siguiente.
-  return practiceDone === undefined ? sessions : [{ name: 'Entrenamientos libres', done: practiceDone, current: false }, ...sessions];
+  // [T4.13] Los libres son el primer paso del fin de semana. [GP1] Mientras no se hagan ni se haya corrido nada, son la
+  // sesión que toca; son opcionales, así que se pueden saltar (y, corrido el sprint, ya no tocan).
+  const practiceNow = practiceDone === false && doneCount === 0;
+  const sessions = names.map((name, i) => ({ name, done: i < doneCount, current: !practiceNow && i === doneCount }));
+  if (practiceDone === undefined) return sessions;
+  // [GP3] Con el avance de los libres, cada sesión va en la línea (FP1, FP2 y FP3; una en la sprint): la que toca es la
+  // primera sin hacer, mientras no se haya pasado a la clasificación.
+  if (practiceProgress) {
+    const { done, total } = practiceProgress, open = !practiceDone && doneCount === 0 && done < total;
+    const free = Array.from({ length: total }, (_, i) => ({ name: `FP${i + 1}`, done: i < done, current: open && i === done }));
+    return [...free, ...sessions.map((session, i) => ({ ...session, current: !open && i === doneCount }))];
+  }
+  return [{ name: 'Entrenamientos libres', done: practiceDone, current: practiceNow }, ...sessions];
+}
+
+/** [GP1] Día de cada sesión, para la línea del fin de semana. */
+export const SESSION_DAY: Record<string, string> = {
+  'Entrenamientos libres': 'viernes', FP1: 'viernes', FP2: 'viernes', FP3: 'sábado', 'Clasificación sprint': 'viernes', Sprint: 'sábado', Clasificación: 'sábado', Carrera: 'domingo',
+};
+
+/** [GP1] Los tres formatos que se eligen al entrar al fin de semana, con sus sesiones y su horario. */
+export const FORMAT_CHOICES: { id: WeekendFormat; label: string; summary: string; sessions: string[]; schedule: string[] }[] = [
+  { id: 'directo', label: 'Directo', summary: 'Solo la carrera, con la parrilla prefijada.', sessions: ['Carrera'], schedule: ['Dom · Carrera'] },
+  {
+    id: 'clasificacion', label: 'Con clasificación', summary: 'Libres para preparar el coche, Q1, Q2 y Q3 y la carrera.',
+    sessions: ['Entrenamientos libres', 'Clasificación', 'Carrera'], schedule: ['Vie y sáb · Libres', 'Sáb · Clasificación', 'Dom · Carrera'],
+  },
+  {
+    id: 'sprint', label: 'Sprint', summary: 'Una sesión de libres, clasificación sprint, sprint, clasificación y carrera.',
+    sessions: ['Entrenamientos libres', 'Clasificación sprint', 'Sprint', 'Clasificación', 'Carrera'], schedule: ['Vie · Libres y clasificación sprint', 'Sáb · Sprint y clasificación', 'Dom · Carrera'],
+  },
+];
+
+/** [GP1] El formato se elige al entrar y se puede cambiar hasta correr la primera sesión (los libres o el sprint). */
+export function formatLocked(practiceDone: boolean, sprintDone: boolean): boolean {
+  return practiceDone || sprintDone;
+}
+
+/**
+ * [GP1] ¿La pestaña Fin de semana enseña el fin de semana de la ronda que toca (o el calendario)? Lo que pidió el
+ * jugador en esa ronda («Entrar al fin de semana» o «Volver al calendario»); si no pidió nada, el fin de semana solo si
+ * ya ha empezado.
+ */
+export function weekendViewOpen(view: { round: number; open: boolean } | null, round: number | null, started: boolean): boolean {
+  if (round === null) return false;
+  return view && view.round === round ? view.open : started;
 }

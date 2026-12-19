@@ -5,17 +5,22 @@
 import * as THREE from 'three';
 import type { SkyLook, Seat, TrailPoint } from './ambience';
 
-/** Cúpula del cielo: degradado del horizonte al cénit, resplandor hacia el sol, estrellas de noche y nubes por ruido. */
+/** Cúpula del cielo: degradado del horizonte al cénit, resplandor hacia el sol, estrellas de noche y nubes por ruido.
+ *  [NB1] Con las nubes volumétricas encendidas (cloudOn), lee su paso a media resolución (cloudLayer.ts): el cielo de
+ *  detrás se ve según lo que dejan pasar, se suma su color y las estrellas se esconden tras ellas; si no, las de antes. */
 export function createSky(): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, glow: { value: new THREE.Color() },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, stars: { value: 0 }, clouds: { value: 0 }, dusk: { value: 0 }, time: { value: 0 },
+      cloudTex: { value: null }, cloudOn: { value: 0 }, cloudRes: { value: new THREE.Vector2(1, 1) }, cloudGain: { value: 1 },
+      cloudTexel: { value: new THREE.Vector2(1, 1) },
     },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vDir; uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sunDir;
       uniform float stars; uniform float clouds; uniform float dusk; uniform float time;
+      uniform sampler2D cloudTex; uniform float cloudOn; uniform vec2 cloudRes; uniform float cloudGain; uniform vec2 cloudTexel;
       float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -25,13 +30,24 @@ export function createSky(): THREE.Mesh {
         vec3 col = mix(horizon, zenith, pow(up, 0.55));
         float toSun = max(dot(d, normalize(sunDir)), 0.0);
         col += glow * (0.35 * pow(toSun, 6.0) + 0.9 * pow(toSun, 220.0)) * (0.4 + 0.6 * dusk) * (1.0 - clouds);
+        vec3 starCol = vec3(0.0);
         if (stars > 0.0 && d.y > 0.0) { vec2 g = d.xz / (0.35 + d.y) * 90.0; vec2 c = floor(g); float s = h21(c);
           float tw = 0.75 + 0.25 * sin(time * 1.3 + s * 40.0);
-          col += vec3(0.9, 0.95, 1.0) * step(0.985, s) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * tw * stars * smoothstep(0.0, 0.25, d.y); }
-        if (clouds > 0.0 && d.y > 0.02) { vec2 p = d.xz / (0.25 + d.y) * 1.6 + vec2(time * 0.004, 0.0);
+          starCol = vec3(0.9, 0.95, 1.0) * step(0.985, s) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * tw * stars * smoothstep(0.0, 0.25, d.y); }
+        if (cloudOn > 0.5) {
+          // Reconstrucción a pantalla completa: cada muestra cae en el centro de un bloque de 2×2 del paso a media
+          // resolución (la media exacta de sus cuatro arranques de rayo, sin tramado) y se interpola entre bloques.
+          vec2 bp = (gl_FragCoord.xy / cloudRes / cloudTexel - 1.0) * 0.5, bi = floor(bp), bf = fract(bp);
+          vec4 c00 = texture2D(cloudTex, (bi * 2.0 + 1.0) * cloudTexel), c10 = texture2D(cloudTex, ((bi + vec2(1.0, 0.0)) * 2.0 + 1.0) * cloudTexel);
+          vec4 c01 = texture2D(cloudTex, ((bi + vec2(0.0, 1.0)) * 2.0 + 1.0) * cloudTexel), c11 = texture2D(cloudTex, ((bi + 1.0) * 2.0 + 1.0) * cloudTexel);
+          vec4 cl = mix(mix(c00, c10, bf.x), mix(c01, c11, bf.x), bf.y);
+          col = col * cl.a + cl.rgb * cloudGain + starCol * pow(cl.a, 4.0);
+        } else if (clouds > 0.0 && d.y > 0.02) {
+          col += starCol; vec2 p = d.xz / (0.25 + d.y) * 1.6 + vec2(time * 0.004, 0.0);
           float c = smoothstep(1.0 - clouds * 0.9, 1.05, fbm(p) + 0.45);
           vec3 cloud = mix(mix(horizon, vec3(1.0), 0.55), horizon * 0.55, clouds * 0.6);
-          col = mix(col, cloud, c * smoothstep(0.02, 0.2, d.y)); }
+          col = mix(col, cloud, c * smoothstep(0.02, 0.2, d.y));
+        } else col += starCol;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

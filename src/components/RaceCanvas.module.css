@@ -147,3 +147,6 @@
 .selectionFollow, .selectionClose { min-height: var(--toque); min-width: var(--toque); padding: 0 14px; border: 0; border-left: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text); font-family: var(--font-ui); font-size: var(--letra-2); font-weight: 700; cursor: pointer; }
 .selectionFollow[aria-pressed="true"] { background: var(--accion); }
 @media (max-width: 767px) { .selection { bottom: 124px; left: 8px; } } /* encima del minimapa al seguir */
+/* [NB1] Aviso de que las nubes han bajado a «sencillas» (se va solo). */
+.cloudNotice { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 16; display: flex; align-items: center; gap: 8px; max-width: min(92vw, 560px); padding: 8px 14px; background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line-strong); border-left: 3px solid var(--info); border-radius: var(--radio-l); color: var(--text); font-family: var(--font-ui); font-size: var(--letra-1); font-weight: 600; pointer-events: none; box-shadow: 0 4px 16px color-mix(in srgb, var(--negro) 50%, transparent); }
+.cloudNotice svg { flex: none; color: var(--info); }

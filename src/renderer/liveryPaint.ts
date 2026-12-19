@@ -168,6 +168,63 @@ export function liveryTextures(key: string, art: LiveryArt, f: CarFrame) {
   return t;
 }
 
+/**
+ * [PW4, 10/12/2026] La marca del editor de livery (maqueta pw4-color): el mismo lienzo del coche con lo que no cambia
+ * oscurecido y un contorno azul alrededor de lo que cambia. La máscara es el dibujo del coche en blanco (lo que cambia) y
+ * negro (lo demás), proyectada igual que él, así que los bordes coinciden.
+ */
+const MARK_GLOW = '#5aa9ff', MARK_SHADE = 'rgba(6, 9, 14, 0.74)', MARK_RING = 13;
+let marked: { key: string; tex: LiveryTextures } | null = null;
+
+/** La máscara como transparencia: blanco, a plena luz; negro, fuera. */
+function litAlpha(mask: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = mask.width; c.height = mask.height;
+  const img = mask.getContext('2d')!.getImageData(0, 0, mask.width, mask.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i]; d[i] = d[i + 1] = d[i + 2] = 255; }
+  c.getContext('2d')!.putImageData(img, 0, 0);
+  return c;
+}
+
+function markedCanvas(normal: HTMLCanvasElement, mask: HTMLCanvasElement): HTMLCanvasElement {
+  const w = normal.width, h = normal.height, lit = litAlpha(mask);
+  const layer = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+  const [out, ctx] = layer();
+  ctx.drawImage(normal, 0, 0);
+  // Lo que no cambia, sin color y oscurecido: así un color oscuro que cambia sigue destacando por su tono.
+  const [grey, g] = layer();
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(lit, 0, 0);
+  ctx.globalCompositeOperation = 'saturation'; ctx.drawImage(grey, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  const [shade, s] = layer();
+  s.fillStyle = MARK_SHADE; s.fillRect(0, 0, w, h);
+  s.globalCompositeOperation = 'destination-out'; s.drawImage(lit, 0, 0);
+  ctx.drawImage(shade, 0, 0);
+  // El contorno: lo que cambia, ensanchado unos píxeles hacia fuera, en azul y sin su interior.
+  const [ring, r] = layer();
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; r.drawImage(lit, Math.cos(a) * MARK_RING, Math.sin(a) * MARK_RING); }
+  r.globalCompositeOperation = 'source-in'; r.fillStyle = MARK_GLOW; r.fillRect(0, 0, w, h);
+  r.globalCompositeOperation = 'destination-out'; r.drawImage(lit, 0, 0);
+  ctx.drawImage(ring, 0, 0);
+  return out;
+}
+
+/** [PW4] Lienzos de la marca de una livery (se guarda solo la última: cambia con cada color). */
+export function highlightTextures(artKey: string, art: LiveryArt, key: string, mask: LiveryArt, f: CarFrame): LiveryTextures {
+  const k = `${artKey}|${key}|${f.x0.toFixed(2)}|${f.x1.toFixed(2)}|${f.top.toFixed(2)}`;
+  if (marked?.key === k) return marked.tex;
+  const normal = liveryTextures(artKey, art, f);
+  const image = (t: THREE.Texture) => t.image as HTMLCanvasElement;
+  const tex: LiveryTextures = {
+    sideR: texture(markedCanvas(image(normal.sideR), sideCanvas(mask, f, false))),
+    sideL: texture(markedCanvas(image(normal.sideL), sideCanvas(mask, f, true))),
+    top: texture(markedCanvas(image(normal.top), topCanvas(mask, f))),
+    ...(normal.finish ? { finish: normal.finish } : {}),
+  };
+  if (marked) for (const t of [marked.tex.sideR, marked.tex.sideL, marked.tex.top]) t.dispose();
+  marked = { key: k, tex };
+  return tex;
+}
+
 /** Material de carrocería que lee la librea proyectada. */
 export function projectedMaterial(src: THREE.Material, tex: LiveryTextures, f: CarFrame): THREE.Material {
   const m = (src as THREE.MeshStandardMaterial).clone();

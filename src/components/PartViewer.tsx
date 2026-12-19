@@ -16,7 +16,13 @@ const inPart = (o: THREE.Object3D, parts: readonly string[]) => {
  * [UX10] Coche del menú en 3D, girando despacio (se puede arrastrar), con las piezas de `highlight` en el color de
  * acento y el resto en gris neutro. Se carga aparte (con import()) solo cuando se pide ver la pieza.
  */
-export default function PartViewer({ highlight, label, accent = '#00bfa0', project }: { highlight: CarPart[]; label: string; accent?: string; project?: string }) {
+export default function PartViewer({ highlight, label, accent = '#00bfa0', project, current = false, className }: {
+  highlight: CarPart[]; label: string; accent?: string; project?: string;
+  /** [PW8] Enseñar el nivel que lleva el coche (Piezas) en lugar del siguiente (lo que se está desarrollando). */
+  current?: boolean;
+  /** [PW8] Tamaño del visor (por defecto, el de la decisión). */
+  className?: string;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const host = hostRef.current;
@@ -60,13 +66,14 @@ export default function PartViewer({ highlight, label, accent = '#00bfa0', proje
         if (cancelled || !parts || !root) return;
         const now = playerCarUpgrades()?.home ?? BASE_LEVELS;
         const next = nextLevels(now, project);
-        const names = new Set(upgradeNodeNames({ ...BASE_LEVELS, [project]: next[project] }));
+        const level = current ? now[project] : next[project];
+        const names = new Set(upgradeNodeNames({ ...BASE_LEVELS, [project]: level }));
         const group = new THREE.Group();
         group.name = 'mejoras';
         parts.traverse(o => { if (names.has(o.name)) group.add(o.clone(true)); });
         group.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) mesh.material = lit; });
         root.add(group);
-        host.dataset.upgradeLevel = String(next[project]);
+        host.dataset.upgradeLevel = String(level);
       }
     }).catch(() => { host.dataset.partModel = 'sin-modelo'; });
 
@@ -94,6 +101,6 @@ export default function PartViewer({ highlight, label, accent = '#00bfa0', proje
       base.dispose(); lit.dispose();
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [highlight.join('|'), accent, project]);
-  return <div ref={hostRef} className={m.decisionImage} role="img" aria-label={label} data-part-viewer={highlight.join(' ')} />;
+  }, [highlight.join('|'), accent, project, current]);
+  return <div ref={hostRef} className={className ?? m.decisionImage} role="img" aria-label={label} data-part-viewer={highlight.join(' ')} />;
 }

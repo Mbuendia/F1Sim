@@ -1,0 +1,97 @@
+{
+  "medidas": {
+    "375": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>341"
+      ],
+      "textoCortado": []
+    },
+    "390": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>356"
+      ],
+      "textoCortado": []
+    },
+    "430": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>396"
+      ],
+      "textoCortado": []
+    },
+    "768": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>418"
+      ],
+      "textoCortado": []
+    },
+    "1024": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>345",
+        "statusLine:Si paras: P19, a 1 485>345"
+      ],
+      "textoCortado": []
+    },
+    "1280": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 3 996>414",
+        "statusLine:Si paras: P19, a 1 485>414"
+      ],
+      "textoCortado": []
+    },
+    "1440": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Si paras: P20, a 1 541>494"
+      ],
+      "textoCortado": []
+    },
+    "1920": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": [
+        "statusLine:Pedido: Normal · E 786>734"
+      ],
+      "textoCortado": []
+    }
+  },
+  "camino": "Jugar:true · Omitir:true · Carrera libre:true · Elegir circuito:true · McPapaya:true · Siguiente:true · Barcelona:true · Siguiente:true · Entrar a pista:true · salida",
+  "salida": "confirmada",
+  "vueltaInicial": 3,
+  "teclas": {
+    "tecla3": "4",
+    "tecla5": "4",
+    "tecla6": "4",
+    "pausa": "ninguna",
+    "espacioSigue": "4",
+    "tecla4": "8"
+  },
+  "muro": {
+    "chip": "true",
+    "antes": "BOX · DURO",
+    "despues": "Aceptada · DURO",
+    "estado": "aceptada"
+  },
+  "ventana": {
+    "abierta": true,
+    "texto": "Vas por la vuelta 3 de 66 en Circuit de Barcelona-Catalunya. Si reinicias, se pierde todo lo corrido y la carrera vuelve a la parrilla.",
+    "foco": "Cancelar",
+    "cierre": {
+      "cerrada": true,
+      "foco": "Menú de carrera"
+    }
+  },
+  "errores": 0
+}

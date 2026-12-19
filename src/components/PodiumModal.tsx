@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './PodiumModal.module.css';
 import { CarState } from '../types/f1';
 import { Trophy, RotateCcw, Home, Sparkles } from '../icons';
@@ -10,6 +10,14 @@ import { DriverProgressPanel } from './DriverProgressPanel';
 import type { DriverProgressEntry } from './DriverProgressPanel';
 import type { FocusId } from '../simulation/DriverDevelopment';
 import type { RaceResult } from '../simulation/RaceResult';
+import { supportsWebGL } from './CarShowcase';
+import { browserSettingsStorage, readRaceView, type RaceView } from '../settings/graphics';
+import type { Podium3DProps } from './Podium3D';
+
+/** [AV4] El podio en 3D sale con la vista 3D elegida en Ajustes y WebGL; si no, el podio de hoy. */
+export function podiumView(view: RaceView, webgl: boolean): RaceView {
+  return view === '3d' && webgl ? '3d' : '2d';
+}
 
 interface PodiumModalProps {
   podiumCars: CarState[];
@@ -23,11 +31,27 @@ interface PodiumModalProps {
   onGoHome: () => void;
   /** [R52] Texto del botón de salida (tras un sprint, lo que falta del fin de semana). */
   homeLabel?: string;
+  /** [AV4] El Gran Premio, el circuito y el año (el cartel del fondo del podio 3D). */
+  gpName?: string;
+  circuitName?: string;
+  year?: number;
+  /** [AV4] Podio 3D o el de hoy; sin decirlo, lo decide la ventana (podiumView). */
+  view?: RaceView;
 }
 
-export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, onConfirmResult, progress, onFocusChange, onRestart, onGoHome, homeLabel = 'VOLVER A LA PANTALLA PRINCIPAL' }) => {
+export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, onConfirmResult, progress, onFocusChange, onRestart, onGoHome, homeLabel = 'VOLVER A LA PANTALLA PRINCIPAL', gpName, circuitName, year, view }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const confettiCanvasRef = useRef<HTMLCanvasElement>(null);
+  // [AV4] La parte 3D va en su propio trozo: se baja al abrir la ventana; si falla (o la escena no abre), el podio de hoy.
+  const [mode, setMode] = useState<RaceView>(() => view ?? podiumView(readRaceView(browserSettingsStorage()), supportsWebGL()));
+  const [Scene3D, setScene3D] = useState<React.ComponentType<Podium3DProps> | null>(null);
+  const fail = useCallback(() => setMode('2d'), []);
+  useEffect(() => {
+    if (mode !== '3d') return;
+    let gone = false;
+    import('./Podium3D').then(m => { if (!gone) setScene3D(() => m.default); }, () => { if (!gone) setMode('2d'); });
+    return () => { gone = true; };
+  }, [mode]);
 
   useEffect(() => {
     if (!podiumCars || podiumCars.length < 3) return;
@@ -41,6 +65,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
       });
     }
 
+    if (mode === '3d') return;
     // [R38] Se animan los elementos ya montados del propio modal (sin avisos «No target found»).
     const steps = containerRef.current?.querySelectorAll(`.${styles.podiumStep}`);
     const trophies = containerRef.current?.querySelectorAll(`.${styles.trophyIcon}`);
@@ -111,7 +136,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
     renderConfetti();
 
     return () => cancelAnimationFrame(animationFrameId);
-  }, [podiumCars]);
+  }, [podiumCars, mode]);
 
   if (!podiumCars || podiumCars.length < 3) return null;
 
@@ -119,16 +144,19 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
 
   return (
     <div className={styles.overlay}>
-      <canvas ref={confettiCanvasRef} className={styles.confettiCanvas} />
+      {mode === '2d' && <canvas ref={confettiCanvasRef} className={styles.confettiCanvas} />}
 
       <div ref={containerRef} className={styles.podiumContainer}>
         <div className={styles.header}>
-          <div className={styles.f1Logo}>FORMULA 1</div>
-          <h1 className={styles.title}><Trophy size={26} aria-hidden="true" /> GRAN PREMIO DE F-UNO <Trophy size={26} aria-hidden="true" /></h1>
+          <div className={styles.f1Logo}>F-UNO</div>
+          <h1 className={styles.title}><Trophy size={26} aria-hidden="true" /> {gpName ? gpName.toUpperCase() : 'GRAN PREMIO DE F-UNO'} <Trophy size={26} aria-hidden="true" /></h1>
           <p className={styles.subtitle}>CEREMONIA OFICIAL DEL PODIO</p>
         </div>
 
-        <div className={styles.podiumStage}>
+        {mode === '3d' ? (Scene3D
+          ? <Scene3D cars={podiumCars} gpName={gpName} circuitName={circuitName} year={year} onFail={fail} />
+          : <div className={styles.scene3dWaiting} aria-label="Preparando el podio en 3D" />
+        ) : <div className={styles.podiumStage}>
           {/* ── 2º LUGAR (PLATA) ── */}
           <div className={`${styles.podiumStep} ${styles.stepP2}`}>
             <div className={styles.driverCard} style={{ borderTopColor: p2.team.color }}>
@@ -219,7 +247,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
               <span className={styles.pedestalNumber}>3</span>
             </div>
           </div>
-        </div>
+        </div>}
 
         {progress && progress.length > 0 && <DriverProgressPanel entries={progress} onFocusChange={onFocusChange} />}
 

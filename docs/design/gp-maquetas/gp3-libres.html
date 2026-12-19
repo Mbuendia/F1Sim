@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP3 · libres que cambian el fin de semana</title>
+<!-- [GP3, maqueta del 11/12/2026] En cada sesión (FP1, FP2 y FP3; una en la sprint) se elige el programa de cada piloto
+     (PROGRAM_LABEL de src/simulation/Practice.ts). Buscar el setup acerca al ideal oculto del circuito (barra de acierto y
+     pistas del ingeniero); la tanda larga mide la degradación real de tu coche, que usan el plan y el estratega; la
+     simulación de clasificación da el puesto probable con margen, con el ritmo de los rivales espiados en el gráfico.
+     ?e=sesion: la sesión en un resumen corto con tiempos. ?e=debrief: el debrief del viernes con el plan recomendado. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .lib { display: grid; grid-template-columns: 1fr 460px; gap: 14px; align-items: start; }
+  .pilotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .piloto { padding: 14px; display: grid; gap: 10px; align-content: start; }
+  .piloto header { display: flex; align-items: center; gap: 10px; }
+  .piloto header .num { font-size: 30px; color: var(--equipo); }
+  .piloto header b { font: 800 20px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .prog { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px; text-align: left; background: var(--panel-2); border: 1px solid var(--line-strong); min-height: 84px; position: relative; transition: border-color var(--t-rapido); }
+  .prog .ic { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-strong); color: var(--c, var(--text-2)); }
+  .prog b { font: 800 18px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; display: block; }
+  .prog span { color: var(--text-2); font-size: 15px; line-height: 1.35; }
+  .prog small { display: block; margin-top: 4px; font: 700 14px var(--font-datos); color: var(--text-3); letter-spacing: .04em; }
+  .prog.on { border-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), var(--panel-2) 70%); box-shadow: 0 0 0 1px var(--c) inset; }
+  .prog.on .ic { background: var(--c); color: #000; border-color: var(--c); }
+  .prog.on::after { content: 'Elegido'; position: absolute; right: 10px; top: 10px; font: 800 14px var(--font-datos); color: var(--c); letter-spacing: .08em; text-transform: uppercase; }
+  .sabes { padding: 14px; display: grid; gap: 14px; }
+  .acierto { display: grid; gap: 6px; }
+  .acierto .fila { display: grid; grid-template-columns: 44px 1fr 52px; gap: 10px; align-items: center; font: 800 16px var(--font-datos); }
+  .acierto .barra { height: 12px; background: #222; position: relative; }
+  .acierto .barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: linear-gradient(90deg, var(--negativo), var(--aviso) 50%, var(--positivo)); }
+  .acierto .barra i { position: absolute; top: -4px; bottom: -4px; left: var(--p); width: 3px; background: #fff; }
+  .ing { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 10px 12px; background: #10171f; border: 1px solid #22344a; }
+  .ing .ico { color: var(--info); width: 26px; height: 26px; }
+  .ing p { font-size: 15px; line-height: 1.45; color: #d5e6ff; }
+  .ing b { color: #fff; }
+  .graf { width: 100%; height: auto; display: block; background: #0c0c0c; border: 1px solid var(--line); }
+  .graf text { font: 700 14px 'Barlow Condensed', sans-serif; fill: #8f8f8f; }
+  .leyenda-g { display: flex; gap: 12px; flex-wrap: wrap; font: 700 14px var(--font-datos); color: var(--text-2); }
+  .leyenda-g i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; background: var(--c); }
+  .leyenda-g i.disc { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 9px); }
+  .pie-lib { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px; }
+  .pie-lib span { color: var(--text-2); }
+
+  /* Sesión en marcha */
+  .ses { display: grid; grid-template-columns: 1fr 440px; gap: 14px; align-items: start; }
+  .tabla { width: 100%; border-collapse: collapse; font: 700 16px var(--font-datos); }
+  .tabla th { text-align: left; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .tabla td { padding: 8px 10px; border-bottom: 1px solid #1c1c1c; }
+  .tabla tr.tuyo td { background: linear-gradient(90deg, rgba(215,38,61,.22), transparent); }
+  .tabla tr.tuyo td:first-child { box-shadow: 4px 0 0 var(--equipo) inset; }
+  .tabla .t { font-variant-numeric: tabular-nums; }
+  .tabla .mejor { color: var(--morado); }
+  .reloj { display: flex; align-items: baseline; gap: 12px; }
+  .reloj .num { font-size: 52px; line-height: 1; }
+  .feed { list-style: none; display: grid; gap: 8px; }
+  .feed li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 12px; background: var(--panel-2); border-left: 4px solid var(--c, var(--line-strong)); animation: entra .45s calc(var(--i) * 140ms) both; }
+  .feed b { font: 800 16px var(--font-datos); }
+  .feed span { color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  .feed .sube { color: var(--positivo); font-weight: 700; }
+
+  /* Debrief */
+  .deb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .deb .panel { padding: 14px; display: grid; gap: 12px; }
+  .deb h2 { font: 800 19px var(--font-datos); text-transform: uppercase; letter-spacing: .05em; display: flex; gap: 8px; align-items: center; }
+  .plan-rec { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 16px 18px; border: 1px solid var(--positivo); background: linear-gradient(90deg, rgba(87,217,163,.14), var(--panel) 60%); }
+  .plan-rec .titular { font-size: 30px; }
+  .stint { display: flex; height: 26px; width: min(520px, 100%); margin-top: 8px; }
+  .stint span { display: grid; place-items: center; font: 800 14px var(--font-datos); color: #000; }
+  .reglaje-rec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .reglaje-rec > div { padding: 8px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 2px; text-align: center; }
+  .reglaje-rec small { font: 700 14px var(--font-datos); color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
+  .reglaje-rec b { font: 800 22px var(--font-datos); }
+
+  @media (max-width: 1199px) { .lib, .ses { grid-template-columns: 1fr; } .deb { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) {
+    .pilotos { grid-template-columns: 1fr; }
+    .prog { min-height: 0; }
+    .plan-rec { grid-template-columns: 1fr; }
+    .tabla { font-size: 15px; } .tabla th, .tabla td { padding: 7px 6px; }
+    .tabla .eq { display: none; }
+    .pie-lib .primary { width: 100%; }
+    .reloj .num { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+<div id="cab"></div>
+<div class="page" style="padding-top:14px">
+  <div class="panel" id="linea"></div>
+
+  <section id="libres" class="lib">
+    <div class="pilotos" id="pilotos"></div>
+    <aside class="panel sabes">
+      <p class="h2"><svg class="ico"><use href="#Eye"/></svg>Lo que sabes</p>
+      <div class="acierto">
+        <span class="datos muted">Acierto del setup (ideal oculto del circuito)</span>
+        <div class="fila"><span>ARR</span><span class="barra" style="--p:48%"><i></i></span><span>48 %</span></div>
+        <div class="fila"><span>MOR</span><span class="barra" style="--p:30%"><i></i></span><span>30 %</span></div>
+      </div>
+      <div class="ing"><svg class="ico"><use href="#Radio"/></svg><p><b>Ingeniero:</b> «Valeria va cerca. Sube <b>un punto la carga</b>; la rigidez está bien; el cambio, uno más corto. Lejos del ideal perderíamos unas 2 décimas por vuelta.»</p></div>
+      <div>
+        <p class="h2 con-info" style="margin-bottom:6px"><svg class="ico"><use href="#TrendingDown"/></svg>Degradación: lo que pierdes por vuelta<button class="info-btn" aria-expanded="false" aria-controls="exp-deg" aria-label="Qué es esta gráfica" onclick="GP.abre(this)">i</button></p><div class="explica" id="exp-deg" hidden><span><b>Qué enseña:</b> cuántos segundos pierdes en una vuelta por lo gastado que está el neumático, comparado con una vuelta con el neumático nuevo.</span><ul><li><b>Abajo:</b> las vueltas que lleva puesto el juego. <b>A la izquierda:</b> los segundos que pierdes en esa vuelta.</li><li><span class="muestra"></span><b>Línea continua:</b> medido por tu piloto en la tanda larga. <span class="muestra disc"></span><b>Discontinua:</b> estimación, con margen.</li><li><span class="muestra verde"></span><b>Zona verde:</b> la ventana buena para parar; después, el neumático cae de golpe.</li></ul><span>Ejemplo: con el medio, en la vuelta 20 pierdes unos 0,7 s en cada vuelta.</span></div>
+        <svg class="graf" id="deg" viewBox="0 0 420 170"></svg>
+        <div class="leyenda-g"><span style="--c:var(--k-m)"><i></i>Medio · medido en FP1</span><span style="--c:var(--k-s)"><i class="disc"></i>Blando · estimado</span><span style="--c:var(--k-h)"><i class="disc"></i>Duro · estimado</span></div>
+      </div>
+      <div class="acierto"><span class="datos muted">Puesto probable a una vuelta</span><div class="fila"><span>ARR</span><span class="barra" style="--p:0"></span><span></span></div></div>
+    </aside>
+    <div class="panel pie-lib" style="grid-column:1/-1">
+      <span>La FP2 gasta <b class="num">1</b> juego de duro (MOR) y <b class="num">1</b> de blando (ARR).</span><span class="spacer"></span>
+      <button class="primary"><svg class="ico"><use href="#Play"/></svg>Empezar la FP2</button>
+    </div>
+  </section>
+
+  <section id="sesion" class="ses" hidden>
+    <div class="panel" style="padding:14px;display:grid;gap:10px">
+      <div class="reloj"><span class="kicker">Libres 2 · en pista</span><span class="spacer"></span><span class="num">23:40</span><span class="dim">quedan</span></div>
+      <div class="progreso" style="--p:61%"></div>
+      <table class="tabla"><thead><tr><th>Pos</th><th>Piloto</th><th class="eq">Equipo</th><th>Mejor vuelta</th><th>Vueltas</th><th></th></tr></thead><tbody id="tiempos"></tbody></table>
+    </div>
+    <aside class="panel" style="padding:14px;display:grid;gap:12px">
+      <p class="h2"><svg class="ico"><use href="#Radio"/></svg>Lo que pasa en tu garaje</p>
+      <ul class="feed">
+        <li style="--c:var(--info);--i:0"><b>ARR</b><span>Tanda de setup 3 de 4. Acierto <span class="sube">48 → 66 %</span>: la carga extra funciona en el sector 3.</span></li>
+        <li style="--c:var(--k-h);--i:1"><b>MOR</b><span>Tanda larga con duro: 9 de 12 vueltas. Pierde <span class="sube">0,06 s por vuelta</span>, menos de lo esperado.</span></li>
+        <li style="--c:var(--aviso);--i:2"><b>Kestrel</b><span>Prueba una carga muy baja: van rápidos en recta (espiado en la FP1).</span></li>
+      </ul>
+      <button class="ghost"><svg class="ico"><use href="#ChevronRight"/></svg>Ir al final de la sesión</button>
+    </aside>
+  </section>
+
+  <section id="debrief" class="deb" hidden>
+    <div class="plan-rec">
+      <svg class="ico l" style="width:40px;height:40px;color:var(--positivo)"><use href="#Radio"/></svg>
+      <div><span class="kicker" style="color:var(--positivo)">Debrief del viernes · plan recomendado</span>
+        <div class="titular">1 parada: medio → duro, vuelta 27</div>
+        <div class="stint"><span style="width:41%;background:var(--k-m)">M · 1–27</span><span style="width:59%;background:var(--k-h)">H · 28–66</span></div>
+        <span class="dim">La tanda larga dice que el duro aguanta más de lo previsto: una parada basta. Ventana buena: vueltas 24 a 30.</span></div>
+      <div style="display:grid;gap:8px"><button class="primary"><svg class="ico"><use href="#Check"/></svg>Usar este plan</button><button class="ghost">Ver el plan de carrera</button></div>
+    </div>
+    <article class="panel">
+      <h2><svg class="ico"><use href="#Wrench"/></svg>Setup</h2>
+      <div class="acierto"><div class="fila"><span>ARR</span><span class="barra" style="--p:81%"><i></i></span><span>81 %</span></div><div class="fila"><span>MOR</span><span class="barra" style="--p:64%"><i></i></span><span>64 %</span></div></div>
+      <div class="reglaje-rec"><div><small>Carga</small><b>+1</b></div><div><small>Rigidez</small><b>0</b></div><div><small>Cambio</small><b>Corta</b></div></div>
+      <p class="muted">Con el de Valeria, Marco gana 1 décima. La FP3 puede subir a los dos por encima del 90 %.</p>
+    </article>
+    <article class="panel">
+      <h2 class="con-info"><svg class="ico"><use href="#TrendingDown"/></svg>Degradación medida<span class="spacer"></span><button class="info-btn" aria-expanded="false" aria-controls="exp-deg2" aria-label="Qué es esta gráfica" onclick="GP.abre(this)">i</button></h2><div class="explica" id="exp-deg2" hidden><span><b>Qué enseña:</b> cuántos segundos pierdes en una vuelta por lo gastado que está el neumático, comparado con una vuelta con el neumático nuevo.</span><ul><li><b>Abajo:</b> las vueltas que lleva puesto el juego. <b>A la izquierda:</b> los segundos que pierdes en esa vuelta.</li><li><span class="muestra"></span><b>Línea continua:</b> medido en las tandas largas (el medio el viernes y el duro hoy). <span class="muestra disc"></span><b>Discontinua:</b> estimación, con margen.</li><li><span class="muestra verde"></span><b>Zona verde:</b> la ventana buena para parar; después, el neumático cae de golpe.</li></ul><span>Ejemplo: con el medio, en la vuelta 20 pierdes unos 0,7 s en cada vuelta.</span></div>
+      <svg class="graf" id="deg2" viewBox="0 0 420 170"></svg>
+      <div class="leyenda-g"><span style="--c:var(--k-m)"><i></i>Medio · medido</span><span style="--c:var(--k-h)"><i></i>Duro · medido</span><span style="--c:var(--k-s)"><i class="disc"></i>Blando · estimado</span></div>
+    </article>
+    <article class="panel">
+      <h2 class="con-info"><svg class="ico"><use href="#Timer"/></svg>Ritmo a una vuelta<span class="spacer"></span><button class="info-btn" aria-expanded="false" aria-controls="exp-ritmo" aria-label="Qué es esta gráfica" onclick="GP.abre(this)">i</button></h2><div class="explica" id="exp-ritmo" hidden><span><b>Qué enseña:</b> a cuánto quedaría cada equipo de la pole en una vuelta rápida.</span><ul><li><b>La raya:</b> lo más probable. <b>La barra:</b> el margen; cuanto más ancha, menos seguro es.</li><li>A los equipos <b>espiados</b> los conoces mejor: su margen es estrecho.</li><li>Tu equipo va en <b>rojo</b>; los espiados, en azul.</li></ul></div>
+      <svg class="graf" id="ritmo" viewBox="0 0 420 250"></svg>
+      <p class="muted">Puesto probable de ARR: <b style="color:#fff">P5 a P7</b>, a 0,31 s de la pole. Kestrel y Volta, espiados: su margen es estrecho.</p>
+    </article>
+  </section>
+</div>
+
+<script>
+  const e = GP.estado();
+  document.getElementById('cab').innerHTML = GP.cabecera();
+  document.getElementById('linea').innerHTML = GP.lineaTiempo(e === 'debrief' ? 2 : 1);
+  const PROG = [['setup', 'Buscar el setup', 'Wrench', 'var(--info)', 'Acerca el reglaje al ideal: unos +15 % de acierto por sesión.', 'Gasta 1 juego de blando'],
+    ['larga', 'Tanda larga', 'TrendingDown', 'var(--k-h)', 'Mide la degradación real de un compuesto con tu coche.', 'Gasta 1 juego del compuesto elegido'],
+    ['clasi', 'Simulación de clasificación', 'Timer', 'var(--morado)', 'Tu puesto probable a una vuelta, ±2 puestos.', 'Gasta 1 juego de blando']];
+  const elegido = { ARR: 'setup', MOR: 'larga' };
+  document.getElementById('pilotos').innerHTML = GP.pilotos.map(p => `
+    <article class="panel piloto"><header><span class="num">${p.num}</span><b>${p.name}</b><span class="spacer"></span><span class="dim datos">FP2</span></header>
+      ${PROG.map(([id, n, ic, c, t, g]) => `<button class="prog ${elegido[p.code] === id ? 'on' : ''}" style="--c:${c}"><span class="ic"><svg class="ico l"><use href="#${ic}"/></svg></span><span><b>${n}</b><span>${t}</span><small>${id === 'larga' && p.code === 'MOR' ? 'Con duro · gasta 1 juego de duro' : g}</small></span></button>`).join('')}
+    </article>`).join('');
+  // Gráficos de degradación: pérdida acumulada por vuelta (s) frente a vueltas del juego.
+  function deg(id, medidos) {
+    const X = v => 34 + v * 9.2, Y = s => 150 - s * 52;
+    const curva = (k, v0, ruptura) => Array.from({ length: 41 }, (_, v) => `${X(v)},${Math.max(18, Y(k * v + (v > ruptura ? (v - ruptura) ** 2 * 0.004 : 0)))}`).join(' ');
+    const lineas = [['var(--k-s)', 0.05, 15, 's'], ['var(--k-m)', 0.035, 26, 'm'], ['var(--k-h)', 0.022, 36, 'h']];
+    const ejes = `<line x1="34" y1="150" x2="410" y2="150" stroke="#333"/><line x1="34" y1="18" x2="34" y2="150" stroke="#333"/>
+      ${[0, 10, 20, 30, 40].map(v => `<text x="${X(v) - 6}" y="166">${v}</text>`).join('')}${[0, 1, 2].map(s => `<text x="6" y="${Y(s) + 4}">${s}s</text>`).join('')}`;
+    document.getElementById(id).innerHTML = ejes + lineas.map(([c, k, r, n]) => `<polyline points="${curva(k, 0, r)}" fill="none" stroke="${c}" stroke-width="3" ${medidos.includes(n) ? '' : 'stroke-dasharray="7 6" opacity=".75"'}/>`).join('')
+      + (medidos.includes('m') ? `<rect x="${X(24)}" y="18" width="${X(30) - X(24)}" height="132" fill="rgba(87,217,163,.12)"/><text x="${X(24) + 4}" y="32" style="fill:#57d9a3">ventana</text>` : '');
+  }
+  deg('deg', ['m']); deg('deg2', ['m', 'h']);
+  // Ritmo a una vuelta: diferencia con la pole estimada por equipo, con su margen (los espiados, estrecho).
+  const ritmo = [['Aurum', 0, .08, false], ['Kestrel', .12, .05, true], ['Volta', .21, .05, true], ['Nordia', .26, .2, false], ['Brava', .31, .07, 'tuyo'], ['Halcón', .38, .2, false], ['Sierra', .52, .2, false], ['Ferro', .66, .2, false]];
+  document.getElementById('ritmo').innerHTML = ritmo.map(([n, d, m, s], i) => {
+    const y = 18 + i * 28, X = v => 110 + v * 380;
+    const c = s === 'tuyo' ? '#d7263d' : s ? '#5aa9ff' : '#555';
+    return `<text x="8" y="${y + 13}" style="fill:${s === 'tuyo' ? '#fff' : '#b5b5b5'}">${n}${s === true ? ' · espiado' : ''}</text>
+      <rect x="${X(Math.max(0, d - m))}" y="${y + 2}" width="${X(d + m) - X(Math.max(0, d - m))}" height="14" fill="${c}" opacity=".35"/>
+      <rect x="${X(d) - 2}" y="${y}" width="4" height="18" fill="${c}"/>`;
+  }).join('') + `<text x="110" y="246">pole</text><text x="300" y="246">+0,5 s</text>`;
+  const tiempos = [['1', 'AUR', 'Aurum', '1:13.204', 24, 'S'], ['2', 'KES', 'Kestrel', '1:13.391', 22, 'S'], ['3', 'ARR', 'Brava', '1:13.512', 18, 'S', 1], ['4', 'VOL', 'Volta', '1:13.580', 25, 'M'],
+    ['5', 'NOR', 'Nordia', '1:13.744', 21, 'S'], ['6', 'AUR', 'Aurum', '1:13.802', 26, 'M'], ['7', 'HAL', 'Halcón', '1:13.951', 23, 'S'], ['8', 'MOR', 'Brava', '1:14.120', 15, 'H', 1], ['9', 'KES', 'Kestrel', '1:14.188', 20, 'M'], ['10', 'SIE', 'Sierra', '1:14.305', 24, 'S']];
+  document.getElementById('tiempos').innerHTML = tiempos.map(([p, c, eq, t, v, k, tuyo]) => `<tr class="${tuyo ? 'tuyo' : ''}"><td>${p}</td><td>${c}</td><td class="eq">${eq}</td><td class="t ${p === '1' ? 'mejor' : ''}">${t}</td><td>${v}</td><td><span class="tyre ${k.toLowerCase()}" style="width:24px;height:24px;font-size:11px;border-width:3px">${k}</span></td></tr>`).join('');
+  if (e === 'info') GP.abre(document.querySelector('[aria-controls=exp-deg]'));
+  if (e === 'sesion') { document.getElementById('libres').hidden = true; document.getElementById('sesion').hidden = false; }
+  if (e === 'debrief') { document.getElementById('libres').hidden = true; document.getElementById('debrief').hidden = false; }
+  // Puesto probable (en la vista de los libres): P6 a P10 sin simular aún.
+  const pp = document.querySelector('#libres .acierto:last-child .fila');
+  pp.innerHTML = '<span>ARR</span><span class="datos" style="font-size:20px;color:var(--morado)">P6 a P10</span><span class="dim">±2</span>';
+</script>
+</body>
+</html>

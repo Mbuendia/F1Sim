@@ -5,13 +5,13 @@
 // pestañas, «Muro» (por defecto si juega) y «Tiempos», para no tener que bajar por la clasificación hasta el muro; un
 // solo selector de ritmo (el del bloque de paradas) y avisos durante la salida.
 // No sabe nada de la red: recibe lo que hay en el almacén de la carrera y devuelve las órdenes.
-import { RacePlanScreen } from './RacePlanScreen';
+
 import { planOrders } from '../utils/racePlan';
 import { LeaveRaceDialog } from './LeaveRaceDialog';
 import { useLeaveGuard } from '../utils/leaveRace';
 import { LapCounter } from './LapCounter';
 import { RotateNotice } from './RotateNotice';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CloudSun, Hand, ListOrdered, LogOut, Play, Radio, X } from '../icons';
 import RaceFlagsHUD from './RaceFlagsHUD';
@@ -37,6 +37,9 @@ import { Leaderboard } from './Leaderboard';
 import { BoxControls } from './BoxControls';
 import type { LinkLabel } from './RoomScreens';
 import s from './ClientRace.module.css';
+
+// [GP4, 12/12/2026] El plan de carrera se carga aparte.
+const RacePlanScreen = lazy(() => import('./RacePlanScreen'));
 
 const LINK_TEXT: Record<LinkLabel, string> = { none: 'Sin enlace', connecting: 'Conectando', direct: 'Directo', fallback: 'Respaldo', down: 'Caído' };
 
@@ -105,6 +108,9 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
   const notice = startNotice(slow?.light);
   const showWall = player && tab === 'muro';
   const pausesLeft = myUid ? slow?.pausesLeft?.[myUid] : undefined;
+  // [LU2, 09/12/2026] Con su pausa, el mismo botón de la barra hace seguir; con la de otro dice «En pausa» y no se pulsa.
+  const myPause = Boolean(myUid && slow?.guestPause?.uid === myUid);
+  const otherPause = Boolean(slow?.paused) && !myPause;
   // [MJ3, 19/11/2026] Banderas y Safety Car, como los ve el anfitrión (de la vista común).
   const safetyCar: SafetyCarState | null = slow?.safetyCar?.isDeployed ? {
     isDeployed: true, mode: slow.safetyCar.mode as SafetyCarState['mode'], phase: (slow.safetyCar.phase ?? undefined) as SafetyCarState['phase'],
@@ -128,21 +134,31 @@ export function ClientRaceScreen({ role, myTeamId, roster, fast, slow, teams, li
         <span className={s.link} data-link={link}>{LINK_TEXT[link]}</span>
         {player && (
           // [MJ2, 19/11/2026] Pide pausa (pausa de verdad, con las que le quedan); en pausa, sin botón: el aviso de abajo dice cómo seguir.
-          <button type="button" className={s.button} onClick={onRequestPause} disabled={pauseRequested || Boolean(slow?.paused) || pausesLeft === 0}>
-            <Hand size={16} aria-hidden="true" />{pauseRequested ? 'Pausa pedida' : pausesLeft === 0 ? 'Sin pausas' : `Pedir pausa${pausesLeft !== undefined ? ` (${pausesLeft})` : ''}`}
+          <button type="button" className={s.button} onClick={myPause ? () => onResumePause?.() : onRequestPause} disabled={!myPause && (pauseRequested || Boolean(slow?.paused) || pausesLeft === 0)}>
+            {myPause ? <Play size={16} aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
+            {myPause ? 'Seguir' : otherPause ? 'En pausa' : pauseRequested ? 'Pausa pedida' : pausesLeft === 0 ? 'Sin pausas' : `Pedir pausa${pausesLeft !== undefined ? ` (${pausesLeft})` : ''}`}
           </button>
         )}
         <button type="button" className={s.ghost} onClick={requestLeave} aria-label="Salir de la sala"><LogOut size={18} aria-hidden="true" /></button>
       </header>
       {/* [MJ11, 20/11/2026] Antes de la salida, el invitado planifica sus coches; la salida la da el anfitrión. */}
       {player && slow?.light === 'idle' && own.length > 0 && (
+        <Suspense fallback={null}>
         <RacePlanScreen role="invitado" totalLaps={slow.totalLaps} circuitId={circuitId} look={{ team: own[0].team, number: own[0].driver.number, compound: own[0].tires.compound }}
           cars={own.map(c => ({ id: c.id, code: c.driver.code, number: c.driver.number, color: c.team.color, compound: c.tires.compound, inventory: null, grid: c.currentPosition || undefined,
             calibration: circuitId ? planCalibration(circuitId, planCarOf(c as unknown as Parameters<typeof planCarOf>[0], circuitId), c.currentPosition || 1, cars.length) : null }))}
           onConfirm={async plans => { for (const [id, plan] of Object.entries(plans)) for (const order of planOrders(Number(id), plan)) await onOrder(order); }} />
+        </Suspense>
       )}
       {leaveAsk && <LeaveRaceDialog kind={player ? 'invitado' : 'espectador'} roomCode={roomCode} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); onLeave(); }} />}
       <PauseStatus pause={slow?.guestPause} canResume={Boolean(myUid && slow?.guestPause?.uid === myUid)} mine={Boolean(myUid && slow?.guestPause?.uid === myUid)} onResume={() => onResumePause?.()} />
+      {/* [LU2] La pausa del anfitrión no traía aviso: el invitado veía la carrera quieta sin saber por qué. */}
+      {slow?.paused && !slow.guestPause && slow.light !== 'idle' && !slow.finished && (
+        <div className={s.pauseStatus} role="status" aria-live="polite" data-pause-status>
+          <Hand size={18} aria-hidden="true" />
+          <span><b>En pausa</b> · la ha parado el anfitrión · solo el anfitrión puede seguir</span>
+        </div>
+      )}
       <div className={s.layout}>
         <section className={s.track}>
           {track}
@@ -254,7 +270,7 @@ export function PauseStatus({ pause, canResume, onResume, mine = false }: { paus
   return (
     <div className={s.pauseStatus} role="status" aria-live="polite" data-pause-status>
       <Hand size={18} aria-hidden="true" />
-      <span><b>En pausa</b> · {mine ? 'la has pedido tú' : `la ha pedido ${pause.name}`} · sigue sola en {pause.remainingSec} s</span>
+      <span><b>En pausa</b> · {mine ? 'la has pedido tú' : `la ha pedido ${pause.name} · pueden seguir ${pause.name} o el anfitrión`} · sigue sola en {pause.remainingSec} s</span>
       {canResume && <button type="button" className={s.primary} onClick={onResume}>Seguir</button>}
     </div>
   );

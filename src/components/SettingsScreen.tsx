@@ -1,9 +1,15 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, Code2, ExternalLink, Gamepad2, HardDrive, Monitor, Radio, Volume2 } from '../icons';
+import { useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowLeft, Battery, Code2, ExternalLink, Gamepad2, HardDrive, Layers, Monitor, Radio, Sparkles, Volume2 } from '../icons';
 import { createDevTapCounter, DEV_TOOLS, isDevMode, setDevMode } from '../dev/devMode';
 import { AUDIO_LEVEL_LABEL, AUDIO_STORAGE_KEY, parseAudioLevel } from '../audio/AudioEngine';
+import { ambienceCredits } from '../audio/ambienceClips';
+import { MUSIC_LEVEL_LABEL, MUSIC_STORAGE_KEY, parseMusicLevel } from '../audio/music';
+import { musicCredits } from '../audio/musicTracks';
 import { browserSettingsStorage, readRaceView, writeRaceView, type RaceView } from '../settings/graphics';
 import { QUALITY_LABELS, browserDevice, readQuality, recommendedQuality, writeQuality, type QualitySetting } from '../settings/quality';
+import { readPresentationOn, writePresentationOn } from '../settings/presentation';
+import { readPreRaceOn, writePreRaceOn } from '../settings/preRace';
+import { defaultClouds, effectiveClouds, readClouds, writeClouds, type CloudLevel, type CloudSetting } from '../settings/clouds';
 import RadioSettings, { type RadioSettingsProps } from './RadioSettings';
 import { LiveAiStatusBadge } from './AiStatusBadge';
 import { BrowserStorageSettings } from './StorageSettings';
@@ -13,7 +19,11 @@ import s from './Screens.module.css';
 interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem?(key: string): void }
 
 /** Sonido de la aplicación: el nivel elegido, sus nombres, cómo cambiarlo y los créditos (lo pasa App). */
-export interface SettingsAudio { level: number; labels: string[]; onLevel: (level: number) => void; credits: { id: string; label: string; text: string }[] }
+export interface SettingsAudio {
+  level: number; labels: string[]; onLevel: (level: number) => void; credits: { id: string; label: string; text: string }[];
+  /** [AV3] Nivel de la música (índice de MUSIC_LEVELS) y cómo cambiarlo. */
+  musicLevel?: number; onMusicLevel?: (level: number) => void;
+}
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__ ? __APP_VERSION__ : 'desarrollo';
 const toolHref = (query: string) => `${import.meta.env.BASE_URL ?? '/'}${query}`;
@@ -26,6 +36,42 @@ const SHORTCUTS: [string, string][] = [
   ['R', 'Abre la radio con el piloto que se ve'],
   ['T (mantener)', 'Habla por el micro'],
 ];
+
+/** [NB1] Opciones del ajuste «Nubes»: su color (en Screens.module.css), su icono y su texto. */
+const CLOUD_OPTIONS: { value: CloudLevel; label: string; Icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; text: string }[] = [
+  { value: 'altas', label: 'Altas', Icon: Sparkles, text: 'Nubes en 3D con todo el detalle y su sombra en el suelo. Para ordenador.' },
+  { value: 'bajas', label: 'Bajas', Icon: Layers, text: 'Nubes en 3D más ligeras, sin sombras en el suelo. Para móvil.' },
+  { value: 'sencillas', label: 'Sencillas', Icon: Battery, text: 'El cielo de antes, sin nubes en 3D: lo que menos gasta.' },
+];
+
+/** [NB1] Selector «Nubes»: tres opciones a la vista, la píldora se desliza a la elegida; se maneja con las flechas. */
+function CloudSelector({ value, onChange }: { value: CloudLevel; onChange: (level: CloudLevel) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const index = Math.max(0, CLOUD_OPTIONS.findIndex(o => o.value === value));
+  const key = (e: KeyboardEvent, i: number) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + CLOUD_OPTIONS.length) % CLOUD_OPTIONS.length;
+    onChange(CLOUD_OPTIONS[n].value);
+    refs.current[n]?.focus();
+  };
+  return (
+    <div className={s.cloudBox}>
+      <span className={s.cloudLabel}>Nubes</span>
+      <div className={s.cloudPick} role="radiogroup" aria-label="Nubes" data-v={value} style={{ '--i': index } as CSSProperties}>
+        <span className={s.cloudPill} aria-hidden="true" />
+        {CLOUD_OPTIONS.map((o, i) => (
+          <button key={o.value} data-cloud-option={o.value} ref={el => { refs.current[i] = el; }} type="button" role="radio" aria-checked={value === o.value}
+            tabIndex={value === o.value ? 0 : -1} className={s.cloudOption} onClick={() => onChange(o.value)} onKeyDown={e => key(e, i)}>
+            <o.Icon size={16} aria-hidden="true" />{o.label}
+          </button>
+        ))}
+      </div>
+      <p className={s.cloudText} aria-live="polite" data-cloud-text>{CLOUD_OPTIONS[index].text}</p>
+    </div>
+  );
+}
 
 /**
  * [UX2] Ajustes desde la pantalla de juego, fuera de la carrera: la radio con IA arriba y destacada (con las descargas
@@ -47,10 +93,27 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
     if (audio) audio.onLevel(next);
     else { setOwnLevel(next); try { storage?.setItem(AUDIO_STORAGE_KEY, String(next)); } catch { /* sin almacenamiento */ } }
   };
+  // [AV3] La música tiene su propio volumen (Baja por defecto); suena solo con el sonido encendido.
+  const [ownMusic, setOwnMusic] = useState(() => { try { return parseMusicLevel(storage?.getItem(MUSIC_STORAGE_KEY) ?? null); } catch { return 1; } });
+  const musicLevel = audio?.musicLevel ?? ownMusic;
+  const chooseMusic = (next: number) => {
+    if (audio?.onMusicLevel) audio.onMusicLevel(next);
+    else { setOwnMusic(next); try { storage?.setItem(MUSIC_STORAGE_KEY, String(next)); } catch { /* sin almacenamiento */ } }
+  };
   const chooseView = (next: RaceView) => { setView(next); writeRaceView(storage, next); };
   // [PF4] Calidad gráfica: automática (la del dispositivo, y baja sola si caen los fotogramas) o elegida a mano.
   const [quality, setQuality] = useState<QualitySetting>(() => readQuality(storage));
   const chooseQuality = (next: QualitySetting) => { setQuality(next); writeQuality(storage, next); };
+  // [NB1] Nubes: sin elegir, las del dispositivo (que bajan solas si la carrera va a tirones); elegidas, se respetan.
+  const [clouds, setClouds] = useState<CloudSetting>(() => readClouds(storage));
+  const chooseClouds = (next: CloudLevel) => { setClouds(next); writeClouds(storage, next); };
+  const deviceClouds = useMemo(() => defaultClouds(browserDevice()), []);
+  // [GP2] Presentación del circuito al entrar en cada Gran Premio.
+  const [presentationOn, setPresentationOn] = useState(() => readPresentationOn(storage));
+  const choosePresentation = (on: boolean) => { setPresentationOn(on); writePresentationOn(storage, on); };
+  // [GP5] La previa en la parrilla antes de cada salida.
+  const [preRaceOn, setPreRaceOn] = useState(() => readPreRaceOn(storage));
+  const choosePreRace = (on: boolean) => { setPreRaceOn(on); writePreRaceOn(storage, on); };
   const recommended = useMemo(() => QUALITY_LABELS[recommendedQuality(browserDevice())].toLowerCase(), []);
   // [UX3] Modo desarrollador: siete toques seguidos en la versión lo encienden; se apaga desde su sección.
   const [devOn, setDevOn] = useState(() => isDevMode(storage));
@@ -85,10 +148,17 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <h2 id="ajustes-sonido"><Volume2 size={20} aria-hidden="true" />Sonido</h2>
             <Segmented wrap label="Volumen del sonido" name="ajustes-volumen" value={String(level)} onChange={value => chooseLevel(Number(value))}
               options={labels.map((label, i) => ({ value: String(i), label }))} />
+            <p className={s.dim}>Música: en los menús, la previa, el podio y el final de temporada; en carrera, solo el sonido.</p>
+            <Segmented wrap label="Volumen de la música" name="ajustes-musica" value={String(musicLevel)} onChange={value => chooseMusic(Number(value))}
+              options={MUSIC_LEVEL_LABEL.map((label, i) => ({ value: String(i), label }))} />
             {audio && audio.credits.length > 0 && (
               <details className={s.settingsCredits}>
                 <summary>Créditos de los sonidos</summary>
-                <ul>{audio.credits.map(credit => <li key={credit.id}><b>{credit.label}:</b> {credit.text}</li>)}</ul>
+                <ul>{audio.credits.map(credit => <li key={credit.id}><b>{credit.label}:</b> {credit.text}</li>)}
+                  {/* [AV2] Las grabaciones del público, la lluvia y las pistolas, con su autor, licencia y origen. */}
+                  {ambienceCredits().map(credit => <li key={`ambiente-${credit.id}`}><b>{credit.label}:</b> {credit.text}</li>)}
+                  {/* [AV3] La música, hecha con ACE-Step 1.5 (MIT), con su indicación y su semilla. */}
+                  {musicCredits().map(credit => <li key={`musica-${credit.id}`}><b>{credit.label}:</b> {credit.text}</li>)}</ul>
               </details>
             )}
           </section>
@@ -101,6 +171,16 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <Segmented wrap label="Calidad" name="ajustes-calidad" value={quality} onChange={value => chooseQuality(value as QualitySetting)}
               options={(['auto', 'alto', 'medio', 'bajo'] as const).map(v => ({ value: v, label: QUALITY_LABELS[v] }))} />
             <p className={s.dim}>En automática, este dispositivo usa calidad {recommended}, y baja sola si la carrera va a tirones. Se aplica en la próxima carrera.</p>
+            <CloudSelector value={effectiveClouds(clouds, browserDevice())} onChange={chooseClouds} />
+            <p className={s.dim}>{clouds === 'auto'
+              ? `Sin elegir, este dispositivo usa nubes ${deviceClouds}, y pasan solas a «sencillas» si la carrera va a tirones. Se aplica en la próxima carrera.`
+              : 'Elegidas a mano: no cambian solas. Se aplica en la próxima carrera.'}</p>
+            <Segmented wrap label="Presentación del circuito" name="ajustes-presentacion" value={presentationOn ? 'si' : 'no'} onChange={value => choosePresentation(value === 'si')}
+              options={[{ value: 'si', label: 'Al entrar en cada Gran Premio' }, { value: 'no', label: 'No volver a verla' }]} />
+            <p className={s.dim}>Sale sola la primera vez que entras al fin de semana de cada Gran Premio; desde el fin de semana se puede ver siempre.</p>
+            <Segmented wrap label="Previa de la carrera" name="ajustes-previa" value={preRaceOn ? 'si' : 'no'} onChange={value => choosePreRace(value === 'si')}
+              options={[{ value: 'si', label: 'Antes de cada salida' }, { value: 'no', label: 'No volver a verla' }]} />
+            <p className={s.dim}>La parrilla y la cuenta atrás antes del semáforo: unos 30 s, 15 s en la sprint, y siempre se puede saltar. No sale en el multijugador.</p>
           </section>
 
           <section className={s.settingsSection} aria-labelledby="ajustes-controles">

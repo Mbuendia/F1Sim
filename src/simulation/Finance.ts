@@ -212,6 +212,46 @@ export function balanceByRound(state: FinanceState, teamId: string): { round: nu
   return rounds.map(round => ({ round, balance: total(ledger.filter(entry => entry.season < state.season || entry.round <= round)) }));
 }
 
+// ── [PW6, 11/12/2026] El dinero de la sede: la última ronda, los movimientos grandes y la previsión ──
+
+/** Rondas ya liquidadas de la temporada en curso (las jugadas o saltadas), de menor a mayor. */
+export function playedRounds(state: FinanceState): number[] {
+  return [...new Set(state.settled.map(key => Number(key.split(':')[0])).filter(round => Number.isInteger(round) && round > 0))].sort((a, b) => a - b);
+}
+
+const opening = (entry: LedgerEntry) => entry.kind === 'inicial' || entry.kind === 'arrastre';
+const seasonEntries = (state: FinanceState, teamId: string) => ledgerOf(state, teamId).filter(entry => entry.season === state.season && !opening(entry));
+
+/** Movimientos de la última ronda jugada, con su total; null si aún no se ha jugado ninguna. */
+export function lastRoundMovements(state: FinanceState, teamId: string): { round: number; entries: LedgerEntry[]; total: number } | null {
+  const round = playedRounds(state).at(-1);
+  if (round === undefined) return null;
+  const entries = seasonEntries(state, teamId).filter(entry => entry.round === round);
+  return { round, entries, total: total(entries) };
+}
+
+/** Los movimientos más grandes de la temporada (por importe, ingreso o gasto), sin el saldo inicial ni el arrastrado. */
+export function bigMovements(state: FinanceState, teamId: string, count = 3): LedgerEntry[] {
+  return seasonEntries(state, teamId).map((entry, i) => ({ entry, i }))
+    .sort((a, b) => Math.abs(b.entry.amount) - Math.abs(a.entry.amount) || a.i - b.i).slice(0, count).map(x => x.entry);
+}
+
+/** Previsión del saldo a fin de temporada: con la media de las rondas jugadas («media») o, sin ninguna, con lo fijo. */
+export interface SeasonForecast { balance: number; perRound: number; remaining: number; end: number; basis: 'media' | 'fijo' }
+
+/**
+ * Saldo a fin de temporada si las rondas que quedan mueven lo mismo que, de media, las jugadas, sin contar las obras
+ * (son de una vez). Sin rondas jugadas, lo fijo de una ronda (`fixedPerRound`: ingreso, operación, patrocinio fijo,
+ * mantenimiento y sueldos; lo calcula la gestión).
+ */
+export function seasonForecast(state: FinanceState, teamId: string, totalRounds: number, fixedPerRound: number): SeasonForecast {
+  const balance = balanceOf(state, teamId), played = playedRounds(state);
+  if (played.length === 0) return { balance, perRound: fixedPerRound, remaining: totalRounds, end: Math.round(balance + totalRounds * fixedPerRound), basis: 'fijo' };
+  const entries = seasonEntries(state, teamId).filter(entry => played.includes(entry.round) && entry.kind !== 'obra');
+  const perRound = total(entries) / played.length, remaining = Math.max(0, totalRounds - played[played.length - 1]);
+  return { balance, perRound, remaining, end: Math.round(balance + remaining * perRound), basis: 'media' };
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** Comprueba un libro ya convertido a objeto. */

@@ -5,6 +5,9 @@
 // Nada cambia el rendimiento. Contrato:
 //  1. Cada zona guarda su color, su dibujo y su acabado; las liveries de TL5 cargan igual que se veían y una rota se descarta.
 //  2. Cada uno de los cuatro dibujos queda dentro de su zona y con los mismos datos sale el mismo dibujo.
+//     [PW3, autorizado por el usuario el 10/12/2026 («Empieza»)] «Geométrico» pasa a Panal (hexágonos) y «Fibra» sale de
+//     los dibujos (el acabado «Carbono visto» pone la fibra de verdad): MD18.2 recorre Rayas, Degradado y Panal y MD18.5
+//     busca «Panal». Una livery guardada con los nombres de antes sigue cargando (PW3.1).
 //  3. Mate, brillo, cromado y carbono cambian cómo refleja la luz solo esa zona, comprobado en el coche 3D con capturas.
 //  4. Con cualquier livery y pieza estética, la fuerza del coche y una carrera con la misma semilla dan exactamente lo mismo.
 //  5. El editor funciona en el Desafío (al empezar y en cada pretemporada) y en la carrera profesional, el coche gira y se
@@ -53,7 +56,7 @@ export default async function run({ server, assert, test }) {
   await test('MD18.2: cada dibujo, dentro de su zona y siempre igual', () => {
     const results = [];
     for (const zone of ['morro', 'pontones', 'tapa']) {
-      for (const pattern of ['rayas', 'degradado', 'fibra', 'geometrico']) {
+      for (const pattern of ['rayas', 'degradado', 'panal']) {
         const l = { ...base, zones: { [zone]: { color: 1, pattern, finish: 'brillo' } } };
         const art = L.playerSeasonLivery(l, 'williams', 2025).art;
         const clips = [...art.side, ...art.top].filter(s => 'clip' in s);
@@ -65,7 +68,7 @@ export default async function run({ server, assert, test }) {
     }
     const paint = src('src/renderer/liveryPaint.ts');
     const clipped = /if \('clip' in s\) \{[\s\S]{0,200}ctx\.clip\(\);/.test(paint);
-    assert(results.every(Boolean) && clipped, 'MD18: los cuatro dibujos van recortados a su zona (lo pinta recortado el lienzo) y salen igual cada vez', results.join(','));
+    assert(results.every(Boolean) && clipped, 'MD18: los dibujos van recortados a su zona (lo pinta recortado el lienzo) y salen igual cada vez', results.join(','));
     // Las zonas no se pisan: el morro, los pontones y la tapa motor se reparten el coche.
     const area = poly => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
     assert(['morro', 'pontones', 'tapa'].every(z => Z.ZONE_REGIONS[z].side.every(p => area(p) > 0.1)), 'MD18: cada zona tiene su parte del coche');
@@ -111,7 +114,7 @@ export default async function run({ server, assert, test }) {
     const { default: LiveryEditor } = await server.ssrLoadModule('/src/components/LiveryEditor.tsx');
     const html = renderToStaticMarkup(createElement(LiveryEditor, { teamId: 'williams', year: 2025, number: 23, sponsors: ['Altiro', 'Nexaro'], value: styled, onSave() {}, onSkip() {} }));
     const zones = ['Morro', 'Pontones', 'Tapa motor', 'Alerones'].every(z => html.includes(`>${z}</button>`));
-    const options = ['Rayas', 'Degradado', 'Fibra', 'Geométrico', 'Mate', 'Cromado', 'Carbono visto'].every(t => html.includes(t));
+    const options = ['Rayas', 'Degradado', 'Panal', 'Mate', 'Cromado', 'Carbono visto'].every(t => html.includes(t));
     assert(zones && options && !/Piezas estéticas/.test(html), 'MD18: el editor con las cuatro zonas y sus dibujos y acabados (sin piezas)');
     const viewer = src('src/components/Car3DViewer.tsx'), app = src('src/App.tsx');
     const spin = /if \(!dragging\) active\.rotation\.y \+= spin \* dt;/.test(viewer) && /pointermove/.test(viewer) && /touchAction = 'none'/.test(viewer) && /studio \/>/.test(src('src/components/LiveryEditor.tsx'));

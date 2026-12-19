@@ -1,0 +1,192 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · coche:true · taller:true",
+    "reglaje": {
+      "pestañas": [
+        "Reglaje (abierta)",
+        "Desarrollo",
+        "Piezas",
+        "Unidad de potencia"
+      ],
+      "tarjetas": [
+        "wing · 0 · ",
+        "stiffness · 0 · ",
+        "gearing · 0 · "
+      ],
+      "visores": 0,
+      "filaTarjetas": 3
+    },
+    "reglajeMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reglajeCambiado": {
+      "carga": "2 · +2 · GanasCurva rápidaPierdesVelocidad punta",
+      "rigidez": "-1 · GanasCurva lentaGanasVida de neumáticosPierdesCurva rápida",
+      "volver": true
+    },
+    "desarrollo": {
+      "empezado": true,
+      "modelo": "listo",
+      "enMarcha": [
+        "alerones · 4 celdas · En investigación · lista en la carrera 5"
+      ],
+      "visor": "ala_delantera ala_trasera",
+      "etiqueta": "Alerones de más cargaEn marcha · lista en la carrera 5",
+      "visores": 1,
+      "efectos": [
+        "Curva rápida100 → 100,6",
+        "Resistencia al aire100 → 101,2"
+      ]
+    },
+    "desarrolloMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "verEnCoche": {
+      "visor": "pontones",
+      "etiqueta": "Refrigeración más eficienteSin empezar · así quedaría la pieza",
+      "modelo": "listo"
+    },
+    "piezas": {
+      "coches": [
+        "hamilton: alerones=0 suelo=0 refrigeracion=0 eficiencia=0 neumaticos=0",
+        "leclerc: alerones=0 suelo=0 refrigeracion=0 eficiencia=0 neumaticos=0"
+      ],
+      "visor": "ala_delantera ala_trasera",
+      "modelo": "listo",
+      "visores": 1
+    },
+    "piezasMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "potencia": {
+      "componentes": [
+        "ICE 0% 0/4",
+        "TC 0% 0/4",
+        "MGUH 0% 0/4",
+        "MGUK 0% 0/4",
+        "ES 0% 0/2",
+        "CE 0% 0/2",
+        "EX 0% 0/8"
+      ],
+      "visor": "tapa_motor",
+      "etiqueta": "Unidad de potencia · Motor (ICE)Va bajo la tapa motor",
+      "modelo": "listo",
+      "fila": 7
+    },
+    "potenciaMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "vuelta": {
+      "visores": 0,
+      "canvas": 0,
+      "animacion": "none",
+      "guardado": [
+        "f1_setups={\"hamilton\":{\"wing\":2,\"stiffness\":-1,\"gearing\":0}}"
+      ]
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true · equipo:ferrari · Empezar:true · Guardar:true · temporada:true · coche:true · taller:true",
+    "reglaje": {
+      "pestañas": [
+        "Reglaje (abierta)",
+        "Desarrollo",
+        "Piezas",
+        "Unidad de potencia"
+      ],
+      "tarjetas": [
+        "wing · 0 · ",
+        "stiffness · 0 · ",
+        "gearing · 0 · "
+      ],
+      "visores": 0,
+      "filaTarjetas": 1
+    },
+    "reglajeMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "reglajeCambiado": {
+      "carga": "2 · +2 · GanasCurva rápidaPierdesVelocidad punta",
+      "rigidez": "-1 · GanasCurva lentaGanasVida de neumáticosPierdesCurva rápida",
+      "volver": true
+    },
+    "desarrollo": {
+      "empezado": true,
+      "modelo": "listo",
+      "enMarcha": [
+        "alerones · 4 celdas · En investigación · lista en la carrera 5"
+      ],
+      "visor": "ala_delantera ala_trasera",
+      "etiqueta": "Alerones de más cargaEn marcha · lista en la carrera 5",
+      "visores": 1,
+      "efectos": [
+        "Curva rápida100 → 100,6",
+        "Resistencia al aire100 → 101,2"
+      ]
+    },
+    "desarrolloMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "verEnCoche": {
+      "visor": "pontones",
+      "etiqueta": "Refrigeración más eficienteSin empezar · así quedaría la pieza",
+      "modelo": "listo"
+    },
+    "piezas": {
+      "coches": [
+        "hamilton: alerones=0 suelo=0 refrigeracion=0 eficiencia=0 neumaticos=0",
+        "leclerc: alerones=0 suelo=0 refrigeracion=0 eficiencia=0 neumaticos=0"
+      ],
+      "visor": "ala_delantera ala_trasera",
+      "modelo": "listo",
+      "visores": 1
+    },
+    "piezasMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "potencia": {
+      "componentes": [
+        "ICE 0% 0/4",
+        "TC 0% 0/4",
+        "MGUH 0% 0/4",
+        "MGUK 0% 0/4",
+        "ES 0% 0/2",
+        "CE 0% 0/2",
+        "EX 0% 0/8"
+      ],
+      "visor": "tapa_motor",
+      "etiqueta": "Unidad de potencia · Motor (ICE)Va bajo la tapa motor",
+      "modelo": "listo",
+      "fila": 2
+    },
+    "potenciaMedidas": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "vuelta": {
+      "visores": 0,
+      "canvas": 0,
+      "animacion": "none",
+      "guardado": [
+        "f1_setups={\"hamilton\":{\"wing\":2,\"stiffness\":-1,\"gearing\":0}}"
+      ]
+    },
+    "errores": []
+  }
+}

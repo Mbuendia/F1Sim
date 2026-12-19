@@ -7,7 +7,7 @@
 //  3. Aceptan size, strokeWidth, className, color y aria-*, y sin nombre accesible quedan ocultos a los lectores de pantalla.
 //  4. Salen de los archivos de VectorCraft con scripts/build-icons.mjs, lo generado coincide con el script y ningún dibujo es
 //     igual al de lucide.
-//  5. Sin pasar el límite de instalación de 9.150 KB.
+//  5. Sin pasar el límite de instalación de 11.348 KB ([AV4, autorizado por el usuario el 19/12/2026 («Sí, súbelos»)] antes, 11.310; [AV3, autorizado por el usuario el 18/12/2026 («Sí, a 11.310 KB»)] antes, 9.843; [AV2, autorizado por el usuario el 18/12/2026 («Si» a subirlo a 9.843 KB)] antes, 9.645; [AV1, autorizado por el usuario el 18/12/2026 («Sí, a 9.645 KB»)] antes, 9.640; [GP6, autorizado por el usuario el 18/12/2026 («Sí a todo»)] antes, 9.622; [GP5, autorizado por el usuario el 17/12/2026 («Sí, apruébalos»)] antes, 9.604; [NB1, autorizado por el usuario el 17/12/2026 («Sí, a 9.604 KB»)] antes, 9.596; [GP4, autorizado por el usuario el 17/12/2026 («sube el limite de instalaccion»)] antes, 9.582; [GP3, autorizado por el usuario el 12/12/2026 («Sí, a 9.582 KB»)] antes, 9.566; [GP2, autorizado por el usuario el 11/12/2026 («Sí, a 9.566 KB»)] antes, 9.551; [GP1, autorizado por el usuario el 11/12/2026 («Sí, a 9.551 KB»)] antes, 9.540; [PW7, autorizado por el usuario el 11/12/2026 («Sí, a 9.540 KB»)] antes, 9.520; [PW6, autorizado por el usuario el 11/12/2026 («Sí, a 9.520 KB»)] antes, 9.510; [PW5, autorizado por el usuario el 10/12/2026 («Sí, a 9.510 KB»)] antes, 9.500; [PW2, autorizado por el usuario el 10/12/2026 («Sí, a 9.500 KB»)] antes, 9.160; [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] antes, 9.150).
 //  6. Hoja con todos a 14, 16, 18 y 20 px en claro y oscuro (docs/md28-hoja.png).
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -152,7 +152,15 @@ export default async function run({ server, assert, test }) {
       if (basePath !== undefined) process.env.BASE_PATH = basePath;
       rmSync(outDir, { recursive: true, force: true });
     }
-    assert(limit === 9150 && kb !== null && kb <= limit, 'MD28: lo que baja el juego al instalarse sigue dentro de 9.150 KB', `${kb} KB (límite ${limit} KB)`);
+    // [AV4, autorizado por el usuario el 19/12/2026 («Sí, súbelos»)] AV4 (el podio 3D) sube el límite de 11.310 a 11.348 KB (notaAV4 en presupuesto.json).
+    // [AV3, autorizado por el usuario el 18/12/2026 («Sí, a 11.310 KB»)] AV3 (la música del juego, hecha con ACE-Step 1.5) sube el límite de 9.843 a 11.310 KB, con su nota (notaAV3); [AV2, autorizado por el usuario el 18/12/2026 («Si» a subirlo a 9.843 KB)] AV2 (público, boxes y lluvia con grabaciones libres) sube el límite de 9.645 a 9.843 KB, con su nota (notaAV2); [AV1, autorizado por el usuario el 18/12/2026 («Sí, a 9.645 KB»)] AV1 (el sonido de los motores) sube el límite de 9.640 a 9.645 KB, con su nota (notaAV1); [GP6, autorizado por el usuario el 18/12/2026 («Sí a todo»)] GP6 (las decisiones de la previa) sube el límite de 9.622 a 9.640 KB, con su nota (notaGP6); [GP5, autorizado por el usuario el 17/12/2026 («Sí, apruébalos»)] GP5 (la previa de la carrera en la parrilla) sube el límite de 9.604 a 9.622 KB, con su nota (notaGP5); [NB1, autorizado por el usuario el 17/12/2026 («Sí, a 9.604 KB»)] NB1 (las nubes volumétricas del cielo) sube el límite de 9.596 a 9.604 KB, con su nota (notaNB1); [GP4, autorizado por el usuario el 17/12/2026 («sube el limite de instalaccion»)] GP4 (el plan de carrera rediseñado) sube el límite de 9.582 a 9.596 KB, con su nota (notaGP4); [GP3, autorizado por el usuario el 12/12/2026 («Sí, a 9.582 KB»)] GP3 (los libres sesión a sesión) sube el límite de 9.566 a 9.582 KB, con su nota (notaGP3); [GP2, autorizado por el usuario el 11/12/2026 («Sí, a 9.566 KB»)] GP2 sube el límite de 9.551 a 9.566 KB (notaGP2 en presupuesto.json).
+    // [GP1, autorizado por el usuario el 11/12/2026 («Sí, a 9.551 KB»)] GP1 sube el límite de 9.540 a 9.551 KB (notaGP1 en presupuesto.json).
+    // [PW7, autorizado por el usuario el 11/12/2026 («Sí, a 9.540 KB»)] PW7 sube el límite de 9.520 a 9.540 KB (notaPW7 en presupuesto.json).
+    // [PW6, autorizado por el usuario el 11/12/2026 («Sí, a 9.520 KB»)] PW6 sube el límite de 9.510 a 9.520 KB (notaPW6 en presupuesto.json).
+    // [PW5, autorizado por el usuario el 10/12/2026 («Sí, a 9.510 KB»)] PW5 sube el límite de 9.500 a 9.510 KB (notaPW5 en presupuesto.json).
+    // [PW2, autorizado por el usuario el 10/12/2026 («Sí, a 9.500 KB»)] el Sprint 19 sube el límite de 9.160 a 9.500 KB (notaPW2 en presupuesto.json).
+    // [LU7, autorizado por el usuario el 09/12/2026 («Sí, a 9.160 KB»)] el Sprint 18 sube el límite de 9.150 a 9.160 KB (notaLU7 en presupuesto.json).
+    assert(limit === 11348 && kb !== null && kb <= limit, 'MD28: lo que baja el juego al instalarse sigue dentro de 11.348 KB', `${kb} KB (límite ${limit} KB)`);
   });
 
   await test('MD28.6: hoja de muestra', () => {

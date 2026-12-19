@@ -16,9 +16,10 @@ export function leaveText(kind: LeaveKind, opts: { saved?: boolean; roomCode?: s
       return { title: '¿Salir de la sala?', body: `Dejas de ver la carrera de la sala${code}. Mientras siga abierta puedes volver a entrar con su código.`, leave: 'Salir de la sala' };
     default: {
       const which = kind === 'profesional' ? 'La carrera de tu temporada' : 'La carrera';
+      // [LU1] Al salir queda en pausa: el inicio ofrece «Volver a la carrera».
       return opts.saved
-        ? { title: '¿Salir de la carrera?', body: `${which} se guarda en «Autoguardado»: puedes seguirla desde «Cargar partida».`, leave: 'Salir' }
-        : { title: '¿Salir de la carrera?', body: `${which} se pierde: no hay dónde guardarla en este navegador.`, leave: 'Salir' };
+        ? { title: '¿Salir de la carrera?', body: `${which} queda en pausa: «Volver a la carrera» la sigue donde la dejas. También se guarda en «Autoguardado».`, leave: 'Salir' }
+        : { title: '¿Salir de la carrera?', body: `${which} queda en pausa mientras no cierres la pestaña; si la cierras, se pierde: no hay dónde guardarla en este navegador.`, leave: 'Salir' };
     }
   }
 }

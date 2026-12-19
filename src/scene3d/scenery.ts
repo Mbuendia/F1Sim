@@ -50,6 +50,8 @@ export interface SceneItem {
   sponsor?: Sponsor;
   /** [CR6] Identificador de OpenStreetMap de lo que representa (puentes, iconos en su sitio real). */
   osm?: string;
+  /** [LU7] Metros del modelo que quedan bajo el suelo (la Esfera: una esfera de 157 m con 45 enterrados). */
+  sunk?: number;
 }
 
 /** Edificio de boxes continuo: eje de su planta, fondo, alto y lado del eje que mira al pit lane (+1, la normal). */
@@ -1106,7 +1108,9 @@ function detailIcons(c: IconCtx) {
     case 'las-vegas': {
       // [CR6] En su sitio real (OpenStreetMap): la Esfera, la torre Eiffel con el globo de enfrente, el hotel del lago y
       // las fuentes sobre el lago (flotan, como los demás iconos con huella).
-      const esfera = { id: 'esfera', kind: 'landmark' as const, model: 'esfera', length: 160, width: 160, height: 112 };
+      // [LU7, 09/12/2026] La Esfera es un 70 % de esfera: 157 m de diámetro con el tercio de abajo bajo el suelo (se ven
+      // 112 m de alto, como la de verdad; lo pide el usuario). Antes, una esfera entera aplastada a 112 m.
+      const esfera = { id: 'esfera', kind: 'landmark' as const, model: 'esfera', length: 157, width: 157, height: 157, sunk: 45 };
       if (!real(esfera, { length: 157, width: 157 })) icon(esfera, [0.1, 0.3, 0.5, 0.7, 0.9], half + 30, half + 320);
       const eiffel = { id: 'torre-eiffel', kind: 'landmark' as const, model: 'torre-eiffel', length: 40, width: 40, height: 165 };
       if (!real(eiffel, { length: 46, width: 46 })) icon(eiffel, [0.55, 0.45, 0.65, 0.25], half + 30, half + 320);

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW7 · cascos</title>
+<!-- [PW7, maqueta del 10/12/2026] Casco con forma real (calota, visera, mentonera y alerón trasero), con un diseño propio por
+     piloto en los colores de su equipo y su dorsal. Aquí es un dibujo provisional hecho con código; el definitivo y los 8
+     diseños se dibujan en VectorCraft, sin copiar ningún casco real. ?e=editor: el editor de los cascos de tus pilotos. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  [hidden] { display: none !important; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .equipo { padding: 18px 24px; display: grid; gap: 18px; }
+  .pilotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .piloto { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--accion); display: grid; grid-template-rows: auto auto; animation: entra .45s calc(var(--i) * 80ms) both; }
+  .piloto.reserva { border-top-color: var(--line-strong); }
+  .vitrina { position: relative; height: 230px; background: radial-gradient(60% 70% at 50% 60%, #2a2a2a, #121212 70%); display: grid; place-items: center; overflow: hidden; }
+  .vitrina::after { content: ''; position: absolute; left: 20%; right: 20%; bottom: 18px; height: 16px; background: radial-gradient(closest-side, rgba(0,0,0,.8), transparent); }
+  .vitrina > svg { width: 250px; height: auto; position: relative; z-index: 1; filter: drop-shadow(0 12px 18px rgba(0,0,0,.5)); }
+  .editar { position: absolute; right: 10px; top: 10px; z-index: 2; }
+  .info { padding: 14px 16px 16px; display: grid; gap: 8px; }
+  .nombre { display: flex; align-items: center; gap: 10px; }
+  .nombre b { font: 800 30px var(--font-titular); color: var(--accion); line-height: 1; }
+  .nombre span { font: 800 22px var(--font-datos); text-transform: uppercase; letter-spacing: .02em; }
+  .nombre img { width: 26px; height: 18px; object-fit: cover; margin-left: auto; box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
+  .kv { display: flex; justify-content: space-between; font-size: 15px; color: var(--text-2); }
+  .kv b { font: 800 16px var(--font-datos); color: #fff; }
+  .parrilla h2, .ed-panel h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); margin-bottom: 10px; }
+  .tira { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .mini { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--c); padding: 8px 6px 6px; display: grid; justify-items: center; gap: 4px; font: 800 15px var(--font-datos); letter-spacing: .06em; }
+  .mini svg { width: 100%; max-width: 120px; height: auto; }
+
+  /* Editor */
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 460px; height: calc(100vh - 69px); }
+  .ed-stage { position: relative; background: radial-gradient(55% 60% at 50% 55%, #2c2c2c, #0b0b0b 75%); display: grid; place-items: center; overflow: hidden; }
+  #grande { width: min(520px, 76%); }
+  .ed-stage svg.grande { width: 100%; height: auto; filter: drop-shadow(0 24px 30px rgba(0,0,0,.6)); animation: flota 4s ease-in-out infinite alternate; }
+  @keyframes flota { to { transform: translateY(-8px) rotate(-1deg); } }
+  .ed-stage .cap { position: absolute; left: 24px; top: 20px; display: grid; gap: 6px; }
+  .ed-stage .cap .titular { font-size: 40px; }
+  .ed-panel { background: var(--panel); border-left: 1px solid var(--line); padding: 16px 20px; display: grid; align-content: start; gap: 16px; overflow: auto; }
+  .disenos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .dis { background: var(--panel-2); border: 1px solid var(--line); padding: 6px 4px 4px; display: grid; justify-items: center; gap: 2px; font: 700 14px var(--font-datos); letter-spacing: .03em; color: var(--text-2); }
+  .dis svg { width: 100%; height: auto; }
+  .dis.on { border-color: var(--accion); box-shadow: inset 0 0 0 1px var(--accion); color: #fff; background: #241011; }
+  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .col { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; background: var(--panel-2); border: 1px solid var(--line); font: 700 14px var(--font-datos); letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+  .col i { width: 36px; height: 36px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  .col.on { border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info); color: #fff; }
+  .picker-mini { display: grid; gap: 10px; }
+  .sat { position: relative; height: 120px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, hsl(var(--h) 100% 50%)); }
+  .hue { position: relative; height: 22px; background: linear-gradient(90deg, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); }
+  .thumb { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); transform: translate(-50%, -50%); background: var(--c); }
+  .hue .thumb { top: 50%; width: 12px; height: 30px; border-radius: 0; background: transparent; }
+  .hexrow { display: flex; gap: 8px; }
+  .hexrow label { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); background: #0b0b0b; font: 800 18px var(--font-datos); letter-spacing: .06em; }
+  .hexrow label span { color: var(--text-3); }
+  .hexrow button { width: 44px; height: 44px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .adornos { display: flex; gap: 8px; flex-wrap: wrap; }
+  .adornos .chip img { width: 22px; height: 15px; object-fit: cover; }
+  .acts { display: flex; gap: 10px; }
+  .acts .primary { flex: 1; }
+
+  @media (max-width: 767px) {
+    .top { padding: 10px 14px; gap: 10px; } .top h1 { font-size: 22px; } .top .nota { display: none; }
+    .equipo { padding: 14px; }
+    .pilotos { grid-template-columns: 1fr; }
+    .tira { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .editor { grid-template-columns: 1fr; height: auto; }
+    .ed-stage { height: 320px; }
+    .ed-stage .cap .titular { font-size: 28px; }
+    #grande { width: 74%; margin-top: 40px; }
+    .ed-panel { border-left: 0; padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+
+<section id="lista">
+  <header class="top"><h1>Equipo · <em>Escudería Brava</em></h1><span class="nota">Antes: el casco eran tres trazos</span><span class="spacer"></span>
+    <div class="seg"><button class="on">Pilotos</button><button>Personal técnico</button></div></header>
+  <div class="equipo">
+    <div class="pilotos" id="pilotos"></div>
+    <section class="parrilla"><h2>CASCOS DE LA PARRILLA · CADA PILOTO CON EL SUYO</h2><div class="tira" id="tira"></div></section>
+  </div>
+</section>
+
+<section id="editor" hidden>
+  <header class="top"><button class="ghost"><svg class="ico"><use href="#ArrowLeft"/></svg>Equipo</button><h1>Casco de <em>Valeria Arranz</em></h1></header>
+  <div class="editor">
+    <div class="ed-stage">
+      <div class="cap"><span class="kicker">Tu piloto · dorsal 7</span><span class="titular">Valeria Arranz</span></div>
+      <div id="grande"></div>
+    </div>
+    <aside class="ed-panel">
+      <section><h2>DISEÑO</h2><div class="disenos" id="disenos"></div></section>
+      <section><h2>COLORES</h2>
+        <div class="cols">
+          <button class="col"><i style="--c:#d7263d"></i>Base</button>
+          <button class="col on"><i style="--c:#f4f4f4"></i>Segundo</button>
+          <button class="col"><i style="--c:#111111"></i>Detalle</button>
+          <button class="col"><i style="--c:#111111"></i>Dorsal</button>
+        </div>
+      </section>
+      <section class="picker-mini">
+        <div class="sat" style="--h:0"><span class="thumb" style="left:2%;top:4%;--c:#f4f4f4"></span></div>
+        <div class="hue"><span class="thumb" style="left:0%"></span></div>
+        <div class="hexrow"><label><span>#</span>F4F4F4</label><button style="--c:#d7263d" aria-label="Rojo del equipo"></button><button style="--c:#f4f4f4" aria-label="Blanco del equipo"></button><button style="--c:#ffd23f" aria-label="Amarillo"></button></div>
+      </section>
+      <section><h2>ADORNOS</h2>
+        <div class="adornos">
+          <button class="chip on"><img src="../../../public/flags/es.svg" alt="">Bandera</button>
+          <button class="chip"><svg class="ico"><use href="#Sparkles"/></svg>Estrellas</button>
+          <button class="chip on"><b>VA</b>Iniciales</button>
+        </div>
+      </section>
+      <div class="acts"><button class="primary"><svg class="ico"><use href="#Save"/></svg>Guardar casco</button><button class="ghost"><svg class="ico"><use href="#RotateCcw"/></svg>Original</button></div>
+    </aside>
+  </div>
+</section>
+
+<span class="mk-tag" id="tag">Maqueta · PW7 · cascos</span>
+<script>
+  // ── Casco de perfil, mirando a la derecha ──
+  let n = 0;
+  const CALOTA = 'M52 150 C30 120 32 70 70 44 C100 22 160 18 190 46 C204 60 212 74 214 86 L214 128 C214 146 204 158 186 162 L90 166 C72 167 58 160 52 150 Z';
+  const DISENOS = {
+    franjas: (b, s, d) => `<path d="M10 118 C80 78 150 56 240 62 L240 82 C150 76 84 96 10 140 Z" fill="${s}"/><path d="M10 146 C84 104 150 86 240 90 L240 96 C150 92 86 110 10 152 Z" fill="${d}"/>`,
+    estrellas: (b, s, d) => [[78, 70, 14], [112, 46, 10], [150, 40, 12], [96, 112, 9], [66, 104, 8], [140, 66, 7]].map(([x, y, r]) => estrella(x, y, r, s)).join('') + `<path d="M10 150 C90 128 160 124 240 130 L240 170 L10 170 Z" fill="${d}"/>`,
+    llamas: (b, s, d) => `<path d="M240 168 L240 120 C220 126 214 112 200 116 C188 120 192 102 176 104 C162 106 168 88 150 92 C134 96 142 76 124 80 C110 84 116 66 98 72 C112 86 96 96 110 106 C90 104 96 120 80 122 C96 130 76 140 70 150 L60 168 Z" fill="${s}"/><path d="M240 168 L240 140 C222 142 218 132 204 136 C192 140 194 126 180 128 C166 130 170 118 154 122 C142 125 148 138 132 140 C118 142 112 156 100 158 L96 168 Z" fill="${d}"/>`,
+    chevron: (b, s, d) => `<path d="M30 60 L130 110 L240 60 L240 86 L130 136 L30 86 Z" fill="${s}"/><path d="M30 96 L130 146 L240 96 L240 104 L130 154 L30 104 Z" fill="${d}"/>`,
+    rayo: (b, s, d) => `<path d="M24 92 L120 74 L104 96 L230 70 L120 124 L136 100 L24 128 Z" fill="${s}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`,
+    cuadros: (b, s, d) => { let q = ''; for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) q += `<rect x="${i * 15}" y="${100 + j * 12}" width="15" height="12" fill="${s}"/>`; return q + `<rect x="0" y="99" width="240" height="2" fill="${d}"/><rect x="0" y="124" width="240" height="2" fill="${d}"/>`; },
+    corona: (b, s, d) => `<path d="M0 0 H240 V58 C180 52 130 50 70 62 L0 80 Z" fill="${s}"/><path d="M0 80 L70 62 C130 50 180 52 240 58 V64 C180 58 130 56 70 68 L0 86 Z" fill="${d}"/>`,
+    degradado: (b, s, d, id) => `<defs><linearGradient id="g${id}" x1="0" y1="1" x2="0" y2="0"><stop offset=".15" stop-color="${b}"/><stop offset=".85" stop-color="${s}"/></linearGradient></defs><rect width="240" height="200" fill="url(#g${id})"/><path d="M10 132 C90 104 160 98 240 104 L240 110 C160 104 90 110 10 138 Z" fill="${d}"/>`,
+  };
+  const NOMBRES = { franjas: 'Franjas', estrellas: 'Estrellas', llamas: 'Llamas', chevron: 'Chevron', rayo: 'Rayo', cuadros: 'Cuadros', corona: 'Corona', degradado: 'Degradado' };
+  function estrella(x, y, r, c) {
+    const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; return `${(x + rr * Math.cos(a)).toFixed(1)},${(y + rr * Math.sin(a)).toFixed(1)}`; }).join(' ');
+    return `<polygon points="${p}" fill="${c}"/>`;
+  }
+  function casco({ b = '#d7263d', s = '#f4f4f4', d = '#111', diseno = 'franjas', numero, numColor = '#111', bandera, iniciales, estrellas: est } = {}) {
+    const id = ++n;
+    return `<svg viewBox="0 0 240 200" role="img" aria-label="Casco">
+      <defs><clipPath id="cl${id}"><path d="${CALOTA}"/></clipPath>
+        <linearGradient id="vi${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b5266"/><stop offset=".5" stop-color="#0c1218"/><stop offset="1" stop-color="#1c2a36"/></linearGradient>
+        <radialGradient id="lz${id}" cx="35%" cy="25%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>
+      <path d="M62 52 L26 48 L32 62 L64 68 Z" fill="${d}"/><path d="M62 52 L26 48 L28 52 L62 57 Z" fill="${s}" opacity=".8"/>
+      <g clip-path="url(#cl${id})"><rect width="240" height="200" fill="${b}"/>${DISENOS[diseno](b, s, d, id)}
+        ${bandera ? `<image href="../../../public/flags/${bandera}.svg" x="54" y="96" width="30" height="20" preserveAspectRatio="xMidYMid slice"/>` : ''}
+        ${est ? estrella(92, 58, 6, '#ffd23f') + estrella(108, 52, 6, '#ffd23f') + estrella(124, 48, 6, '#ffd23f') : ''}
+        ${iniciales ? `<text x="70" y="140" font-family="F-Uno Titular, Barlow Condensed" font-size="20" fill="${numColor}">${iniciales}</text>` : ''}
+        <rect width="240" height="200" fill="url(#lz${id})"/></g>
+      <path d="${CALOTA}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2.5"/>
+      <path d="M118 80 C150 70 186 68 214 76 L214 106 C186 110 150 112 122 110 C112 102 112 90 118 80 Z" fill="url(#vi${id})" stroke="#000" stroke-width="2"/>
+      <path d="M130 82 C160 75 188 74 210 79" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M112 76 C150 64 190 62 218 72" stroke="#0a0a0a" stroke-width="3" fill="none"/>
+      <circle cx="112" cy="96" r="7" fill="#1a1a1a" stroke="#555" stroke-width="2"/>
+      <path d="M196 124 L208 122 M196 132 L208 130 M196 140 L206 139" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 154 C70 163 90 166 110 166 L186 162" stroke="#0a0a0a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      ${numero ? `<text x="162" y="150" text-anchor="middle" font-family="F-Uno Titular, Barlow Condensed" font-size="28" fill="${numColor}" stroke="${b}" stroke-width=".8">${numero}</text>` : ''}
+    </svg>`;
+  }
+
+  // ── Lista del equipo ──
+  const PILOTOS = [
+    { nombre: 'Valeria Arranz', num: 7, flag: 'es', cfg: { diseno: 'franjas', numero: 7, bandera: 'es' }, kv: [['Contrato', 'hasta 2027'], ['Sueldo', '2,4 M'], ['Ritmo', '86']], tuyo: true },
+    { nombre: 'Marco Moreno', num: 21, flag: 'ar', cfg: { diseno: 'rayo', numero: 21, s: '#ffd23f', d: '#111' }, kv: [['Contrato', 'hasta 2026'], ['Sueldo', '1,9 M'], ['Ritmo', '83']], tuyo: true },
+    { nombre: 'Ilse Dekker', num: 34, flag: 'nl', cfg: { diseno: 'estrellas', numero: 34, b: '#f4f4f4', s: '#d7263d', d: '#111', numColor: '#d7263d' }, kv: [['Contrato', 'reserva, 2026'], ['Sueldo', '0,4 M'], ['Ritmo', '78']], reserva: true, tuyo: true },
+  ];
+  document.getElementById('pilotos').innerHTML = PILOTOS.map((p, i) => `
+    <article class="piloto${p.reserva ? ' reserva' : ''}" style="--i:${i}">
+      <div class="vitrina">${casco(p.cfg)}<button class="ghost editar"><svg class="ico"><use href="#PenLine"/></svg>Editar casco</button></div>
+      <div class="info"><div class="nombre"><b>${p.num}</b><span>${p.nombre}</span><img src="../../../public/flags/${p.flag}.svg" alt=""></div>
+        ${p.kv.map(([k, v]) => `<span class="kv"><span>${k}</span><b>${v}</b></span>`).join('')}</div>
+    </article>`).join('');
+  const RIVALES = [
+    ['KAI', '#3b6cf6', '#ffd23f', '#111', 'llamas', 1], ['DUV', '#18b6a3', '#0d2b2a', '#f4f4f4', 'chevron', 4], ['RAM', '#ff8a1f', '#1b1b1b', '#fff', 'cuadros', 16],
+    ['OKO', '#9b5cff', '#ffffff', '#111', 'corona', 22], ['BEL', '#3b6cf6', '#ffffff', '#ffd23f', 'degradado', 10], ['SIL', '#0d2b2a', '#18b6a3', '#fff', 'estrellas', 31],
+    ['TOR', '#1b1b1b', '#ff8a1f', '#fff', 'franjas', 55], ['LAN', '#c9c9c9', '#1d1d1d', '#d7263d', 'rayo', 81],
+  ];
+  document.getElementById('tira').innerHTML = RIVALES.map(([code, b, s, d, diseno, num]) =>
+    `<div class="mini" style="--c:${b}">${casco({ b, s, d, diseno, numero: num, numColor: d })}${code}</div>`).join('');
+
+  // ── Editor ──
+  document.getElementById('grande').innerHTML = casco({ diseno: 'franjas', numero: 7, bandera: 'es', iniciales: 'VA', numColor: '#111' }).replace('<svg ', '<svg class="grande" ');
+  document.getElementById('disenos').innerHTML = Object.keys(DISENOS).map((k, i) =>
+    `<button class="dis${i === 0 ? ' on' : ''}">${casco({ diseno: k })}${NOMBRES[k]}</button>`).join('');
+  if (new URLSearchParams(location.search).get('e') === 'editor') {
+    document.getElementById('lista').hidden = true; document.getElementById('editor').hidden = false;
+    document.getElementById('tag').textContent = 'Maqueta · PW7 · editor de casco';
+  }
+</script>
+</body>
+</html>

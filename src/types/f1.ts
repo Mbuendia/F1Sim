@@ -480,6 +480,12 @@ export interface CarState {
   paceByPlayer?: boolean;
   /** [T3.1] Fuera de pista en una escapatoria de asfalto: tiempo que va a perder, el que lleva perdido y hacia qué lado. */
   offTrack?: { lossSec: number; lostSec: number; side: 1 | -1 };
+  /** [GP6] Decisiones de la previa: salida, cómo calienta en la vuelta de formación y el rival que vigila. */
+  startChoice?: import('../simulation/StartDecisions').StartChoice;
+  /** [GP6] Arranque al apagarse el semáforo: reacción, tracción hasta lanzarse y si ya pasó la curva 1 en la vuelta 1. */
+  launch?: import('../simulation/StartDecisions').LaunchState;
+  /** [GP6] Lo que el ingeniero le dice por radio (la salida elegida, la parada del rival vigilado). */
+  engineerRadio?: import('../simulation/StartDecisions').EngineerRadio[];
   /** [R54] Coche del jugador: propuestas pendientes del estratega, delegación, descartes (clave → vuelta) y vuelta de la última propuesta de ritmo. */
   wallProposals?: import('../simulation/Wall').WallProposal[];
   wallDelegated?: boolean;

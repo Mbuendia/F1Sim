@@ -181,11 +181,55 @@ export function aiInvestFacilities<T extends Funded>(management: T, teamIds: str
   return state;
 }
 
-/** Texto de una obra para el panel: «3,0 M · 2 rondas». */
-export function workSummary(toLevel: number): string {
-  const rounds = buildRounds(toLevel);
-  return `${formatMoney(upgradeCost(toLevel))} · ${rounds} ${rounds === 1 ? 'ronda' : 'rondas'}`;
+// ── Lo que cambia al ampliar ── [PW6: sustituye a workSummary, el texto de la lista de T4.4]
+
+/** [PW6] Rótulo de cada fila de «lo que cambia» en la ficha de la fábrica. */
+export const CHANGE_LABEL = {
+  tunel: 'Investigación de cada proyecto',
+  simulador: 'Mejora extra de los pilotos por Gran Premio',
+  setup: 'Margen del setup recomendado',
+  produccion: 'Fabricación de cada proyecto',
+  proyectos: 'Proyectos a la vez',
+  banco: 'Riesgo añadido de avería por desgaste',
+  mantenimiento: 'Mantenimiento por ronda',
+} as const;
+
+/** Una fila de «lo que cambia»: antes, después y si es a mejor (un efecto) o a peor (un gasto). */
+export interface FacilityChange { label: string; from: string; to: string; tone: 'bien' | 'mal' }
+/** Lo que pasa al ampliar una instalación un nivel: a qué nivel, lo que cuesta, lo que tarda y lo que cambia. */
+export interface FacilityUpgrade { facility: FacilityId; toLevel: number; cost: number; rounds: number; changes: FacilityChange[] }
+
+const pct = (value: number) => `${Math.round(value * 100)}\u00a0%`;
+/** Rebaja de carreras por los niveles ganados: «sin rebaja», «−1 carrera», «−2 carreras». */
+const fewer = (gain: number) => (gain <= 0 ? 'sin rebaja' : `−${gain} ${gain === 1 ? 'carrera' : 'carreras'}`);
+/** Banco: parte que queda del riesgo añadido por desgaste con esos niveles ganados. */
+const benchShare = (gain: number) => Math.max(0, 1 - FACILITIES.BENCH_PER_LEVEL * Math.max(0, gain));
+
+/**
+ * [PW6, 11/12/2026] Lo que cambia al ampliar una instalación un nivel, sacado de las reglas de arriba: el efecto antes y
+ * después (los efectos dependen de los niveles ganados sobre el inicial) y el mantenimiento de los dos niveles. Al nivel
+ * máximo no hay nada que ampliar (null).
+ */
+export function facilityUpgrade(state: FacilitiesState, teamId: string, facility: FacilityId): FacilityUpgrade | null {
+  const level = levelOf(state, teamId, facility), toLevel = level + 1;
+  if (toLevel > FACILITIES.MAX_LEVEL) return null;
+  const gain = gainOf(state, teamId, facility), next = gain + 1;
+  const changes: FacilityChange[] = [];
+  const add = (label: string, from: string, to: string, tone: FacilityChange['tone'] = 'bien') => changes.push({ label, from, to, tone });
+  if (facility === 'tunel') add(CHANGE_LABEL.tunel, fewer(gain), fewer(next));
+  if (facility === 'simulador') {
+    add(CHANGE_LABEL.simulador, pct(simulatorChance(gain)), pct(simulatorChance(next)));
+    if (setupMargin(level) !== setupMargin(toLevel)) add(CHANGE_LABEL.setup, `±${setupMargin(level)}`, `±${setupMargin(toLevel)}`);
+  }
+  if (facility === 'produccion') {
+    add(CHANGE_LABEL.produccion, fewer(gain), fewer(next));
+    if (toLevel === FACILITIES.MAX_LEVEL) add(CHANGE_LABEL.proyectos, `${MAX_ACTIVE}`, `${MAX_ACTIVE + 1}`);
+  }
+  if (facility === 'banco') add(CHANGE_LABEL.banco, pct(benchShare(gain)), pct(benchShare(next)));
+  add(CHANGE_LABEL.mantenimiento, formatMoney(FACILITIES.MAINTENANCE[level] ?? 0), formatMoney(FACILITIES.MAINTENANCE[toLevel] ?? 0), 'mal');
+  return { facility, toLevel, cost: upgradeCost(toLevel), rounds: buildRounds(toLevel), changes };
 }
+
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const validLevels = (value: unknown): boolean => isObject(value)

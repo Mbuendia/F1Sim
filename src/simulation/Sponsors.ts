@@ -154,9 +154,44 @@ export function aiSignSponsors(state: SponsorsState, teamIds: string[]): Sponsor
   return next;
 }
 
-/** Rótulos del coche: los patrocinadores firmados en sus tres superficies; un hueco libre va vacío. */
+/**
+ * [PW5, 10/12/2026] Los contratos en el orden en que se colocan en el coche: el que más paga por Gran Premio; a igualdad,
+ * el de prima mayor; y luego, el más antiguo (el primero firmado).
+ */
+export function rankDeals<T extends SponsorDeal>(deals: readonly T[]): T[] {
+  return deals.map((deal, i) => ({ deal, i })).sort((a, b) => b.deal.perRound - a.deal.perRound || b.deal.bonus - a.deal.bonus || a.i - b.i).map(x => x.deal);
+}
+
+/**
+ * [PW5] Los sitios de los tres patrocinadores, del que más paga al que menos: con tu livery (la del editor) y con la del
+ * equipo (sin livery propia: el pontón, la tapa motor y el alerón trasero, como el resto de la parrilla).
+ */
+export interface SponsorPlace { id: string; label: string; to: string; free: string }
+export const SPONSOR_PLACES: Record<'propia' | 'equipo', readonly SponsorPlace[]> = {
+  propia: [
+    { id: 'ponton-placas', label: 'Pontón y placas del alerón', to: 'al pontón y a las placas', free: 'El pontón y las placas están libres' },
+    { id: 'tapa', label: 'Tapa motor', to: 'a la tapa motor', free: 'La tapa motor está libre' },
+    { id: 'morro', label: 'Morro', to: 'al morro', free: 'El morro está libre' },
+  ],
+  equipo: [
+    { id: 'ponton', label: 'Pontón', to: 'al pontón', free: 'El pontón está libre' },
+    { id: 'tapa', label: 'Tapa motor', to: 'a la tapa motor', free: 'La tapa motor está libre' },
+    { id: 'aleron', label: 'Alerón trasero', to: 'al alerón trasero', free: 'El alerón trasero está libre' },
+  ],
+};
+
+/** [PW5] Dónde iría una oferta si se firma (0, 1 o 2, del que más paga al que menos) y los contratos que cambiarían de sitio. */
+export function offerPlace(deals: readonly SponsorDeal[], offer: SponsorDeal): { place: number; moves: { name: string; place: number }[] } {
+  const before = rankDeals(deals), after = rankDeals([...deals, offer]);
+  return {
+    place: after.indexOf(offer),
+    moves: before.flatMap((deal, i) => { const place = after.indexOf(deal); return place !== i ? [{ name: deal.name, place }] : []; }),
+  };
+}
+
+/** Rótulos del coche: los patrocinadores firmados en sus tres superficies, el que más paga primero; un hueco libre va vacío. */
 export function carSponsors(state: SponsorsState, teamId: string): string[] {
-  const names = (state.teams[teamId]?.deals ?? []).map(deal => deal.name);
+  const names = rankDeals(state.teams[teamId]?.deals ?? []).map(deal => deal.name);
   return Array.from({ length: SPONSOR_SLOTS }, (_, i) => names[i] ?? '');
 }
 

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW5 · patrocinadores y presentación de tu coche</title>
+<!-- [PW5, maqueta del 10/12/2026] Los patrocinadores se firman en el panel de Patrocinio de la temporada y se colocan solos:
+     el que más paga, en el pontón y en las placas del alerón; los otros, en la tapa motor y en el morro. Cada oferta dice
+     dónde iría antes de firmarla. ?e=presentacion: tras guardar la livery, solo tu coche en el escenario. Marcas inventadas. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  [hidden] { display: none !important; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .ingresos { display: grid; justify-items: end; }
+  .ingresos small { font: 700 14px var(--font-datos); letter-spacing: .14em; color: var(--text-3); }
+  .ingresos b { font: 800 28px var(--font-datos); color: var(--positivo); line-height: 1; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 0; height: calc(100vh - 69px); }
+  .left { padding: 18px 24px; display: grid; grid-template-rows: auto auto 1fr; gap: 14px; min-width: 0; }
+  .vitrina { position: relative; background: #0a0a0a url('../../../public/estetica/estudio-fondo.webp') center / cover; border: 1px solid var(--line); padding: 26px 40px 18px; display: grid; justify-items: center; gap: 14px; }
+  .vitrina .coche { width: min(820px, 100%); } .vitrina .coche svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .leyenda { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; font: 700 16px var(--font-datos); letter-spacing: .03em; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 8px; }
+  .leyenda i { width: 24px; height: 24px; border-radius: 50%; background: var(--accion); display: inline-grid; place-items: center; font: 800 14px var(--font-datos); font-style: normal; }
+  .leyenda .libre { color: var(--text-3); }
+  .leyenda .libre i { background: #333; }
+  .auto { display: flex; gap: 10px; align-items: center; font-size: 16px; color: var(--text-2); }
+  .auto b { color: #fff; }
+  .firmados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start; }
+  .sp { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line-strong)); padding: 14px; display: grid; gap: 8px; align-content: start; animation: entra .45s calc(var(--i) * 70ms) both; }
+  .logo { font: 800 26px var(--font-titular); text-transform: uppercase; letter-spacing: .02em; color: var(--c); line-height: 1; }
+  .sp .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--text-2); }
+  .sp .kv b { font: 800 16px var(--font-datos); color: #fff; }
+  .sitio { display: inline-flex; align-items: center; gap: 8px; font: 700 15px var(--font-datos); letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+  .sitio i { width: 22px; height: 22px; border-radius: 50%; background: var(--accion); display: inline-grid; place-items: center; font: 800 14px var(--font-datos); font-style: normal; }
+  .badge { justify-self: start; font: 800 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: #000; background: var(--aviso); padding: 2px 8px; }
+  .sp.vacio { border-style: dashed; border-top-style: solid; color: var(--text-3); place-content: center; text-align: center; font-size: 15px; }
+  .right { background: var(--panel); border-left: 1px solid var(--line); padding: 18px 20px; display: grid; align-content: start; gap: 14px; overflow: auto; }
+  .right h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); }
+  .oferta { background: var(--panel-2); border: 1px solid var(--line); padding: 14px; display: grid; gap: 10px; }
+  .oferta .kv { display: flex; justify-content: space-between; font-size: 15px; color: var(--text-2); }
+  .oferta .kv b { font: 800 16px var(--font-datos); color: #fff; }
+  .iria { display: flex; gap: 10px; padding: 10px 12px; background: #11161d; border: 1px solid #22344a; color: #cfe3ff; font-size: 15px; line-height: 1.35; }
+  .iria .mini { flex-shrink: 0; line-height: 0; }
+  .oferta .acts { display: flex; gap: 8px; }
+  .oferta .acts .primary { flex: 1; font-size: 18px; min-height: 46px; }
+
+  /* Presentación: solo tu coche */
+  .escena { position: relative; height: 100vh; overflow: hidden; background: #050505; }
+  .escena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 55%; animation: gira 9s ease-in-out infinite alternate; }
+  @keyframes gira { from { transform: scale(1.02) translateX(-1%); } to { transform: scale(1.07) translateX(1.5%); } }
+  .foco { position: absolute; top: -10%; width: 34%; height: 95%; background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 80%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; pointer-events: none; }
+  .foco.a { left: 14%; transform: rotate(14deg); } .foco.b { right: 10%; transform: rotate(-16deg); }
+  .plataforma { position: absolute; left: 20%; right: 12%; bottom: 13%; height: 13%; border-radius: 50%; border: 2px solid rgba(225,6,0,.75); box-shadow: 0 0 40px rgba(225,6,0,.45), inset 0 0 40px rgba(225,6,0,.25); pointer-events: none; }
+  .escena .titulo { position: absolute; left: 48px; top: 40px; display: grid; gap: 10px; }
+  .escena .titulo .titular { font-size: 96px; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+  .escena .titulo .titular em { font-style: normal; color: var(--accion); }
+  .escena .sub { font-size: 20px; color: var(--text-2); }
+  .pilotos { display: flex; gap: 10px; }
+  .pilotos span { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; background: rgba(0,0,0,.6); border: 1px solid var(--line-strong); font: 700 17px var(--font-datos); letter-spacing: .04em; }
+  .pilotos b { font: 800 22px var(--font-titular); color: var(--accion); }
+  .pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 48px; display: flex; align-items: center; gap: 22px; background: linear-gradient(0deg, rgba(0,0,0,.92), rgba(0,0,0,0)); }
+  .pie .primary { min-height: 56px; font-size: 24px; padding: 0 40px; box-shadow: 0 0 0 0 rgba(225,6,0,.6); animation: pulso 1.8s infinite; --glow: rgba(225,6,0,.6); }
+  .pie p { color: var(--text-2); font-size: 16px; line-height: 1.4; }
+  .pie p b { color: #fff; }
+
+  @media (max-width: 767px) {
+    .top { padding: 10px 14px; gap: 10px; flex-wrap: wrap; } .top h1 { font-size: 22px; } .top .nota { display: none; }
+    .ingresos b { font-size: 22px; }
+    .main { grid-template-columns: 1fr; height: auto; }
+    .left { padding: 14px; }
+    .vitrina { padding: 16px 10px 12px; }
+    .leyenda { gap: 10px 16px; font-size: 15px; justify-content: flex-start; }
+    .firmados { grid-template-columns: 1fr; }
+    .right { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
+    .escena { height: auto; min-height: 100vh; display: grid; grid-template-rows: auto 380px auto; }
+    .escena img { position: relative; grid-row: 2; height: 380px; object-position: 58% 60%; }
+    .escena .titulo { position: relative; left: 0; top: 0; padding: 20px 16px 0; grid-row: 1; }
+    .escena .titulo .titular { font-size: 52px; }
+    .foco, .plataforma { display: none; }
+    .pilotos { flex-wrap: wrap; }
+    .pie { position: relative; grid-row: 3; flex-direction: column; align-items: stretch; padding: 16px; background: none; }
+    .pie .primary { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<script src="coche.js"></script>
+
+<section id="panel">
+  <header class="top">
+    <button class="ghost"><svg class="ico"><use href="#ArrowLeft"/></svg>Temporada</button>
+    <h1>Patrocinio · <em>Escudería Brava</em></h1>
+    <span class="nota">Antes: se elegían en el editor de livery, con un desplegable</span>
+    <span class="spacer"></span>
+    <span class="ingresos"><small>INGRESOS POR TEMPORADA</small><b>9,2 M</b></span>
+  </header>
+  <div class="main">
+    <div class="left">
+      <div class="vitrina">
+        <div class="coche" id="coche"></div>
+        <div class="leyenda">
+          <span><i>1</i>Pontón y placas del alerón · Brisaluz</span>
+          <span><i>2</i>Tapa motor · Cardumen</span>
+          <span class="libre"><i>3</i>Morro · libre</span>
+        </div>
+      </div>
+      <p class="auto"><svg class="ico"><use href="#Sparkles"/></svg><span>Se colocan solos: <b>el que más paga</b> va en el pontón y en las placas del alerón; los otros, en la tapa motor y en el morro.</span></p>
+      <div class="firmados">
+        <article class="sp" style="--c:#ffd23f;--i:0">
+          <span class="badge">El que más paga</span>
+          <span class="logo">Brisaluz</span>
+          <span class="kv"><span>Por temporada</span><b>6,0 M</b></span>
+          <span class="kv"><span>Hasta</span><b>2027</b></span>
+          <span class="kv"><span>Objetivo</span><b>Entre los 6 primeros</b></span>
+          <span class="sitio"><i>1</i>Pontón y placas</span>
+        </article>
+        <article class="sp" style="--c:#5ad1ff;--i:1">
+          <span class="logo">Cardumen</span>
+          <span class="kv"><span>Por temporada</span><b>3,2 M</b></span>
+          <span class="kv"><span>Hasta</span><b>2026</b></span>
+          <span class="kv"><span>Objetivo</span><b>Puntuar en 12 carreras</b></span>
+          <span class="sitio"><i>2</i>Tapa motor</span>
+        </article>
+        <article class="sp vacio" style="--i:2"><svg class="ico l" style="justify-self:center"><use href="#Plus"/></svg>El morro está libre: firma una oferta y va ahí sola.</article>
+      </div>
+    </div>
+    <aside class="right">
+      <h2>OFERTAS</h2>
+      <article class="oferta">
+        <span class="logo" style="--c:#57d9a3">Pradovivo</span>
+        <span class="kv"><span>Por temporada</span><b>2,1 M</b></span>
+        <span class="kv"><span>Duración</span><b>1 temporada</b></span>
+        <span class="kv"><span>Objetivo</span><b>Acabar 20 carreras</b></span>
+        <div class="iria"><span class="mini" id="mini-morro"></span><span>Si firmas, va <b>al morro</b>.</span></div>
+        <div class="acts"><button class="primary">Firmar</button><button class="ghost">Más tarde</button></div>
+      </article>
+      <article class="oferta">
+        <span class="logo" style="--c:#b678ff">Nimbo Red</span>
+        <span class="kv"><span>Por temporada</span><b>7,5 M</b></span>
+        <span class="kv"><span>Duración</span><b>2 temporadas</b></span>
+        <span class="kv"><span>Objetivo</span><b>3 podios</b></span>
+        <div class="iria"><span class="mini" id="mini-ponton"></span><span>Paga más que todos: va <b>al pontón y a las placas</b>; Brisaluz pasa a la tapa motor y Cardumen, al morro.</span></div>
+        <div class="acts"><button class="primary">Firmar</button><button class="ghost">Más tarde</button></div>
+      </article>
+    </aside>
+  </div>
+</section>
+
+<section id="presentacion" class="escena" hidden>
+  <img src="../md-maquetas/editor-a.webp" alt="Tu coche en el escenario">
+  <span class="foco a"></span><span class="foco b"></span><span class="plataforma"></span>
+  <div class="titulo">
+    <span class="kicker">Presentación · temporada 2026</span>
+    <span class="titular">Escudería <em>Brava</em></span>
+    <span class="sub">Tu coche, con la livery que acabas de guardar</span>
+    <div class="pilotos"><span><b>7</b>Valeria Arranz</span><span><b>21</b>Marco Moreno</span></div>
+  </div>
+  <div class="pie">
+    <button class="primary">Empezar la temporada <svg class="ico l"><use href="#ArrowRight"/></svg></button>
+    <p>Solo tu coche, que gira en la plataforma. La presentación de los 10 coches sigue en la pretemporada, en <b>«Ver la presentación»</b>.</p>
+  </div>
+</section>
+
+<span class="mk-tag" id="tag">Maqueta · PW5 · patrocinio</span>
+<script>
+  // El coche del juego con la plantilla Panel y los patrocinadores en sus huecos, donde los pone el juego.
+  const { caja, PUNTA } = cocheMedidas;
+  const badge = (n, x, y, off) => `<g><circle cx="${x}" cy="${y}" r="40" fill="${off ? '#333' : '#e10600'}" stroke="#fff" stroke-width="6"/><text x="${x}" y="${y + 18}" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="52" fill="#fff">${n}</text></g>`;
+  // Cada insignia junto a su hueco, sin tapar el logo: a la izquierda; la de las placas, a su derecha (están en el borde).
+  const lado = (slot, derecha) => { const [cx, cy, w] = caja(slot); return [derecha ? cx + w / 2 + 50 : cx - w / 2 - 50, cy]; };
+  const [px, py] = lado('ponton'), [tx, ty] = lado('tapa'), [lx, ly] = lado('placas', true);
+  // El hueco del morro del juego queda detrás de la rueda delantera en esta vista: el libre se marca en la punta del morro.
+  const libre = `<rect x="${PUNTA[0]}" y="${PUNTA[1]}" width="${PUNTA[2] - PUNTA[0]}" height="${PUNTA[3] - PUNTA[1]}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-dasharray="16 10"/>`;
+  document.getElementById('coche').innerHTML = cocheSVG({ p: '#d7263d', s: '#f4f4f4', a: '#111', plantilla: 'panel', ancho: 820,
+    logos: { ponton: { texto: 'BRISALUZ', color: '#d7263d' }, tapa: { texto: 'CARDUMEN' }, placas: { texto: 'BRISALUZ' } } })
+    .replace('</svg>', `${libre}${badge(1, px, py)}${badge(1, lx, ly)}${badge(2, tx, ty)}${badge(3, (PUNTA[0] + PUNTA[2]) / 2, PUNTA[1] - 76, true)}</svg>`);
+  // Mini coche en gris con la zona donde iría el patrocinador nuevo, en azul.
+  const mini = (zona, placas) => cocheSVG({ p: '#3a3a3a', plantilla: 'liso', ancho: 128, alas: ['#3a3a3a', placas ? '#5aa9ff' : '#3a3a3a'], zona: { id: zona, base: '#5aa9ff' } });
+  document.getElementById('mini-morro').innerHTML = mini('morro');
+  document.getElementById('mini-ponton').innerHTML = mini('pontones', true);
+  if (new URLSearchParams(location.search).get('e') === 'presentacion') {
+    document.getElementById('panel').hidden = true; document.getElementById('presentacion').hidden = false;
+    document.getElementById('tag').textContent = 'Maqueta · PW5 · presentación de tu coche';
+  }
+</script>
+</body>
+</html>

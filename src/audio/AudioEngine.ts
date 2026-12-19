@@ -18,6 +18,9 @@ export interface AudioContextLike {
   close(): Promise<void>;
 }
 
+/** [AV2] Un aviso con otro sonido (lo pone el sonido de carrera al cargarse): true si ha sonado, y entonces no suena el tono. */
+export type CueVoice = (context: AudioContextLike, id: SoundId, volume: number) => boolean;
+
 export const AUDIO_LEVELS = [0, 0.5, 1] as const;
 export const AUDIO_LEVEL_LABEL = ['Sonido apagado', 'Sonido bajo', 'Sonido alto'];
 export const AUDIO_STORAGE_KEY = 'f1_audio_level';
@@ -34,6 +37,8 @@ export class AudioEngine {
   private unlocked = false;
   private paused = false;
   private buffers = new Map<SoundId, Promise<unknown | null>>();
+  /** [AV2] Los avisos nuevos, mientras está cargado el sonido de carrera; sin ellos, los tonos de T4.16. */
+  cues: CueVoice | null = null;
 
   constructor(
     private readonly createContext: () => AudioContextLike | null = () => {
@@ -46,6 +51,10 @@ export class AudioEngine {
 
   get enabled(): boolean { return this.volume > 0; }
   get hasContext(): boolean { return this.context !== null; }
+  /** [AV1] Ya puede sonar: encendido, tras una interacción del jugador y sin pausa. */
+  get ready(): boolean { return this.enabled && this.unlocked && !this.paused; }
+  /** [AV1] Volumen elegido (0..1), para el sonido de los motores. */
+  get level(): number { return this.volume; }
 
   /** El jugador ha tocado o tecleado algo: a partir de aquí el navegador deja sonar. */
   unlock() { this.unlocked = true; }
@@ -65,9 +74,9 @@ export class AudioEngine {
 
   /** Suena un sonido; devuelve false si no puede (apagado, sin interacción, en pausa o sin audio en el navegador). */
   play(id: SoundId): boolean {
-    if (!this.enabled || !this.unlocked || this.paused) return false;
-    const context = this.context ?? (this.context = this.createContext());
+    const context = this.soundContext();
     if (!context) return false;
+    if (this.cues?.(context, id, this.volume)) return true;
     const spec = SOUNDS[id];
     if (spec.file) {
       // Carga bajo demanda, una sola vez por sonido; si falla, suena el tono provisional.
@@ -84,6 +93,12 @@ export class AudioEngine {
     }
     this.playTone(context, id);
     return true;
+  }
+
+  /** [AV1] El contexto de audio, creado la primera vez que puede sonar (null si aún no puede o el navegador no tiene audio). */
+  soundContext(): AudioContextLike | null {
+    if (!this.ready) return null;
+    return this.context ?? (this.context = this.createContext());
   }
 
   private playBuffer(context: AudioContextLike, buffer: unknown) {

@@ -1,0 +1,107 @@
+/* [Sprint 20, maquetas del 11/12/2026] Piezas comunes de las maquetas del fin de semana (GP1 a GP6), sobre el estilo
+   «Cartel de carrera» de ../pw-maquetas/pw.css: cabecera del fin de semana, línea de tiempo de sesiones, juegos de
+   neumáticos, objetivo de la junta, escenas de televisión (rótulos, «Saltar» y progreso). Lo que se toca mide 44 px. */
+[hidden] { display: none !important; }
+.spacer { flex: 1; }
+.page { padding: 0 24px 28px; display: grid; gap: 14px; }
+.h2 { font: 800 16px var(--font-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+
+/* Cabecera del fin de semana */
+.finde-top { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--panel); border-top: 3px solid var(--accion); border-bottom: 1px solid var(--line); }
+.finde-top .traza { width: 54px; height: 54px; opacity: .9; }
+.finde-top h1 { font-size: 34px; }
+.finde-top h1 em { font-style: normal; color: var(--accion); }
+
+/* Línea de tiempo de las sesiones */
+.linea { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; position: relative; }
+.linea li { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; position: relative; text-align: center; }
+.linea li::before { content: ''; position: absolute; top: 40px; left: -50%; width: 100%; height: 3px; background: var(--line-strong); z-index: 0; }
+.linea li:first-child::before { display: none; }
+.linea li.hecha::before, .linea li.ahora::before { background: var(--positivo); }
+.linea .dia { font: 700 14px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.linea .marca { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #151515; border: 2px solid var(--line-strong); z-index: 1; color: var(--text-3); }
+.linea li.hecha .marca { background: var(--positivo); border-color: var(--positivo); color: #04140c; }
+.linea li.ahora .marca { border-color: #fff; color: #fff; background: var(--accion); box-shadow: 0 0 0 0 rgba(225,6,0,.6); animation: pulso 1.6s infinite; --glow: rgba(225,6,0,.55); }
+.linea b { font: 800 17px var(--font-datos); letter-spacing: .04em; text-transform: uppercase; }
+.linea small { font: 600 14px var(--font-datos); color: var(--text-3); }
+.linea .corto { display: none; }
+.linea li.ahora small { color: #fff; }
+
+/* Juegos de neumáticos */
+.juegos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.juegos .grupo { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.juegos b { font: 800 16px var(--font-datos); text-transform: uppercase; letter-spacing: .05em; }
+.juegos small { display: block; font: 600 14px var(--font-datos); color: var(--text-2); }
+.pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pips i { --k: var(--k-m); width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--k); display: grid; place-items: center; font: 800 9px/1 var(--font-datos); font-style: normal; color: var(--text-3); }
+.pips i.s { --k: var(--k-s); } .pips i.m { --k: var(--k-m); } .pips i.h { --k: var(--k-h); }
+.pips i.usado { border-color: color-mix(in srgb, var(--k) 35%, #222); background: #111; color: var(--text-2); }
+
+/* Objetivo de la junta */
+.junta { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #4a3d12; background: linear-gradient(90deg, rgba(255,210,63,.12), rgba(255,210,63,.02)); }
+.junta .ico { color: var(--aviso); }
+.junta b { font: 800 17px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+.junta span { color: var(--text-2); font-size: 15px; }
+.junta .num { margin-left: auto; color: var(--aviso); white-space: nowrap; }
+
+/* Escena de televisión (presentación del circuito y previa) */
+.tv { position: relative; overflow: hidden; background: #000; height: 100vh; min-height: 640px; }
+.tv .plano { position: absolute; left: 50%; top: 50%; width: max(100%, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+.tv .plano > img { width: 100%; height: 100%; object-fit: cover; display: block; animation: acerca 26s linear both; transform-origin: 60% 45%; }
+@keyframes acerca { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+.tv::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55), transparent 28%, transparent 62%, rgba(0,0,0,.8)); }
+.rotulo { position: absolute; z-index: 3; display: grid; gap: 2px; background: rgba(8,8,8,.86); border-left: 4px solid var(--accion); padding: 8px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: entra .5s both; }
+.rotulo b { font: 800 18px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; }
+.rotulo small { font: 600 14px var(--font-datos); color: var(--text-2); }
+.pin { position: absolute; z-index: 2; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accion); border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(225,6,0,.6); animation: pulso 1.6s infinite; --glow: rgba(225,6,0,.55); }
+.pin.drs { background: var(--positivo); --glow: rgba(87,217,163,.55); }
+.tv-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 18px 24px; }
+.envivo { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--accion); font: 800 15px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; }
+.envivo::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: parpadeo 1.2s infinite; }
+@keyframes parpadeo { 50% { opacity: .2; } }
+.tv-bottom { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; padding: 0 24px 20px; display: grid; gap: 12px; }
+.progreso { height: 4px; background: rgba(255,255,255,.18); position: relative; }
+.progreso::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 40%); background: var(--accion); }
+.saltar { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.5);
+  font: 800 16px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; backdrop-filter: blur(4px); }
+.banda { display: flex; flex-wrap: wrap; gap: 0; background: rgba(8,8,8,.88); border-top: 3px solid var(--accion); }
+.banda > div { padding: 10px 18px; display: grid; gap: 2px; border-right: 1px solid var(--line); }
+.banda .num { font-size: 30px; line-height: 1; }
+.banda small { font: 700 14px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.pasos { display: flex; gap: 6px; flex-wrap: wrap; }
+.pasos span { padding: 6px 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.5); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.pasos span.on { background: #fff; color: #000; border-color: #fff; }
+
+@media (max-width: 767px) {
+  .page { padding: 0 14px 22px; }
+  .finde-top { flex-wrap: wrap; padding: 12px 14px; gap: 10px; }
+  .finde-top .traza { width: 42px; height: 42px; }
+  .finde-top h1 { font-size: 26px; }
+  .finde-top .ghost { width: 100%; }
+  .linea { grid-template-columns: repeat(5, minmax(64px, 1fr)); overflow-x: auto; }
+  .linea b { font-size: 15px; } .linea small { font-size: 14px; }
+  .linea .largo { display: none; } .linea .corto { display: inline; }
+  .linea li:nth-child(4):not(.hecha):not(.ahora) small { visibility: hidden; }
+  .juegos { grid-template-columns: 1fr; }
+  .tv { height: auto; min-height: 0; }
+  .tv .plano { position: relative; left: 0; top: 0; width: 100%; transform: none; }
+  .tv::after { display: none; }
+  .tv-top { position: relative; background: #000; padding: 12px 14px; flex-wrap: wrap; }
+  .tv-bottom { position: relative; padding: 12px 14px 18px; background: #050505; }
+  .banda > div { flex: 1 1 45%; border-bottom: 1px solid var(--line); }
+  .rotulo b { font-size: 15px; } .rotulo small { font-size: 14px; }
+  .rotulo { padding: 5px 8px; }
+}
+
+/* «i» de las gráficas (11/12/2026, el usuario): explica qué enseña cada gráfica. Botón de 28 px con 44 px de zona táctil. */
+.con-info { display: flex; align-items: center; gap: 8px; }
+.info-btn { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--info); color: var(--info); background: transparent; display: inline-grid; place-items: center; font: 800 16px/1 var(--font-datos); flex-shrink: 0; letter-spacing: 0; text-transform: none; transition: background var(--t-rapido), color var(--t-rapido); }
+.info-btn::before { content: ""; position: absolute; inset: -8px; }
+.info-btn[aria-expanded="true"] { background: var(--info); color: #000; }
+.explica { display: grid; gap: 8px; padding: 12px 14px; background: #10171f; border: 1px solid #22344a; border-left: 4px solid var(--info); color: #d5e6ff; font-size: 15px; line-height: 1.45; text-transform: none; letter-spacing: 0; font-weight: 400; animation: entra .3s both; }
+.explica[hidden] { display: none; }
+.explica b { color: #fff; }
+.explica ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.explica .muestra { display: inline-block; width: 22px; height: 3px; vertical-align: middle; margin-right: 4px; background: #fff; }
+.explica .muestra.disc { background: repeating-linear-gradient(90deg, #fff 0 5px, transparent 5px 9px); }
+.explica .muestra.verde { height: 12px; background: rgba(87,217,163,.35); border: 1px dashed #57d9a3; }

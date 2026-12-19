@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV2 · Público, boxes y lluvia (maqueta)</title>
+<!-- [AV2, maqueta del 18/12/2026] Página de escucha: el público, las pistolas de boxes y la lluvia con grabaciones libres
+     (CC0 y dominio público), encima del motor de AV1 y con datos reales del juego (la salida y la vuelta 3 en Monza del
+     coche 7). Los avisos del juego, antes y ahora. Se construye con scratch/av2/construir.mjs, que mete dentro la voz del
+     motor, la traza y los clips: un solo archivo que se abre en cualquier equipo. -->
+<style>
+:root {
+  --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d;
+  --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --positivo: #57d9a3; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff;
+  --font-ui: 'Barlow', system-ui, sans-serif; --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --corte: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 16px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.kicker { font: 700 14px var(--font-datos); letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+h1 { font: italic 800 clamp(30px, 6vw, 46px)/0.95 var(--font-datos); text-transform: uppercase; margin: 6px 0 10px; }
+.muted { color: var(--text-2); line-height: 1.45; }
+.dim { color: var(--text-3); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+.row[hidden] { display: none; }
+.lbl { font: 700 14px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line-strong); background: #0b0b0b; }
+.seg button { min-height: 44px; padding: 0 14px; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); border-left: 1px solid var(--line);
+  transition: background 150ms, color 150ms; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: #fff; color: #000; }
+.seg button[disabled] { opacity: .35; cursor: default; }
+.capas { display: flex; flex-wrap: wrap; gap: 8px; }
+.capa { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); display: inline-flex; align-items: center; gap: 8px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
+.capa i { width: 12px; height: 12px; border: 2px solid currentColor; }
+.capa[aria-pressed="true"] { color: var(--text); border-color: var(--c, #fff); }
+.capa[aria-pressed="true"] i { background: var(--c, #fff); border-color: var(--c, #fff); }
+.play { justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 34px; background: var(--accion);
+  clip-path: var(--corte); font: italic 800 22px var(--font-datos); text-transform: uppercase; letter-spacing: .03em; }
+.play.on { background: #fff; color: #000; }
+.play[hidden] { display: none; }
+.tele { grid-template-columns: auto auto 1fr; align-items: end; gap: 18px 26px; }
+.tele[hidden], .avisos[hidden] { display: none; }
+.big { font: 800 64px/0.9 var(--font-datos); font-variant-numeric: tabular-nums; }
+.unit { font: 700 15px var(--font-datos); letter-spacing: .1em; color: var(--text-3); text-transform: uppercase; }
+.bars { display: grid; gap: 8px; min-width: 0; }
+.bar { display: grid; grid-template-columns: 112px 1fr 64px; gap: 10px; align-items: center; font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.track { height: 12px; background: #1d1d1d; position: relative; overflow: hidden; }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; }
+.fill.rpm { background: linear-gradient(90deg, var(--positivo) 0 62%, var(--aviso) 62% 84%, var(--accion) 84%); }
+.fill.pub { background: var(--morado); }
+.fill.llu { background: var(--info); }
+.val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chip { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.chip.on { border-color: var(--aviso); color: var(--aviso); }
+.lights { display: inline-flex; gap: 6px; }
+.lights[hidden] { display: none; }
+.lights i { width: 18px; height: 18px; border-radius: 50%; background: #2a0a0a; border: 1px solid #3a1414; }
+.lights i.on { background: var(--accion); border-color: #ff4d42; box-shadow: 0 0 10px rgba(225, 6, 0, .7); }
+.time { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.time .track { height: 6px; }
+.time .fill { background: #fff; }
+.avisos { gap: 0; padding: 0; }
+.aviso { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
+.aviso:first-child { border-top: 0; }
+.aviso b { font: 700 17px var(--font-datos); letter-spacing: .06em; text-transform: uppercase; }
+.aviso small { display: block; color: var(--text-3); font-size: 14px; margin-top: 2px; }
+.ghost { min-height: 44px; min-width: 96px; padding: 0 16px; border: 1px solid var(--line-strong); background: #101010; font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.ghost.ahora { border-color: var(--positivo); color: var(--positivo); }
+.ghost:active { background: #222; }
+.notes { display: grid; gap: 10px; }
+.notes h2 { font: 700 16px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.notes ul { padding-left: 20px; display: grid; gap: 6px; color: var(--text-2); line-height: 1.45; }
+.notes b { color: var(--text); font-weight: 600; }
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; gap: 6px; }
+  .tele { grid-template-columns: auto auto; }
+  .bars { grid-column: 1 / -1; }
+  .big { font-size: 52px; }
+  .seg button { flex: 1 1 30%; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
+  .bar { grid-template-columns: 96px 1fr 52px; }
+  .play { justify-self: stretch; justify-content: center; }
+  .aviso { grid-template-columns: 1fr 1fr; }
+  .aviso > div { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .seg button { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV2 · Maqueta de sonido</p>
+    <h1>Público, boxes y lluvia</h1>
+    <p class="muted">Grabaciones libres (CC0 y dominio público) encima del motor de AV1, con datos reales del juego en Monza. El público sale de las gradas cercanas a la cámara; la lluvia, del tiempo que haga; las pistolas, de la parada. Abajo, los avisos del juego como suenan hoy y como sonarían.</p>
+  </header>
+
+  <section class="panel" aria-label="Opciones">
+    <div class="row"><span class="lbl">Escena</span>
+      <div class="seg" id="escena" role="radiogroup" aria-label="Escena">
+        <button data-v="salida" class="on" role="radio" aria-checked="true">Salida</button>
+        <button data-v="boxes" role="radio" aria-checked="false">Boxes</button>
+        <button data-v="vuelta" role="radio" aria-checked="false">Vuelta</button>
+        <button data-v="meta" role="radio" aria-checked="false">Meta</button>
+        <button data-v="avisos" role="radio" aria-checked="false">Avisos</button>
+      </div></div>
+    <div class="row" id="filaCamara"><span class="lbl">Cámara</span>
+      <div class="seg" id="camara" role="radiogroup" aria-label="Cámara">
+        <button data-v="a-bordo" role="radio" aria-checked="false">A bordo</button>
+        <button data-v="persecucion" role="radio" aria-checked="false">Persecución</button>
+        <button data-v="tv" class="on" role="radio" aria-checked="true">TV</button>
+        <button data-v="helicoptero" role="radio" aria-checked="false">Helicóptero</button>
+      </div></div>
+    <div class="row" id="filaTiempo"><span class="lbl">Tiempo</span>
+      <div class="seg" id="tiempo" role="radiogroup" aria-label="Tiempo">
+        <button data-v="0" class="on" role="radio" aria-checked="true">Seco</button>
+        <button data-v="0.35" role="radio" aria-checked="false">Llovizna</button>
+        <button data-v="0.7" role="radio" aria-checked="false">Lluvia</button>
+        <button data-v="1" role="radio" aria-checked="false">Chaparrón</button>
+      </div></div>
+    <div class="row" id="filaCapas"><span class="lbl">Capas</span>
+      <div class="capas" id="capas" aria-label="Qué suena">
+        <button class="capa" data-v="motores" aria-pressed="true" style="--c: var(--accion)"><i></i>Motores</button>
+        <button class="capa" data-v="publico" aria-pressed="true" style="--c: var(--morado)"><i></i>Público</button>
+        <button class="capa" data-v="lluvia" aria-pressed="true" style="--c: var(--info)"><i></i>Lluvia</button>
+        <button class="capa" data-v="pistolas" aria-pressed="true" style="--c: var(--aviso)"><i></i>Pistolas</button>
+        <button class="capa" data-v="avisos" aria-pressed="true" style="--c: var(--positivo)"><i></i>Avisos</button>
+      </div></div>
+    <button class="play" id="play" aria-pressed="false">▶ Escuchar</button>
+  </section>
+
+  <section class="panel tele" id="tele" aria-label="Lo que pasa en la escena" aria-live="off">
+    <div><div class="big" id="kmh">0</div><div class="unit">km/h</div></div>
+    <div><div class="big" id="gear">N</div><div class="unit">Marcha</div></div>
+    <div class="bars">
+      <div class="bar">rpm<div class="track"><div class="fill rpm" id="rpmBar"></div></div><span class="val" id="rpm">0</span></div>
+      <div class="bar">Público<div class="track"><div class="fill pub" id="pubBar"></div></div><span class="val" id="pub">0 %</span></div>
+      <div class="bar">Lluvia<div class="track"><div class="fill llu" id="lluBar"></div></div><span class="val" id="llu">0 %</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="evento">—</span>
+      <span class="chip" id="grada">Lejos de las gradas</span>
+      <span class="lights" id="lights" aria-label="Semáforo" hidden><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="time"><div class="track"><div class="fill" id="timeBar"></div></div><span class="val dim" id="time">pulsa Escuchar</span></div>
+  </section>
+
+  <section class="panel avisos" id="avisos" aria-label="Avisos del juego, antes y ahora" hidden>
+    <div class="aviso"><div><b>Luz del semáforo</b><small>Cada una de las cinco luces</small></div><button class="ghost" data-aviso="semaforo" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="semaforo" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Salida</b><small>Se apagan las luces</small></div><button class="ghost" data-aviso="salida" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="salida" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Radio del muro</b><small>Llega un mensaje o una propuesta</small></div><button class="ghost" data-aviso="radio" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="radio" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Bandera amarilla</b><small>Peligro en la pista</small></div><button class="ghost" data-aviso="bandera-amarilla" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="bandera-amarilla" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Safety Car</b><small>También el virtual</small></div><button class="ghost" data-aviso="safety-car" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="safety-car" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Bandera roja</b><small>Carrera parada</small></div><button class="ghost" data-aviso="bandera-roja" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="bandera-roja" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Bandera verde</b><small>Pista libre otra vez</small></div><button class="ghost" data-aviso="bandera-verde" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="bandera-verde" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Bandera a cuadros</b><small>Fin de la carrera</small></div><button class="ghost" data-aviso="meta" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="meta" data-ver="ahora">Ahora</button></div>
+    <div class="aviso"><div><b>Pistola de boxes</b><small>Ahora: grabación, ocho golpes por parada</small></div><button class="ghost" data-aviso="pistola" data-ver="antes">Antes</button><button class="ghost ahora" data-aviso="pistola" data-ver="ahora">Ahora</button></div>
+  </section>
+
+  <section class="notes">
+    <h2>Qué se decide con esta maqueta</h2>
+    <ul>
+      <li><b>El público.</b> Un murmullo de fondo que sale de las gradas cercanas a la cámara (en Monza, la recta, la primera chicane y la Parabólica), una ovación con bocinas al apagarse el semáforo y al cruzar la meta. A bordo se oye poco, como con el casco puesto.</li>
+      <li><b>Las pistolas.</b> Ocho golpes por parada, cuatro al aflojar y cuatro al apretar, cada rueda con su golpe. Hoy suena un tono al empezar la parada.</li>
+      <li><b>La lluvia.</b> Una grabación en bucle que sube con lo que llueve donde está la cámara, y el agua que levantan las ruedas, generada, que pasa con el coche.</li>
+      <li><b>Los avisos.</b> Semáforo, radio y banderas siguen generados en el navegador, con un sonido más trabajado. Comparar «Antes» y «Ahora».</li>
+      <li>Peso: los cinco clips que irían en el juego suman 198 KB (medido). Con el sonido apagado no se crea nada de audio ni se carga ningún clip.</li>
+    </ul>
+  </section>
+</main>
+<script type="module">
+const TRAZA = /*TRAZA*/null;
+const VOZ = /*VOZ*/'';
+const CLIPS = /*CLIPS*/null;
+const LAP_M = 5793, C = 343, GRID = 0.05;
+
+// ---------- Datos: series de muestras {t, kmh, gear, rpm, thr, brk, s (metros), light} ----------
+function buildSeries(kind) {
+  if (kind === 'vuelta') {
+    const t0 = TRAZA.lap[0][0];
+    return TRAZA.lap.map(r => ({ t: r[0] - t0, kmh: r[1], gear: r[2], rpm: r[3], thr: r[4], brk: r[5], s: (r[7] - 3) * LAP_M, light: 'racing' }));
+  }
+  if (kind === 'boxes') return boxesSeries();
+  const pre = TRAZA.start.filter(r => r[8].startsWith('lights-') && r[8] !== 'lights-out');
+  const out = TRAZA.start.filter(r => r[8] === 'racing' || r[8] === 'lights-out');
+  const tOut = 6.2;
+  const rows = [{ t: 0, kmh: 0, gear: 0, rpm: 6500, thr: 25, brk: 100, s: pre[0][7] * LAP_M, light: 'grid' }];
+  pre.forEach((r, i) => rows.push({ t: 0.6 + i * (tOut - 0.6) / pre.length, kmh: 0, gear: 1, rpm: r[3], thr: 100, brk: 100, s: r[7] * LAP_M, light: r[8] }));
+  out.forEach(r => rows.push({ t: tOut + r[0], kmh: r[1], gear: r[2], rpm: r[3], thr: r[4], brk: r[5], s: r[7] * LAP_M, light: 'racing' }));
+  return rows;
+}
+// Parada en boxes hecha a mano: llega por el carril a 80 km/h con el limitador, frena, 2,4 s parado y sale.
+const STOP_AT = 5.4, GO_AT = 7.8;
+let BOX_S = 0;
+function boxesSeries() {
+  const rows = []; let s = -330;
+  for (let i = 0; i <= 280; i++) {
+    const t = i * 0.05; let kmh, gear, rpm, thr, brk = 0;
+    if (t < 4) { kmh = 80; gear = 3; rpm = 9500 + 120 * Math.sin(t * 37); thr = 35; }
+    else if (t < STOP_AT) { const k = (t - 4) / (STOP_AT - 4); kmh = 80 * (1 - k) ** 1.3; gear = k < 0.4 ? 3 : k < 0.75 ? 2 : 1; rpm = Math.max(6200, 9500 - 3300 * k); thr = 0; brk = 60; }
+    else if (t < GO_AT) { kmh = 0; gear = 1; rpm = 6200; thr = 15; brk = 100; if (!BOX_S) BOX_S = s; }
+    else if (t < GO_AT + 2.7) {
+      const k = (t - GO_AT) / 2.7; kmh = 80 * Math.min(1, k * 1.05); gear = k < 0.35 ? 1 : k < 0.7 ? 2 : 3;
+      const [a, b, kk] = gear === 1 ? [6200, 11800, k / 0.35] : gear === 2 ? [8600, 11500, (k - 0.35) / 0.35] : [8800, 9500, (k - 0.7) / 0.3];
+      rpm = a + (b - a) * Math.min(1, kk); thr = k < 0.95 ? 100 : 35;
+    } else { kmh = 80; gear = 3; rpm = 9500 + 120 * Math.sin(t * 37); thr = 35; }
+    rows.push({ t, kmh, gear, rpm, thr, brk, s, light: 'racing' });
+    s += kmh / 3.6 * 0.05;
+  }
+  return rows;
+}
+function at(series, t, wrap) {
+  const dur = series[series.length - 1].t;
+  if (wrap) t = ((t % dur) + dur) % dur; else t = Math.max(0, Math.min(dur, t));
+  let lo = 0, hi = series.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (series[mid].t <= t) lo = mid; else hi = mid; }
+  const a = series[lo], b = series[hi], k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0, mix = (x, y) => x + (y - x) * k;
+  const s = b.s - a.s < -LAP_M / 2 ? mix(a.s, b.s + LAP_M) : mix(a.s, b.s);
+  return { t, kmh: mix(a.kmh, b.kmh), gear: k < 0.5 ? a.gear : b.gear, rpm: a.gear === b.gear ? mix(a.rpm, b.rpm) : (k < 0.5 ? a.rpm : b.rpm),
+    thr: mix(a.thr, b.thr), brk: mix(a.brk, b.brk), s, light: k < 0.5 ? a.light : b.light };
+}
+
+// ---------- Escenas ----------
+const LAP_DUR = () => buildSeries('vuelta').at(-1).t;
+const SCENES = {
+  salida: { series: 'salida', wrap: false, shifts: [[0, 0], [0.12, -16], [0.26, -32]], tiempo: 0 },
+  boxes: { series: 'boxes', wrap: false, shifts: [[0, 0]], tiempo: 0 },
+  vuelta: { series: 'vuelta', wrap: true, shifts: [[0, 0], [0.9, 0], [1.8, 0]], tiempo: 0.7 },
+  meta: { series: 'vuelta', wrap: true, shifts: [[0, 0], [0.9, 0], [1.8, 0]], tiempo: 0, from: () => LAP_DUR() - 12, to: () => LAP_DUR() + 5 },
+};
+function sceneRange(name) {
+  const sc = SCENES[name], series = buildSeries(sc.series);
+  return { series, from: sc.from ? sc.from() : 0, to: sc.to ? sc.to() : series.at(-1).t };
+}
+/** Lo que pasa en cada escena, fuera del motor: avisos, ovaciones, bocinas y pistolas (segundos de la escena). */
+function sceneEvents(name, series) {
+  const ev = [];
+  if (name === 'salida') {
+    let prev = null;
+    for (const r of series) { if (r.light !== prev && /^lights-\d$/.test(r.light)) ev.push({ t: r.t, kind: 'aviso', id: 'semaforo' }); prev = r.light; }
+    ev.push({ t: 6.2, kind: 'aviso', id: 'salida' }, { t: 6.3, kind: 'ovacion' }, { t: 6.5, kind: 'bocina', k: 2 }, { t: 7.6, kind: 'bocina', k: 0 }, { t: 8.9, kind: 'bocina', k: 1 });
+  } else if (name === 'boxes') {
+    ev.push({ t: 0.6, kind: 'aviso', id: 'radio' });
+    [0, 0.05, 0.09, 0.14].forEach((d, w) => ev.push({ t: STOP_AT + 0.22 + d, kind: 'pistola', k: w, rueda: w }));
+    [0, 0.04, 0.1, 0.15].forEach((d, w) => ev.push({ t: STOP_AT + 1.6 + d, kind: 'pistola', k: 5 - (w % 2) - (w > 1 ? 2 : 0), rueda: w }));
+  } else if (name === 'meta') {
+    const tc = series.at(-1).t;
+    ev.push({ t: tc, kind: 'aviso', id: 'meta' }, { t: tc + 0.1, kind: 'ovacion' }, { t: tc + 0.4, kind: 'bocina', k: 2 }, { t: tc + 1.5, kind: 'bocina', k: 0 }, { t: tc + 2.6, kind: 'bocina', k: 1 });
+  }
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+// ---------- Cámara: distancia, Doppler, filtro, panorama (como en AV1) ----------
+const TV_CAMS = Array.from({ length: 10 }, (_, k) => k * LAP_M / 10 + 140);
+const wrapM = d => ((d + LAP_M / 2) % LAP_M + LAP_M) % LAP_M - LAP_M / 2;
+function cameraAt(cam, lead, escena) {
+  const v = lead.kmh / 3.6;
+  if (cam === 'a-bordo') return { s: lead.s, lat: 0, h: 0.9, v };
+  if (cam === 'persecucion') return { s: lead.s - 4.5, lat: 0, h: 3, v };
+  if (cam === 'helicoptero') return { s: lead.s - 35, lat: 30, h: 60, v };
+  if (escena === 'boxes') return { s: BOX_S + 7, lat: 6, h: 2.2, v: 0 };   // cámara fija del box
+  const s = ((lead.s % LAP_M) + LAP_M) % LAP_M;
+  const next = TV_CAMS.find(c => c >= s - 70) ?? TV_CAMS[0] + LAP_M;
+  return { s: next, lat: 14, h: 4, v: 0 };
+}
+function hear(cam, camPos, voice, isLead) {
+  const d = wrapM(voice.s - camPos.s), r = Math.max(0.5, Math.hypot(d, camPos.lat, camPos.h));
+  const vr = (voice.kmh / 3.6 - camPos.v) * d / r;
+  const pitch = Math.min(1.6, Math.max(0.62, C / (C + vr)));
+  const onboard = cam === 'a-bordo' && isLead;
+  const gain = onboard ? 0.95 : Math.min(1, Math.pow(7 / r, 0.75)) * (MAKEUP[cam] ?? 1);
+  const lp = onboard ? 9000 : Math.min(17000, Math.max(650, 17000 * Math.exp(-r / 160)));
+  const pan = onboard ? 0 : Math.max(-1, Math.min(1, d / (Math.abs(d) + camPos.lat + 3))) * (cam === 'tv' ? 0.9 : 0.35);
+  return { pitch, gain, lp, pan, r };
+}
+const MAKEUP = { tv: 1.8, helicoptero: 1.8 };
+const REVERB = { 'a-bordo': 0.04, persecucion: 0.1, tv: 0.32, helicoptero: 0.45 };
+
+// ---------- Público: gradas de Monza (centro y medio largo en metros de vuelta, distancia a la pista, tamaño, lado) ----------
+const STANDS = [
+  { name: 'Grada de la recta', mid: -50, half: 220, lat: 45, size: 1, side: 1 },
+  { name: 'Grada de la primera chicane', mid: 780, half: 130, lat: 55, size: 0.7, side: -1 },
+  { name: 'Grada de la Parabólica', mid: 5450, half: 200, lat: 65, size: 0.8, side: 1 },
+];
+const LEVEL = { bed: 0.28, ovacion: 0.38, bocina: 0.24, lluvia: 0.5, spray: 0.32, pistola: 0.75, aviso: 0.25 };
+/** Cuánto público oye la cámara: la grada más cercana manda; a bordo, apagado por el casco. */
+function crowdAt(cam, camPos) {
+  let best = { g: 0, stand: null, r: Infinity, side: 0 };
+  for (const st of STANDS) {
+    const along = Math.max(0, Math.abs(wrapM(camPos.s - st.mid)) - st.half);
+    const r = Math.hypot(along, Math.max(8, st.lat - camPos.lat * 0.5), camPos.h);
+    const g = st.size * Math.min(1, Math.pow(40 / r, 0.9));
+    if (g > best.g) best = { g, stand: st, r, side: st.side };
+  }
+  const onboard = cam === 'a-bordo';
+  return { gain: best.g * (onboard ? 0.45 : 1), lp: onboard ? 2200 : Math.min(14000, Math.max(900, 14000 * Math.exp(-best.r / 260))),
+    pan: best.side * (onboard ? 0.2 : 0.35), stand: best.g > 0.12 ? best.stand : null };
+}
+/** La lluvia rodea a la cámara: no se mueve con los coches. A bordo suena más (gotas en el casco y el coche). */
+const RAIN_CAM = { 'a-bordo': 1, persecucion: 0.85, tv: 0.75, helicoptero: 0.5 };
+const rainGain = (cam, I) => I > 0 ? Math.pow(I, 1.1) * RAIN_CAM[cam] : 0;
+
+// ---------- Avisos: antes (los tonos de hoy, T4.16) y ahora (generados, más trabajados) ----------
+const ANTES = {
+  semaforo: { notes: [440], noteSec: 0.18, wave: 'sine' }, salida: { notes: [880], noteSec: 0.45, wave: 'sine' },
+  radio: { notes: [1200, 900], noteSec: 0.07, wave: 'square' }, 'bandera-amarilla': { notes: [660, 660], noteSec: 0.12, wave: 'triangle' },
+  'safety-car': { notes: [520, 660, 520], noteSec: 0.16, wave: 'triangle' }, 'bandera-roja': { notes: [330, 330, 330], noteSec: 0.22, wave: 'sawtooth' },
+  'bandera-verde': { notes: [660, 880], noteSec: 0.14, wave: 'sine' }, pistola: { notes: [180, 220, 180], noteSec: 0.06, wave: 'sawtooth' },
+  meta: { notes: [523, 659, 784, 1047], noteSec: 0.16, wave: 'sine' },
+};
+function toneAntes(ac, dest, id, when) {
+  const { notes, noteSec, wave } = ANTES[id];
+  notes.forEach((f, i) => {
+    const s = when + i * noteSec * 1.15, e = s + noteSec, g = ac.createGain();
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.25, s + 0.01); g.gain.linearRampToValueAtTime(0, e); g.connect(dest);
+    const o = ac.createOscillator(); o.type = wave; o.frequency.setValueAtTime(f, s); o.connect(g); o.start(s); o.stop(e + 0.02);
+  });
+}
+/** Un golpe de campana: senoide con un parcial inarmónico y caída exponencial. */
+function bell(ac, dest, f, when, dur, level, partial = 2.76) {
+  const g = ac.createGain(); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(level, when + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, when + dur); g.connect(dest);
+  [[1, 1], [partial, 0.28], [2, 0.12]].forEach(([m, l]) => {
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * m, when);
+    const lg = ac.createGain(); lg.gain.value = l; o.connect(lg).connect(g); o.start(when); o.stop(when + dur + 0.02);
+  });
+}
+/** Un pitido de cronómetro: limpio, con un clic muy corto delante. */
+function beep(ac, dest, f, when, dur, level) {
+  const g = ac.createGain(); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(level, when + 0.003);
+  g.gain.setValueAtTime(level, when + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0005, when + dur); g.connect(dest);
+  [[1, 1], [2, 0.18]].forEach(([m, l]) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * m, when); const lg = ac.createGain(); lg.gain.value = l; o.connect(lg).connect(g); o.start(when); o.stop(when + dur + 0.02); });
+}
+function noiseBurst(ac, dest, when, dur, level, f, q) {
+  const src = ac.createBufferSource(); src.buffer = noiseBuffer(ac);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+  const g = ac.createGain(); g.gain.setValueAtTime(level, when); g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+  src.connect(bp).connect(g).connect(dest); src.start(when); src.stop(when + dur + 0.02);
+}
+function toneAhora(ac, dest, id, when, clips) {
+  const L = 0.32;
+  switch (id) {
+    case 'semaforo': beep(ac, dest, 1000, when, 0.16, L); noiseBurst(ac, dest, when, 0.006, 0.08, 4000, 0.8); break;
+    case 'salida': beep(ac, dest, 1500, when, 0.42, L * 0.85); break;
+    case 'radio': {
+      // Radio del equipo: banda estrecha de teléfono, un clic, el pitido y un poco de ruido de radio detrás.
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+      const sh = ac.createWaveShaper(); sh.curve = shaperCurve; const out = ac.createGain(); out.gain.value = 0.6; hp.connect(lp).connect(sh).connect(out).connect(dest);
+      noiseBurst(ac, hp, when, 0.012, 0.25, 2000, 0.7);
+      beep(ac, hp, 1420, when + 0.02, 0.09, L * 0.9);
+      noiseBurst(ac, hp, when + 0.11, 0.16, 0.07, 1800, 0.5);
+      break;
+    }
+    case 'bandera-amarilla': bell(ac, dest, 1318, when, 0.55, L * 0.9); bell(ac, dest, 1047, when + 0.24, 0.7, L * 0.9); break;
+    case 'safety-car': [784, 988, 1175].forEach((f, i) => bell(ac, dest, f, when + i * 0.15, 0.5, L * 0.8)); [1175, 988].forEach((f, i) => bell(ac, dest, f, when + 0.5 + i * 0.15, 0.55, L * 0.8)); break;
+    case 'bandera-roja': for (let i = 0; i < 3; i++) {
+      const s = when + i * 0.3, o = ac.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(440, s); o.frequency.linearRampToValueAtTime(415, s + 0.22);
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; const g = ac.createGain();
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(L * 0.42, s + 0.01); g.gain.setValueAtTime(L * 0.42, s + 0.18); g.gain.linearRampToValueAtTime(0, s + 0.22);
+      o.connect(f).connect(g).connect(dest); o.start(s); o.stop(s + 0.24);
+    } break;
+    case 'bandera-verde': bell(ac, dest, 880, when, 0.45, L * 0.9); bell(ac, dest, 1318, when + 0.14, 0.65, L * 0.9); break;
+    case 'meta': {
+      // Fanfarria corta: notas de metal (diente de sierra con el filtro que se abre) y el acorde final más largo.
+      [[523, 0], [659, 0.13], [784, 0.26], [1047, 0.39]].forEach(([f, d], i) => {
+        const s = when + d, dur = i === 3 ? 0.9 : 0.16;
+        [f, i === 3 ? f * 1.26 : null, i === 3 ? f * 1.5 : null].filter(Boolean).forEach(ff => {
+          const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(ff, s);
+          const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 1; fl.frequency.setValueAtTime(600, s); fl.frequency.linearRampToValueAtTime(3200, s + 0.06); fl.frequency.exponentialRampToValueAtTime(900, s + dur);
+          const g = ac.createGain(); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(L * 0.42, s + 0.02); g.gain.setValueAtTime(L * 0.42, s + dur * 0.7); g.gain.linearRampToValueAtTime(0, s + dur);
+          o.connect(fl).connect(g).connect(dest); o.start(s); o.stop(s + dur + 0.02);
+        });
+      });
+      break;
+    }
+    case 'pistola': [0, 0.05, 0.09, 0.14].forEach((d, w) => playSprite(ac, dest, clips.pistola, w, when + d, L * 1.5, (w - 1.5) * 0.2)); break;
+  }
+}
+
+// ---------- Audio ----------
+let ctx = null, rig = null, playing = false, startedAt = 0, range = null;
+const opts = { escena: 'salida', camara: 'tv', tiempo: 0, capas: { motores: true, publico: true, lluvia: true, pistolas: true, avisos: true } };
+function impulse(ac, sec = 1.6) {
+  const len = Math.round(ac.sampleRate * sec), buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  return buf;
+}
+const noiseCache = new WeakMap();
+function noiseBuffer(ac) {
+  if (noiseCache.has(ac)) return noiseCache.get(ac);
+  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  noiseCache.set(ac, buf); return buf;
+}
+const shaperCurve = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2.2 * x); } return c; })();
+async function ensureWorklet(ac) {
+  if (!ac.__voz) {
+    const blob = URL.createObjectURL(new Blob([VOZ], { type: 'text/javascript' }));
+    const data = `data:text/javascript;base64,${btoa(unescape(encodeURIComponent(VOZ)))}`;
+    ac.__voz = ac.audioWorklet.addModule(blob).catch(() => ac.audioWorklet.addModule(data));
+  }
+  return ac.__voz;
+}
+/** Los clips decodificados para este contexto (cada contexto, también el de grabar, decodifica los suyos). */
+async function loadClips(ac) {
+  if (!ac.__clips) ac.__clips = (async () => {
+    const out = {};
+    for (const [id, c] of Object.entries(CLIPS)) {
+      const bin = atob(c.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      out[id] = { ...c, buffer: await ac.decodeAudioData(bytes.buffer) };
+    }
+    return out;
+  })();
+  return ac.__clips;
+}
+function loopSource(ac, clip) {
+  const src = ac.createBufferSource(); src.buffer = clip.buffer; src.loop = true; src.loopStart = clip.loopStart; src.loopEnd = clip.loopEnd;
+  return src;
+}
+function playSprite(ac, dest, clip, k, when, level, pan = 0, lpHz = 20000) {
+  const it = clip.sprite[k % clip.sprite.length], src = ac.createBufferSource(); src.buffer = clip.buffer;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lpHz;
+  const g = ac.createGain(); g.gain.value = level; const p = ac.createStereoPanner(); p.pan.value = pan;
+  src.connect(lp).connect(g).connect(p).connect(dest); src.start(when, it.start, it.dur);
+}
+
+/** Monta el sonido (en directo o para grabar) y programa toda la escena desde `from` hasta `to`. */
+async function build(ac, o, from, to) {
+  const sc = SCENES[o.escena], series = buildSeries(sc.series), wrap = sc.wrap, capas = o.capas;
+  const [clips] = await Promise.all([loadClips(ac), capas.motores ? ensureWorklet(ac) : null]);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  // Compresor y, detrás, un limitador: lo que suena junto (motores, grada, pistolas) no pasa del máximo.
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.15;
+  const limit = ac.createDynamicsCompressor(); limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.08;
+  master.connect(comp).connect(limit).connect(ac.destination);
+  const verb = ac.createConvolver(); verb.buffer = impulse(ac);
+  const verbSend = ac.createGain(); verbSend.gain.value = REVERB[o.camara]; verbSend.connect(verb).connect(master);
+  const nodes = [], voices = [];
+  if (capas.motores) sc.shifts.forEach(([dt, ds], k) => {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+    const shelf = ac.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 2400; shelf.gain.value = o.camara === 'a-bordo' && k === 0 ? 5 : 0;
+    const g = ac.createGain(); g.gain.value = 0; const pan = ac.createStereoPanner();
+    lp.connect(shelf).connect(g).connect(pan); pan.connect(master); pan.connect(verbSend);
+    const src = new AudioWorkletNode(ac, 'motor-v6', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { seed: 7 + k * 13 } });
+    src.connect(lp);
+    voices.push({ dt, ds, lp, g, pan, src, p: { rpm: src.parameters.get('rpm'), carga: src.parameters.get('carga'), tono: src.parameters.get('tono'), corte: src.parameters.get('corte') } });
+  });
+  // Viento a bordo (AV1).
+  const wind = ac.createBufferSource(); wind.buffer = noiseBuffer(ac); wind.loop = true;
+  const windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 700; windF.Q.value = 0.6;
+  const windG = ac.createGain(); windG.gain.value = 0; wind.connect(windF).connect(windG).connect(master); wind.start(); nodes.push(wind);
+  // Público de fondo: un bucle que sigue a la grada más cercana.
+  const bed = loopSource(ac, clips['publico-fondo']), bedLp = ac.createBiquadFilter(); bedLp.type = 'lowpass';
+  const bedG = ac.createGain(); bedG.gain.value = 0; const bedPan = ac.createStereoPanner();
+  bed.connect(bedLp).connect(bedG).connect(bedPan); bedPan.connect(master); bedPan.connect(verbSend); bed.start(); nodes.push(bed);
+  // Lluvia: el bucle, más brillante a bordo; y el agua que levantan las ruedas del coche seguido (ruido filtrado).
+  const rain = loopSource(ac, clips.lluvia), rainShelf = ac.createBiquadFilter(); rainShelf.type = 'highshelf'; rainShelf.frequency.value = 3000;
+  rainShelf.gain.value = o.camara === 'a-bordo' ? 4 : o.camara === 'helicoptero' ? -6 : 0;
+  const rainG = ac.createGain(); rainG.gain.value = 0; rain.connect(rainShelf).connect(rainG).connect(master); rain.start(); nodes.push(rain);
+  const spray = ac.createBufferSource(); spray.buffer = noiseBuffer(ac); spray.loop = true;
+  const sprayF = ac.createBiquadFilter(); sprayF.type = 'bandpass'; sprayF.frequency.value = 2600; sprayF.Q.value = 0.55;
+  const sprayLp = ac.createBiquadFilter(); sprayLp.type = 'lowpass';
+  const sprayG = ac.createGain(); sprayG.gain.value = 0; const sprayPan = ac.createStereoPanner();
+  spray.connect(sprayF).connect(sprayLp).connect(sprayG).connect(sprayPan); sprayPan.connect(master); sprayPan.connect(verbSend); spray.start(); nodes.push(spray);
+
+  const t0 = ac.currentTime + 0.08, I = o.tiempo;
+  const events = sceneEvents(o.escena, series);
+  const swellAt = t => { let s = 0; for (const e of events) if (e.kind === 'ovacion' && t >= e.t) s = Math.max(s, Math.exp(-(t - e.t) / 3.2) * Math.min(1, (t - e.t) / 0.35)); return s; };
+  let first = true;
+  const put = (param, value, when) => (first ? param.setValueAtTime(value, when) : param.linearRampToValueAtTime(value, when));
+  const prevGear = voices.map(() => null);
+  for (let t = from; t <= to + 1e-6; t += GRID) {
+    const when = t0 + (t - from), lead = at(series, t, wrap), camPos = cameraAt(o.camara, lead, o.escena);
+    voices.forEach((vc, k) => {
+      const st = at(series, t - vc.dt, wrap); st.s += vc.ds;
+      if (!wrap && t - vc.dt < 0) st.kmh = 0;
+      const h = hear(o.camara, camPos, st, k === 0);
+      const load = st.light === 'grid' ? 0.25 : Math.min(1, st.thr / 100);
+      if (prevGear[k] !== null && st.gear !== prevGear[k]) {
+        vc.p.rpm.setValueAtTime(st.rpm, when);
+        if (st.gear > prevGear[k]) { vc.p.corte.setValueAtTime(1, when); vc.p.corte.setValueAtTime(0, when + 0.045); }
+      } else put(vc.p.rpm, st.rpm, when);
+      prevGear[k] = st.gear;
+      put(vc.p.carga, load, when); put(vc.p.tono, h.pitch, when);
+      put(vc.g.gain, h.gain, when); put(vc.lp.frequency, h.lp, when); put(vc.pan.pan, h.pan, when);
+    });
+    put(windG.gain, capas.motores && o.camara === 'a-bordo' ? 0.2 * Math.min(1.2, (lead.kmh / 330) ** 2) : 0, when);
+    const crowd = crowdAt(o.camara, camPos);
+    put(bedG.gain, capas.publico ? LEVEL.bed * crowd.gain * (1 + 1.0 * swellAt(t)) : 0, when);
+    put(bedLp.frequency, crowd.lp, when); put(bedPan.pan, crowd.pan, when);
+    put(rainG.gain, capas.lluvia ? LEVEL.lluvia * rainGain(o.camara, I) : 0, when);
+    const hl = hear(o.camara, camPos, lead, true);
+    put(sprayG.gain, capas.lluvia && I > 0 ? LEVEL.spray * I * Math.min(1.2, (lead.kmh / 300) ** 1.5) * Math.min(1, hl.gain) : 0, when);
+    put(sprayLp.frequency, hl.lp, when); put(sprayPan.pan, hl.pan, when);
+    first = false;
+  }
+  // Lo puntual: avisos, ovaciones, bocinas y pistolas.
+  for (const e of events) {
+    if (e.t < from - 0.05 || e.t > to) continue;
+    const when = t0 + Math.max(0, e.t - from), lead = at(series, e.t, wrap), camPos = cameraAt(o.camara, lead, o.escena);
+    if (e.kind === 'aviso' && capas.avisos) { const g = ac.createGain(); g.gain.value = LEVEL.aviso / 0.32; g.connect(master); toneAhora(ac, g, e.id, when, clips); }
+    if ((e.kind === 'ovacion' || e.kind === 'bocina') && capas.publico) {
+      const crowd = crowdAt(o.camara, camPos);
+      if (e.kind === 'ovacion') {
+        const src = ac.createBufferSource(); src.buffer = clips['publico-ovacion'].buffer;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = crowd.lp;
+        const g = ac.createGain(); g.gain.value = LEVEL.ovacion * crowd.gain; const p = ac.createStereoPanner(); p.pan.value = crowd.pan;
+        src.connect(lp).connect(g).connect(p); p.connect(master); p.connect(verbSend); src.start(when);
+      } else playSprite(ac, master, clips.bocinas, e.k, when, LEVEL.bocina * crowd.gain, crowd.pan * 1.4, crowd.lp);
+    }
+    if (e.kind === 'pistola' && capas.pistolas) {
+      const h = hear(o.camara, camPos, { s: BOX_S, kmh: 0 }, true);
+      const near = o.camara === 'a-bordo' ? 0.8 : Math.min(1, h.gain * 1.3);
+      playSprite(ac, master, clips.pistola, e.k, when, LEVEL.pistola * near, (e.rueda - 1.5) * 0.25 + h.pan * 0.5, o.camara === 'a-bordo' ? 7000 : Math.max(1800, h.lp));
+    }
+  }
+  return { master, voices, nodes, series, wrap, t0, from, to, events };
+}
+
+async function start() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  range = sceneRange(opts.escena);
+  rig = await build(ctx, opts, range.from, range.to);
+  playing = true; startedAt = rig.t0;
+  setPlayButton(); requestAnimationFrame(tick);
+}
+function stopRig() {
+  if (!rig) return;
+  const r = rig; rig = null;
+  r.master.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  setTimeout(() => { r.nodes.forEach(n => { try { n.stop(); } catch {} }); r.voices.forEach(v => { v.src.port.postMessage('fin'); v.src.disconnect(); }); r.master.disconnect(); }, 150);
+}
+function stop() { playing = false; stopRig(); setPlayButton(); $('time').textContent = 'pulsa Escuchar'; }
+async function restart() { if (!playing) return; stopRig(); await start(); }
+
+// ---------- Pantalla ----------
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => { const [i, f] = Math.abs(x).toFixed(d).split('.'); return (x < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (f ? ',' + f : ''); };
+const EVENT_LABEL = { semaforo: 'Semáforo', salida: 'Salida', radio: 'Radio: «Box, box»', meta: 'Bandera a cuadros', ovacion: 'Ovación', bocina: 'Bocinas', pistola: 'Pistolas' };
+function show(pos) {
+  const st = at(rig.series, pos, rig.wrap), camPos = cameraAt(opts.camara, st, opts.escena), crowd = crowdAt(opts.camara, camPos);
+  $('kmh').textContent = fmt(st.kmh); $('gear').textContent = st.gear ? st.gear : 'N';
+  $('rpm').textContent = fmt(st.rpm); $('rpmBar').style.width = `${Math.min(100, (st.rpm - 3000) / 9500 * 100)}%`;
+  const pub = opts.capas.publico ? crowd.gain : 0, llu = opts.capas.lluvia ? rainGain(opts.camara, opts.tiempo) : 0;
+  $('pub').textContent = `${fmt(pub * 100)} %`; $('pubBar').style.width = `${pub * 100}%`;
+  $('llu').textContent = `${fmt(llu * 100)} %`; $('lluBar').style.width = `${llu * 100}%`;
+  $('grada').textContent = crowd.stand ? crowd.stand.name : 'Lejos de las gradas';
+  const recent = [...rig.events].reverse().find(e => e.t <= pos && pos - e.t < 1.6);
+  $('evento').textContent = recent ? EVENT_LABEL[recent.id ?? recent.kind] : opts.escena === 'boxes' && pos >= STOP_AT && pos < GO_AT ? 'Parado en el box' : '—';
+  $('evento').classList.toggle('on', Boolean(recent));
+  const lights = $('lights'); lights.hidden = opts.escena !== 'salida';
+  const lit = /^lights-(\d)$/.exec(st.light ?? '');
+  [...lights.children].forEach((i, k) => i.classList.toggle('on', Boolean(lit) && k < Number(lit[1])));
+  const dur = rig.to - rig.from, done = pos - rig.from;
+  $('timeBar').style.width = `${Math.min(100, done / dur * 100)}%`;
+  $('time').textContent = `${fmt(done, 1)} de ${fmt(dur, 1)} s`;
+}
+function tick() {
+  if (!playing || !rig) return;
+  const pos = rig.from + Math.max(0, ctx.currentTime - startedAt);
+  if (pos >= rig.to) { show(rig.to); stop(); return; }
+  show(pos); requestAnimationFrame(tick);
+}
+function setPlayButton() { const b = $('play'); b.classList.toggle('on', playing); b.setAttribute('aria-pressed', String(playing)); b.textContent = playing ? '■ Parar' : '▶ Escuchar'; }
+function bindSeg(id, key, parse = v => v) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    [...$(id).children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+    opts[key] = parse(b.dataset.v);
+    if (key === 'escena') applyScene(); else void restart();
+  });
+}
+function selectSeg(id, value) { [...$(id).children].forEach(x => { const on = x.dataset.v === String(value); x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }
+function applyScene() {
+  const avisos = opts.escena === 'avisos';
+  $('avisos').hidden = !avisos; $('tele').hidden = avisos; $('play').hidden = avisos;
+  ['filaCamara', 'filaTiempo', 'filaCapas'].forEach(id => { $(id).hidden = avisos; });
+  if (avisos) { stop(); return; }
+  opts.tiempo = SCENES[opts.escena].tiempo; selectSeg('tiempo', opts.tiempo);
+  if (playing) { stopRig(); void start(); }
+}
+bindSeg('escena', 'escena'); bindSeg('camara', 'camara'); bindSeg('tiempo', 'tiempo', Number);
+$('capas').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); opts.capas[b.dataset.v] = on; void restart();
+});
+$('play').addEventListener('click', () => { if (playing) stop(); else void start(); });
+$('avisos').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-aviso]'); if (!b) return;
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  const clips = await loadClips(ctx), g = ctx.createGain(); g.connect(ctx.destination);
+  if (b.dataset.ver === 'antes') { g.gain.value = 1; toneAntes(ctx, g, b.dataset.aviso, ctx.currentTime + 0.03); }
+  else { g.gain.value = LEVEL.aviso / 0.32; toneAhora(ctx, g, b.dataset.aviso, ctx.currentTime + 0.03, clips); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+buildSeries('boxes');
+
+// ---------- Para grabar la escucha a un archivo (lo usa el script de grabaciones) ----------
+function toBase64(buf) {
+  const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(n * 2);
+  for (let i = 0; i < n; i++) { pcm[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
+  const bytes = new Uint8Array(pcm.buffer); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+window.grabar = async (escena, camara, tiempo = SCENES[escena].tiempo, capas = {}) => {
+  const o = { escena, camara, tiempo, capas: { motores: true, publico: true, lluvia: true, pistolas: true, avisos: true, ...capas } };
+  const r = sceneRange(escena), ac = new OfflineAudioContext(2, Math.ceil((r.to - r.from + 0.6) * 44100), 44100);
+  await build(ac, o, r.from, r.to);
+  return toBase64(await ac.startRendering());
+};
+/** Los avisos seguidos: cada uno, antes y ahora, con un silencio entre medias. */
+window.grabarAvisos = async () => {
+  const ids = Object.keys(ANTES), step = 1.6, ac = new OfflineAudioContext(2, Math.ceil((ids.length * 2 * step + 0.5) * 44100), 44100);
+  const clips = await loadClips(ac), antes = ac.createGain(), ahora = ac.createGain(); antes.connect(ac.destination); ahora.connect(ac.destination); ahora.gain.value = LEVEL.aviso / 0.32;
+  ids.forEach((id, i) => { toneAntes(ac, antes, id, 0.2 + i * 2 * step); toneAhora(ac, ahora, id, 0.2 + (i * 2 + 1) * step, clips); });
+  return toBase64(await ac.startRendering());
+};
+</script>
+</body>
+</html>

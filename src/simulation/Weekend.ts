@@ -2,7 +2,7 @@
 // Formato y neumáticos de la clasificación sprint: Reglamento Deportivo (S30.5). El desgaste de una tanda de
 // clasificación es diseño del juego.
 import { SPRINT_VENUES } from '../data/calendar';
-import { SPRINT_ALLOCATION, allocationSets } from './TireInventory';
+import { ALLOCATION, SPRINT_ALLOCATION, allocationSets } from './TireInventory';
 import type { TireInventory, TireSet } from './TireInventory';
 import { TireModel } from './TireModel';
 import type { TireCompound, TireState } from '../types/f1';
@@ -51,6 +51,35 @@ export function sprintWeekendTyres(circuitId: string, tyreUse: Record<string, Pa
     }
     return [driverId, sets];
   }));
+}
+
+/** [GP1] Sesión que gastó un juego: código corto (para la marca) y nombre. */
+export interface TyreUse { code: string; label: string }
+/** [GP1] Juegos de un compuesto en el fin de semana: cuántos hay y, de los usados, la última sesión que gastó cada uno. */
+export interface TyreGroup { compound: TireCompound; total: number; used: TyreUse[] }
+
+const USE: Record<'libres' | 'sq' | 'sprint', TyreUse> = {
+  libres: { code: 'FP', label: 'Libres' }, sq: { code: 'SQ', label: 'Clasificación sprint' }, sprint: { code: 'S', label: 'Sprint' },
+};
+const WEEKEND_COMPOUNDS: TireCompound[] = ['soft', 'medium', 'hard', 'intermediate', 'wet'];
+
+/**
+ * [GP1] Juegos de neumáticos de un piloto durante el fin de semana, por compuesto: el reparto (normal o sprint) y los
+ * usados. Antes del sprint salen de los libres (`practice`: juegos gastados por compuesto), como los que recibe la
+ * carrera (practiceTyres o sprintWeekendTyres). Corrido el sprint, de los juegos que quedaron (`carried`): los que pasan
+ * de las vueltas de una tanda de clasificación se gastaron en el sprint; los primeros de cada compuesto, en los libres;
+ * el resto, en la clasificación sprint.
+ */
+export function weekendTyres(input: { circuitId: string; sprint: boolean; practice?: Partial<Record<TireCompound, number>>; carried?: TireSet[] }): TyreGroup[] {
+  const sets = input.carried ?? allocationSets(input.circuitId, input.sprint ? SPRINT_ALLOCATION : ALLOCATION);
+  return WEEKEND_COMPOUNDS.map(compound => {
+    const ofCompound = sets.filter(set => set.compound === compound);
+    const practiced = input.practice?.[compound] ?? 0;
+    const used = input.carried
+      ? ofCompound.filter(set => set.state !== 'nuevo').map((set, i) => (set.laps > QUALI_RUN_LAPS ? USE.sprint : i < practiced ? USE.libres : USE.sq))
+      : Array.from({ length: Math.min(practiced, ofCompound.length) }, () => USE.libres);
+    return { compound, total: ofCompound.length, used };
+  });
 }
 
 /** Juegos de cada piloto al acabar una carrera: el que llevaba montado queda usado, con sus vueltas y su desgaste. */

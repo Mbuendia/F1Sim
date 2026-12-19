@@ -35,8 +35,15 @@ import { RUNOFF_LOOK, runoffColor } from './runoff';
 import { KERB_WIDTH } from '../utils/scenarioGeometry';
 import { SPONSOR_COLORS, type Sponsor } from './sponsors';
 import { fireworkBursts, yasHotelColor } from './effects';
-import { lampAim, nearestFloodlights, nightLook, sunLightVector } from './sunLight';
-import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, standsOf, trailPoints, wetFilm } from './ambience';
+import { nearestFloodlights, nightLook, sunLightVector } from './sunLight';
+import { NightLights } from './nightLights';
+import { LAMP_COLOR, NIGHT_LAMP_STYLE, lampLights, type LampLight, type LampStyle } from './lampSpecs';
+import { litByLamps } from './lampGround';
+import { CloudLayer, cloudShaded } from './cloudLayer';
+import { CLOUD_QUALITY, cloudOffset, dryCloudCover, rainCloudFactor, sunDimming, windVector } from './clouds';
+import type { CloudLevel } from '../settings/clouds';
+import { SphereScreen, type SphereScene } from './sphereScreen';
+import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, standsOf, trailPoints, wetFilm, type Stand } from './ambience';
 import { createCrowd, createSky, createTrail, createWetFilm, finishTrail, setPointLook, updateSky, writeTrail } from './ambienceMeshes';
 import { sprayLevel } from '../renderer/WeatherRenderer';
 import { TEAMS } from '../data/teams';
@@ -55,6 +62,26 @@ import { pitTunnelFor, type PitTunnel } from './pitTunnel';
 import { roadTunnelFor, type RoadTunnel } from './roadTunnel';
 
 const W = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, y);
+/** [LU5] De noche, la luz de las farolas se suma al color de lo que hay en el circuito (suelo, muros, kit, escenario y
+ *  coches), continua por toda la pista; no a las pantallas ni a las propias farolas, que dan luz. */
+function lampLit<T extends THREE.Object3D>(root: T): T {
+  root.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || mesh.userData.noLampLight) return;
+    // [NB1] Y la sombra de las nubes en la luz del sol (encadenada a la de las farolas; apagada no cuesta).
+    for (const mat of ([] as THREE.Material[]).concat(mesh.material)) if (mat.name !== 'led' && mat.name !== 'lamp' && !mat.userData.noLampLight && litByLamps(mat)) cloudShaded(mat);
+  });
+  return root;
+}
+/** [LU5] Luz de verdad de cada estilo de farola (y la de las torres del escenario, como antes). La luz que llena la pista
+ *  es la del suelo (lampGround.ts), con su fondo y sus charcos; estas, en las farolas más cercanas a la cámara, marcan
+ *  cada charco con su borde de foco y dan los brillos en los coches, que pasan de un charco a otro (revisión del usuario:
+ *  «dale un toque más de focos»). */
+const LAMP_LIGHT: Record<LampStyle | 'escenario', { color: string; intensity: number; distance: number; angle: number; penumbra: number }> = {
+  urbana: { color: LAMP_COLOR.urbana, intensity: 140, distance: 55, angle: 0.75, penumbra: 0.4 },
+  torre: { color: LAMP_COLOR.torre, intensity: 950, distance: 120, angle: 0.65, penumbra: 0.35 },
+  escenario: { color: '#fff6e0', intensity: 450, distance: 140, angle: 1.2, penumbra: 0.5 },
+};
 /** [PF2] Capa que solo ve la cámara de la sombra (el coche ligero que da la sombra del completo). */
 const SHADOW_ONLY_LAYER = 1;
 /** [UX16] Puntos a la vez como mucho (uno por coche). */
@@ -99,6 +126,8 @@ export interface Frame3D {
   shadowRadius: number;
   /** Segundos desde la bandera a cuadros (null: la carrera sigue); para los fuegos artificiales. */
   fireworksSec?: number | null;
+  /** [LU7] Bandera de la carrera ('green', 'yellow', 'double-yellow', 'vsc', 'sc' o 'red'), para la esfera de Las Vegas. */
+  flag?: string | null;
   /** [UX16] Equipo del jugador y coche seguido, para resaltar sus puntos de lejos. */
   playerTeamId?: string | null;
   followedCarId?: number | null;
@@ -110,6 +139,9 @@ export interface Frame3D {
   cloudCover?: number;
   /** [VS2] Lluvia (mm/h) y agua en pista (mm) por tramo, y el agua que pisa un coche; null en seco. */
   wet?: { rainMmH: readonly number[]; waterMm: readonly number[]; depthAt: (trackT: number) => number } | null;
+  /** [NB1] Viento de la carrera (km/h y de dónde sopla), que mueve las nubes, y semilla del cielo de la carrera. */
+  wind?: { speedKmh: number; direction: string } | null;
+  cloudSeed?: number;
 }
 
 /** [VS2] Ropa del público: los colores de los equipos y unos cuantos neutros. */
@@ -227,18 +259,28 @@ export class RaceScene3D {
   private fireworks: THREE.Points | null = null;
   /** [VS2] Ambiente: cielo, película de agua, estela, chispas y público (una llamada de dibujo cada uno). */
   private sky: THREE.Mesh | null = null;
+  /** [NB1] Nubes volumétricas (null en «sencillas»: la cúpula de antes), su nivel y lo que las ha movido el viento. */
+  private clouds: CloudLayer | null = null;
+  private cloudLevel: CloudLevel = 'sencillas';
+  private cloudDrift: { x: number; y: number } | null = null;
+  private cloudDriftAt = 0;
   private wetFilmMesh: THREE.Mesh | null = null;
   private sprayFx: THREE.Points | null = null;
   private sparkFx: THREE.Points | null = null;
   private crowd: THREE.Points | null = null;
+  /** [GP5] Los asientos del público (m, con su altura) y su color: la previa pone figuras donde pasa la cámara. */
+  private crowdSeatList: { x: number; y: number; z: number; color: string }[] = [];
+  private standList: Stand[] = [];
   /** [UX16] Puntos de los coches lejanos y el nivel de cada coche en el fotograma anterior (para el margen). */
   private dots: THREE.Points | null = null;
   private readonly carLevels = new Map<number, CarLevel>();
-  /** Torres de luz del circuito y las luces de verdad que se encienden en las ocho más cercanas (de noche). */
-  private floodlights: SceneItem[] = [];
+  /** Cabezas de las farolas del circuito (o de sus torres de luz) y las luces de verdad que se encienden en las ocho más
+   *  cercanas (de noche). [LU5] Con las farolas nuevas, la luz sale de la cabeza de cada una. */
+  private floodlights: LampLight[] = [];
+  private lampStyle: LampStyle | null = null;
   /** [CK3] Grupos de dibujo del kit en el circuito cargado (para el contador de rendimiento). */
   kitDrawGroups = 0;
-  private readonly lampLights: THREE.PointLight[] = [];
+  private readonly lampLights: THREE.SpotLight[] = [];
   /** [CR5] Paneles de LED de la cubierta del hotel de Yas Marina y la luz que echan sobre la pista y los coches. */
   private canopy: THREE.InstancedMesh | null = null;
   private canopyLight: THREE.PointLight | null = null;
@@ -246,8 +288,12 @@ export class RaceScene3D {
   private canopyCenter = { x: 0, y: 0 };
   /** [CR5] Resplandor de las luces de noche (solo en calidad alta): se crea la primera vez que hace falta. */
   private composer: { composer: EffectComposer; bloom: UnrealBloomPass } | null = null;
-  /** Halos y conos de luz de las torres (solo de noche). */
-  private lampFx: THREE.Group | null = null;
+  /** [LU5] Farolas de noche (urbana o torre de focos), en 4 llamadas de dibujo. */
+  private nightLights: NightLights | null = null;
+  /** [LU7] Pantalla de la esfera de Las Vegas (solo allí) y la malla que la lleva (su marco, para mirar al líder). */
+  private sphereScreen: SphereScreen | null = null;
+  private sphereMesh: THREE.Mesh | null = null;
+  private sphereForced: SphereScene | null = null;
   private safetyModel: GLTF | null = null;
   private safetyRoot: THREE.Object3D | null = null;
   private track: TrackDefinition | null = null;
@@ -255,6 +301,8 @@ export class RaceScene3D {
   private lap = 5000;
   private disposed = false;
   private loadingSafety = false;
+  /** [LU1] El navegador ha quitado el contexto gráfico (en el móvil, para liberar memoria): no se pinta hasta que vuelva. */
+  private contextLost = false;
 
   private constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
@@ -268,6 +316,56 @@ export class RaceScene3D {
     // [PF2] La cámara de la sombra ve también la capa 1: ahí va el coche ligero cuando solo da sombra.
     this.sunLight.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     this.scene.add(this.sunLight, this.sunLight.target, this.hemi, this.world);
+    // [LU1] Sin preventDefault el navegador no devuelve nunca el contexto. Al volver, three.js vuelve a subir geometrías y
+    // texturas; aquí se rehacen las sombras, los materiales y el posproceso. La carrera no depende del lienzo: sigue igual.
+    const canvas = renderer.domElement;
+    canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.contextLost = true; });
+    canvas.addEventListener('webglcontextrestored', () => { if (!this.disposed) this.restoreContext(); });
+  }
+
+  /** [LU1] Rehace lo que vivía en la tarjeta gráfica y no se recupera solo: mapa de sombras, programas y posproceso. */
+  private restoreContext(): void {
+    this.contextLost = false;
+    this.sunLight.shadow.map?.dispose();
+    this.sunLight.shadow.map = null;
+    this.composer?.composer.dispose();
+    this.composer = null;
+    // [NB1] El paso de las nubes se rehace con su nivel.
+    if (this.clouds) { this.clouds.dispose(); this.clouds = new CloudLayer(this.renderer, this.cloudLevel); }
+    this.scene.traverse(o => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.needsUpdate = true;
+    });
+  }
+
+  /** [NB1] Nubes «altas», «bajas» o «sencillas» (la cúpula de antes). El vigilante de la carrera puede bajarlas. */
+  setClouds(level: CloudLevel): void {
+    this.cloudLevel = level;
+    if (!CLOUD_QUALITY[level]) { this.clouds?.dispose(); this.clouds = null; return; }
+    if (this.clouds) this.clouds.setLevel(level); else this.clouds = new CloudLayer(this.renderer, level);
+  }
+
+  /**
+   * [NB1] Nubes del fotograma: las de buen tiempo (clima del circuito, hora y semilla), las de lluvia (las del frente del
+   * clima) y lo que las mueve el viento, sumado fotograma a fotograma para que no salten si cambia. Devuelve la luz del
+   * sol que dejan pasar en lo que mira la cámara.
+   */
+  private updateClouds(frame: Frame3D, night: boolean, sunDir: THREE.Vector3, width: number, height: number): number {
+    const t = frame.raceTimeSec ?? 0;
+    const wind = windVector(frame.wind?.speedKmh ?? 10, frame.wind?.direction ?? 'O');
+    if (!this.cloudDrift) this.cloudDrift = cloudOffset(wind, t);
+    else {
+      const dt = Math.max(0, t - this.cloudDriftAt);
+      this.cloudDrift.x += wind.x * dt; this.cloudDrift.y += wind.y * dt;
+    }
+    this.cloudDriftAt = t;
+    const sky = this.sky?.material as THREE.ShaderMaterial | undefined;
+    if (!sky) return 1;
+    if (!this.clouds) { sky.uniforms.cloudOn.value = 0; return 1; }
+    const seed = frame.cloudSeed ?? 0;
+    const state = { cover: dryCloudCover(this.circuitId, t, seed), rain: rainCloudFactor(frame.cloudCover ?? 0), offset: this.cloudDrift, seed };
+    return this.clouds.update({ state, clock: t, night, sunDir, sky, width, height, at: W(frame.view.target.x, frame.view.target.y, 0) });
   }
 
   /** [PF4] Nivel de calidad en uso: sombras y corte del coche completo. */
@@ -310,36 +408,40 @@ export class RaceScene3D {
   async load(track: TrackDefinition, circuitId: string, base: string, onProgress?: (id: 'escenario' | 'kit' | 'coche' | 'coche-ligero') => void): Promise<void> {
     this.track = track; this.circuitId = circuitId; this.lap = track.lapLengthMeters || 5000;
     this.world.clear();
+    this.sphereScreen?.dispose();
+    this.sphereScreen = null; this.sphereMesh = null;
     const scenery = sceneryFor(track, circuitId);
     // [CK3] Kit común de piezas de circuito (menos Mónaco): models/kit/, colocado por kitPlacementFor; un grupo de dibujo
     // por pieza (kitGroups). En calidad baja, sin árboles, grúas ni farolas.
     const level = (Object.entries(QUALITY_PROFILES).find(([, prof]) => prof === this.quality)?.[0] ?? 'alto') as 'alto' | 'medio' | 'bajo';
     const kit: KitPlacement | null = KIT_CIRCUIT(circuitId) ? kitPlacementFor(track, circuitId, { quality: level }) : null;
     this.kitDrawGroups = kit ? kitGroups(kit).length : 0;
-    this.floodlights = kit
-      ? kit.pieces.filter(p => p.piece === 'poste_luz').map(p => ({ kind: 'floodlight', model: 'kit', x: p.x, y: p.y, heading: p.heading, length: 1, width: 1, height: 6.1 }))
-      : scenery.items.filter(it => it.kind === 'floodlight');
-    this.world.add(buildGround(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? []));
-    this.world.add(buildWalls(track, circuitId, scenery.barriers));
+    const lamps = kit ? kit.pieces.filter(p => p.piece === 'poste_luz') : [];
+    this.lampStyle = lamps.length ? NIGHT_LAMP_STYLE[circuitId] ?? 'urbana' : null;
+    this.floodlights = kit ? lampLights(lamps) : scenery.items.filter(it => it.kind === 'floodlight').map(it => ({ x: it.x, y: it.y, z: it.height - 2, aim: { x: it.x, y: it.y, z: 0 } }));
+    this.world.add(lampLit(buildGround(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? [])));
+    this.world.add(lampLit(buildWalls(track, circuitId, scenery.barriers)));
     this.addAmbience(track, circuitId, drawnScenery(kit, scenery), kit, level);
-    if (scenery.pitBuilding) this.world.add(buildPitBuildingMesh(scenery.pitBuilding, circuitId));
-    if (this.floodlights.length) { this.lampFx = buildLampFx(this.floodlights, track); this.world.add(this.lampFx); }
+    if (scenery.pitBuilding) this.world.add(lampLit(buildPitBuildingMesh(scenery.pitBuilding, circuitId)));
+    this.nightLights?.dispose();
+    this.nightLights = lamps.length ? new NightLights(lamps, this.lampStyle ?? 'urbana', track) : null;
+    if (this.nightLights) this.world.add(this.nightLights.group);
     const o = overpassFor(circuitId);
-    if (o) this.world.add(buildElevatedRoad(track, o, circuitId));
+    if (o) this.world.add(lampLit(buildElevatedRoad(track, o, circuitId)));
     // [CR2] Yas Marina: la salida de boxes pasa por un túnel bajo la pista.
     const pitTunnel = pitTunnelFor(circuitId);
-    if (pitTunnel) this.world.add(buildPitTunnel(pitTunnel));
+    if (pitTunnel) this.world.add(lampLit(buildPitTunnel(pitTunnel)));
     // [CR4] Mónaco: el túnel bajo el hotel, del Portier a la nueva chicane.
     const roadTunnel = roadTunnelFor(circuitId);
-    if (roadTunnel) this.world.add(buildRoadTunnel(roadTunnel, track, circuitId, base));
-    if (scenery.boards?.length) this.world.add(buildDistanceBoards(scenery.boards, circuitId));
+    if (roadTunnel) this.world.add(lampLit(buildRoadTunnel(roadTunnel, track, circuitId, base)));
+    if (scenery.boards?.length) this.world.add(lampLit(buildDistanceBoards(scenery.boards, circuitId)));
     // [CR6] Edificios reales de OpenStreetMap (scenery.realBuildings): una sola malla, apoyada en el suelo.
     if (scenery.realBuildings?.length) {
       const relief = reliefFor(circuitId);
       // Menos los que tapan las gradas de la recta y la torre del kit (están donde estaban las gradas reales).
       const mesh = buildRealBuildings(realBuildingsClearOfKit(kit, scenery.realBuildings), scenery.buildingStyle ?? 'norteamericano', (x, y) => (relief ? relief.groundHeight(x, y) : 0), W);
       // En calidad media o baja (móvil) no proyectan sombra: un pase menos en el mapa de sombras.
-      if (mesh) { if (level !== 'alto') mesh.castShadow = false; this.world.add(mesh); }
+      if (mesh) { if (level !== 'alto') mesh.castShadow = false; this.world.add(lampLit(mesh)); }
     }
     // [CR5] Yas Marina: los paneles de LED de la cubierta del hotel, uno por rombo, y su luz sobre la pista.
     if (this.canopyLight) { this.scene.remove(this.canopyLight); this.canopyLight = null; }
@@ -361,12 +463,12 @@ export class RaceScene3D {
       loadCarModel(base, activeCarYear(), true).catch(() => null).finally(() => onProgress?.('coche-ligero')),
     ]);
     if (this.disposed) { if (items) disposeModel(items); if (kitGroup) disposeModel(kitGroup); return; }
-    if (kitGroup) this.world.add(kitGroup);
+    if (kitGroup) this.world.add(lampLit(kitGroup));
     // [CR3] Grava y asfalto pintado de verde de las escapatorias del kit, con el material de su pieza de Montreal (encima
     // del color liso, que se queda debajo por si la textura no llega).
-    if (kit) buildKitSurfaces(kit, base, circuitId).then(g => { if (g && !this.disposed) this.world.add(g); }).catch(() => undefined);
+    if (kit) buildKitSurfaces(kit, base, circuitId).then(g => { if (g && !this.disposed) this.world.add(lampLit(g)); }).catch(() => undefined);
     if (items) {
-      this.world.add(items);
+      this.world.add(lampLit(items));
       const seen = new Set<THREE.Material>();
       items.traverse(o => {
         const mesh = o as THREE.Mesh;
@@ -377,6 +479,17 @@ export class RaceScene3D {
         if (mat.name === 'led') this.ledMaterials.push(mat);
         if (mat.name === 'lamp') this.lampMaterials.push(mat);
       });
+      // [LU7] La esfera de Las Vegas: su pantalla mira desde el centro de la malla que la lleva.
+      const screen = (items.userData.sphereScreen as SphereScreen | null | undefined) ?? null;
+      if (screen) {
+        const found: THREE.Mesh[] = [];
+        items.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.material === screen.material) found.push(mesh); });
+        const mesh = found[0] ?? null;
+        if (mesh) { mesh.geometry.computeBoundingBox(); mesh.geometry.boundingBox?.getCenter(screen.material.uniforms.uCenter.value); }
+        this.sphereMesh = mesh;
+        screen.forced = this.sphereForced;
+        this.sphereScreen = screen;
+      }
     }
     this.carModel = car;
     this.lodModel = lod;
@@ -395,6 +508,8 @@ export class RaceScene3D {
   render(frame: Frame3D, width: number, height: number, pixelRatio: number): HTMLCanvasElement {
     const w = Math.max(2, Math.round(width * pixelRatio)), h = Math.max(2, Math.round(height * pixelRatio));
     const canvas = this.renderer.domElement;
+    // [LU1] Sin contexto no se pinta (el lienzo se queda con el último fotograma) y el bucle sigue sin romperse.
+    if (this.contextLost) return canvas;
     if (canvas.width !== w || canvas.height !== h) this.renderer.setSize(w, h, false);
 
     const { view, sun } = frame;
@@ -421,25 +536,33 @@ export class RaceScene3D {
     const v = sunLightVector(sun);
     if (!this.sky) { this.sky = createSky(); this.scene.add(this.sky); }
     updateSky(this.sky, skyNow, new THREE.Vector3(v.x, v.z, v.y), this.camera, frame.raceTimeSec ?? 0);
+    // [NB1] Nubes volumétricas en la cúpula; la que tapa el sol solo baja su luz en la escena (el motor no cambia).
+    const sunThrough = this.updateClouds(frame, night, new THREE.Vector3(v.x, v.z, v.y), w, h);
     const target = W(view.target.x, view.target.y, 0);
     const r = frame.shadowRadius;
     this.sunLight.target.position.copy(target);
     this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(r * 2 + 200));
-    this.sunLight.intensity = look.sun;
+    this.sunLight.intensity = look.sun * sunDimming(sunThrough);
     this.sunLight.color.set(night ? '#dfe8ff' : '#fff4e0');
     this.hemi.intensity = look.hemi;
     this.hemi.groundColor.set(night ? '#101418' : '#40503a');
-    // De noche se encienden luces de verdad en las ocho torres más cercanas a lo que mira la cámara.
+    // De noche se encienden luces de verdad en las ocho farolas (o torres) más cercanas a lo que mira la cámara, en su
+    // cabeza. [LU5] Focos hacia su charco de luz (una luz puntual pegada a la cabeza quemaba la propia farola y el
+    // resplandor de calidad alta la volvía una bola blanca) y más fuerza cuanto más alta la cabeza: la urbana a 10,6 m,
+    // la torre a 18,4 m (la vieja, a 4 m y 450).
     const lit = look.floodlights ? nearestFloodlights(this.floodlights, view.target.x, view.target.y, 8) : [];
+    const lamp = LAMP_LIGHT[this.lampStyle ?? 'escenario'];
     while (this.lampLights.length < lit.length) {
-      const light = new THREE.PointLight('#fff6e0', 0, 140, 2);
+      const light = new THREE.SpotLight(lamp.color, 0, lamp.distance, lamp.angle, lamp.penumbra, 2);
       this.lampLights.push(light);
-      this.scene.add(light);
+      this.scene.add(light, light.target);
     }
     this.lampLights.forEach((light, i) => {
       const f = lit[i];
-      light.intensity = f ? 450 : 0;
-      if (f) light.position.copy(W(f.x, f.y, f.height - 2));
+      light.intensity = f ? lamp.intensity : 0;
+      light.color.set(lamp.color);
+      light.distance = lamp.distance; light.angle = lamp.angle; light.penumbra = lamp.penumbra;
+      if (f) { light.position.copy(W(f.x, f.y, f.z)); light.target.position.copy(W(f.aim.x, f.aim.y, f.aim.z)); }
     });
     const sc = this.sunLight.shadow.camera;
     sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + 600;
@@ -453,7 +576,9 @@ export class RaceScene3D {
       for (const m of this.ledMaterials) { m.color.setRGB(c.r * 0.2, c.g * 0.2, c.b * 0.2); m.emissive.setRGB(c.r, c.g, c.b); m.emissiveIntensity = night ? 0.95 : 0.45; }
     }
     for (const m of this.lampMaterials) m.emissiveIntensity = night ? 2.5 : 0;
-    if (this.lampFx) this.lampFx.visible = night;
+    this.nightLights?.setNight(night);
+    this.nightLights?.setViewport(h);
+    this.sphereScreen?.update(frame, performance.now() / 1000, night, this.sphereMesh);
     this.placeFireworks(frame.fireworksSec ?? null);
     this.placeAmbience(frame, night);
 
@@ -489,6 +614,7 @@ export class RaceScene3D {
       if (this.sunLight.castShadow !== sunShadow) this.sunLight.castShadow = sunShadow;
     }
     perfStats.gpuTimer?.begin();
+    this.clouds?.draw(this.renderer, this.camera, w, h);
     // [CR5] Resplandor de las luces de noche solo en calidad alta (en móvil la recomendada nunca lo es).
     if (bloomEnabled(level, night)) {
       if (!this.composer) {
@@ -517,6 +643,75 @@ export class RaceScene3D {
   project(x: number, y: number, z: number, width: number, height: number): { x: number; y: number; visible: boolean } {
     const p = W(x, y, z).project(this.camera);
     return { x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height, visible: p.z > -1 && p.z < 1 };
+  }
+
+  /** [AV2] Las gradas del circuito (las del escenario, las de OpenStreetMap y las del kit), para el sonido del público. */
+  stands(): readonly Stand[] {
+    return this.standList;
+  }
+
+  /** [GP5] Los asientos del público, para las figuras de la previa. */
+  crowdSeats(): readonly { x: number; y: number; z: number; color: string }[] {
+    return this.crowdSeatList;
+  }
+
+  /**
+   * [GP5] La altura de lo que hay encima de cada punto (una grada, sus escalones), o null si no hay nada: las figuras del
+   * público de la previa se ponen sobre los escalones que se ven, también en las gradas del escenario cuyos asientos
+   * calculados quedan por debajo. `z` es la altura del asiento calculado: vale lo que mira hacia arriba entre 1,2 m por
+   * debajo y 4 m por encima (no el techo ni los suelos de dentro), y de eso lo más alto. Solo piezas de menos de 200 m (no el terreno ni la pista), instancias
+   * incluidas, con un índice por celdas de 25 m.
+   */
+  standSurface(points: readonly { x: number; y: number; z: number }[]): (number | null)[] {
+    const CELL = 25, cells = new Map<string, number[]>();
+    const parts: { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; matrix: THREE.Matrix4; box: THREE.Box3 }[] = [];
+    const at = new THREE.Matrix4();
+    this.world.updateMatrixWorld(true);
+    this.world.traverse(o => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh || !mesh.visible) return;
+      const geometry = mesh.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const inst = mesh as THREE.InstancedMesh, count = inst.isInstancedMesh ? inst.count : 1;
+      for (let i = 0; i < count; i++) {
+        const matrix = inst.isInstancedMesh ? (inst.getMatrixAt(i, at), mesh.matrixWorld.clone().multiply(at)) : mesh.matrixWorld.clone();
+        const box = geometry.boundingBox!.clone().applyMatrix4(matrix);
+        if (box.max.x - box.min.x > 200 || box.max.z - box.min.z > 200 || box.max.y - box.min.y < 1.5) continue;
+        const id = parts.push({ geometry, material: mesh.material, matrix, box }) - 1;
+        for (let cx = Math.floor(box.min.x / CELL); cx <= Math.floor(box.max.x / CELL); cx++)
+          for (let cz = Math.floor(box.min.z / CELL); cz <= Math.floor(box.max.z / CELL); cz++) {
+            const key = `${cx},${cz}`, list = cells.get(key);
+            if (list) list.push(id); else cells.set(key, [id]);
+          }
+      }
+    });
+    const proxy = new THREE.Mesh(), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), normal = new THREE.Vector3();
+    const hits: THREE.Intersection[] = [];
+    proxy.matrixAutoUpdate = false;
+    return points.map(p => {
+      let best: number | null = null;
+      for (const id of cells.get(`${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)}`) ?? []) {
+        const part = parts[id], box = part.box;
+        if (p.x < box.min.x || p.x > box.max.x || p.y < box.min.z || p.y > box.max.z || box.max.y < p.z - 1.2) continue;
+        proxy.geometry = part.geometry;
+        proxy.material = part.material;
+        proxy.matrixWorld.copy(part.matrix);
+        ray.set(from.set(p.x, box.max.y + 1, p.y), down);
+        hits.length = 0;
+        proxy.raycast(ray, hits);
+        for (const h of hits) {
+          if (!h.face || h.point.y < p.z - 1.2 || h.point.y > p.z + 4) continue;
+          if (normal.copy(h.face.normal).transformDirection(part.matrix).y < 0.5) continue;
+          if (best === null || h.point.y > best) best = h.point.y;
+        }
+      }
+      return best;
+    });
+  }
+
+  /** [GP5] Mete en el circuito la parrilla viva de la previa (con la luz de las farolas de noche); la quita su dispose(). */
+  addPreRace(root: THREE.Object3D): void {
+    this.world.add(lampLit(root));
   }
 
   /** Punto del suelo bajo un punto de pantalla (o null si apunta al cielo). */
@@ -680,7 +875,7 @@ export class RaceScene3D {
           mesh.castShadow = true; mesh.receiveShadow = true;
         });
         slot.release = dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color);
-        slot.full = root;
+        slot.full = lampLit(root);
         holder.add(root);
       }
       if (!slot.lod && this.lodModel) {
@@ -692,13 +887,13 @@ export class RaceScene3D {
           mesh.castShadow = true;
         });
         dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color);
-        slot.lod = root;
+        slot.lod = lampLit(root);
         holder.add(root);
       }
       // [TL4] Piezas de las mejoras en los coches del jugador (en el completo; de lejos no se distinguen).
       if (slot.full && !slot.upgraded && this.upgradeParts) {
         const upgrades = playerCarUpgrades();
-        if (upgrades && car.team.id === upgrades.teamId) mountUpgrades(slot.full, this.upgradeParts, upgrades.byDriver[car.driver.id], carLivery(car.team));
+        if (upgrades && car.team.id === upgrades.teamId) lampLit(mountUpgrades(slot.full, this.upgradeParts, upgrades.byDriver[car.driver.id], carLivery(car.team)) ?? slot.full);
         slot.upgraded = true;
       }
       // [CA4] Cada coche monta el compuesto que lleva: cambia al salir de boxes.
@@ -758,8 +953,10 @@ export class RaceScene3D {
     this.sprayFx = createTrail('estela', 26 * SPRAY.count, 1.5, 70);
     this.sparkFx = createTrail('chispas', 26 * SPARK_TRAIL.count, 0.24, 9);
     const stands = standsOf(items, kit?.pieces ?? [], piece => CIRCUIT_KIT.find(p => p.id === piece)?.dims);
+    this.standList = stands;
     const seats = stands.flatMap(stand => crowdSeats(stand, track.points, CROWD_COLORS.length, level === 'bajo' ? 0.5 : 1));
     this.crowd = createCrowd(seats, CROWD_COLORS, (x, y) => (relief ? relief.groundHeight(x, y) : 0));
+    this.crowdSeatList = seats.map(s => ({ x: s.x, y: s.y, z: (relief ? relief.groundHeight(s.x, s.y) : 0) + s.up, color: CROWD_COLORS[s.color % CROWD_COLORS.length] }));
     this.world.add(this.wetFilmMesh, this.sprayFx, this.sparkFx);
     if (this.crowd) this.world.add(this.crowd);
   }
@@ -846,8 +1043,26 @@ export class RaceScene3D {
     root.rotation.set(0, -pos.worldAngle, this.pitchAt(scPose), 'YZX');
   }
 
+  /** [LU7] Para las capturas de revisión: fuerza una animación de la esfera (null, la de la carrera). */
+  forceSphere(scene: SphereScene | null): void {
+    this.sphereForced = scene;
+    if (this.sphereScreen) this.sphereScreen.forced = scene;
+  }
+
+  /** [LU7] Dónde está la esfera (metros del juego) y el líder al que mira; null fuera de Las Vegas. */
+  sphereAt(): { x: number; y: number; leader: { x: number; y: number } | null } | null {
+    if (!this.sphereMesh || !this.sphereScreen) return null;
+    const p = new THREE.Vector3().setFromMatrixPosition(this.sphereMesh.matrixWorld);
+    return { x: p.x, y: p.z, leader: this.sphereScreen.leaderAt };
+  }
+
   destroy(): void {
     this.disposed = true;
+    this.nightLights?.dispose();
+    this.nightLights = null;
+    this.sphereScreen?.dispose();
+    this.clouds?.dispose();
+    this.clouds = null;
     for (const slot of this.cars.values()) { slot.release?.(); if (slot.full) disposeModel(slot.full); }
     if (this.carModel) disposeModel(this.carModel.scene);
     if (this.lodModel) disposeModel(this.lodModel.scene);
@@ -1453,9 +1668,15 @@ async function buildScenery(items: SceneItem[], track: TrackDefinition, base: st
     } catch { /* sin ese modelo: se salta */ }
   }));
   const tinted = new Map<string, THREE.Material>();
+  let sphere: SphereScreen | null = null;
   /** Material de una pieza para la variante del objeto (panel con su patrocinador o pieza teñida). */
   const materialFor = (it: SceneItem, mat: THREE.Material): THREE.Material => {
     const named = mat as THREE.MeshStandardMaterial;
+    // [LU7] La parte luminosa de la esfera de Las Vegas es una pantalla de 360° (el mismo objeto, otro material).
+    if (it.model === 'esfera' && named.name === 'led') {
+      sphere ??= new SphereScreen();
+      return sphere.material;
+    }
     if (it.sponsor && named.name === 'panel') {
       const key = `panel|${it.sponsor}`;
       if (!tinted.has(key)) tinted.set(key, new THREE.MeshLambertMaterial({ map: sponsorTexture(it.sponsor) }));
@@ -1470,7 +1691,7 @@ async function buildScenery(items: SceneItem[], track: TrackDefinition, base: st
   };
   const matrixOf = (it: SceneItem, size: THREE.Vector3) => {
     const t = itemTransform(it, size, track);
-    return new THREE.Matrix4().compose(W(t.x, t.y, relief ? itemBaseHeight(circuitId, { kind: it.kind, x: t.x, y: t.y }, water) : 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t.heading), new THREE.Vector3(t.sx, t.sy, t.sz));
+    return new THREE.Matrix4().compose(W(t.x, t.y, (relief ? itemBaseHeight(circuitId, { kind: it.kind, x: t.x, y: t.y }, water) : 0) - (it.sunk ?? 0)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t.heading), new THREE.Vector3(t.sx, t.sy, t.sz));
   };
   const plan = planInstances(items);
   for (const it of plan.singles) {
@@ -1481,6 +1702,8 @@ async function buildScenery(items: SceneItem[], track: TrackDefinition, base: st
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = !(cheap && it.kind === 'tree'); mesh.receiveShadow = true;
+      // [LU7] La base de un modelo hundido (la Esfera) queda bajo tierra: fuera, que el suelo no la tapa.
+      if (it.sunk && (mesh.material as THREE.Material).name === 'base') mesh.visible = false;
       mesh.material = materialFor(it, mesh.material as THREE.Material);
     });
     root.matrixAutoUpdate = false;
@@ -1505,6 +1728,7 @@ async function buildScenery(items: SceneItem[], track: TrackDefinition, base: st
       group.add(instanced);
     });
   }
+  group.userData.sphereScreen = sphere;
   return group;
 }
 
@@ -1598,50 +1822,5 @@ function buildPitBuildingMesh(pb: PitBuilding, circuitId: string): THREE.Group {
     }
     for (const i of [0, n - 1]) quad(pos, uv, off(i, -half, 0), off(i, half, 0), off(i, half, H), off(i, -half, H));
   }, new THREE.MeshLambertMaterial({ color: '#e4e7eb', side: THREE.DoubleSide }));
-  return group;
-}
-
-/** De noche, cada torre de luz con su halo en el cabezal y un cono de luz suave hasta la pista. */
-function buildLampFx(lights: SceneItem[], track: TrackDefinition): THREE.Group {
-  const group = new THREE.Group();
-  group.visible = false;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,250,235,1)'); grad.addColorStop(0.25, 'rgba(255,240,200,0.6)'); grad.addColorStop(1, 'rgba(255,230,180,0)');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 64);
-  const haloMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
-  // El cono se difumina hacia el suelo y hacia sus bordes (se ve de canto): con una opacidad igual en todo él se
-  // veían triángulos de bordes duros desde las cámaras de persecución.
-  const beamMat = new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color('#fff1d0') }, opacity: { value: 0.11 } },
-    vertexShader: `varying float vAlong; varying vec3 vN; varying vec3 vV;
-      void main() { vAlong = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 color; uniform float opacity; varying float vAlong; varying vec3 vN; varying vec3 vV;
-      void main() { float facing = abs(dot(normalize(vN), normalize(vV)));
-        float a = opacity * pow(vAlong, 1.6) * pow(facing, 2.5); gl_FragColor = vec4(color, a); }`,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const down = new THREE.Vector3(0, -1, 0);
-  for (const light of lights) {
-    const head = W(light.x, light.y, light.height - 2);
-    const halo = new THREE.Sprite(haloMat);
-    halo.position.copy(head);
-    halo.scale.set(9, 9, 1);
-    group.add(halo);
-    const aim = lampAim(light, track);
-    const target = W(aim.x, aim.y, 0);
-    const dir = target.clone().sub(head);
-    const length = dir.length();
-    const cone = new THREE.ConeGeometry(Math.max(8, length * 0.35), length, 18, 1, true);
-    cone.translate(0, -length / 2, 0);
-    const beam = new THREE.Mesh(cone, beamMat);
-    beam.position.copy(head);
-    beam.quaternion.setFromUnitVectors(down, dir.normalize());
-    beam.renderOrder = 5;
-    group.add(beam);
-  }
   return group;
 }

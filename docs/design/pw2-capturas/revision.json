@@ -1,0 +1,329 @@
+{
+  "1440": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true",
+    "temporada": {
+      "retratos": 10,
+      "todosDe2026": true,
+      "cargados": 10,
+      "glbAntes": []
+    },
+    "medidasTemporada": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cambioDeAnoMs": {
+      "2023": 20,
+      "2024": 23,
+      "2025": 12,
+      "2026": 11,
+      "glbBajadosEnLaPantalla": 0
+    },
+    "equipo": "ferrari",
+    "empezar": true,
+    "cargaAlEmpezar": {
+      "estado": "cargando",
+      "estudio": true,
+      "sinTamano": true,
+      "enLinea": false,
+      "temporada": "Estudio · temporada 2026",
+      "titulo": "Preparando tu coche",
+      "detalle": "Modelo de 2026",
+      "aviso": null,
+      "siluetaBajada": false
+    },
+    "cargaAMedias": {
+      "estado": "cargando",
+      "estudio": true,
+      "sinTamano": false,
+      "enLinea": false,
+      "temporada": "Estudio · temporada 2026",
+      "titulo": "Preparando tu coche 35 %",
+      "detalle": "Modelo de 2026 · 0,4 de 1,3 MB",
+      "aviso": "Los controles se pueden usar ya: cuando el coche aparece, lleva lo que hayas elegido mientras cargaba."
+    },
+    "medidasCarga": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cocheListo": {
+      "estado": "modelo",
+      "segundosDesdeLaMitad": 9.6,
+      "cargaQuitada": true,
+      "aviso": null,
+      "opacidad": "1",
+      "fundido": "0.45s",
+      "colorElegidoMientrasCargaba": "#00d26a"
+    },
+    "medidasEstudio": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "repintado": {
+      "cargaVuelve": false,
+      "estados": [
+        "modelo"
+      ],
+      "mismoLienzo": true
+    },
+    "fundidoConReducirMovimiento": "1e-05s",
+    "salirDelEditor": true,
+    "presentacion": {
+      "imagenes": 2,
+      "hechas": [
+        "Livery de 2025"
+      ],
+      "alVuelo": [
+        "Livery de 2026"
+      ],
+      "retratosDibujados": 1
+    },
+    "errores": []
+  },
+  "movil-390": {
+    "camino": "Jugar:true · Omitir:true · Nueva carrera profesional:true",
+    "temporada": {
+      "retratos": 10,
+      "todosDe2026": true,
+      "cargados": 10,
+      "glbAntes": []
+    },
+    "medidasTemporada": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cambioDeAnoMs": {
+      "2023": 14,
+      "2024": 10,
+      "2025": 11,
+      "2026": 11,
+      "glbBajadosEnLaPantalla": 0
+    },
+    "equipo": "ferrari",
+    "empezar": true,
+    "cargaAlEmpezar": {
+      "estado": "cargando",
+      "estudio": true,
+      "sinTamano": true,
+      "enLinea": false,
+      "temporada": "Estudio · temporada 2026",
+      "titulo": "Preparando tu coche",
+      "detalle": "Modelo de 2026",
+      "aviso": null,
+      "siluetaBajada": false
+    },
+    "cargaAMedias": {
+      "estado": "cargando",
+      "estudio": true,
+      "sinTamano": false,
+      "enLinea": false,
+      "temporada": "Estudio · temporada 2026",
+      "titulo": "Preparando tu coche 35 %",
+      "detalle": "Modelo de 2026 · 0,4 de 1,3 MB",
+      "aviso": "Los controles se pueden usar ya: cuando el coche aparece, lleva lo que hayas elegido mientras cargaba."
+    },
+    "medidasCarga": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "cocheListo": {
+      "estado": "modelo",
+      "segundosDesdeLaMitad": 9.2,
+      "cargaQuitada": true,
+      "aviso": null,
+      "opacidad": "1",
+      "fundido": "0.45s",
+      "colorElegidoMientrasCargaba": "#00d26a"
+    },
+    "medidasEstudio": {
+      "pagina": 0,
+      "cortados": [],
+      "desplazamientoX": []
+    },
+    "repintado": {
+      "cargaVuelve": false,
+      "estados": [
+        "modelo"
+      ],
+      "mismoLienzo": true
+    },
+    "fundidoConReducirMovimiento": "1e-05s",
+    "salirDelEditor": true,
+    "presentacion": {
+      "imagenes": 2,
+      "hechas": [
+        "Livery de 2025",
+        "Livery de 2026"
+      ],
+      "alVuelo": [],
+      "retratosDibujados": 0
+    },
+    "errores": []
+  },
+  "ficha-1440": {
+    "camino": "Jugar:true · Omitir:true · Carrera libre:true · Elegir circuito:true · McPapaya:true · fichas:20",
+    "cargaDelVisor": {
+      "estado": "cargando",
+      "estudio": false,
+      "sinTamano": true,
+      "enLinea": true,
+      "temporada": null,
+      "titulo": "Preparando tu coche",
+      "detalle": null,
+      "siluetaBajada": true
+    },
+    "cargaDelModelo": {
+      "estado": "cargando",
+      "estudio": false,
+      "sinTamano": false,
+      "enLinea": false,
+      "temporada": null,
+      "titulo": "Preparando tu coche 30 %",
+      "detalle": null,
+      "caja": [
+        868,
+        190
+      ]
+    },
+    "fichaLista": {
+      "estado": "modelo",
+      "cargaQuitada": true
+    },
+    "errores": []
+  },
+  "sede-pw2.5": {
+    "nota": "PW2.5 (10/12/2026): la sede de la carrera profesional, antes y después de dejar de montar la vista antigua. Misma partida nueva, sin conexión lenta; «vuelta» = recargar sin caché y entrar con Continuar.",
+    "antes": {
+      "1440": {
+        "visoresEnSede": [
+          [
+            "modelo",
+            0,
+            0
+          ]
+        ],
+        "vistaAntigua": true,
+        "lienzos": 1,
+        "modelosPorPaso": {
+          "Empezar": [
+            "f1-car-2026.glb 1289 KB"
+          ],
+          "Saltar": [
+            "escenario.glb 124 KB",
+            "f1-car-2026.glb 0 KB"
+          ],
+          "Saltar presentación": [
+            "f1-car-2026.glb 0 KB",
+            "f1-car-mejoras-2026.glb 66 KB"
+          ]
+        },
+        "pestañas": {
+          "Coche": 1,
+          "Equipo": 1,
+          "Sede y dinero": 1,
+          "Inicio": 1
+        },
+        "vueltaConContinuarSinCache": [
+          "f1-car-2026.glb 1289 KB",
+          "f1-car-mejoras-2026.glb 66 KB"
+        ],
+        "errores": []
+      },
+      "movil-390": {
+        "visoresEnSede": [
+          [
+            "modelo",
+            0,
+            0
+          ]
+        ],
+        "vistaAntigua": true,
+        "lienzos": 1,
+        "modelosPorPaso": {
+          "Empezar": [
+            "f1-car-2026.glb 1289 KB"
+          ],
+          "Saltar": [
+            "escenario.glb 124 KB",
+            "f1-car-2026.glb 0 KB"
+          ],
+          "Saltar presentación": [
+            "f1-car-2026.glb 0 KB",
+            "f1-car-mejoras-2026.glb 66 KB"
+          ]
+        },
+        "pestañas": {
+          "Coche": 1,
+          "Equipo": 1,
+          "Sede y dinero": 1,
+          "Inicio": 1
+        },
+        "vueltaConContinuarSinCache": [
+          "f1-car-2026.glb 1289 KB",
+          "f1-car-mejoras-2026.glb 66 KB"
+        ],
+        "errores": []
+      }
+    },
+    "despues": {
+      "1440": {
+        "visoresEnSede": [],
+        "vistaAntigua": false,
+        "lienzos": 0,
+        "modelosPorPaso": {
+          "Empezar": [
+            "f1-car-2026.glb 1289 KB"
+          ],
+          "Saltar": [
+            "escenario.glb 124 KB",
+            "f1-car-2026.glb 0 KB"
+          ]
+        },
+        "pestañas": {
+          "Coche": 0,
+          "Equipo": 0,
+          "Sede y dinero": 0,
+          "Inicio": 0
+        },
+        "vueltaConContinuarSinCache": [],
+        "errores": [],
+        "comparacionConAntes": {
+          "pixelesDistintos": 0,
+          "total": 1296000,
+          "caja": null
+        }
+      },
+      "movil-390": {
+        "visoresEnSede": [],
+        "vistaAntigua": false,
+        "lienzos": 0,
+        "modelosPorPaso": {
+          "Empezar": [
+            "f1-car-2026.glb 1289 KB"
+          ],
+          "Saltar": [
+            "escenario.glb 124 KB",
+            "f1-car-2026.glb 0 KB"
+          ]
+        },
+        "pestañas": {
+          "Coche": 0,
+          "Equipo": 0,
+          "Sede y dinero": 0,
+          "Inicio": 0
+        },
+        "vueltaConContinuarSinCache": [],
+        "errores": [],
+        "comparacionConAntes": {
+          "pixelesDistintos": 0,
+          "total": 1316640,
+          "caja": null
+        }
+      }
+    }
+  }
+}

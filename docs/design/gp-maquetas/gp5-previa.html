@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP5 · previa en la parrilla</title>
+<!-- [GP5, maqueta del 11/12/2026] La previa con la escena 3D del propio circuito y cámara de televisión: parrilla viva
+     (mecánicos, mantas, generadores, paraguas, gente y el piloto sentándose), cuenta atrás real (15, 5, 3 y 1 minutos y 15
+     segundos) y los datos de la parrilla. Unos 30 s (15 s en la sprint), «Saltar» siempre a la vista. El fondo es un
+     fotograma de la prueba v3, hecha con la escena del juego; en el juego, la gente serán figuras propias, más sencillas.
+     ?e=quince: los últimos 15 segundos, con la parrilla despejándose. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .tv .plano > img { transform-origin: 50% 70%; }
+  .cuenta { position: absolute; z-index: 4; left: 30%; top: 25%; min-width: 440px; display: grid; justify-items: center; gap: 2px; padding: 14px 26px 16px;
+    background: rgba(8,8,8,.9); border-top: 4px solid var(--accion); box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: entra .5s both; }
+  .cuenta .num { font-size: 84px; line-height: .9; letter-spacing: -.01em; }
+  .cuenta small { font: 800 17px var(--font-datos); letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); }
+  .cuenta.urgente { border-top-color: #fff; background: rgba(140,4,0,.92); }
+  .cuenta.urgente small { color: #fff; }
+  .llamada { position: absolute; z-index: 3; display: flex; align-items: center; gap: 8px; animation: entra .5s both; }
+  .llamada i { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.25); flex-shrink: 0; }
+  .llamada span { background: rgba(8,8,8,.85); border-left: 3px solid var(--aviso); padding: 5px 10px; font: 700 15px var(--font-datos); letter-spacing: .04em; white-space: nowrap; }
+  .tv-bottom .banda { border-top-color: var(--info); }
+  .banda .tuyo .num { color: var(--equipo); }
+  .nota-ajustes { font: 600 14px var(--font-datos); color: var(--text-3); letter-spacing: .04em; }
+  .urgente-banda { position: absolute; z-index: 4; left: 0; right: 0; top: 46%; display: grid; place-items: center; }
+  .urgente-banda span { padding: 8px 22px; background: #fff; color: #000; font: 800 22px var(--font-datos); letter-spacing: .14em; text-transform: uppercase; }
+  @media (max-width: 767px) {
+    .cuenta { position: relative; left: 0; top: 0; transform: none; min-width: 0; margin: 0; }
+    .cuenta .num { font-size: 60px; }
+    .llamada span { font-size: 14px; padding: 3px 6px; }
+    .llamada.lejos { display: none; }
+    .llamada.dcha { flex-direction: row-reverse; translate: -100% 0; }
+    .urgente-banda { position: relative; top: 0; padding: 10px 0; background: #000; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+<main class="tv">
+  <div class="tv-top">
+    <span class="envivo">En directo · parrilla</span>
+    <div class="pasos" id="pasos"></div>
+    <span class="spacer"></span>
+    <button class="saltar">Saltar<svg class="ico"><use href="#ChevronRight"/></svg></button>
+  </div>
+  <div class="plano" id="plano">
+    <img src="img/parrilla.webp" alt="La parrilla de Barcelona con los coches en sus marcas, mecánicos e invitados">
+  </div>
+  <div class="cuenta" id="cuenta"><span class="num">5:00</span><small>minutos para la salida</small></div>
+  <div class="tv-bottom">
+    <div class="banda">
+      <div><span class="num">24 °C</span><small>aire</small></div>
+      <div><span class="num">41 °C</span><small>pista</small></div>
+      <div><span class="num">10 %</span><small>lluvia</small></div>
+      <div><span class="num">540 m</span><small>hasta la curva 1</small></div>
+      <div class="tuyo"><span class="num">P6</span><small>Arranz · lado limpio</small></div>
+      <div class="tuyo"><span class="num">P11</span><small>Moreno · lado sucio</small></div>
+    </div>
+    <div class="progreso" id="progreso" style="--p:34%"></div>
+    <span class="nota-ajustes">Unos 30 s (15 s en la sprint) · en Ajustes, «No volver a verla» · maqueta: fotograma de la prueba hecha con la escena del juego</span>
+  </div>
+</main>
+<script>
+  const e = GP.estado();
+  const PASOS = ['15 min', '5 min', '3 min', '1 min', '15 s'];
+  const on = e === 'quince' ? 4 : 1;
+  document.getElementById('pasos').innerHTML = PASOS.map((p, i) => `<span class="${i === on ? 'on' : ''}">${p}</span>`).join('');
+  const plano = document.getElementById('plano');
+  if (e === 'quince') {
+    const c = document.getElementById('cuenta');
+    c.classList.add('urgente');
+    c.innerHTML = '<span class="num">0:15</span><small>segundos · fuera mantas y generadores</small>';
+    document.getElementById('progreso').style.setProperty('--p', '92%');
+    plano.insertAdjacentHTML('afterend', '<div class="urgente-banda"><span>Despejad la parrilla</span></div>');
+  } else {
+    // Llamadas sobre la escena (porcentajes del fotograma de 16:9).
+    const L = [[36, 68, 'Mecánicos con las mantas'], [69, 77, 'Arranz se sienta en el coche', 'dcha'], [22, 58, 'Generador y paraguas', 'lejos'], [59, 60, 'Invitados en la parrilla', 'lejos']];
+    plano.insertAdjacentHTML('beforeend', L.map(([x, y, t, cls], i) => `<span class="llamada ${cls ?? ''}" style="left:${x}%;top:${y}%;animation-delay:${400 + i * 250}ms"><i></i><span>${t}</span></span>`).join(''));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV3 · Música del juego (maqueta)</title>
+<!-- [AV3, maqueta del 18/12/2026] Página de escucha de la música: 12 candidatas (3 estilos × 4 pantallas) generadas en el
+     equipo del usuario con ACE-Step 1.5 (modelo turbo, licencia MIT, semillas anotadas) y cortadas en bucle por compases con
+     scratch/av3/bucles.mjs. Se construye con scratch/av3/construir.mjs, que mete las pistas dentro: un solo archivo que se
+     abre en cualquier equipo. -->
+<style>
+:root {
+  --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d;
+  --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --positivo: #57d9a3; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff;
+  --font-ui: 'Barlow', system-ui, sans-serif; --font-datos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --corte: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 16px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.kicker { font: 700 14px var(--font-datos); letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+h1 { font: italic 800 clamp(30px, 6vw, 46px)/0.95 var(--font-datos); text-transform: uppercase; margin: 6px 0 10px; }
+h2 { font: 700 16px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.muted { color: var(--text-2); line-height: 1.45; }
+.dim { color: var(--text-3); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+.lbl { font: 700 14px var(--font-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line-strong); background: #0b0b0b; }
+.seg button { min-height: 44px; padding: 0 14px; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); border-left: 1px solid var(--line);
+  position: relative; transition: background 150ms, color 150ms; }
+.seg button:first-child { border-left: 0; }
+.seg button svg { width: 18px; height: 18px; flex: none; color: var(--c, currentColor); }
+.seg button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--c, #fff); transform: scaleX(0); transition: transform 180ms ease-out; }
+.seg button.on { background: #fff; color: #000; }
+.seg button.on::after { transform: scaleX(1); }
+.seg button.on svg { color: var(--c, #000); }
+.play { justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 34px; background: var(--accion);
+  clip-path: var(--corte); font: italic 800 22px var(--font-datos); text-transform: uppercase; letter-spacing: .03em; }
+.play.on { background: #fff; color: #000; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ghost { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); background: #101010; font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.ghost:active { background: #222; }
+.ghost[disabled] { opacity: .35; cursor: default; }
+.estado { display: grid; gap: 10px; }
+.titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.titulo b { font: italic 800 28px/1 var(--font-datos); text-transform: uppercase; color: var(--c, #fff); }
+.titulo span { font: 700 15px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.barra { position: relative; height: 10px; background: #1d1d1d; }
+.barra .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--c, #fff); }
+.barra .compas { position: absolute; top: 0; bottom: 0; width: 1px; background: #000; opacity: .55; }
+.tiempos { display: flex; justify-content: space-between; gap: 10px; font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.chip { min-height: 28px; padding: 3px 10px; border: 1px solid var(--line-strong); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.chip.on { border-color: var(--positivo); color: var(--positivo); }
+.chip.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { background: rgba(87, 217, 163, .35); } 100% { background: transparent; } }
+.prompt { font-size: 14px; color: var(--text-3); line-height: 1.4; }
+.recorrido { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.paso { border: 1px solid var(--line); padding: 10px; display: grid; gap: 6px; font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.paso .barra { height: 4px; }
+.paso.on { border-color: var(--c, #fff); color: var(--text); }
+.rejilla { display: grid; grid-template-columns: 132px repeat(3, 1fr); gap: 6px; align-items: stretch; }
+.rejilla .cab { font: 700 14px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+.rejilla .cab svg { width: 16px; height: 16px; color: var(--c); }
+.celda { min-height: 48px; border: 1px solid var(--line-strong); background: #0b0b0b; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.celda svg { width: 16px; height: 16px; color: var(--c); }
+.celda.on { border-color: var(--c); color: #fff; background: #161616; box-shadow: inset 0 -3px 0 var(--c); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); }
+th { font: 700 14px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+td { color: var(--text-2); }
+td.num, th.num { text-align: right; }
+.notes { display: grid; gap: 10px; }
+.notes ul { padding-left: 20px; display: grid; gap: 6px; color: var(--text-2); line-height: 1.45; }
+.notes b { color: var(--text); font-weight: 600; }
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; gap: 6px; }
+  .seg button { flex: 1 1 30%; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
+  .play { justify-self: stretch; justify-content: center; }
+  .acciones .ghost { flex: 1 1 45%; }
+  .recorrido { grid-template-columns: repeat(2, 1fr); }
+  .rejilla { grid-template-columns: 76px repeat(3, 1fr); }
+  .celda { font-size: 13px; padding: 0 4px; }
+  .celda .txt { display: none; }
+  .titulo b { font-size: 24px; }
+  .ocultar-movil { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .seg button, .seg button::after { transition: none; } .chip.flash { animation: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV3 · Maqueta de música</p>
+    <h1>Música del juego</h1>
+    <p class="muted">Doce pistas candidatas: tres estilos para cuatro pantallas (menú, previa, podio y final de temporada). Las ha generado tu equipo con ACE-Step 1.5 y están cortadas en bucle por compases, así que se repiten sin salto. En carrera no hay música. Elige un estilo para todo el juego o mezcla.</p>
+  </header>
+
+  <section class="panel" aria-label="Escuchar una pista">
+    <div class="row"><span class="lbl">Estilo</span><div class="seg" id="estilo" role="radiogroup" aria-label="Estilo"></div></div>
+    <div class="row"><span class="lbl">Pantalla</span><div class="seg" id="pantalla" role="radiogroup" aria-label="Pantalla"></div></div>
+    <div class="row"><span class="lbl">Música</span><div class="seg" id="volumen" role="radiogroup" aria-label="Volumen de la música"></div></div>
+    <div class="acciones">
+      <button class="play" id="play" aria-pressed="false">▶ Escuchar</button>
+      <button class="ghost" id="costura" disabled>Saltar a la costura</button>
+    </div>
+    <div class="estado" aria-live="polite">
+      <div class="titulo" id="titulo"></div>
+      <div class="barra" id="barra"><div class="fill" id="fill"></div></div>
+      <div class="tiempos"><span id="pos">0:00 / 0:00</span><span class="chip" id="vuelta">Vuelta 1</span></div>
+      <p class="prompt" id="prompt"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Recorrido por las pantallas">
+    <h2>Recorrido de un estilo</h2>
+    <p class="muted">Las cuatro pantallas seguidas, 12 segundos cada una, con el fundido de 1,5 s que haría el juego al cambiar de pantalla.</p>
+    <div class="recorrido" id="recorrido"></div>
+    <div class="acciones"><button class="play" id="playRecorrido" aria-pressed="false">▶ Recorrido</button></div>
+  </section>
+
+  <section class="panel" aria-label="Comparar las doce">
+    <h2>Comparar las doce</h2>
+    <div class="rejilla" id="rejilla"></div>
+  </section>
+
+  <section class="panel" aria-label="Peso">
+    <h2>Lo que añadiría a la instalación</h2>
+    <p class="muted">Cuatro pistas de un estilo. En la maqueta van a 96 kbps en estéreo; las otras columnas son la cuenta para otras calidades.</p>
+    <table id="peso"></table>
+  </section>
+
+  <section class="panel notes" aria-label="Notas">
+    <h2>Cómo están hechas</h2>
+    <ul id="notas"></ul>
+  </section>
+</main>
+<script>
+const PISTAS = /*PISTAS*/null;
+const ESTILOS = [
+  { id: 'electronica', nombre: 'Electrónica', c: 'var(--info)', icono: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-6 4 12 3-9 2 3h6"/></svg>' },
+  { id: 'rock', nombre: 'Rock', c: 'var(--accion)', icono: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>' },
+  { id: 'orquestal', nombre: 'Orquestal', c: 'var(--aviso)', icono: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>' },
+];
+const PANTALLAS = [
+  { id: 'menu', nombre: 'Menú', corto: 'Menú', icono: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' },
+  { id: 'previa', nombre: 'Previa', corto: 'Previa', icono: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="12" r="3"/></svg>' },
+  { id: 'podio', nombre: 'Podio', corto: 'Podio', icono: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 6h6v15H9zM2 11h6v10H2zM16 14h6v7h-6z"/></svg>' },
+  { id: 'final', nombre: 'Final de temporada', corto: 'Final', icono: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v4a5 5 0 0 1-10 0zM4 4h3v2a2 2 0 0 1-3-1zM20 4h-3v2a2 2 0 0 0 3-1zM11 12h2v5h3v3H8v-3h3z"/></svg>' },
+];
+const VOLUMENES = [{ id: 'apagada', nombre: 'Apagada', g: 0 }, { id: 'baja', nombre: 'Baja', g: 0.4 }, { id: 'alta', nombre: 'Alta', g: 1 }];
+const TONOS = { 'A minor': 'la menor', 'D minor': 're menor', 'C major': 'do mayor', 'F major': 'fa mayor' };
+const estado = { estilo: 'electronica', pantalla: 'menu', volumen: 'alta' };
+const $ = id => document.getElementById(id);
+const pista = (e, p) => PISTAS[`${e}-${p}`];
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+let ctx = null, master = null, sonando = null, recorrido = null;
+const buffers = {};
+function audio() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.connect(ctx.destination); aplicarVolumen(); }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+async function buffer(id) {
+  if (!buffers[id]) { const bin = Uint8Array.from(atob(PISTAS[id].b64), c => c.charCodeAt(0)); buffers[id] = await audio().decodeAudioData(bin.buffer); }
+  return buffers[id];
+}
+function aplicarVolumen() { if (master) master.gain.setTargetAtTime(VOLUMENES.find(v => v.id === estado.volumen).g, ctx.currentTime, 0.05); }
+// Una pista en bucle: empieza en loopStart (primer tiempo) y repite entre loopStart y loopEnd. Fundido de entrada y salida.
+async function tocar(id, { desde = null, fundido = 0.4 } = {}) {
+  const p = PISTAS[id], b = await buffer(id), c = audio(), g = c.createGain(), src = c.createBufferSource();
+  src.buffer = b; src.loop = true; src.loopStart = p.loopStart; src.loopEnd = p.loopEnd;
+  src.connect(g); g.connect(master);
+  const t = c.currentTime + 0.03, off = desde ?? p.loopStart;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fundido);
+  src.start(t, off);
+  return { id, src, g, t0: t, off };
+}
+function parar(v, fundido = 0.4) {
+  if (!v) return; const t = ctx.currentTime;
+  v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + fundido);
+  v.src.stop(t + fundido + 0.05);
+}
+// Posición dentro del bucle y número de vuelta.
+function posicion(v) {
+  const p = PISTAS[v.id], L = p.loopEnd - p.loopStart; let t = v.off + (ctx.currentTime - v.t0);
+  if (t < p.loopEnd) return { t: Math.max(0, t - p.loopStart), vuelta: 1, L };
+  const k = Math.floor((t - p.loopStart) / L); return { t: (t - p.loopStart) % L, vuelta: k + 1, L };
+}
+
+const marcas = {};
+function seg(contenedor, opciones, clave, alCambiar) {
+  const el = $(contenedor);
+  el.innerHTML = opciones.map(o => `<button role="radio" data-v="${o.id}" style="${o.c ? `--c:${o.c}` : ''}">${o.icono || ''}<span>${o.nombre}</span></button>`).join('');
+  const marcar = () => el.querySelectorAll('button').forEach(b => { const on = b.dataset.v === estado[clave]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; estado[clave] = b.dataset.v; marcar(); alCambiar(); });
+  marcar(); marcas[clave] = marcar;
+}
+function pintarTitulo() {
+  const e = ESTILOS.find(x => x.id === estado.estilo), pa = PANTALLAS.find(x => x.id === estado.pantalla), p = pista(estado.estilo, estado.pantalla);
+  $('titulo').style.setProperty('--c', e.c); $('barra').style.setProperty('--c', e.c);
+  $('titulo').innerHTML = `<b>${e.nombre} · ${pa.nombre}</b><span>${p.bars} compases · ${Math.round(p.bpmMedido)} bpm · ${TONOS[p.key] || p.key} · ${fmt(p.loopEnd - p.loopStart)} · semilla ${p.seed}</span>`;
+  $('prompt').textContent = `Indicación: «${p.prompt}»`;
+  const L = p.loopEnd - p.loopStart, compas = L / p.bars;
+  $('barra').querySelectorAll('.compas').forEach(n => n.remove());
+  for (let k = 1; k < p.bars; k++) { const m = document.createElement('i'); m.className = 'compas'; m.style.left = `${(k * compas / L) * 100}%`; $('barra').appendChild(m); }
+  $('rejilla').querySelectorAll('.celda').forEach(c => c.classList.toggle('on', !!sonando && c.dataset.id === `${estado.estilo}-${estado.pantalla}`));
+}
+async function cambiarPista() {
+  pintarTitulo();
+  if (sonando) { const id = `${estado.estilo}-${estado.pantalla}`; if (id !== sonando.id) { parar(sonando); sonando = await tocar(id); } }
+}
+async function play() {
+  pararRecorrido();
+  if (sonando) { parar(sonando); sonando = null; } else { sonando = await tocar(`${estado.estilo}-${estado.pantalla}`); }
+  $('play').classList.toggle('on', !!sonando); $('play').setAttribute('aria-pressed', !!sonando); $('play').textContent = sonando ? '■ Parar' : '▶ Escuchar';
+  $('costura').disabled = !sonando; pintarTitulo();
+}
+async function saltarCostura() {
+  if (!sonando) return; const id = sonando.id, p = PISTAS[id];
+  parar(sonando, 0.05); sonando = await tocar(id, { desde: Math.max(p.loopStart, p.loopEnd - 4), fundido: 0.05 });
+}
+let ultimaVuelta = 1, costuraHasta = 0;
+function bucle() {
+  if (sonando && ctx) {
+    const { t, vuelta, L } = posicion(sonando);
+    $('fill').style.width = `${(t / L) * 100}%`; $('pos').textContent = `${fmt(t)} / ${fmt(L)}`;
+    if (vuelta !== ultimaVuelta) { $('vuelta').classList.add('on'); $('vuelta').classList.remove('flash'); void $('vuelta').offsetWidth; $('vuelta').classList.add('flash'); costuraHasta = ctx.currentTime + 1.5; ultimaVuelta = vuelta; }
+    $('vuelta').textContent = ctx.currentTime < costuraHasta ? `Costura · vuelta ${vuelta}` : `Vuelta ${vuelta}`;
+  } else if (!sonando) { $('fill').style.width = '0'; $('vuelta').textContent = 'Vuelta 1'; $('vuelta').classList.remove('on'); ultimaVuelta = 1; }
+  if (recorrido) pintarRecorrido();
+  requestAnimationFrame(bucle);
+}
+
+// Recorrido: las cuatro pantallas del estilo elegido, 12 s cada una, con fundido de 1,5 s.
+const TRAMO = 12, FUNDIDO = 1.5;
+function montarRecorrido() {
+  $('recorrido').innerHTML = PANTALLAS.map(pa => `<div class="paso" data-p="${pa.id}">${pa.nombre}<div class="barra"><div class="fill"></div></div></div>`).join('');
+}
+function pintarRecorrido() {
+  const e = ESTILOS.find(x => x.id === recorrido.estilo), t = ctx.currentTime - recorrido.t0;
+  $('recorrido').querySelectorAll('.paso').forEach((n, i) => {
+    const a = (t - i * TRAMO) / TRAMO, on = a >= 0 && a < 1; n.style.setProperty('--c', e.c); n.classList.toggle('on', on);
+    n.querySelector('.fill').style.width = `${Math.max(0, Math.min(1, a)) * 100}%`;
+  });
+  if (t > PANTALLAS.length * TRAMO + FUNDIDO) pararRecorrido();
+}
+async function playRecorrido() {
+  if (recorrido) { pararRecorrido(); return; }
+  if (sonando) await play();
+  const c = audio(); await Promise.all(PANTALLAS.map(pa => buffer(`${estado.estilo}-${pa.id}`)));
+  const t0 = c.currentTime + 0.1, voces = [];
+  PANTALLAS.forEach((pa, i) => {
+    const id = `${estado.estilo}-${pa.id}`, p = PISTAS[id], g = c.createGain(), src = c.createBufferSource();
+    src.buffer = buffers[id]; src.loop = true; src.loopStart = p.loopStart; src.loopEnd = p.loopEnd; src.connect(g); g.connect(master);
+    const a = t0 + i * TRAMO, b = a + TRAMO;
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + (i ? FUNDIDO : 0.3));
+    g.gain.setValueAtTime(1, b); g.gain.linearRampToValueAtTime(0, b + FUNDIDO);
+    src.start(a, p.loopStart); src.stop(b + FUNDIDO + 0.05); voces.push({ src, g });
+  });
+  recorrido = { estilo: estado.estilo, t0, voces };
+  $('playRecorrido').classList.add('on'); $('playRecorrido').textContent = '■ Parar';
+}
+function pararRecorrido() {
+  if (!recorrido) return; const t = ctx.currentTime;
+  recorrido.voces.forEach(v => { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.3); try { v.src.stop(t + 0.35); } catch {} });
+  recorrido = null; $('playRecorrido').classList.remove('on'); $('playRecorrido').textContent = '▶ Recorrido';
+  $('recorrido').querySelectorAll('.paso').forEach(n => { n.classList.remove('on'); n.querySelector('.fill').style.width = '0'; });
+}
+
+function montarRejilla() {
+  let h = '<span></span>' + ESTILOS.map(e => `<span class="cab" style="--c:${e.c}">${e.icono}<span class="ocultar-movil">${e.nombre}</span></span>`).join('');
+  for (const pa of PANTALLAS) {
+    h += `<span class="cab">${pa.corto}</span>`;
+    for (const e of ESTILOS) h += `<button class="celda" data-id="${e.id}-${pa.id}" style="--c:${e.c}" aria-label="${e.nombre}, ${pa.nombre}">${e.icono}<span class="txt">${e.nombre}</span></button>`;
+  }
+  $('rejilla').innerHTML = h;
+  $('rejilla').addEventListener('click', async ev => {
+    const b = ev.target.closest('.celda'); if (!b) return; const [e, p] = b.dataset.id.split('-');
+    estado.estilo = e; estado.pantalla = p; marcas.estilo(); marcas.pantalla();
+    if (sonando && sonando.id === b.dataset.id) { await play(); return; }
+    if (!sonando) await play(); else await cambiarPista();
+  });
+}
+function montarPeso() {
+  const kb = (s, k) => s * k / 8 * 1000 / 1024;
+  let h = '<tr><th>Estilo</th><th class="num">Duración</th><th class="num">96 kbps (maqueta)</th><th class="num ocultar-movil">64 kbps</th><th class="num ocultar-movil">128 kbps</th></tr>';
+  for (const e of ESTILOS) {
+    const ps = PANTALLAS.map(pa => pista(e.id, pa.id)), dur = ps.reduce((s, p) => s + p.seconds, 0), real = ps.reduce((s, p) => s + p.kb, 0);
+    h += `<tr><td>${e.nombre}</td><td class="num">${fmt(dur)}</td><td class="num">${Math.round(real)} KB</td><td class="num ocultar-movil">≈ ${Math.round(kb(dur, 64))} KB</td><td class="num ocultar-movil">≈ ${Math.round(kb(dur, 128))} KB</td></tr>`;
+  }
+  $('peso').innerHTML = h;
+}
+function montarNotas() {
+  const p = Object.values(PISTAS)[0];
+  $('notas').innerHTML = [
+    `<b>Modelo:</b> ACE-Step 1.5, ${p.dit} (licencia MIT; su ficha permite el uso comercial de lo generado), ${p.pasos} pasos, sin el modelo de lenguaje. Generadas en tu RTX 4060.`,
+    `<b>Indicaciones propias</b> en inglés, sin artistas ni canciones reales; instrumentales. Cada pista lleva su semilla: se puede repetir igual o pedir variaciones.`,
+    `<b>Bucle:</b> ${[...new Set(Object.values(PISTAS).map(x => x.bars))].sort((a, b) => b - a).join(" u ")} compases que empiezan en un primer tiempo, con el final fundido sobre el principio durante un pulso. «Saltar a la costura» lleva a 4 s antes de la unión.`,
+    `<b>Sonoridad igualada</b> a −18 LUFS en todas, para que ninguna salte por encima de las demás. «Baja» es el 40 % del volumen.`,
+    `<b>Falta decidir:</b> estilo (uno para todo o mezcla), calidad y peso, y si el volumen de la música va en Ajustes con Apagada, Baja y Alta.`,
+  ].map(x => `<li>${x}</li>`).join('');
+}
+
+seg('estilo', ESTILOS, 'estilo', cambiarPista);
+seg('pantalla', PANTALLAS, 'pantalla', cambiarPista);
+seg('volumen', VOLUMENES, 'volumen', aplicarVolumen);
+$('play').addEventListener('click', play);
+$('costura').addEventListener('click', saltarCostura);
+$('playRecorrido').addEventListener('click', playRecorrido);
+montarRecorrido(); montarRejilla(); montarPeso(); montarNotas(); pintarTitulo();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

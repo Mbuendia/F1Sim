@@ -113,7 +113,8 @@ export default async function run({ server, assert, test }) {
     // [ES5, autorizado por el usuario el 26/11/2026 («Sí, cámbialo»)] La llamada lleva además la posición de salida del coche (gridPosition).
     const shows = screen.includes('optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid })') && screen.includes('result.strategies.slice(0, PLAN_STRATEGIES)')
       && /export const PLAN_STRATEGIES = 5;/.test(screen) && screen.includes('data-optimal={st.optimal || undefined}') && screen.includes('onUse={st => onChange(p => applyStrategy(p, st))}')
-      && screen.includes("{ value: '3', label: 'Tres' }") && src('src/App.tsx').includes('circuitId={simulation.circuitId}');
+      // [GP4, autorizado por el usuario el 12/12/2026 («Empieza»)] Las paradas se eligen con un deslizador hasta cinco (antes, el botón «Tres»).
+      && screen.includes('max={MAX_PLAN_STOPS}') && src('src/App.tsx').includes('circuitId={simulation.circuitId}');
     const r = run1('silverstone');
     const three = r.strategies.find(s => s.stops === 3);
     const plan = P.applyStrategy(P.defaultPlan('medium', r.totalLaps), three);

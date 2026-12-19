@@ -110,8 +110,9 @@ export default async function run({ server, assert, test }) {
     dsc.st.backupBDone = false;
     Wl.proposeBackupPlans(dsc.sim, dsc.car, dsc.st, false);
     const notBack = discarded && !dsc.car.wallProposals.some(x => x.key === 'plan:B');
-    const engine = src('src/engine/EngineHost.ts').includes('stops.length > 3');
-    assert(applied && notBack && engine, 'ES6: aceptar un plan de reserva pone sus paradas en el plan del coche como una orden del jugador; descartado, no vuelve en la misma vuelta; el motor admite planes de hasta tres paradas',
+    // [GP4, autorizado por el usuario el 12/12/2026 («Empieza»)] El motor admite planes de hasta cinco paradas (antes, tres).
+    const engine = src('src/engine/EngineHost.ts').includes('stops.length > 5');
+    assert(applied && notBack && engine, 'ES6: aceptar un plan de reserva pone sus paradas en el plan del coche como una orden del jugador; descartado, no vuelve en la misma vuelta; el motor admite planes de hasta cinco paradas',
       JSON.stringify({ accepted, applied, notBack, engine, stops: a.car.pitStop.plannedStops }));
   });
 

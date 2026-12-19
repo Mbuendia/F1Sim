@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW4 · selector de color y zonas marcadas</title>
+<!-- [PW4, maqueta del 10/12/2026] El selector de color es react-colorful vestido con el estilo de la app (área de color, barra
+     de tono, campo #hex y muestras del equipo y últimas usadas). Al elegir un color o una zona, el resto del coche se oscurece
+     y lo que cambia se marca con un contorno durante 1,5 s. ?e=zona: la zona «Pontones» con su color propio. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; white-space: nowrap; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; }
+  .stage { position: relative; overflow: hidden; background: #0a0a0a url('../../../public/estetica/estudio-fondo.webp') center / cover; display: grid; place-items: center; }
+  .stage::before { content: ''; position: absolute; inset: 0; background: radial-gradient(55% 45% at 50% 58%, rgba(255,255,255,.07), rgba(0,0,0,.5)); }
+  .car { position: relative; width: min(860px, 90%); }
+  .car svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .car .suelo { position: absolute; left: 6%; right: 6%; bottom: -14px; height: 22px; background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); }
+  .stage .cap { position: absolute; left: 24px; top: 20px; display: grid; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; background: rgba(0,0,0,.65); border: 1px solid var(--line-strong); font: 700 15px var(--font-datos); letter-spacing: .05em; text-transform: uppercase; }
+  .pill i { width: 16px; height: 16px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+  .timer { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font: 600 15px var(--font-datos); color: var(--text-2); letter-spacing: .04em; }
+  .timer b { width: 240px; height: 3px; background: rgba(255,255,255,.15); position: relative; }
+  .timer b::after { content: ''; position: absolute; inset: 0 40% 0 0; background: var(--info); box-shadow: 0 0 10px var(--info); }
+
+  .tools { background: var(--panel); border-left: 1px solid var(--line); padding: 16px 20px; display: grid; align-content: start; gap: 14px; overflow: auto; }
+  .tools h2 { font: 800 15px var(--font-datos); letter-spacing: .16em; color: var(--text-2); margin-bottom: 8px; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .slot { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; background: var(--panel-2); border: 1px solid var(--line); text-align: left; }
+  .slot i { width: 30px; height: 30px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); flex-shrink: 0; }
+  .slot b { display: block; font: 800 16px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .slot span { font: 600 14px var(--font-datos); color: var(--text-3); letter-spacing: .04em; }
+  .slot.on { border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info), 0 0 16px rgba(90,169,255,.25); background: #121a24; }
+  .zonas { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  .zonas button { padding: 0 6px; letter-spacing: .02em; white-space: nowrap; }
+  .seg.zonas button.on { background: var(--info); color: #001528; }
+
+  /* react-colorful con el estilo de la app */
+  .picker { display: grid; gap: 12px; }
+  .sat { position: relative; height: 180px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, hsl(var(--h) 100% 50%)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); cursor: crosshair; }
+  .hue { position: relative; height: 24px; background: linear-gradient(90deg, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); }
+  .thumb { position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.5); transform: translate(-50%, -50%); background: var(--c); }
+  .hue .thumb { top: 50%; width: 14px; height: 34px; border-radius: 0; background: transparent; }
+  .row { display: flex; gap: 10px; align-items: stretch; }
+  .antes { display: grid; grid-template-columns: 1fr 1fr; width: 112px; border: 1px solid var(--line-strong); }
+  .antes i { display: grid; place-items: end start; padding: 3px 5px; background: var(--c); font: 700 14px var(--font-datos); font-style: normal; color: rgba(0,0,0,.65); min-height: 48px; }
+  .antes i.oscuro { color: rgba(255,255,255,.7); }
+  .hex { flex: 1; display: flex; align-items: center; border: 1px solid var(--line-strong); background: #0b0b0b; padding: 0 12px; gap: 6px; font: 800 20px var(--font-datos); letter-spacing: .06em; }
+  .hex span { color: var(--text-3); }
+  .hex input { width: 100%; background: none; border: 0; outline: none; font: inherit; text-transform: uppercase; }
+  .sw h3 { font: 700 14px var(--font-datos); letter-spacing: .12em; color: var(--text-3); margin: 0 0 6px; }
+  .sw div { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw button { width: 44px; height: 44px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .sw button.on { outline: 2px solid #fff; outline-offset: 2px; }
+  .libreria { display: flex; gap: 8px; font-size: 14px; color: var(--text-3); line-height: 1.35; }
+  .zone-note { display: none; padding: 10px 12px; background: #11161d; border: 1px solid #22344a; color: #cfe3ff; font-size: 15px; line-height: 1.35; gap: 10px; }
+  body.zona .zone-note { display: flex; }
+
+  @media (max-width: 767px) {
+    body { display: block; height: auto; }
+    .top { padding: 10px 14px; gap: 10px; } .top h1 { font-size: 22px; } .top .nota, .top .ghost { display: none; }
+    .top .primary { min-height: 44px; padding: 0 16px; font-size: 17px; }
+    .main { grid-template-columns: 1fr; }
+    .stage { height: 260px; }
+    .car { width: 94%; margin-top: 30px; }
+    .stage .cap { left: 12px; top: 12px; }
+    .timer { bottom: 14px; } .timer b { width: 180px; }
+    .tools { border-left: 0; padding: 14px; }
+    .zonas button { padding: 0 6px; font-size: 14px; }
+    .sat { height: 170px; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<script src="coche.js"></script>
+
+<header class="top">
+  <h1>Tu livery · <em>Escudería Brava</em></h1>
+  <span class="nota">Antes: el selector del navegador y el coche de bloques al cambiar un color</span>
+  <span class="spacer"></span>
+  <button class="ghost"><svg class="ico"><use href="#RotateCcw"/></svg>Deshacer</button>
+  <button class="primary"><svg class="ico"><use href="#Save"/></svg>Guardar</button>
+</header>
+
+<div class="main">
+  <div class="stage">
+    <div class="cap">
+      <span class="kicker" id="kick">Cambias el secundario</span>
+      <span class="pill" id="pill"><i style="--c:#f2b707"></i>#F2B707 · franja baja, morro y alerones</span>
+    </div>
+    <div class="car"><div id="car"></div><span class="suelo"></span></div>
+    <div class="timer"><b></b>Lo que cambia, marcado 1,5 s; después, el coche entero</div>
+  </div>
+  <aside class="tools">
+    <section>
+      <h2>QUÉ PINTAS</h2>
+      <div class="slots">
+        <button class="slot"><i style="--c:#d7263d"></i><span><b>Principal</b><span>#D7263D</span></span></button>
+        <button class="slot on" id="slot-s"><i style="--c:#f2b707"></i><span><b>Secundario</b><span>#F2B707</span></span></button>
+        <button class="slot"><i style="--c:#111111"></i><span><b>Acento</b><span>#111111</span></span></button>
+        <button class="slot"><i style="--c:#ffffff"></i><span><b>Dorsal</b><span>#FFFFFF</span></span></button>
+      </div>
+    </section>
+    <section>
+      <h2>O UNA ZONA, CON SU COLOR</h2>
+      <div class="seg zonas"><button>Morro</button><button id="z-pontones">Pontones</button><button>Tapa motor</button><button>Alerones</button></div>
+    </section>
+    <div class="zone-note"><svg class="ico"><use href="#Info"/></svg><span>Los pontones llevan su propio color; el dibujo y el acabado se eligen en «Dibujo de la zona».</span></div>
+    <section class="picker" id="picker"></section>
+    <section class="sw">
+      <h3>DEL EQUIPO</h3>
+      <div><button style="--c:#d7263d"></button><button style="--c:#f4f4f4"></button><button style="--c:#111111"></button><button style="--c:#f2b707" class="on" id="sw-oro"></button><button style="--c:#8a8f96"></button></div>
+    </section>
+    <section class="sw">
+      <h3>ÚLTIMOS</h3>
+      <div><button style="--c:#22305a"></button><button style="--c:#ffd23f"></button><button style="--c:#3b6cf6"></button><button style="--c:#18b6a3"></button><button style="--c:#ff8a1f"></button><button style="--c:#5c0b16"></button></div>
+    </section>
+    <p class="libreria"><svg class="ico s"><use href="#Info"/></svg>react-colorful (unos 3 KB) con el estilo de la app; se maneja con el dedo y con el teclado (flechas).</p>
+  </aside>
+</div>
+
+<span class="mk-tag" id="tag">Maqueta · PW4 · color secundario</span>
+<script>
+  const zona = new URLSearchParams(location.search).get('e') === 'zona';
+  const C = { p: '#d7263d', s: '#f2b707', a: '#111111' };
+  const ZONA_COLOR = '#22305a';
+  // El coche del juego con la plantilla Flecha, oscurecido entero; a plena luz y con contorno, lo que cambia: el secundario
+  // (lo que la plantilla pinta de ese color, alerones y placas incluidos) o la zona de los pontones.
+  const opts = { ...C, plantilla: 'flecha', ancho: 1100, ...(zona ? { zona: { id: 'pontones', base: ZONA_COLOR } } : {}) };
+  document.getElementById('car').innerHTML = cocheResaltado(opts, zona ? { zona: 'pontones' } : { color: C.s });
+
+  // Selector: posición del puntero según el color (HSV) que se está editando.
+  const sel = zona ? { hex: '22305A', h: 225, s: 62, v: 35, antes: '#d7263d', ahora: ZONA_COLOR }
+                   : { hex: 'F2B707', h: 45, s: 97, v: 95, antes: '#f4f4f4', ahora: '#f2b707' };
+  document.getElementById('picker').innerHTML = `
+    <div class="sat" style="--h:${sel.h}"><span class="thumb" style="left:${sel.s}%;top:${100 - sel.v}%;--c:#${sel.hex}"></span></div>
+    <div class="hue"><span class="thumb" style="left:${sel.h / 3.6}%"></span></div>
+    <div class="row">
+      <span class="antes"><i style="--c:${sel.antes}" class="${zona ? 'oscuro' : ''}">antes</i><i style="--c:${sel.ahora}" class="${zona ? 'oscuro' : ''}">ahora</i></span>
+      <label class="hex"><span>#</span><input value="${sel.hex}" aria-label="Color en hexadecimal" maxlength="6"></label>
+    </div>`;
+  if (zona) {
+    document.body.classList.add('zona');
+    document.getElementById('slot-s').classList.remove('on');
+    document.getElementById('z-pontones').classList.add('on');
+    document.getElementById('sw-oro').classList.remove('on');
+    document.getElementById('kick').textContent = 'Cambias la zona de los pontones';
+    document.getElementById('pill').innerHTML = `<i style="--c:${ZONA_COLOR}"></i>#22305A · solo los pontones`;
+    document.getElementById('tag').textContent = 'Maqueta · PW4 · zona con su color';
+  }
+</script>
+</body>
+</html>

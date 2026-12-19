@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP2 · presentación del circuito</title>
+<!-- [GP2, maqueta del 11/12/2026] La cámara de helicóptero recorre el circuito 3D del propio juego (el fondo es una toma
+     de la escena 3D del juego hecha en el navegador con scratch/gp-heli, sin pasar por Blender) con rótulos animados: curvas a izquierda y derecha, zonas de DRS y
+     de adelantamiento; ?e=neumaticos: degradación y presión sobre los neumáticos (datos de src/data/circuits.ts). Dura unos
+     25 s, «Saltar» siempre a la vista; sale sola la primera vez de cada GP y se repite desde el fin de semana. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .gp-rotulo { position: absolute; z-index: 4; top: 76px; left: 24px; display: grid; gap: 4px; }
+  .gp-rotulo .titular { font: 54px/.92 var(--font-titular); letter-spacing: 0; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.6); }
+  .gp-rotulo .titular em { font-style: normal; color: var(--accion); }
+  .gp-rotulo span { font: 700 18px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: #ddd; text-shadow: 0 2px 8px #000; }
+  .rotulo .dir { display: inline-flex; align-items: center; gap: 6px; }
+  .rotulo .flecha { width: 22px; height: 22px; display: grid; place-items: center; background: #fff; color: #000; font: 900 15px var(--font-datos); }
+  .rotulo.drs { border-left-color: var(--positivo); }
+  .rotulo.adel { border-left-color: var(--aviso); }
+  .linea-pin { position: absolute; z-index: 2; height: 2px; background: rgba(255,255,255,.7); transform-origin: 0 50%; }
+  .leyenda { display: none; }
+  .neum { position: absolute; z-index: 4; right: 24px; top: 76px; width: 420px; display: grid; gap: 10px; padding: 16px; background: rgba(8,8,8,.9); border-top: 3px solid var(--accion); animation: entra .5s both; }
+  .neum h2 { font: 800 20px var(--font-datos); text-transform: uppercase; letter-spacing: .06em; }
+  .estres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .estres > div { padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 2px; }
+  .estres small { font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .estres b { font: 800 20px var(--font-datos); }
+  .estres b.alta { color: var(--negativo); }
+  .vida { display: grid; gap: 8px; }
+  .vida .fila { display: grid; grid-template-columns: 30px 70px 1fr 74px; gap: 10px; align-items: center; font: 700 15px var(--font-datos); }
+  .vida .barra { height: 10px; background: #222; position: relative; }
+  .vida .barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--k); }
+  .vida .barra.s { --k: var(--k-s); } .vida .barra.m { --k: var(--k-m); } .vida .barra.h { --k: var(--k-h); }
+  .coche-neum { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .coche-neum svg { width: 92px; height: 120px; }
+  .coche-neum p { color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  .coche-neum b { color: #fff; }
+  .nota-ajustes { font: 600 14px var(--font-datos); color: var(--text-3); letter-spacing: .04em; }
+  @media (max-width: 767px) {
+    .gp-rotulo { position: relative; top: 0; left: 0; padding: 12px 14px 0; background: #000; }
+    .gp-rotulo .titular { font-size: 34px; }
+    .gp-rotulo span { font-size: 15px; }
+    .tv .rotulo, .linea-pin { display: none; }
+    .pin::after { content: attr(data-n); position: absolute; left: 12px; top: -12px; font: 800 14px var(--font-datos); background: #000; padding: 0 5px; border: 1px solid #fff; }
+    .pin[data-n="1"]::after { left: -28px; }
+    .leyenda { display: grid; gap: 6px; list-style: none; }
+    .leyenda li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; padding: 8px 10px; background: var(--panel); border-left: 4px solid var(--accion); }
+    .leyenda li.drs { border-left-color: var(--positivo); } .leyenda li.adel { border-left-color: var(--aviso); }
+    .leyenda i { font: 800 16px var(--font-datos); font-style: normal; }
+    .leyenda b { font: 800 16px var(--font-datos); text-transform: uppercase; display: block; }
+    .leyenda small { font: 600 14px var(--font-datos); color: var(--text-2); }
+    .neum { position: relative; right: 0; top: 0; width: auto; margin: 0 14px; }
+    .tv-top .saltar { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+
+<main class="tv" id="tv">
+  <div class="tv-top">
+    <span class="envivo">Presentación</span>
+    <div class="pasos" id="pasos"></div>
+    <span class="spacer"></span>
+    <button class="saltar">Saltar<svg class="ico"><use href="#ChevronRight"/></svg></button>
+  </div>
+  <div class="gp-rotulo"><span>Ronda 9 · Montmeló, Barcelona</span><span class="titular">Gran Premio de <em>España</em></span></div>
+  <div class="plano" id="plano">
+    <img id="fondo" src="img/helicoptero.webp" alt="El circuito 3D del juego visto desde el helicóptero">
+  </div>
+  <div class="neum" id="neum" hidden>
+    <h2>Neumáticos en Barcelona</h2>
+    <div class="estres"><div><small>Presión</small><b class="alta">Alta</b></div><div><small>Abrasión</small><b>Media</b></div><div><small>Agarre</small><b>Medio</b></div></div>
+    <div class="vida">
+      <p class="h2">Vida estimada (vueltas)</p>
+      <div class="fila"><span class="tyre s">S</span><span>Blando</span><span class="barra s" style="--p:28%"></span><span>14–18</span></div>
+      <div class="fila"><span class="tyre m">M</span><span>Medio</span><span class="barra m" style="--p:46%"></span><span>24–29</span></div>
+      <div class="fila"><span class="tyre h">H</span><span>Duro</span><span class="barra h" style="--p:62%"></span><span>34–40</span></div>
+    </div>
+    <div class="coche-neum">
+      <p>Sufre más el <b>delantero izquierdo</b>: las curvas 3 y 9 son largas y rápidas a derechas. Con 66 vueltas, lo normal son <b>dos paradas</b>.</p>
+      <svg viewBox="0 0 92 120" aria-hidden="true"><rect x="30" y="12" width="32" height="96" rx="10" fill="#1d1d1d" stroke="#555"/><rect x="8" y="18" width="16" height="28" rx="4" fill="#ff9b8a"/><rect x="68" y="18" width="16" height="28" rx="4" fill="#3a3a3a" stroke="#666"/><rect x="6" y="74" width="18" height="30" rx="4" fill="#3a3a3a" stroke="#666"/><rect x="68" y="74" width="18" height="30" rx="4" fill="#3a3a3a" stroke="#666"/></svg>
+    </div>
+    <span class="dim">La degradación real de tu coche la mide la tanda larga de los libres.</span>
+  </div>
+  <div class="tv-bottom">
+    <ol class="leyenda" id="leyenda"></ol>
+    <div class="banda">
+      <div><span class="num">4,657</span><small>km por vuelta</small></div>
+      <div><span class="num">66</span><small>vueltas</small></div>
+      <div><span class="num">16</span><small>curvas · 9 der. · 7 izq.</small></div>
+      <div><span class="num">2</span><small>zonas de DRS</small></div>
+      <div><span class="num">22,4 s</span><small>se pierden en boxes</small></div>
+    </div>
+    <div class="progreso" id="progreso" style="--p:48%"></div>
+    <span class="nota-ajustes">Sale sola la primera vez de cada Gran Premio · en Ajustes, «No volver a verla» · se repite desde el fin de semana</span>
+  </div>
+</main>
+
+<script>
+  const e = GP.estado();
+  const PASOS = ['Trazado', 'Curvas', 'DRS y adelantamiento', 'Neumáticos'];
+  const on = e === 'neumaticos' ? [3] : [1, 2];
+  document.getElementById('pasos').innerHTML = PASOS.map((p, i) => `<span class="${on.includes(i) ? 'on' : ''}">${p}</span>`).join('');
+  // Pines sobre la toma (porcentajes de la imagen de 16:9), calculados proyectando el trazado del juego en la cámara.
+  const PUNTOS = [
+    { n: 1, x: 9.4, y: 52.8, rx: 6.5, ry: 64, t: 'Curva 1 · Elf', s: 'Derecha · frenada fuerte desde 320 km/h', dir: '→', cls: '' },
+    { n: 2, x: 16.2, y: 56.4, rx: 21, ry: 49, t: 'Adelantamiento', s: 'La frenada de la curva 1 es el mejor sitio', cls: 'adel' },
+    { n: 3, x: 17.4, y: 40.2, rx: 21, ry: 27, t: 'Curva 5', s: 'Izquierda · horquilla en bajada', dir: '←', cls: '' },
+    { n: 4, x: 68.7, y: 53.2, rx: 55, ry: 36, t: 'Zona de DRS 1', s: 'Recta de atrás · detección en la curva 9', cls: 'drs' },
+    { n: 5, x: 88.7, y: 67, rx: 73, ry: 73.5, t: 'Curva 10 · La Caixa', s: 'Izquierda lenta · al final del DRS 1', dir: '←', cls: '' },
+    { n: 6, x: 47.3, y: 66.2, rx: 37, ry: 72, t: 'Zona de DRS 2', s: 'Recta principal · 1 km · detección en la curva 14', cls: 'drs' },
+  ];
+  if (e === 'neumaticos') {
+    document.getElementById('fondo').src = 'img/helicoptero-recta.webp';
+    document.getElementById('neum').hidden = false;
+    document.getElementById('progreso').style.setProperty('--p', '86%');
+  } else {
+    document.getElementById('plano').insertAdjacentHTML('beforeend', PUNTOS.map((p, i) => `
+      <span class="pin ${p.cls === 'drs' ? 'drs' : ''}" data-n="${p.n}" style="left:${p.x}%;top:${p.y}%"></span>
+      <div class="rotulo ${p.cls}" style="left:${p.rx}%;top:${p.ry}%;animation-delay:${300 + i * 260}ms">
+        <b class="dir">${p.dir ? `<span class="flecha">${p.dir}</span>` : ''}${p.t}</b><small>${p.s}</small></div>`).join(''));
+    document.getElementById('leyenda').innerHTML = PUNTOS.map(p => `<li class="${p.cls}"><i>${p.n}</i><span><b>${p.dir ? p.dir + ' ' : ''}${p.t}</b><small>${p.s}</small></span></li>`).join('');
+  }
+</script>
+</body>
+</html>

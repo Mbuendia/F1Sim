@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB1 · nubes en el cielo, capturas del juego</title>
+<!-- [NB1, 17/12/2026] Capturas del juego ya hecho (no del prototipo): la página de revisión de la carrera
+     (scratch/nb1-revision.html, que solo sube el punto al que mira la cámara para encuadrar el cielo), antes («sencillas»,
+     la cúpula de antes) y después («altas» en escritorio, «bajas» en móvil), y lo que cuesta cada nivel en la gráfica. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 48px; }
+  header { display: grid; gap: 8px; margin-bottom: 26px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p, section > p { max-width: 980px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  section { margin-top: 34px; display: grid; gap: 14px; }
+  h2 { font: 800 28px var(--font-titular); text-transform: uppercase; display: flex; gap: 12px; align-items: baseline; }
+  h2 b { color: var(--accion); }
+  .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); display: grid; }
+  figure img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; display: block; }
+  figcaption { padding: 10px 14px 12px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  figcaption b { color: var(--text); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+  figcaption b.antes { color: var(--text-3); }
+  figcaption b.despues { color: var(--positivo); }
+  .moviles { display: grid; grid-template-columns: repeat(2, 390px); gap: 14px; }
+  table { border-collapse: collapse; max-width: 900px; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font: 700 13px var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+  td { color: var(--text-2); font-family: var(--font-datos); }
+  td:first-child { color: var(--text); }
+  @media (max-width: 900px) { body { padding: 16px 14px 30px; } header .titular { font-size: 36px; } .par, .moviles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="etiqueta">NB1 · fuera de sprint · 17/12/2026</span>
+  <h1 class="titular">Nubes en el cielo: <em>el juego</em></h1>
+  <p>Capturas de la carrera con las nubes ya hechas. A la izquierda, «sencillas» (el cielo de antes); a la derecha, «altas»
+    en escritorio o «bajas» en móvil. Las nubes de seco salen del clima de cada circuito y de la hora; las de lluvia, del
+    frente del clima; se mueven con el viento de la carrera.</p>
+</header>
+
+<section>
+  <h2><b>1</b> Escritorio</h2>
+  <div class="par">
+    <figure><img src="dia-antes-escritorio.png" alt="Barcelona a las 15:00, cielo de antes"><figcaption><b class="antes">Antes</b>Barcelona, 15:00: degradado sin nubes.</figcaption></figure>
+    <figure><img src="dia-escritorio.png" alt="Barcelona a las 15:00 con cúmulos"><figcaption><b class="despues">Altas</b>Cúmulos de la tarde (clima de Barcelona).</figcaption></figure>
+    <figure><img src="atardecer-antes-escritorio.png" alt="Zandvoort al atardecer, cielo de antes"><figcaption><b class="antes">Antes</b>Zandvoort, 16:30, cámara de persecución.</figcaption></figure>
+    <figure><img src="atardecer-escritorio.png" alt="Zandvoort al atardecer con nubes"><figcaption><b class="despues">Altas</b>El sol bajo tiñe las nubes de naranja.</figcaption></figure>
+    <figure><img src="noche-antes-escritorio.png" alt="Marina Bay de noche, cielo de antes"><figcaption><b class="antes">Antes</b>Marina Bay, 20:00: estrellas.</figcaption></figure>
+    <figure><img src="noche-escritorio.png" alt="Marina Bay de noche con nubes iluminadas desde abajo"><figcaption><b class="despues">Altas</b>Nubes del trópico, iluminadas desde abajo por la ciudad; tapan las estrellas. Las Vegas y el Golfo salen casi despejados.</figcaption></figure>
+    <figure><img src="lluvia-antes-escritorio.png" alt="Spa con lluvia, cielo de antes"><figcaption><b class="antes">Antes</b>Spa con lluvia: nubes planas.</figcaption></figure>
+    <figure><img src="lluvia-escritorio.png" alt="Spa con lluvia y nubes de lluvia volumétricas"><figcaption><b class="despues">Altas</b>Techo de nubes de lluvia, más bajo y oscuro.</figcaption></figure>
+    <figure><img src="sombras-antes-escritorio.png" alt="Spa desde arriba, sin sombras de nubes"><figcaption><b class="antes">Antes</b>Spa, vista general.</figcaption></figure>
+    <figure><img src="sombras-escritorio.png" alt="Spa desde arriba con sombras de nubes en el suelo"><figcaption><b class="despues">Altas</b>Sombras de las nubes en el suelo (solo de día y en «altas»).</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>2</b> Móvil («bajas», calidad media)</h2>
+  <div class="moviles">
+    <figure><img src="dia-antes-movil.png" alt="Barcelona en móvil, cielo de antes"><figcaption><b class="antes">Antes</b>Barcelona, 15:00.</figcaption></figure>
+    <figure><img src="dia-movil.png" alt="Barcelona en móvil con nubes bajas"><figcaption><b class="despues">Bajas</b>Mitad de muestras, sin sombras.</figcaption></figure>
+    <figure><img src="noche-antes-movil.png" alt="Marina Bay en móvil, cielo de antes"><figcaption><b class="antes">Antes</b>Marina Bay, 20:00.</figcaption></figure>
+    <figure><img src="noche-movil.png" alt="Marina Bay en móvil con nubes"><figcaption><b class="despues">Bajas</b>Nubes iluminadas desde abajo.</figcaption></figure>
+    <figure><img src="lluvia-antes-movil.png" alt="Spa con lluvia en móvil, cielo de antes"><figcaption><b class="antes">Antes</b>Spa con lluvia.</figcaption></figure>
+    <figure><img src="lluvia-movil.png" alt="Spa con lluvia en móvil con nubes de lluvia"><figcaption><b class="despues">Bajas</b>Nubes de lluvia.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> Lo que cuesta</h2>
+  <p>Milisegundos por fotograma de la escena entera a 1440×720, esperando a la gráfica (RTX 4060, Chrome sin ventana). El
+    paso de las nubes va a media resolución; si la carrera va a tirones o baja la calidad, las nubes pasan solas a
+    «sencillas» y sale un aviso (cuando no se han elegido a mano).</p>
+  <table>
+    <tr><th>Escena</th><th>Sencillas</th><th>Bajas</th><th>Altas</th></tr>
+    <tr><td>Barcelona, día</td><td>12,5</td><td>13,8</td><td>16,0</td></tr>
+    <tr><td>Marina Bay, noche</td><td>5,0</td><td>7,2</td><td>10,4</td></tr>
+    <tr><td>Spa, lluvia</td><td>13,7</td><td>14,7</td><td>14,2</td></tr>
+    <tr><td>Spa, vista general (sombras)</td><td>4,1</td><td>6,2</td><td>7,6</td></tr>
+  </table>
+</section>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP5 · la previa en la parrilla, capturas del juego</title>
+<!-- [GP5, 17/12/2026] Segunda versión, tras la revisión con fotos reales: capturas del juego ya hecho (no de la maqueta),
+     el lienzo real de carrera con la parrilla de Barcelona y la pantalla de la previa encima, como al pulsar «A la
+     parrilla». scratch/gp5-arnes.html fija el segundo de la previa, el puesto de tu primer coche y la ronda. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<style>
+  body { padding: 28px 32px 48px; }
+  header { display: grid; gap: 8px; margin-bottom: 26px; }
+  header .titular { font-size: 56px; }
+  header .titular em { font-style: normal; color: var(--accion); }
+  header p, section > p { max-width: 980px; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+  header ul { max-width: 980px; color: var(--text-2); font-size: 16px; line-height: 1.45; margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  header li b { color: var(--text); }
+  section { margin-top: 34px; display: grid; gap: 14px; }
+  h2 { font: 800 28px var(--font-titular); text-transform: uppercase; display: flex; gap: 12px; align-items: baseline; }
+  h2 b { color: var(--accion); }
+  .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); display: grid; align-content: start; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px 12px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+  figcaption b { color: var(--text); font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+  .moviles { display: grid; grid-template-columns: repeat(5, minmax(0, 260px)); gap: 14px; }
+  @media (max-width: 900px) { body { padding: 16px 14px 30px; } header .titular { font-size: 36px; } .par, .moviles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="etiqueta">GP5 · Sprint 20 · 17/12/2026 · segunda versión</span>
+  <h1 class="titular">La previa en la parrilla: <em>el juego</em></h1>
+  <p>Al confirmar el plan y pulsar «A la parrilla», la tele cuenta los 15 minutos de la salida en unos 30 segundos:
+    la entrevista, la parrilla desde el dron, tu piloto se sienta en el coche, motores en marcha y «Despejad la parrilla».
+    En la sprint son tres pasos y unos 15 segundos. «Saltar» (o Esc) va directo al semáforo.</p>
+  <p>Qué cambia respecto a la primera versión, con las fotos de referencia:</p>
+  <ul>
+    <li><b>Parrilla escalonada:</b> cada coche en su cajón, un lado y otro, solo durante la previa. El motor de carrera no cambia.</li>
+    <li><b>El equipo de cada coche:</b> mantas en las cuatro ruedas con su caja, aire acondicionado con su tubo, generador, carro del ingeniero con pantallas, ruedas de repuesto, paraguas, cartel con el número y el nombre del piloto, y cordón con postes. Sin escalera.</li>
+    <li><b>La gente de los estudios aprobados:</b> mecánicos sin casco, con cascos de radio; el ingeniero de pista con camisa, tableta y cascos; el piloto con el mono bajado y el chaleco de refrigeración, o con el mono puesto; quien entrevista, con el micro de la cadena, y cámaras con su cámara al hombro.</li>
+    <li><b>La entrevista va según la clasificación:</b> si tu mejor coche sale entre los tres primeros, hablas con tu piloto; si no, con tu ingeniero de pista, que eres tú. El rótulo de la tele dice a quién se entrevista. En las rondas impares entrevista el canoso y en las pares, la rubia.</li>
+    <li><b>Lo que cambia con la clasificación:</b> a quién se entrevista y hasta dónde baja el dron a los 5 minutos, que llega hasta tu coche.</li>
+    <li><b>Gradas llenas:</b> unas 9.000 figuras de colores sentadas en las gradas que enfoca la cámara.</li>
+    <li><b>Famosos:</b> andan de atrás hacia delante y se paran a mirar los coches.</li>
+  </ul>
+  <p>Las personas son de Microsoft Rocketbox (licencia MIT), vestidas en Blender. Van en un paquete aparte de 4,3 MB que
+    no cuenta en la instalación: se descarga la primera vez que abres el plan de carrera y se guarda.</p>
+</header>
+
+<section>
+  <h2><b>1</b> Gran Premio, escritorio</h2>
+  <div class="par">
+    <figure><img src="15min-escritorio.png" alt="Entrevista al ingeniero de pista a 15 minutos de la salida"><figcaption><b>15 min · sales 6.º</b>No estás entre los tres primeros, así que entrevistan a tu ingeniero de pista. Ronda 9: entrevista el canoso. Rótulo «Ingeniero de pista · Coche n.º».</figcaption></figure>
+    <figure><img src="15min-piloto-escritorio.png" alt="Entrevista al piloto a 15 minutos de la salida"><figcaption><b>15 min · sales 2.º</b>Entre los tres primeros: entrevistan a tu piloto, con el mono bajado y el chaleco de refrigeración. Ronda 10: entrevista la rubia. Rótulo con su nombre, «Piloto» y su número.</figcaption></figure>
+    <figure><img src="5min-escritorio.png" alt="La parrilla desde el dron a 5 minutos, sales 6.º"><figcaption><b>5 min · sales 6.º</b>El dron baja por la parrilla escalonada hasta tu coche. Cada coche lleva su equipo y su gente; las gradas, llenas.</figcaption></figure>
+    <figure><img src="5min-p14-escritorio.png" alt="La parrilla desde el dron a 5 minutos, sales 14.º"><figcaption><b>5 min · sales 14.º</b>El mismo plano, pero el dron baja más, hasta el 14.º. Los coches de detrás de los ocho primeros llevan sus cosas y tres mecánicos.</figcaption></figure>
+    <figure><img src="3min-escritorio.png" alt="Tu piloto va a sentarse en el coche a 3 minutos"><figcaption><b>3 min</b>Plano alto sobre tu coche: tu piloto, ya con el mono puesto, se sienta. Alrededor, los mecánicos, el ingeniero, las mantas y el aire acondicionado.</figcaption></figure>
+    <figure><img src="1min-escritorio.png" alt="Motores en marcha a 1 minuto"><figcaption><b>1 min</b>Motores en marcha: plano bajo delante de la pole, con su cámara grabando por fuera.</figcaption></figure>
+    <figure><img src="15s-escritorio.png" alt="Despejad la parrilla a 15 segundos"><figcaption><b>15 s</b>«Despejad la parrilla»: mecánicos, ingenieros y cámaras se van corriendo, y con ellos las mantas y los generadores. El reloj pasa a rojo.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>2</b> Sprint y sin 3D</h2>
+  <div class="par">
+    <figure><img src="sprint-escritorio.png" alt="Previa de la carrera sprint"><figcaption><b>Sprint</b>Tres pasos (5 min, 1 min y 15 s), unos 15 segundos; sin entrevista.</figcaption></figure>
+    <figure><img src="sin3d-escritorio.png" alt="Previa sin 3D sobre el dibujo del circuito"><figcaption><b>Sin 3D</b>Si la parrilla en 3D no está lista en 2,5 s (sin WebGL, vista cenital o cargando): la cuenta atrás y los datos sobre el dibujo del circuito, unos 10 segundos.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> Móvil</h2>
+  <p>El reloj baja encima de la banda de datos, que pasa a dos columnas; el rótulo de la entrevista va encima del reloj.</p>
+  <div class="moviles">
+    <figure><img src="15min-movil.png" alt="Entrevista al ingeniero en el móvil"><figcaption><b>15 min</b>Al ingeniero (sales 6.º).</figcaption></figure>
+    <figure><img src="15min-piloto-movil.png" alt="Entrevista al piloto en el móvil"><figcaption><b>15 min</b>Al piloto (sales 2.º).</figcaption></figure>
+    <figure><img src="5min-movil.png" alt="La parrilla en el móvil"><figcaption><b>5 min</b>La parrilla.</figcaption></figure>
+    <figure><img src="15s-movil.png" alt="Despejad la parrilla en el móvil"><figcaption><b>15 s</b>Despejad la parrilla.</figcaption></figure>
+    <figure><img src="sin3d-movil.png" alt="Sin 3D en el móvil"><figcaption><b>Sin 3D</b>El dibujo del circuito.</figcaption></figure>
+  </div>
+</section>
+</body>
+</html>

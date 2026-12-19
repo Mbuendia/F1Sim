@@ -135,3 +135,9 @@
 
 /* [UX8] Estado de la IA dentro del menú de carrera. */
 .aiStatus { margin: 6px 8px; }
+
+/* [PW1, 10/12/2026] «Reiniciar carrera»: lo último del menú, separado y en rojo; abre una ventana que pide confirmarlo. */
+.danger { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; border: 1px solid var(--negativo); color: var(--negativo);
+  font-family: var(--font-datos); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
+.danger:hover { background: color-mix(in srgb, var(--negativo) 12%, transparent); }
+.danger:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }

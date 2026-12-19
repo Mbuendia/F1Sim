@@ -78,6 +78,8 @@ import type { TyreClass } from '../WeatherModel';
 import { chooseCompound, STRATEGY, StrategyState } from '../Strategist';
 import { AERO, CAR_DRY_MASS_KG, TRACTION_GRIP, cornerMassFactor, dirtyAirLevel, holdThrottle, longitudinalAccel, slipstreamLevel, topSpeedKmh } from '../AeroModel';
 import { mulberry32, random, Rng, rngState, streamSeed, useRng } from '../Random';
+import { attackFactor, contactChance, contactOutcome, START } from '../StartDecisions';
+import { firstCornerT } from '../PreRace';
 import { complianceOdds, decideCompliance, INSIST_LAPS, LAST_LAPS, withoutDisobey, type Compliance } from '../TeamRadio';
 import { driverRadio } from '../../data/driverRadio';
 import type { RaceSnapshot } from '../Snapshot';
@@ -333,7 +335,8 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
     // [R06] Sentido de la curva y velocidad: carga y temperatura de cada rueda.
     { turn: trackPoint.turn ?? 0, speedKmh: car.currentSpeedKmh, heat: car.technical?.tyreHeat,
       // [MD25] El estrés de neumáticos del circuito multiplica el desgaste del chasis.
-      wear: (car.technical?.tyreWear ?? 1) * TireModel.stressWear(OFFICIAL_CIRCUITS[sim.circuitId]?.tireStressLevel),
+      // [GP6] Pasado de temperatura en la vuelta de formación («fuerte»), desgasta algo más hasta la primera parada.
+      wear: (car.technical?.tyreWear ?? 1) * TireModel.stressWear(OFFICIAL_CIRCUITS[sim.circuitId]?.tireStressLevel) * hotStintWear(car),
       // [T3.3] El agua de la trazada enfría el neumático; sin ella, intermedios y lluvia se destrozan.
       waterMm: sim.weatherModel.depthAt(normalizedT),
       // [VS3] El asfalto más caliente o más frío que la referencia calienta o enfría la goma.
@@ -583,6 +586,12 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
     if (perms.neutralized || car.offTrack.lostSec >= car.offTrack.lossSec - RUNOFF.REJOIN_SEC) delete car.offTrack;
     else targetKmh *= RUNOFF.EXCURSION_SPEED_FACTOR;
   }
+  // [GP6] Tras un roce en la curva 1 rueda algo más despacio hasta haber perdido su tiempo (sin salirse de la pista).
+  if (car.launch?.lossLeftSec) {
+    car.launch.lossLeftSec = Math.max(0, car.launch.lossLeftSec - dt * Math.max(0, 1 - car.currentSpeedKmh / Math.max(1, targetKmh)));
+    if (perms.neutralized) car.launch.lossLeftSec = 0;
+    if (car.launch.lossLeftSec > 0) targetKmh *= START.ROCE_SPEED_FACTOR;
+  }
 
   // El líder (y el resto) no pueden acelerar a velocidad de carrera completa hasta pasar la meta en la resalida
   const isWaitingForScRestartLine = sim.scEndingLap !== null && car.currentLap <= sim.scEndingLap;
@@ -626,7 +635,11 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
     throttleVal = 0;
   } else {
     // [R05] ACELERACIÓN: potencia limitada por tracción contra drag y rodadura (modelo aerodinámico).
-    const accelKmhPerSec = Math.max(0, longitudinalAccel({ ...aeroInput, speedKmh: car.currentSpeedKmh })) * 3.6;
+    // [GP6] Al apagarse el semáforo: quieto hasta que reacciona y, hasta lanzarse, con la tracción de sus traseras.
+    const launch = car.launch && !car.launch.launched ? car.launch : null;
+    if (launch && car.currentSpeedKmh >= START.LAUNCH_KMH) launch.launched = true;
+    const launchFactor = !launch || launch.launched ? 1 : sim.raceTimeSec - launch.fromSec < launch.reactSec ? 0 : launch.traction;
+    const accelKmhPerSec = Math.max(0, longitudinalAccel({ ...aeroInput, speedKmh: car.currentSpeedKmh })) * 3.6 * launchFactor;
     const deltaSpeed = (targetKmh - car.currentSpeedKmh);
     const speedGain = Math.min(deltaSpeed, accelKmhPerSec * dt);
     car.currentSpeedKmh += speedGain;
@@ -670,7 +683,7 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   const orderHold = mateAhead && teamOrder?.mode === 'mantener';
   const hasOvertakePace = orderPass || closingKmh > -OT.HELD_TOLERANCE * car.currentSpeedKmh
     && paceAdvantage + Math.min(OT.CLOSING_AID_MAX, Math.max(0, closingKmh) * OT.CLOSING_AID_PER_KMH)
-      > overtakeAdvantageNeeded(OT.MIN_ADVANTAGE * (zone?.difficulty ?? 1) * (defended ? OT.DEFENCE_FACTOR : 1), car.driver.development?.overtake, carAhead?.defencePoints);
+      > overtakeAdvantageNeeded(OT.MIN_ADVANTAGE * (zone?.difficulty ?? 1) * (defended ? OT.DEFENCE_FACTOR : 1) * attackFactor(car.launch, car.progress), car.driver.development?.overtake, carAhead?.defencePoints);
   const overtakeAnywhere = closingKmh > 0 && paceAdvantage > OT.ANYWHERE_ADVANTAGE;
   // [R50] ¿Permite la zona lanzar o mantener la maniobra aquí?
   //  · Ya en paralelo (a menos de ALONGSIDE_M), la maniobra iniciada se mantiene hasta el final de la zona.
@@ -707,7 +720,10 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
     if (deltaProgress > 0 && deltaProgress < minSafeSpacing) {
       // Si está lejos bajo SC, SIEMPRE puede adelantar para desdoblarse/alcanzar
       const isCatchingPackUnderSc = isCatchingPack && sim.safetyCar.isDeployed;
-      const wantsToOvertake = !orderHold && ((canOvertakeHere && zoneAllows) || committed) || overtakeAnywhere || isCatchingPackUnderSc;
+      // [GP6] En la carrera hasta la curva 1 de la primera vuelta van en paralelo: pasa quien va más rápido en ese
+      // momento (reacción y tracción del arranque, potencia del coche).
+      const startRun = car.launch !== undefined && !car.launch.turn1Done && car.progress < 1 && !perms.neutralized && closingKmh > START.RUN_CLOSING_KMH;
+      const wantsToOvertake = !orderHold && ((canOvertakeHere && zoneAllows) || committed) || overtakeAnywhere || isCatchingPackUnderSc || startRun;
 
       // [T3.1] A un coche que se ha salido de la pista se le pasa también con amarilla en ese tramo.
       if (wantsToOvertake && !car.isBlueFlagged && !isWaitingForScRestartLine && (perms.overtake || carAhead.offTrack)) {
@@ -831,6 +847,8 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   car.currentSpeedKmh = car.speed * lapDistanceMeters * 3.6;
   const prevProgress = car.progress;
   car.progress += car.speed * dt;
+  // [GP6] Al llegar a la curva 1 en la primera vuelta, con coches al lado, puede haber toque (más con salida agresiva).
+  if (car.launch && !car.launch.turn1Done) turn1Contact(sim, car, prevProgress, lapDistanceMeters);
   if (vscNextRef !== undefined && vscProfile) {
     car.vscRef = vscNextRef;
     car.vscDeltaSec = RejoinModel.timeBetween(vscProfile, car.progress, car.vscRef);
@@ -966,4 +984,41 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   };
     
   return false;
+}
+
+/** [GP6] Desgaste extra del primer tramo con los neumáticos pasados de temperatura en la vuelta de formación. */
+function hotStintWear(car: CarState): number {
+  return car.startChoice?.warm === 'fuerte' && car.launch && !car.pitStop.totalPitStops ? START.HOT_STINT_WEAR : 1;
+}
+
+/** [GP6] Curva 1 de cada trazado (fracción de vuelta), una vez por circuito. */
+const TURN1 = new WeakMap<object, number | null>();
+function turn1Of(sim: RaceSimulation): number | null {
+  const track = sim.activeTrack;
+  if (!TURN1.has(track)) TURN1.set(track, firstCornerT(track.corners ?? []));
+  return TURN1.get(track) ?? null;
+}
+
+/**
+* [GP6, 18/12/2026] Al pasar la curva 1 en la primera vuelta: si llega con coches al lado (a menos de
+* START.CONTACT_TRAFFIC_M), puede tocar según su salida y lo fríos que tenga los neumáticos. Un toque es casi siempre un
+* roce (pierde 1,5–4 s), a veces una salida por la escapatoria (4–8 s, con su amarilla) y rara vez un trompo del que
+* sigue. Sin modelo de daños.
+*/
+function turn1Contact(sim: RaceSimulation, car: CarState, prevProgress: number, lapDistanceMeters: number) {
+  const launch = car.launch!;
+  const t1 = turn1Of(sim);
+  if (t1 === null || car.progress >= 1) { launch.turn1Done = true; return; }
+  if (!(prevProgress < t1 && car.progress >= t1)) return;
+  launch.turn1Done = true;
+  if (car.status !== 'running' || car.isInPitLane || car.offTrack || sim.isNeutralized()) return;
+  const near = sim.cars.some(other => other.id !== car.id && other.status === 'running' && !other.isInPitLane
+    && Math.abs(other.progress - car.progress) * lapDistanceMeters < START.CONTACT_TRAFFIC_M);
+  if (!near) return;
+  const rng = sim.stream(`toque-${sim.circuitId}-${car.id}`) ?? random;
+  if (rng() >= contactChance(launch.mode, car.tires.compound, launch.tyreC)) return;
+  const outcome = contactOutcome(rng(), rng());
+  launch.contact = outcome.kind;
+  if (outcome.kind === 'roce') launch.lossLeftSec = outcome.lossSec;
+  else sim.runWide(car, outcome.kind === 'trompo' ? '🔄 TROMPO EN LA CURVA 1' : '↩️ TOQUE EN LA CURVA 1');
 }

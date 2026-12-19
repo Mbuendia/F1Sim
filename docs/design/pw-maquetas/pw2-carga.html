@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 19 · PW2 · precargas y pantallas de carga</title>
+<!-- [PW2, maqueta del 10/12/2026] 1) En los menús, mientras baja el coche, la silueta en líneas finas se va llenando con lo que
+     lleva bajado y el coche aparece con un fundido cuando ya tiene su livery (nunca el coche de bloques). 2) ?e=anos: «Nueva
+     carrera profesional» con los 40 retratos ya hechos dentro del juego: cambiar de año es inmediato. Equipos inventados. -->
+<link rel="stylesheet" href="pw.css">
+<style>
+  body { min-height: 100vh; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); border-top: 3px solid var(--accion); }
+  .top h1 { font-family: var(--font-titular); font-size: 30px; text-transform: uppercase; }
+  .top h1 em { font-style: normal; color: var(--accion); }
+  .spacer { flex: 1; }
+  [hidden] { display: none !important; }
+
+  /* 1) Pantalla de carga sobre el estudio */
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100vh - 69px); }
+  .stage { position: relative; overflow: hidden; background: #0a0a0a url('../../../public/estetica/estudio-fondo.webp') center / cover; display: grid; place-items: center; }
+  .stage::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 55%, transparent, rgba(0,0,0,.55)); pointer-events: none; }
+  .loader { position: relative; z-index: 1; width: min(760px, 86%); display: grid; gap: 22px; justify-items: center; }
+  .loader svg { width: 100%; height: auto; overflow: visible; }
+  .loader .base { opacity: .16; }
+  .loader .relleno { opacity: .94; }
+  .loader .lleno { opacity: .85; filter: drop-shadow(0 0 4px rgba(255,255,255,.6)); }
+  .loader .scan { stroke: var(--accion); stroke-width: 7; filter: drop-shadow(0 0 8px var(--accion)); }
+  .estado { display: grid; justify-items: center; gap: 8px; text-align: center; }
+  .estado .titular { font-size: 34px; }
+  .estado .titular b { color: var(--accion); font-weight: inherit; }
+  .barra { width: 320px; height: 4px; background: rgba(255,255,255,.12); position: relative; overflow: hidden; }
+  .barra::after { content: ''; position: absolute; inset: 0 38% 0 0; background: linear-gradient(90deg, var(--accion), #ff5a4f); box-shadow: 0 0 12px var(--accion); }
+  .estado small { font: 600 15px var(--font-datos); letter-spacing: .06em; color: var(--text-2); }
+  .tools { background: var(--panel); border-left: 1px solid var(--line); padding: 18px; display: grid; align-content: start; gap: 16px; }
+  .tools h2 { font: 800 14px var(--font-datos); letter-spacing: .16em; color: var(--text-3); }
+  .tools .tpls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tools .tpls div { background: var(--panel-2); border: 1px solid var(--line); padding: 6px 4px 4px; display: grid; justify-items: center; font: 700 14px var(--font-datos); color: var(--text-2); }
+  .tools .tpls div.on { border-color: var(--accion); box-shadow: 0 0 0 1px var(--accion) inset; color: #fff; }
+  .tools .colors { display: flex; gap: 10px; }
+  .tools .colors i { width: 44px; height: 44px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .tools .aviso { display: flex; gap: 10px; padding: 12px; background: #11161d; border: 1px solid #22344a; color: #cfe3ff; font-size: 15px; line-height: 1.4; }
+
+  /* 2) Nueva carrera profesional: años y equipos con sus retratos */
+  .career { padding: 18px 24px 24px; display: grid; gap: 18px; }
+  .years { display: flex; gap: 10px; align-items: stretch; }
+  .years > small { align-self: center; font: 800 14px var(--font-datos); letter-spacing: .16em; color: var(--text-3); margin-right: 6px; }
+  .year { min-width: 170px; padding: 10px 16px; background: var(--panel-2); border: 1px solid var(--line-strong); text-align: left; display: grid; gap: 2px; clip-path: var(--corte); }
+  .year b { font: 800 30px var(--font-datos); line-height: 1; }
+  .year span { font: 600 14px var(--font-ui); color: var(--text-2); }
+  .year.on { background: var(--accion); border-color: var(--accion); }
+  .year.on span { color: #fff; }
+  .instant { display: inline-flex; align-items: center; gap: 8px; font: 700 15px var(--font-datos); color: var(--positivo); letter-spacing: .04em; margin-left: auto; align-self: center; }
+  .teams { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .team { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--c); padding: 12px; display: grid; gap: 8px; text-align: left; animation: entra .45s calc(var(--i) * 40ms) both; }
+  .team.on { box-shadow: 0 0 0 2px var(--c) inset; background: #222; }
+  .team .name { font: 800 20px var(--font-titular); text-transform: uppercase; }
+  .team .car { height: 58px; display: grid; place-items: center; }
+  .team .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--text-2); }
+  .team .kv b { color: #fff; font-family: var(--font-datos); font-size: 15px; }
+  .foot { display: flex; align-items: center; gap: 14px; }
+  .foot input { min-height: 48px; width: 320px; padding: 0 14px; background: #0b0b0b; border: 1px solid var(--line-strong); }
+
+  @media (max-width: 767px) {
+    .top { padding: 12px 14px; } .top h1 { font-size: 22px; } .top .nota { display: none; }
+    .editor { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 420px; }
+    .estado .titular { font-size: 26px; }
+    .barra { width: 240px; }
+    .tools { border-left: 0; border-top: 1px solid var(--line); }
+    .career { padding: 14px; }
+    .years { flex-wrap: wrap; }
+    .years > small { width: 100%; }
+    .year { min-width: 0; flex: 1 1 40%; }
+    .instant { margin-left: 0; }
+    .teams { grid-template-columns: 1fr 1fr; }
+    .foot { flex-direction: column; align-items: stretch; }
+    .foot input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<script src="iconos.js"></script>
+<script src="coche.js"></script>
+
+<section id="carga">
+  <header class="top"><h1>Tu livery · <em>Escudería Brava</em></h1><span class="spacer"></span><span class="nota">Antes: coche de bloques y, al rato, el de verdad de golpe</span></header>
+  <div class="editor">
+    <div class="stage" aria-label="Preparando el coche">
+      <div class="loader">
+        <svg aria-hidden="true" id="sil"></svg>
+        <div class="estado">
+          <span class="kicker">Estudio · temporada 2026</span>
+          <span class="titular">Preparando tu coche <b>62 %</b></span>
+          <span class="barra"></span>
+          <small>Modelo de 2026 · 0,8 de 1,3 MB · aparece con un fundido ya pintado</small>
+        </div>
+      </div>
+    </div>
+    <aside class="tools">
+      <h2>PLANTILLA</h2>
+      <div class="tpls" id="tpls"></div>
+      <h2>COLORES</h2>
+      <div class="colors"><i style="--c:#d7263d"></i><i style="--c:#f4f4f4"></i><i style="--c:#111"></i><i style="--c:#ffd23f"></i></div>
+      <div class="aviso"><svg class="ico"><use href="#Info"/></svg><span>Los controles se pueden usar ya: cuando el coche aparece, lleva lo que hayas elegido mientras cargaba.</span></div>
+    </aside>
+  </div>
+</section>
+
+<section id="anos" hidden>
+  <header class="top"><button class="ghost"><svg class="ico"><use href="#ArrowLeft"/></svg>Menú</button><h1>Nueva carrera profesional · <em>elige tu equipo</em></h1></header>
+  <div class="career">
+    <div class="years" role="radiogroup" aria-label="Temporada de inicio">
+      <small>TEMPORADA DE INICIO</small>
+      <button class="year"><b>2023</b><span>22 rondas · 6 sprints</span></button>
+      <button class="year on"><b>2024</b><span>24 rondas · 6 sprints</span></button>
+      <button class="year"><b>2025</b><span>24 rondas · 6 sprints</span></button>
+      <button class="year"><b>2026</b><span>24 rondas · reglamento nuevo</span></button>
+      <span class="instant"><svg class="ico"><use href="#Check"/></svg>Los 40 retratos van ya hechos: el cambio de año es inmediato</span>
+    </div>
+    <div class="teams" id="teams"></div>
+    <div class="foot"><input value="Mi carrera con Brava" aria-label="Nombre de la partida"><button class="primary">Empezar <svg class="ico"><use href="#ArrowRight"/></svg></button></div>
+  </div>
+</section>
+
+<span class="mk-tag" id="tag">Maqueta · PW2 · pantalla de carga</span>
+<script>
+  // Silueta: los contornos del coche (captura de Blender) en tenue; lo ya bajado (62 %) es el coche de carbono con sus
+  // contornos encendidos, y la raya roja marca hasta dónde va la carga. Con «reducir movimiento», sin animación.
+  const pct = 0.62, { VB, M, dir } = cocheMedidas, x = VB[0] + VB[2] * pct;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const anima = (attr, from, to) => quieto ? '' : `<animate attributeName="${attr}" from="${from}" to="${to}" dur="1.6s" calcMode="spline" keyTimes="0;1" keySplines=".6 0 .2 1" fill="freeze"/>`;
+  const sil = document.getElementById('sil');
+  sil.setAttribute('viewBox', VB.join(' '));
+  sil.innerHTML = `
+    <defs><clipPath id="hasta"><rect x="0" y="0" width="${x}" height="${M.h}">${anima('width', VB[0], x)}</rect></clipPath></defs>
+    <image class="base" href="${dir}lineas.png" width="${M.w}" height="${M.h}"/>
+    <g clip-path="url(#hasta)"><image class="relleno" href="${dir}carbono.webp" width="${M.w}" height="${M.h}"/><image class="lleno" href="${dir}lineas.png" width="${M.w}" height="${M.h}"/></g>
+    <line class="scan" x1="${x}" y1="${VB[1]}" x2="${x}" y2="${VB[1] + VB[3]}">${anima('x1', VB[0], x)}${anima('x2', VB[0], x)}</line>`;
+  const names = { flecha: 'Flecha', ola: 'Ola', toma: 'Toma de aire', clasica: 'Clásica', mitades: 'Mitades', panel: 'Panel', bloques: 'Bloques' };
+  document.getElementById('tpls').innerHTML = Object.entries(names).map(([k, v], i) =>
+    `<div class="${i === 0 ? 'on' : ''}">${cocheSVG({ plantilla: k, ancho: 104, p: '#d7263d', s: '#f4f4f4', a: '#111' })}${v}</div>`).join('');
+  const TEAMS = [
+    ['Brava', '#d7263d', '#f4f4f4', 'VAR · MOR', 'Ferro V6', 'Media'], ['Norte', '#3b6cf6', '#ffd23f', 'KAI · BEL', 'Aurora V6', 'Baja'],
+    ['Halcón', '#18b6a3', '#0d2b2a', 'DUV · SIL', 'Ferro V6', 'Baja'], ['Solaris', '#ff8a1f', '#1b1b1b', 'RAM · TOR', 'Aurora V6', 'Media'],
+    ['Vértice', '#9b5cff', '#ffffff', 'OKO · ROC', 'Kraft V6', 'Media'], ['Atlas', '#c9c9c9', '#1d1d1d', 'LAN · ELM', 'Kraft V6', 'Alta'],
+    ['Corsa', '#0e7a3a', '#ffd23f', 'NIL · PAZ', 'Aurora V6', 'Alta'], ['Fénix', '#ff3d7f', '#27155a', 'IRA · CRU', 'Ferro V6', 'Alta'],
+    ['Delta', '#17324d', '#5ad1ff', 'BOS · HAN', 'Kraft V6', 'Alta'], ['Orión', '#f2f2f2', '#d7263d', 'ULL · RIV', 'Aurora V6', 'Alta'],
+  ];
+  document.getElementById('teams').innerHTML = TEAMS.map(([name, p, s, drivers, engine, diff], i) =>
+    `<button class="team${i === 0 ? ' on' : ''}" style="--c:${p};--i:${i}"><span class="name">${name}</span><span class="car">${cocheSVG({ p, s, a: '#111', plantilla: ['flecha', 'ola', 'mitades', 'bloques', 'panel', 'clasica', 'toma'][i % 7], ancho: 200 })}</span>
+      <span class="kv"><span>Pilotos</span><b>${drivers}</b></span><span class="kv"><span>Motor</span><b>${engine}</b></span><span class="kv"><span>Dificultad</span><b>${diff}</b></span></button>`).join('');
+  if (new URLSearchParams(location.search).get('e') === 'anos') {
+    document.getElementById('carga').hidden = true; document.getElementById('anos').hidden = false;
+    document.getElementById('tag').textContent = 'Maqueta · PW2 · cambio de año inmediato';
+  }
+</script>
+</body>
+</html>

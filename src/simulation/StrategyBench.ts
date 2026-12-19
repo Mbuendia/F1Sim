@@ -105,7 +105,7 @@ export function benchCarTyreWear(circuitId: string, grid = BENCH_GRID, seed = 11
 
 /**
  * [ES12] Carrera de calibración con el coche solo y la carrera entera, con una estrategia que no está entre las que se
- * comparan (la 5.ª del optimizador): de la diferencia entre cada vuelta y la que prevén las curvas salen el ritmo del coche
+ * comparan (el banco usa de la 5.ª a la 8.ª del optimizador, ver calibrateMedian): de la diferencia entre cada vuelta y la que prevén las curvas salen el ritmo del coche
  * (la mediana en las vueltas lanzadas), la salida parada (la primera vuelta) y la vuelta de salida fría (las dos vueltas de
  * cada parada, menos la pérdida en boxes de ES2, de media).
  */
@@ -126,4 +126,17 @@ export function calibrate(circuitId: string, plan: BenchPlan, grid = BENCH_GRID,
   const pits = plan.stops.map(s => r[s.lap] + r[s.lap + 1] - 2 * paceOffsetSec - pitLossSecFor(circuitId, 0));
   const round = (v: number) => Math.round(v * 1000) / 1000;
   return { paceOffsetSec: round(paceOffsetSec), startLossSec: round(r[0] - paceOffsetSec), outLapSec: round(pits.reduce((x, y) => x + y, 0) / Math.max(1, pits.length)), tyreWear };
+}
+
+/**
+ * [MD29, 19/12/2026] Calibración con varias estrategias que no se comparan (el banco usa de la 5.ª a la 8.ª): la mediana de
+ * cada dato. El ritmo del coche frente a las curvas no es fijo (baja con la carrera y sube con el neumático viejo), así que
+ * una sola estrategia con una primera tanda muy larga lo desvía: en Silverstone, con la salida de GP6, la 5.ª (duro de 27
+ * vueltas) medía 0,74 s por vuelta y las que se comparan van a 0,58; la previsión salía 6 s más lenta.
+ */
+export function calibrateMedian(circuitId: string, plans: BenchPlan[], grid = BENCH_GRID, seed = 11): Calibration {
+  const cals = plans.map(plan => calibrate(circuitId, plan, grid, seed));
+  const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  return { paceOffsetSec: round(median(cals.map(c => c.paceOffsetSec))), startLossSec: round(median(cals.map(c => c.startLossSec))), outLapSec: round(median(cals.map(c => c.outLapSec))), tyreWear: cals[0]?.tyreWear };
 }

@@ -104,6 +104,30 @@ export const SETUP_FIELDS: SetupField[] = [
   },
 ];
 
+// ── [PW8] Lo que gana y lo que pierde cada valor (barras de la tarjeta del reglaje) ──
+
+export interface SetupTradeoff {
+  label: string;
+  /** Parte de la barra (0..1): cuánto del máximo del ajuste. */
+  share: number;
+}
+
+/** Lo que gana y lo que pierde un ajuste con ese valor; con la referencia, nada. */
+export function setupTradeoffs(key: keyof CarSetup, value: number): { gains: SetupTradeoff[]; losses: SetupTradeoff[] } {
+  const v = normalizeSetup({ [key]: value })[key], range = SETUP_RANGE[key];
+  const share = Math.abs(v) / Math.max(Math.abs(range.min), Math.abs(range.max));
+  const bars = (labels: string[]) => labels.map(label => ({ label, share }));
+  if (v === 0) return { gains: [], losses: [] };
+  if (key === 'wing') return v > 0 ? { gains: bars(['Curva rápida']), losses: bars(['Velocidad punta']) } : { gains: bars(['Velocidad punta']), losses: bars(['Curva rápida']) };
+  if (key === 'stiffness') return v > 0 ? { gains: bars(['Curva rápida']), losses: bars(['Curva lenta', 'Vida de neumáticos']) } : { gains: bars(['Curva lenta', 'Vida de neumáticos']), losses: bars(['Curva rápida']) };
+  return { gains: bars(['Aceleración']), losses: bars(['Velocidad punta']) };
+}
+
+/** [PW8] El setup con un ajuste cambiado desde el deslizador (el valor llega como texto), dentro de su rango. */
+export function withSetupValue(setup: Partial<CarSetup> | null | undefined, key: keyof CarSetup, raw: string | number): CarSetup {
+  return normalizeSetup({ ...normalizeSetup(setup), [key]: Number(raw) });
+}
+
 // ── Parc fermé ──
 
 export interface ParcFermeCheck {

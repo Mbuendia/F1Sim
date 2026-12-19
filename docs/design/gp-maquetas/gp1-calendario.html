@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint 20 · GP1 · calendario y formato</title>
+<!-- [GP1, maqueta del 11/12/2026] El calendario va en su propia vista (las 24 rondas de 2026 de src/data/calendar.ts, con sus
+     trazados y sprints); al tocar la próxima ronda se elige el formato (?e=formato) y se entra al fin de semana (?e=finde), que
+     se recorre sesión a sesión. Durante todo el fin de semana se ven los juegos de neumáticos que quedan y cuáles gastó cada
+     sesión, y el objetivo de la junta para ese Gran Premio. -->
+<link rel="stylesheet" href="../pw-maquetas/pw.css">
+<link rel="stylesheet" href="gp.css">
+<style>
+  .top { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--panel); border-top: 3px solid var(--accion); border-bottom: 1px solid var(--line); }
+  .top h1 { font-size: 34px; } .top h1 em { font-style: normal; color: var(--accion); }
+  .avance { display: grid; gap: 6px; min-width: 260px; }
+  .avance .meter b::after { --p: 33%; }
+  .cal { display: grid; grid-template-columns: 420px 1fr; gap: 14px; padding: 16px 24px 28px; align-items: start; }
+  .proxima { position: relative; overflow: hidden; border: 1px solid var(--line); border-top: 3px solid var(--accion); background: #000; display: grid; animation: entra .5s both; }
+  .proxima > img.fondo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; opacity: .75; }
+  .proxima .sobre { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.85) 62%); }
+  .proxima .traza { position: absolute; right: 14px; top: 14px; width: 96px; height: 96px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); }
+  .proxima .txt { position: relative; margin-top: -120px; padding: 0 18px 18px; display: grid; gap: 10px; }
+  .proxima h2 { font-size: 40px; }
+  .proxima h2 em { font-style: normal; color: var(--accion); }
+  .datos3 { display: flex; gap: 18px; font: 700 15px var(--font-datos); color: var(--text-2); letter-spacing: .04em; text-transform: uppercase; }
+  .datos3 b { color: #fff; font-size: 20px; display: block; }
+  .rondas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .r { position: relative; display: grid; gap: 4px; padding: 10px 10px 9px; background: var(--panel); border: 1px solid var(--line); min-height: 128px; animation: entra .45s calc(var(--i) * 25ms) both; }
+  .r img { width: 52px; height: 52px; opacity: .85; justify-self: start; }
+  .r .n { position: absolute; right: 10px; top: 8px; font: 800 22px var(--font-datos); color: var(--text-3); }
+  .r b { font: 800 16px var(--font-datos); text-transform: uppercase; letter-spacing: .03em; line-height: 1.1; }
+  .r small { font: 600 14px var(--font-datos); color: var(--text-3); }
+  .r .res { font: 800 15px var(--font-datos); color: var(--text-2); }
+  .r.hecha { opacity: .72; }
+  .r.hecha img { opacity: .5; }
+  .r.ahora { border-color: var(--accion); background: linear-gradient(180deg, rgba(225,6,0,.22), var(--panel) 70%); box-shadow: 0 0 0 1px var(--accion) inset; }
+  .r.ahora .n { color: var(--accion); }
+  .sprint { position: absolute; right: 8px; top: 40px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: rgba(255,210,63,.14); border: 1px solid #6b5716; color: var(--aviso); font: 800 14px var(--font-datos); letter-spacing: .06em; text-transform: uppercase; }
+  .sprint .ico { width: 13px; height: 13px; }
+
+  /* Elegir el formato */
+  .formatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+  .fmt { display: grid; gap: 8px; align-content: start; padding: 14px; text-align: left; background: var(--panel-2); border: 1px solid var(--line-strong); min-height: 196px; }
+  .fmt .ico { width: 26px; height: 26px; color: var(--text-2); }
+  .fmt b { font: 800 20px var(--font-datos); text-transform: uppercase; letter-spacing: .04em; }
+  .fmt span { color: var(--text-2); font-size: 15px; line-height: 1.35; }
+  .fmt ul { list-style: none; display: grid; gap: 3px; font: 700 14px var(--font-datos); color: var(--text-2); letter-spacing: .04em; text-transform: uppercase; }
+  .fmt.on { border-color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.1), var(--panel-2)); box-shadow: 0 0 0 1px #fff inset; }
+  .fmt.on .ico { color: #fff; }
+  .fmt.off { opacity: .45; }
+  .fmt.off em { font-style: normal; color: var(--aviso); font: 700 14px var(--font-datos); }
+  .dialogo.ancho { width: min(860px, 100%); }
+  .dialogo h2 { font-size: 34px; }
+  .dialogo .fila { display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+
+  /* El fin de semana */
+  .finde { display: grid; grid-template-columns: 1fr 440px; gap: 14px; align-items: start; }
+  .ahora-card { display: grid; gap: 14px; padding: 18px; }
+  .ahora-card h2 { font-size: 36px; }
+  .ahora-card p { color: var(--text-2); font-size: 16px; line-height: 1.45; max-width: 640px; }
+  .sabes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .sabes > div { padding: 12px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 6px; }
+  .sabes b { font: 800 26px var(--font-datos); }
+  .sabes small { font: 700 14px var(--font-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .lado { display: grid; gap: 14px; }
+  .lado .panel { padding: 14px; display: grid; gap: 10px; }
+  .lado .juegos { grid-template-columns: 1fr; }
+
+  @media (max-width: 1199px) { .rondas { grid-template-columns: repeat(4, minmax(0, 1fr)); } .finde { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) {
+    .top { flex-wrap: wrap; padding: 12px 14px; } .top h1 { font-size: 26px; } .avance { min-width: 0; width: 100%; }
+    .cal { grid-template-columns: 1fr; padding: 12px 14px 24px; }
+    .proxima h2 { font-size: 32px; } .proxima .traza { width: 72px; height: 72px; }
+    .rondas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .formatos { grid-template-columns: 1fr; } .fmt { min-height: 0; }
+    .dialogo h2 { font-size: 28px; }
+    .velo { align-items: end; padding: 0; } .dialogo.ancho { max-height: 92vh; overflow: auto; }
+    .sabes { grid-template-columns: 1fr; }
+    .ahora-card h2 { font-size: 28px; }
+    .ahora-card .primary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<script src="../pw-maquetas/iconos.js"></script>
+<script src="gp.js"></script>
+
+<section id="calendario">
+  <header class="top">
+    <div><span class="kicker">Fin de semana · Escudería Brava</span><h1 class="titular">Temporada <em>2026</em></h1></div>
+    <span class="spacer"></span>
+    <div class="avance"><span class="meter"><span class="datos">8 de 24</span><b style="--p:33%"></b><span class="datos">P5 constructores</span></span></div>
+  </header>
+  <div class="cal">
+    <article class="proxima">
+      <img class="fondo" src="img/helicoptero-recta.webp" alt="El circuito de Barcelona-Catalunya visto desde el helicóptero">
+      <span class="sobre"></span>
+      <img class="traza" src="../../../public/circuits/minimal/catalunya-6.svg" alt="">
+      <div class="txt">
+        <span class="kicker">Próxima · ronda 9</span>
+        <h2 class="titular">Gran Premio de <em>España</em></h2>
+        <div class="datos3"><span><b>66</b>vueltas</span><span><b>4,657 km</b>por vuelta</span><span><b>16</b>curvas</span><span><b>12 %</b>lluvia</span></div>
+        <div class="junta"><svg class="ico l"><use href="#Target"/></svg><div><b>Objetivo de la junta</b><br><span>Puntuar con los dos coches</span></div><span class="num">+4 confianza</span></div>
+        <button class="primary"><svg class="ico"><use href="#Flag"/></svg>Entrar al fin de semana</button>
+      </div>
+    </article>
+    <div>
+      <p class="h2" style="margin-bottom:8px"><svg class="ico"><use href="#ListOrdered"/></svg>Las 24 rondas</p>
+      <div class="rondas" id="rondas"></div>
+    </div>
+  </div>
+</section>
+
+<div class="velo" id="formato" hidden>
+  <div class="dialogo ancho">
+    <span class="kicker">Ronda 9 · Barcelona-Catalunya</span>
+    <h2 class="titular">¿Cómo corres este <em style="font-style:normal;color:var(--accion)">fin de semana</em>?</h2>
+    <div class="formatos">
+      <button class="fmt"><svg class="ico"><use href="#Flag"/></svg><b>Directo</b><span>Solo la carrera, con la parrilla prefijada.</span><ul><li>Dom · Carrera</li></ul></button>
+      <button class="fmt on"><svg class="ico"><use href="#Timer"/></svg><b>Con clasificación</b><span>Libres para preparar el coche, Q1, Q2 y Q3 y la carrera.</span><ul><li>Vie · Libres 1 y 2</li><li>Sáb · Libres 3 y clasificación</li><li>Dom · Carrera</li></ul></button>
+      <button class="fmt off" disabled><svg class="ico"><use href="#Zap"/></svg><b>Sprint</b><span>Una sesión de libres, clasificación sprint, sprint, clasificación y carrera.</span><em>Barcelona no tiene sprint en 2026</em></button>
+    </div>
+    <div class="fila"><span class="dim" style="margin-right:auto">El formato no se cambia una vez dentro.</span><button class="ghost">Volver</button><button class="primary"><svg class="ico"><use href="#ArrowRight"/></svg>Entrar al fin de semana</button></div>
+  </div>
+</div>
+
+<section id="finde" hidden>
+  <div id="cab"></div>
+  <div class="page" style="padding-top:14px">
+    <div class="panel" id="linea"></div>
+    <div class="finde">
+      <article class="panel ahora-card">
+        <span class="kicker">Ahora · viernes</span>
+        <h2 class="titular">Libres 2</h2>
+        <p>Elige el programa de cada piloto: buscar el setup, tanda larga o simulación de clasificación. En la FP1 Valeria buscó el setup y Marco hizo la tanda larga con medio.</p>
+        <div class="sabes">
+          <div><small>Setup de ARR</small><b>48 %</b><span class="meter"><span></span><b style="--p:48%;--c:var(--aviso)"></b><span></span></span></div>
+          <div><small>Degradación medida</small><b>Medio</b><span class="dim">Blando y duro, estimados</span></div>
+          <div><small>Ritmo a una vuelta</small><b>P6–P10</b><span class="dim">Sin simular aún</span></div>
+        </div>
+        <div><button class="primary"><svg class="ico"><use href="#Wrench"/></svg>Elegir los programas de la FP2</button></div>
+      </article>
+      <aside class="lado">
+        <div class="junta"><svg class="ico l"><use href="#Target"/></svg><div><b>Objetivo de la junta</b><br><span>Puntuar con los dos coches</span></div><span class="num">+4 / −2</span></div>
+        <div class="panel"><p class="h2"><svg class="ico"><use href="#CircleDot"/></svg>Juegos de neumáticos</p><div id="juegos"></div><span class="dim">Cada sesión gasta los suyos; los usados quedan para el resto del fin de semana.</span></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.getElementById('rondas').innerHTML = GP.orden.map((id, i) => {
+    const [nombre, pais] = GP.circuitos[id];
+    const r = i + 1, hecha = r < 9, ahora = r === 9;
+    const madrid = r === 16;
+    return `<article class="r ${hecha ? 'hecha' : ''} ${ahora ? 'ahora' : ''}" style="--i:${i}">
+      <img src="${GP.svg(id)}" alt=""><span class="n">${r}</span>${GP.sprints.includes(id) ? '<span class="sprint"><svg class="ico"><use href="#Zap"/></svg>Sprint</span>' : ''}
+      <b>${madrid ? 'Madrid' : pais}</b><small>${madrid ? 'en Barcelona' : nombre}</small>
+      ${hecha ? `<span class="res">P${GP.hechos[i][0]} · P${GP.hechos[i][1]}</span>` : ahora ? '<span class="res" style="color:var(--accion)">Ahora</span>' : ''}
+    </article>`;
+  }).join('');
+  const e = GP.estado();
+  if (e === 'formato') document.getElementById('formato').hidden = false;
+  if (e === 'finde') {
+    document.getElementById('calendario').hidden = true;
+    document.getElementById('finde').hidden = false;
+    document.getElementById('cab').innerHTML = GP.cabecera();
+    document.getElementById('linea').innerHTML = GP.lineaTiempo(1);
+    document.getElementById('juegos').innerHTML = GP.juegos({ s: ['FP1'], m: ['FP1'] });
+  }
+</script>
+</body>
+</html>

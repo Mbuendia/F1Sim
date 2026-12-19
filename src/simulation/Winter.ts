@@ -31,7 +31,7 @@ export interface WinterReport {
     promoted: { name: string; to: string }[];
     left: { name: string; from: string }[];
   };
-  grid: { teamId: string; teamName: string; player: boolean; drivers: { name: string; code: string; number: number; age: number }[] }[];
+  grid: { teamId: string; teamName: string; player: boolean; drivers: { id: string; name: string; code: string; number: number; age: number }[] }[];
   car: { teamName: string; legacy: { label: string; percent: number }[]; objective: number; balance: number };
 }
 
@@ -71,7 +71,7 @@ export function buildWinter(input: { before: ManagementState; after: ManagementS
     },
     grid: teams.map(team => ({
       teamId: team.id, teamName: team.shortName, player: team.id === after.playerTeamId,
-      drivers: Object.values(rosterAfter).filter(driver => driver.teamId === team.id).map(driver => ({ name: `${driver.firstName} ${driver.lastName}`, code: driver.code, number: driver.number, age: after.ages[driver.id] ?? 0 })),
+      drivers: Object.values(rosterAfter).filter(driver => driver.teamId === team.id).map(driver => ({ id: driver.id, name: `${driver.firstName} ${driver.lastName}`, code: driver.code, number: driver.number, age: after.ages[driver.id] ?? 0 })),
     })),
     car: {
       teamName: shortName(after.playerTeamId), objective: after.board.objective, balance: balanceOf(after.finance, after.playerTeamId),

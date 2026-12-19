@@ -15,13 +15,15 @@ import { HOT, MOUNTAIN, sceneryFor, type Scenery } from './scenery';
 import { pointInPoly, rngFor, type Pt, type Poly } from './trackSpace';
 import { NIGHT_RACES } from '../renderer/lighting';
 import { reliefFor } from './relief';
+import { HEAD_OFFSET, LAMP_SPECS, NIGHT_LAMP_STYLE, type LampStyle } from './lampSpecs';
 import { buildScenarioGeometry } from '../utils/scenarioGeometry';
 import { buildingIndex } from './osmRules';
 import { woodSpots } from './osmScenery';
 import { portalItems } from './osmCrossings';
 
 export type Braking = 'fuerte' | 'media' | 'rapida';
-export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number }
+/** [LU6] En las farolas de noche (poste_luz): `lamp`, su estilo, y `reach`, los metros del poste al eje de la pista. */
+export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number; lamp?: LampStyle; reach?: number; along?: number }
 /** `limited`: [CR11] no cabe entera, la recorta el sitio que hay (otro tramo, el pit lane, un monumento o un edificio). */
 export interface KitRunoff { corner: number; t: number; side: 1 | -1; braking: Braking | 'estadio'; asphalt: number; gravel: number; limited?: true }
 /** Franja de suelo (escapatoria o asfalto pintado del estadio) como polígono, para el suelo de la escena. */
@@ -459,10 +461,14 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     ignoreReal = false;
   }
   // Grúas detrás de los muros de neumáticos de las curvas de frenada (antes que las gradas).
-  if (!street && quality !== 'bajo') for (const { kind, i0, out } of corners) {
+  // [LU6, 09/12/2026] En calidad baja no se ponen, pero su sitio queda guardado: así el resto del kit (y las farolas de
+  // noche) sale igual que en las otras calidades y la baja lleva como mucho la mitad de farolas que la alta.
+  if (!street) for (const { kind, i0, out } of corners) {
     if ((kind !== 'fuerte' && kind !== 'media') || stadiumZone[i0]) continue;
     const ig = (i0 + Math.round(20 / step)) % n, p = at(ig, out, half + asph[out][ig] + grav[out][ig] + 9);
-    if (freeSpot(p, 6, 6) && clearOfWalls(p, 3)) put('grua', p, Math.atan2(T[ig].y, T[ig].x) + Math.PI, ig, out, {}, 8);
+    if (!freeSpot(p, 6, 6) || !clearOfWalls(p, 3)) continue;
+    if (quality !== 'bajo') put('grua', p, Math.atan2(T[ig].y, T[ig].x) + Math.PI, ig, out, {}, 8);
+    else placed.push({ p, r: 8 });
   }
   // Gradas: la blanca en el vértice, rojas por el arco y la recta de meta, pequeña donde quedaría encajonada.
   const GR: Record<string, [number, number]> = {};
@@ -573,12 +579,31 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       if (freeSpot(p, 1, 20) && clearOfWalls(p, 2)) put('farola', p, 0, j, 1);
     }
   }
-  if (NIGHT_RACES.has(circuitId) || circuitId === 'yas-marina') {
-    for (let i = 0; i < n; i += Math.round(60 / step)) {
-      const side = ((i / Math.round(60 / step)) % 2 ? 1 : -1) as 1 | -1, wall = walls[side][i] ?? half + verge;
-      const p = at(i, side, wall + 3);
-      if (freeSpot(p, 1, wall + 2 - half) && clearOfWalls(p, 1)) put('poste_luz', p, Math.atan2(T[i].y, T[i].x), i, side);
+  // [LU6, 09/12/2026] Farolas de noche (modelos de LU5): cada 30 m a los dos lados, la urbana justo detrás del muro con el
+  // brazo sobre la pista y la torre 4 m detrás. En calidad baja, un lado cada 30 m, alternando, y nunca más de la mitad.
+  // Donde no caben (otro tramo, el pit lane, el agua, un edificio, un monumento o un puente encima) se saltan.
+  const lamp = NIGHT_RACES.has(circuitId) ? NIGHT_LAMP_STYLE[circuitId] : undefined;
+  if (lamp) {
+    const back = LAMP_SPECS[lamp].setback, bridges = scene.items.filter(it => it.kind === 'bridge');
+    const underBridge = (q: Pt) => bridges.some(b => {
+      const dx = q.x - b.x, dy = q.y - b.y, c = Math.cos(b.heading), s = Math.sin(b.heading);
+      return Math.abs(dx * c + dy * s) < b.length / 2 + 8 && Math.abs(-dx * s + dy * c) < b.width / 2 + 8;
+    });
+    const spots: { k: number; i: number; side: 1 | -1; p: Pt; reach: number }[] = [];
+    for (let k = 0; k * LAMP_SPECS.spacing < lap; k++) {
+      const i = Math.round(k * LAMP_SPECS.spacing / step) % n;
+      for (const side of [1, -1] as const) {
+        const reach = (walls[side][i] ?? half + verge) + back, p = at(i, side, reach);
+        if (freeSpot(p, 1, reach - 1 - half) && clearOfWalls(p, back - 1) && !underBridge(p) && !underBridge(at(i, side, reach - HEAD_OFFSET[lamp].out))) spots.push({ k, i, side, p, reach });
+      }
     }
+    let chosen = quality === 'bajo' ? spots.filter(l => (l.k % 2 ? 1 : -1) === l.side) : spots;
+    const excess = quality === 'bajo' ? chosen.length - Math.floor(spots.length / 2) : 0;
+    if (excess > 0) { const drop = new Set(Array.from({ length: excess }, (_, j) => Math.floor((j + 0.5) * chosen.length / excess))); chosen = chosen.filter((_, j) => !drop.has(j)); }
+    // [LU5] Con las dos torres de cada pareja, cada una adelanta o atrasa su mancha un cuarto de separación según su lado:
+    // una mancha cada 15 m y la pista alumbrada más pareja. En calidad baja (una sola por punto) quedan centradas, cada 30 m.
+    const along = lamp === 'torre' && quality !== 'bajo' ? LAMP_SPECS.spacing / 4 : 0;
+    for (const l of chosen) put('poste_luz', l.p, Math.atan2(T[l.i].y, T[l.i].x), l.i, l.side, { lamp, reach: round(l.reach), ...(along ? { along: l.side * along } : {}) });
   }
   // Árboles fuera de la pista y de las escapatorias.
   // En los de calor y de montaña se quedan las palmeras y los pinos del escenario (decisión del usuario).
