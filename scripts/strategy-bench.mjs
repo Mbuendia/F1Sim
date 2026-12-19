@@ -7,6 +7,8 @@
 // servicio en boxes dura siempre la media (ver StrategyBench.ts). Con la parrilla, el optimizador suma lo que se pierde en
 // tráfico en cada parada (data/stopTraffic.ts, scripts/build-stop-traffic.mjs), y cada circuito corre 8 semillas: con 4, un
 // accidente de un minuto decidía la mediana.
+// [MD29, 19/12/2026] La calibración es la mediana de las estrategias 5.ª a 8.ª (calibrateMedian): con una sola, una
+// primera tanda muy larga desviaba la previsión (Silverstone tras la salida de GP6, 6 s).
 import { createServer } from 'vite';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +31,7 @@ try {
     const curves = SB.benchCurves(id, SB.benchCarTyreWear(id));
     const all = O.optimizeStrategy({ circuitId: id, totalLaps, gridPosition: SB.BENCH_GRID, curves, stopTrafficSec: stopTrafficSecFor(id) }).strategies;
     const asPlan = st => ({ compound: st.stints[0].compound, stops: st.stopLaps.map((lap, i) => ({ lap, compound: st.stints[i + 1].compound })) });
-    const calibration = SB.calibrate(id, asPlan(all[4]));
+    const calibration = SB.calibrateMedian(id, all.slice(4, 8).map(asPlan));
     console.log(`${id.padEnd(12)} calibración ${JSON.stringify(calibration)}`);
     const strategies = all.slice(0, 4);
     const rows = [];

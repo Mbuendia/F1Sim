@@ -144,3 +144,35 @@ alternativa; negativo: gana la óptima; entre paréntesis, parejas):
 Con el coche solo, todas a 4,4 s o menos de la previsión (antes, hasta 7,3 s). En Mónaco gana por 6,1 s el plan que para
 más tarde, que adelanta mientras paran los rivales; el plan no sabe cuándo paran ellos. El usuario decide el 04/12/2026
 («Sí, a 7 s») bajar el margen del caso 3 de 10 s a 7 s: **cumple** en los cuatro circuitos.
+
+## Calibración con cuatro estrategias (19/12/2026)
+
+Con la salida de GP6, MD29.3 y MD31 fallaban en Silverstone: con el coche solo, las cuatro estrategias iban entre 5,4 y
+6,5 s más rápidas que la previsión (el máximo es 3 s). Las carreras no habían cambiado (el mismo tiempo que en el Sprint
+18); lo que se movía era la calibración. La medía una sola estrategia, la 5.ª del optimizador, y con la salida de GP6 la
+de salir con blando subió al 4.º puesto y la 5.ª pasó a ser duro → blando → medio (vueltas 27 y 36).
+
+El ritmo del coche frente a las curvas no es fijo: baja a medida que avanza la carrera y sube con el neumático viejo. Con
+una primera tanda de 27 vueltas, el ritmo medido salía 0,74 s por vuelta, y las estrategias que se comparan van a 0,58:
+en 52 vueltas, unos 6 s de más en la previsión. Con el visto bueno del usuario («Sí, cámbialo»), la calibración es ahora
+la mediana de las estrategias 5.ª a 8.ª (`calibrateMedian` en `src/simulation/StrategyBench.ts`), que siguen sin
+compararse. Se volvió a lanzar `scripts/strategy-bench.mjs`, un proceso por circuito (unos 40 minutos).
+
+| Circuito | Ritmo (s/vuelta) | Salida (s) | Vuelta fría (s/parada) |
+|---|---|---|---|
+| Mónaco | 0,03 | 4,4 | 0,7 |
+| Monza | 0,60 | 4,9 | 0,4 |
+| Silverstone | 0,65 | 4,7 | 0,5 |
+| Barcelona | 0,26 | 5,4 | 1,4 |
+
+Con el coche solo, el tiempo real menos el previsto, en segundos:
+
+| Circuito | Óptima | 2.ª | 3.ª | 4.ª |
+|---|---|---|---|---|
+| Mónaco | +0,3 | −0,5 | −1,2 | −1,1 |
+| Monza | +0,9 | +2,2 | +0,2 | +1,0 |
+| Silverstone | −1,8 | −1,2 | −1,0 | −0,7 |
+| Barcelona | +1,7 | +1,2 | +1,7 | +1,6 |
+
+Todas a 2,2 s o menos (antes, hasta 6,5 s en Silverstone). Las carreras con la parrilla no dependen de la calibración, así
+que el tráfico, las semillas y las medianas por parejas siguen como en la sección de GP6.
