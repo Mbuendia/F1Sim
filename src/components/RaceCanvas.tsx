@@ -459,7 +459,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           const now = performance.now();
           if (now - q.windowStart >= 1000) {
             const fps = (q.frames * 1000) / (now - q.windowStart);
-            const next = q.governor.second(fps);
+            const next = q.governor.second(fps, scene3d.settling);
             q.frames = 0; q.windowStart = now;
             if (next) { q.profile = QUALITY_PROFILES[next]; scene3d.setQuality(q.profile); }
             // [NB1] Si caen los fotogramas o baja la calidad, las nubes pasan a «sencillas» (una vez y con aviso).

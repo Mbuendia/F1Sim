@@ -68,6 +68,30 @@ Medido el 29/10/2026 con `npm run perf:size` (gzip) y `node scripts/compress-mod
 
 Niveles (alto es lo que había): alto ×1,5 de resolución, sombras 2048 suaves, suavizado y coche completo desde 150 px; medio ×1,25, sombras 1024, coche completo desde 250 px; bajo ×1, sin sombras ni suavizado y siempre el coche ligero. Medido el 29/10/2026 en Chrome sin ventana con calidad baja: vista general 212 → 107 llamadas; persecución 88 llamadas y 51.000 triángulos; gráfica unos 1,9 ms frente a 3,5 ms en alta.
 
+### Bajar de nivel en plena carrera (22/12/2026)
+
+Al bajar de nivel cambian las sombras, las luces o el lienzo en el que se pinta, y casi todos los materiales necesitan otro programa de la tarjeta gráfica. three.js los compilaba al dibujarlos, de uno en uno y con la pantalla parada. Ahora se preparan antes, en segundo plano y dos a la vez como mucho (`src/scene3d/qualityChange.ts`), y el nivel entra cuando están todos.
+
+Peor fotograma desde que se pide la bajada hasta que el nivel ha entrado. Chrome sin ventana, RTX 4060, Ryzen 5 5500, 1600×900, sin caché de programas:
+
+| Prueba | Antes (una pasada) | Ahora | Tarda en entrar | Pasadas |
+| --- | --- | --- | --- | --- |
+| Lusail de noche, alto → medio | 4.984 ms | 100 ms | 4,1 a 4,8 s | 3 |
+| Monza de día, alto → medio → bajo | 1.083 ms | 67 ms | 0,2 s y 2,1 s | 3 |
+| Lusail de noche, procesador frenado 4 veces | 4.983 ms | 133 ms | 6,9 a 8,9 s | 3 |
+| Monza de día, procesador frenado 4 veces | sin medir | 150 ms | 3,2 s y 6,8 s | 2 |
+| Lusail de noche, tres ventanas a la vez | 5.067 ms | 100 ms | 5,8 s | 1 |
+| Yas Marina de noche, con cortes de cámara durante la preparación | sin medir | 150 ms | 5,0 s | 1 |
+
+- En el corte de cámara siguiente tampoco queda nada por compilar; antes se paraba otra vez, hasta 967 ms.
+- Mientras se prepara el nivel, la carrera va algo más despacio: con el procesador frenado 4 veces, el fotograma normal pasa de 67 a unos 83 ms (100 en la peor pasada).
+- El nivel necesita al menos unos 80 fotogramas para entrar, así que cuanto más lento va el juego, más tarda. En una pasada que se descartó, con el procesador ocupado por otra tarea y la carrera a unos 5 fotogramas por segundo, no había entrado a los 11 s; llevaba tres cuartas partes.
+- Queda un tirón que no es del cambio de nivel: de 1 a 2 s después de pasar a la cámara de televisión salen a veces dos o tres fotogramas lentos, de hasta 167 ms (267 con el procesador frenado). Salen igual en la misma carrera sin bajar de nivel, y sin compilar nada. Falta mirar qué son.
+- El procesador lento está simulado con Chrome y la misma tarjeta gráfica: falta medirlo en un equipo lento de verdad.
+- Capturas con la carrera congelada en el mismo punto (Lusail de noche, Monza de día y Yas Marina bajo el hotel): bajar con el arreglo y bajar de golpe, como antes, dan la misma imagen, salvo el giro de las ruedas, los rótulos y los puntos del minimapa, que dependen de por dónde va cada coche.
+- El escenario se decide al montar el circuito: si la carrera empieza en «bajo» no hay arboleda, y si baja a «bajo» a medias, la arboleda se queda. Ya era así.
+- Si se añade una luz a la carrera, tiene que ir también en la lista de `RaceScene3D.prepareQuality`; si no, vuelve la parada (lo vigila PF4.6).
+
 ## PF6 — Limpieza
 
 - Fuera `public/racecars2d` (216 archivos, 19,5 MB): el pack de sprites 2D de T28, que no usaba ningún código desde que la carrera es 3D. Las imágenes de la descarga bajan de 20.613 KB a 2.230 KB (gzip).
