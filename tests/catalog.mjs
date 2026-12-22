@@ -645,6 +645,7 @@ export const modules = [
   { "id": "ambience-vs2", "tasks": ["VS2"], "sprint": "11", "kind": "contract" },
   { "id": "track-temp-vs3", "tasks": ["VS3"], "sprint": "11", "kind": "contract" },
   { "id": "telemetry-vs4", "tasks": ["VS4"], "sprint": "11", "kind": "contract" },
+  { "id": "medidores-vs4", "tasks": ["VS4"], "sprint": "11", "kind": "contract" },
   { "id": "hero-sparks-vs5", "tasks": ["VS5"], "sprint": "11", "kind": "contract" },
   { "id": "landing-despiece-vs6", "tasks": ["VS6"], "sprint": "11", "kind": "contract" },
   { "id": "multi-season-tl1", "tasks": ["TL1"], "sprint": "12", "kind": "contract" },
