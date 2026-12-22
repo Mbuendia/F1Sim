@@ -6,13 +6,13 @@
 .teamHeader { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .pilotsGrid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 .pilotCard { display:grid; grid-template-columns:minmax(0, auto) minmax(0, 1fr); grid-template-rows:30px 46px 28px 52px; column-gap:12px; row-gap:6px; align-items:center; padding:8px 12px; border:1px solid var(--line); border-radius:var(--radio-l); background:var(--panel-2); min-width:0; }
-/* Referencia de posición del interruptor del estratega cuando sube a la cabecera (WallProposals). */
+/* Referencia de posición del interruptor del estratega cuando pasa a la fila del ritmo (WallProposals). */
 .pilotCard { position:relative; }
 /* [IA1] Botón de radio en la fila del piloto: cabe en su alto fijo, así el muro no cambia de tamaño. */
 .radioButton { display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 8px; border-radius:var(--radio-m); cursor:pointer;
   border:1px solid color-mix(in srgb, var(--info) 45%, transparent); background:transparent; color:var(--info); font:700 var(--letra-1) var(--font-ui, inherit); }
 .radioButton:hover, .radioButton[aria-pressed='true'] { background:color-mix(in srgb, var(--info) 16%, transparent); color:var(--text); }
-/* En pantallas estrechas el interruptor del estratega ocupa el final de la fila: solo el icono, pegado a la etiqueta. */
+/* En tableta y móvil, solo el icono, pegado a la etiqueta. */
 @media (max-width:1023px) { .radioButton span { display:none; } .radioButton { padding:0 6px; } }
 .pilotIdentity { grid-column:1; display:flex; align-items:center; gap:8px; min-width:0; white-space:nowrap; }
 .pilotCode { font-size:var(--letra-3); font-weight:700; color:var(--text); }
@@ -80,23 +80,25 @@
 /* La composición de cada tarjeta depende del ancho del muro, no del de la ventana: con el detalle abierto el muro se
    estrecha aunque la ventana sea ancha. Tres composiciones, las tres de altura fija. */
 .controls { container-type:inline-size; }
-/* Muro medio: identidad y medidores en una fila; ritmo y parada, cada uno en la suya. */
+/* Muro ancho, pero justo: identidad y medidores siguen en una fila y el botón de radio se queda con el icono. */
+@container (min-width:1381px) and (max-width:1600px) { .radioButton span { display:none; } .radioButton { padding:0 6px; } }
+/* Muro medio: cada cosa en su fila. [VS4, 22/12/2026] También los medidores: junto a la etiqueta de estado y el botón de
+   radio les quedaban entre 50 y 190 px de los 350 que piden, y salían unos encima de otros. */
 @container (max-width:1380px) {
-  .pilotCard { grid-template-rows:30px 46px 46px 28px 52px; }
-  .paceControls,.orderRow { grid-column:1 / -1; }
+  .pilotCard { grid-template-rows:30px 24px 46px 46px 28px 52px; }
+  .pilotIdentity,.gauges,.paceControls,.orderRow { grid-column:1 / -1; }
+  .gauges { justify-self:start; }
   .orderRow { justify-content:flex-start; }
   .paceControls > fieldset,.orderActions { flex:1; }
   .orderActions button,.orderActions button:first-of-type { flex:1; min-width:var(--toque); }
 }
-/* Muro estrecho: los medidores bajan a su propia fila. */
+/* Muro estrecho: sin sitio para la columna de órdenes entre las tarjetas, pasa a una fila encima de ellas. */
 @container (max-width:1000px) {
-  /* Sin sitio para la columna de órdenes entre las tarjetas: pasa a una fila encima de ellas. */
   .pilotsGrid[data-orders] { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .pilotsGrid[data-orders] > .teamOrders { order:-2; grid-column:1 / -1; }
   .teamOrders > fieldset { flex-direction:row; flex:1; }
   .pilotsGrid .teamOrders > fieldset > label { flex:1 1 0; justify-content:center; padding:0 4px; }
-  .pilotCard { grid-template-columns:minmax(0, 1fr); grid-template-rows:30px 24px 46px 46px 28px 52px; }
-  .pilotIdentity,.gauges { grid-column:1; justify-self:start; }
+  .pilotCard { grid-template-columns:minmax(0, 1fr); }
   /* Con dos tarjetas estrechas, compuesto y botones se aprietan lo justo para que «Seguir» y «Actualizar» quepan. */
   .orderRow > fieldset > label { min-width:40px; }
   .orderActions button,.orderActions button:first-of-type { padding:0 4px; font-size:var(--letra-1); }
@@ -215,14 +217,6 @@
     .orderActions button.boxButton { min-width:48px; padding:0 8px; }
     .orderActions button.seguir { padding:0 4px; letter-spacing:0; }
   }
-  /* La columna del invitado en su ancho mínimo. */
-  @container (max-width:380px) {
-    .orderRow { gap:3px; }
-    .orderRow > fieldset > label { min-width:34px; }
-    .noseChip { min-width:40px; padding:0 4px; }
-    .orderActions button.boxButton { min-width:44px; padding:0 7px; }
-    .orderActions button.seguir { padding:0 3px; }
-  }
 }
 @container (min-width:1381px) and (max-width:1700px) {
   .orderRow { gap:4px; }
@@ -243,3 +237,47 @@
 @media (max-width:767px) {
   .orderActions button.boxButton { flex-basis:0; }
 }
+/* [22/12/2026] Las mismas dos líneas donde la fila no cabe entera (pide 341 px y se salía de la tarjeta): con dos tarjetas
+   muy estrechas (ventanas de 1.025 a 1.134 px con el detalle abierto) y en la columna del invitado. El alto, siempre igual.
+   Empieza en 640,1 y no en 641 porque con el zoom del navegador hay anchos con decimales. */
+@media (min-width:1024px) {
+  @container (min-width:640.1px) and (max-width:750px) {
+    .pilotCard { grid-template-rows:30px 24px 46px 94px 28px 52px; }
+    .orderRow { flex-wrap:wrap; }
+    .orderRow > fieldset { flex:1 1 100%; }
+    .orderActions button.boxButton { flex-basis:0; }
+  }
+}
+@media (min-width:768px) {
+  @container (max-width:380px) {
+    .pilotCard { grid-template-rows:30px 24px 46px 94px 28px 52px; }
+    .orderRow { flex-wrap:wrap; }
+    .orderRow > fieldset { flex:1 1 100%; }
+    .orderActions button.boxButton { flex-basis:0; }
+  }
+}
+/* [22/12/2026] Ventana de 1.024 px con el detalle abierto: el muro se queda en 640 px útiles, las dos tarjetas se apilaban
+   (MJ5) y dejaban el circuito en 21 px de alto. Aquí se ve un piloto cada vez, elegido con su velocímetro, como en la
+   tableta. La columna del invitado no pasa de 520 px y sigue apilada: su página se desplaza. */
+@media (min-width:1024px) {
+  @container (min-width:521px) and (max-width:640px) {
+    .speedRow > *, .speedRow > :last-child:not(:first-child), .speedRow > :first-child { justify-self:stretch; width:auto; cursor:pointer; }
+    .speedometer[aria-pressed="true"] { border-color:var(--equipo, var(--foco)); box-shadow:inset 0 0 0 1px var(--equipo, var(--foco)); }
+    .speedometer[aria-pressed="false"] { opacity:0.8; }
+    .pilotCard:not([data-shown]) { display:none; }
+  }
+}
+/* [22/12/2026] Cabecera del muro estrecho: nada tapa la etiqueta de estado ni «Radio». El interruptor del estratega va en la
+   fila del ritmo, que le guarda sus 61 px y 8 de aire. Si aún falta sitio cede «Radio»: su rótulo salta a una segunda línea
+   que queda oculta (como en el chip y en BOX) y se queda el icono. */
+@container (max-width:1000px) {
+  .paceControls { padding-right:69px; }
+  .pilotIdentity { gap:6px; max-width:100%; }
+  .badge { font-family:var(--font-datos); }
+  .radioButton { flex:0 1 auto; flex-wrap:wrap; align-content:flex-start; justify-content:center; min-width:28px; overflow:hidden; }
+  .radioButton > * { display:inline-flex; align-items:center; height:100%; }
+}
+/* Móvil de 320 px y columna del invitado: el nombre y el puesto, también en letra condensada. En lo más justo, con una
+   etiqueta puesta sobra «Tuyo»: en el muro todos los coches son tuyos. */
+@container (max-width:320px) { .pilotIdentity { gap:4px; } .pilotCode,.pilotPos { font-family:var(--font-datos); } }
+@container (max-width:270px) { .pilotIdentity:has(.badge) > [data-ownership] { display:none; } }
