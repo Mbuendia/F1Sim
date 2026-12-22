@@ -718,6 +718,7 @@ export const modules = [
   { "id": "night-lamps-lu6", "tasks": ["LU6"], "sprint": "18", "kind": "contract" },
   { "id": "sphere-lu7", "tasks": ["LU7"], "sprint": "18", "kind": "contract" },
   { "id": "race-controls-pw1", "tasks": ["PW1"], "sprint": "19", "kind": "contract" },
+  { "id": "muro-estrecho-pw1", "tasks": ["PW1"], "sprint": "19", "kind": "contract" },
   { "id": "preloads-pw2", "tasks": ["PW2"], "sprint": "19", "kind": "contract" },
   { "id": "paddock-viewer-pw2", "tasks": ["PW2"], "sprint": "19", "kind": "contract" },
   { "id": "livery-editor-pw3", "tasks": ["PW3"], "sprint": "19", "kind": "contract" },
