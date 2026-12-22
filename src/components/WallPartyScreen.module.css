@@ -1,0 +1,20 @@
+/* [AV5] El rótulo de la celebración en el muro y «Saltar», como los de la previa. */
+.screen { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+.caption { position: absolute; left: 20px; bottom: 20px; display: flex; align-items: stretch; max-width: calc(100% - 170px); text-transform: uppercase; animation: enter 0.35s ease-out; }
+.place { display: grid; place-items: center; min-width: 74px; padding: 0 12px; font: italic 800 44px/1 var(--font-titular); }
+.text { display: grid; padding: 8px 18px 9px; background: color-mix(in srgb, var(--negro) 86%, transparent); }
+.title { font: 700 var(--letra-2) var(--font-datos); letter-spacing: 0.16em; color: var(--aviso); }
+.name { font: italic 800 var(--letra-5)/1.05 var(--font-titular); color: var(--text); }
+.team { font: 700 var(--letra-2) var(--font-datos); letter-spacing: 0.08em; color: var(--text-2); }
+.skip { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 10px; min-height: var(--toque); padding: 0 18px; border: 1px solid color-mix(in srgb, var(--text) 50%, transparent); background: color-mix(in srgb, var(--negro) 78%, transparent); color: var(--text); font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; pointer-events: auto; }
+.skip:hover { background: var(--accion); border-color: var(--accion); }
+.skip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+@keyframes enter { from { opacity: 0; translate: -16px 0; } }
+@media (max-width: 700px) {
+  .caption { left: 12px; bottom: 72px; max-width: calc(100% - 24px); }
+  .place { min-width: 58px; font-size: 34px; }
+  .text { padding: 6px 12px 7px; }
+  .name { font-size: var(--letra-4); }
+  .skip { right: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .caption { animation: none; } }

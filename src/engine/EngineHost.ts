@@ -11,6 +11,7 @@ import type { TeamOrderMode } from '../simulation/RaceSimulation';
 import type { TireCompound } from '../types/f1';
 import { createSnapshot, restoreSnapshot } from '../simulation/Snapshot';
 import { fastView, slowView, teamView } from './RaceView';
+import { projectedFinish } from './finishOrder';
 import { WEATHER_TESTS } from '../data/weatherScenarios';
 import type { FastView, SlowView, TeamView } from './RaceView';
 
@@ -52,7 +53,8 @@ export type EngineMessage =
   | { type: 'loaded'; seq: number; ok: boolean; errors: string[]; diagnostics: string[] }
   | { type: 'error'; seq: number | null; reason: string }
   | { type: 'fast'; view: FastView }
-  | { type: 'slow'; view: SlowView }
+  /** [AV5] `arrival`: la clasificación prevista (carId y puesto), desde la última vuelta. */
+  | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][] } }
   | { type: 'team'; teamId: string; view: TeamView };
 
 export interface EngineHostOptions {
@@ -249,13 +251,13 @@ export class EngineHost {
       if (pending) this.sim.teamOrderNotices = [];
       if (this.isShared) {
         // [N6] Cada aviso y la tirada van solo en la vista de su equipo; los de la IA no van a nadie.
-        out.push({ type: 'slow', view: { ...slowView(this.sim, [], { privateTeams: true }), ...this.pauseInfo() } });
+        out.push({ type: 'slow', view: { ...slowView(this.sim, [], { privateTeams: true }), ...this.pauseInfo(), ...this.arrival() } });
         for (const teamId of this.teams) {
           const notices = raw.filter(notice => notice.teamId === teamId).map(notice => notice.text);
           out.push({ type: 'team', teamId, view: teamView(this.sim, teamId, { notices }) });
         }
       } else {
-        out.push({ type: 'slow', view: slowView(this.sim, raw.map(notice => notice.text)) });
+        out.push({ type: 'slow', view: { ...slowView(this.sim, raw.map(notice => notice.text)), ...this.arrival() } });
         for (const teamId of this.teams) out.push({ type: 'team', teamId, view: this.teamView(teamId) });
       }
       this.dirtyTeams.clear();
@@ -275,6 +277,12 @@ export class EngineHost {
     if (isId(o.carId)) return this.sim.getCarById(o.carId)?.team.id ?? null;
     if (LUCK_ORDERS.includes(String(o.kind)) && this.sim.activeLuckEvent) return this.sim.getCarById(this.sim.activeLuckEvent.luckyCarId)?.team.id ?? null;
     return null;
+  }
+
+  /** [AV5] La clasificación prevista al acabar, en la última vuelta (la celebración del muro cuenta con las sanciones). */
+  private arrival(): { arrival?: [number, number | null][] } {
+    const arrival = projectedFinish(this.sim);
+    return arrival ? { arrival } : {};
   }
 
   /** Lo que, al cambiar, merece una vista lenta inmediata: bandera, semáforo, Safety Car, pausa y final. */

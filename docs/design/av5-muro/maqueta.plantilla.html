@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV5 · Celebración en el muro (maqueta)</title>
+<!-- [AV5, maqueta del 22/12/2026, tercera versión] La celebración del equipo en el muro sobre el circuito 3D del juego: los
+     mecánicos salen a la valla y celebran con gestos grabados de personas reales (Rocketbox, MIT), sin banderas, pancartas ni
+     bengalas; en el altillo, el comisario agita la bandera a cuadros. Se construye con scratch/av5/construir.mjs: un solo archivo. -->
+<style>
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('../../../public/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; src: url('../../../public/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../../../public/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url('../../../public/fonts/barlow-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'F-Uno Titular'; font-style: italic; font-weight: 800; src: url('../../../public/fonts/barlow-condensed-800i.woff2') format('woff2'); }
+:root { --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d; --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f;
+  --accion: #e10600; --positivo: #57d9a3; --aviso: #ffd23f; --info: #5aa9ff; --morado: #b678ff; --datos: 'Barlow Condensed', 'Arial Narrow', sans-serif; --titular: 'F-Uno Titular', 'Barlow Condensed', sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; } [hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 'Barlow', system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 18px; }
+.kicker { font: 700 14px var(--datos); letter-spacing: .18em; text-transform: uppercase; color: var(--accion); }
+h1 { font: italic 800 52px/.95 var(--titular); text-transform: uppercase; } h2 { font: 700 16px var(--datos); letter-spacing: .16em; text-transform: uppercase; }
+.muted { color: var(--text-2); max-width: 74ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 12px; }
+.fila { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; } .fila > span { font: 700 14px var(--datos); letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line-strong); }
+.seg button { flex: 1 1 0; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px var(--datos); letter-spacing: .06em; text-transform: uppercase; color: var(--c); border-right: 1px solid var(--line-strong); white-space: nowrap; }
+.seg button:last-child { border-right: 0; } .seg svg { width: 18px; height: 18px; flex-shrink: 0; } .seg button[aria-pressed="true"] { background: var(--c); color: #050505; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .acciones input { flex: 1 1 200px; accent-color: var(--accion); min-height: 44px; }
+.btn { min-height: 44px; padding: 0 20px; background: var(--panel-2); border: 1px solid var(--line-strong); font: 700 15px var(--datos); letter-spacing: .1em; text-transform: uppercase; }
+.btn.rojo { background: var(--accion); border-color: var(--accion); } .medida { font: 600 15px var(--datos); color: var(--text-2); }
+.escena { position: relative; aspect-ratio: 16 / 9; background: #14181f; overflow: hidden; border: 1px solid var(--line); } .escena canvas { width: 100%; height: 100%; display: block; }
+#rotulo { position: absolute; left: 20px; bottom: 20px; display: flex; align-items: stretch; text-transform: uppercase; }
+#rotulo-p { display: grid; place-items: center; min-width: 74px; padding: 0 12px; font: italic 800 44px/1 var(--titular); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.65); }
+#rotulo div { background: rgba(5,5,5,.86); padding: 8px 18px 9px; display: grid; } #rotulo-t { font: 700 15px var(--datos); letter-spacing: .16em; color: var(--aviso); } #rotulo-n { font: italic 800 28px/1.05 var(--titular); } #rotulo-e { font: 700 15px var(--datos); letter-spacing: .06em; color: var(--text-2); }
+#saltar { position: absolute; right: 16px; bottom: 16px; min-height: 44px; background: rgba(5,5,5,.78); }
+.chips { position: absolute; left: 16px; top: 14px; display: flex; gap: 8px; } .chips span { font: 700 14px var(--datos); letter-spacing: .1em; text-transform: uppercase; background: rgba(5,5,5,.74); padding: 4px 10px; } .chips span:empty { display: none; }
+@media (max-width: 700px) { .wrap { padding: 16px 12px 40px; } h1 { font-size: 40px; } .fila { grid-template-columns: 1fr; gap: 6px; } .seg button { flex: 1 1 45%; border-bottom: 1px solid var(--line-strong); } .escena { aspect-ratio: 4 / 5; } #rotulo { left: 10px; right: 10px; bottom: 10px; } #rotulo div { flex: 1; } #saltar { right: 10px; top: 10px; bottom: auto; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV5 · Maqueta de la celebración</p>
+    <h1>El equipo en el muro</h1>
+    <p class="muted">Cuando tu coche cruza la meta con un buen resultado, tus mecánicos salen a la valla del muro a celebrarlo y, en el altillo, el comisario agita la bandera a cuadros. Es el circuito 3D del juego, con cuatro tomas de televisión de unos diez segundos en total; después la imagen vuelve a la cámara que tuvieras.</p>
+  </header>
+  <div class="escena">
+    <canvas id="carrera" aria-label="La meta en 3D: los mecánicos de tu equipo celebran en el muro"></canvas>
+    <div class="chips"><span id="camara"></span><span id="aviso">Cargando…</span></div>
+    <div id="rotulo" hidden><b id="rotulo-p"></b><div><span id="rotulo-t"></span><span id="rotulo-n"></span><span id="rotulo-e"></span></div></div>
+    <button class="btn" id="saltar" hidden>Saltar</button>
+  </div>
+  <section class="panel" aria-label="Probar la maqueta">
+    <div class="acciones"><button class="btn rojo" id="repetir">Repetir</button><button class="btn" id="pausa">Pausa / seguir</button><input id="tiempo" type="range" min="-2.2" max="9.1" step="0.05" aria-label="Momento"><span class="medida" id="reloj"></span></div>
+    <div class="fila"><span>Resultado</span><div class="seg" data-grupo="resultado">
+      <button data-valor="victoria" style="--c:var(--aviso)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v3h3c0 4-2 6-4.6 6.4A6 6 0 0 1 13 15v3h4v3H7v-3h4v-3a6 6 0 0 1-3.4-2.6C5 12 3 10 3 6h3z"/></svg>Victoria</button>
+      <button data-valor="podio" style="--c:var(--info)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5h6v16H9zM2 11h6v10H2zM16 14h6v7h-6z"/></svg>Podio</button>
+      <button data-valor="objetivo" style="--c:var(--positivo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Objetivo cumplido</button>
+      <button data-valor="nada" style="--c:var(--text-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/></svg>Carrera normal</button></div></div>
+    <div class="fila"><span>Equipo</span><div class="seg" data-grupo="equipo">
+      <button data-valor="norris" style="--c:#ff9a3c">Nowins</button><button data-valor="leclerc" style="--c:#ff6b6b">Lecheking</button><button data-valor="alonso" style="--c:#4fd1a5">Alonsoplán</button></div></div>
+    <div class="fila"><span>Circuito</span><div class="seg" data-grupo="circuito">
+      <button data-valor="monza" style="--c:var(--aviso)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Monza, de día</button>
+      <button data-valor="bahrain" style="--c:var(--morado)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>Baréin, de noche</button></div></div>
+    <div class="fila"><span>Cámara</span><div class="seg" data-grupo="camara">
+      <button data-valor="tele" style="--c:var(--accion)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h12v10H3zM16 11l5-3v8l-5-3z"/></svg>Televisión</button>
+      <button data-valor="mecanicos" style="--c:var(--aviso)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="2.8"/><path d="M2 20c0-4 2.500-6.500 6-6.500s6 2.500 6 6.500zM15 20c0-2.500-.6-4.300-1.600-5.700 4-1.600 8.600.5 8.600 5.700z"/></svg>Mecánicos, de cerca</button>
+      <button data-valor="comisario" style="--c:var(--text-2)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h2v18H4zM7 4h4v4H7zM15 4h4v4h-4zM11 8h4v4h-4zM7 12h4v4H7zM15 12h4v4h-4z"/></svg>Comisario, de cerca</button></div></div>
+    <div class="fila"><span>Movimiento</span><div class="seg" data-grupo="mov">
+      <button data-valor="normal" style="--c:var(--accion)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Normal</button>
+      <button data-valor="reducido" style="--c:var(--positivo)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>Reducido</button></div></div>
+    <p class="medida" id="medida"></p>
+  </section>
+</main>
+<script>/*CODIGO*/</script>
+</body>
+</html>
