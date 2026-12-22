@@ -60,6 +60,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { carHeightAt, itemBaseHeight, reliefFor, terrainSize, WALL_SLOPE, type Relief } from './relief';
 import { pitTunnelFor, type PitTunnel } from './pitTunnel';
 import { roadTunnelFor, type RoadTunnel } from './roadTunnel';
+import { prepareLook } from './qualityChange';
 
 const W = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, y);
 /** [LU5] De noche, la luz de las farolas se suma al color de lo que hay en el circuito (suelo, muros, kit, escenario y
@@ -334,6 +335,9 @@ export class RaceScene3D {
     this.sunLight.shadow.map = null;
     this.composer?.composer.dispose();
     this.composer = null;
+    // [PF4] Si se estaba preparando otro nivel, entra ya: los programas se rehacen todos en cualquier caso.
+    if (this.change) this.applyQuality(this.change.profile);
+    this.change = null;
     // [NB1] El paso de las nubes se rehace con su nivel.
     if (this.clouds) { this.clouds.dispose(); this.clouds = new CloudLayer(this.renderer, this.cloudLevel); }
     this.scene.traverse(o => {
@@ -374,12 +378,45 @@ export class RaceScene3D {
 
   /** [PF4] Nivel de calidad en uso: sombras y corte del coche completo. */
   private quality: QualityProfile = QUALITY_PROFILES.alto;
+  /** [PF4] El nivel pedido en plena carrera, mientras se prepara: hasta que entra, se pinta con el anterior. */
+  private change: { profile: QualityProfile; lit?: string; steps?: Generator } | null = null;
+
+  /** [PF4] Hay un nivel de calidad preparándose. */
+  get settling(): boolean {
+    return this.change !== null;
+  }
 
   /**
-   * [PF4] Cambia la calidad: tamaño y tipo del mapa de sombras (o sin sombras) y desde qué tamaño se pinta el coche
-   * completo. Los materiales se recompilan una vez, porque las sombras van en sus programas.
+   * [PF4] Cambia la calidad. Antes del primer fotograma, al momento; en plena carrera, cuando la tarjeta gráfica tiene listos
+   * los programas del nivel nuevo (sin eso, la pantalla se paraba de 1 a 5 s). Si se pide otro a medias, manda el último.
    */
   setQuality(profile: QualityProfile): void {
+    this.change = this.renderer.info.render.frame > 0 && profile !== this.quality ? { profile } : null;
+    if (!this.change) this.applyQuality(profile);
+  }
+
+  /** [PF4] Un paso de la preparación del nivel pedido; al terminar, el nivel entra en este mismo fotograma. */
+  private prepareQuality(night: boolean): void {
+    const change = this.change;
+    if (!change) return;
+    // Si a medias anochece o se encienden más farolas, se empieza otra vez.
+    const lit = `${night} ${this.lampLights.length}`;
+    if (!change.steps || change.lit !== lit) {
+      // Las luces que enciende render() en ese nivel (PF4.6 comprueba que son las mismas).
+      const { profile } = change, level = (Object.entries(QUALITY_PROFILES).find(([, prof]) => prof === profile)?.[0] ?? 'alto') as QualityLevel;
+      const sun = new THREE.DirectionalLight(), shadows = profile.shadowMapSize > 0;
+      sun.castShadow = shadows && !(night && level !== 'alto');
+      const lights = [sun, new THREE.HemisphereLight(), ...this.lampLights.map(() => new THREE.SpotLight()), ...(this.canopyLight && level === 'alto' ? [new THREE.PointLight()] : [])];
+      change.lit = lit;
+      change.steps = prepareLook(this.renderer, this.scene, this.camera, { lights, shadows, target: bloomEnabled(level, night) ? this.composer?.composer.readBuffer ?? null : null });
+    }
+    if (!change.steps.next().done) return;
+    this.applyQuality(change.profile);
+    this.change = null;
+  }
+
+  /** [PF4] Tamaño y tipo del mapa de sombras (o sin sombras) y desde qué tamaño se pinta el coche completo. */
+  private applyQuality(profile: QualityProfile): void {
     const before = this.quality;
     this.quality = profile;
     const shadows = profile.shadowMapSize > 0;
@@ -390,11 +427,6 @@ export class RaceScene3D {
     if (shadows) this.sunLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
     this.sunLight.shadow.map?.dispose();
     this.sunLight.shadow.map = null;
-    this.scene.traverse(o => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.needsUpdate = true;
-    });
   }
 
   /** Devuelve null si el navegador no da WebGL. [PF4] El suavizado de bordes solo se elige al crear el lienzo. */
@@ -568,6 +600,7 @@ export class RaceScene3D {
       light.distance = lamp.distance; light.angle = lamp.angle; light.penumbra = lamp.penumbra;
       if (f) { light.position.copy(W(f.x, f.y, f.z)); light.target.position.copy(W(f.aim.x, f.aim.y, f.aim.z)); }
     });
+    this.prepareQuality(night);
     const sc = this.sunLight.shadow.camera;
     sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + 600;
     sc.updateProjectionMatrix();

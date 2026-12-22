@@ -78,14 +78,14 @@ export const GOVERNOR = { graceS: 5, badS: 5, minFps: { alto: 45, medio: 28 } as
 
 /**
  * Vigilante de fotogramas: se le da los fps de cada segundo y devuelve el nivel nuevo cuando baja (o null). En manual
- * (`auto: false`) nunca cambia.
+ * (`auto: false`) nunca cambia. Mientras la escena prepara el nivel nuevo (`settling`), los segundos no cuentan.
  */
 export function createQualityGovernor({ start, auto }: { start: QualityLevel; auto: boolean }) {
   let grace = GOVERNOR.graceS, bad = 0;
   const g = {
     level: start,
-    second(fps: number): QualityLevel | null {
-      if (!auto) return null;
+    second(fps: number, settling = false): QualityLevel | null {
+      if (!auto || settling) return null;
       if (grace > 0) { grace--; return null; }
       const min = GOVERNOR.minFps[g.level];
       if (min === undefined) return null;
