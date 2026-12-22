@@ -13,9 +13,10 @@
 .segment:hover:not([data-active]) { background:var(--panel-2); color:var(--text); }
 .segment:has(input:focus-visible) { outline:3px solid var(--foco); outline-offset:-3px; }
 
-.meter { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size:var(--letra-1); font-weight:700; color:var(--text); white-space:nowrap; }
+/* [VS4, 22/12/2026] Si falta sitio cede la barra; el icono y la cifra, nunca: así un medidor no pisa al siguiente. */
+.meter { display:inline-grid; grid-template-columns:auto minmax(0, 36px) auto; justify-content:start; align-items:center; gap:6px; font-size:var(--letra-1); font-weight:700; color:var(--text); white-space:nowrap; }
 .meterIcon { display:inline-flex; color:var(--text-2); }
-.meterBar { position:relative; width:44px; height:8px; border-radius:var(--radio-s); background:var(--line); overflow:hidden; flex-shrink:0; }
+.meterBar { position:relative; height:8px; border-radius:var(--radio-s); background:var(--line); overflow:hidden; }
 .meterFill { position:absolute; inset:0 auto 0 0; border-radius:var(--radio-s); background:var(--text-2); }
 .meter[data-tone='ok'] .meterFill { background:var(--positivo); }
 .meter[data-tone='warn'] .meterFill { background:var(--aviso); }
@@ -40,4 +41,3 @@
 
 /* [VS1 paso 3] Medidores en letra condensada, para que la cifra y su icono no se pisen. */
 .meter { font-family: var(--font-datos); font-size: var(--letra-2); gap: 4px; }
-.meterBar { width: 36px; }
