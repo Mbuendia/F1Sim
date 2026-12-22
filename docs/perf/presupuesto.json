@@ -11,7 +11,7 @@
     "carTriangles": 135000,
     "carLodTriangles": 10500,
     "raceSimulationLines": 1900,
-    "offlineCoreKB": 11348
+    "offlineCoreKB": 11375
   },
   "measured": {
     "fecha": "29/10/2026, al acabar PF2 a PF6; paquete inicial tras la mejora del LCP",
@@ -30,6 +30,7 @@
     "nota": "LCP de la portada en móvil (procesador 4× más lento y 4G lenta), medido con Chrome sin ventana; ver docs/perf/linea-base.md."
   },
   "offline": {
+    "notaAV5": "[22/12/2026] El usuario autoriza subir offlineCoreKB de 11.348 a 11.375 KB («Sí, a 11.375 KB»): AV5 (Sprint 21) añade la celebración del equipo en el muro. Va en la instalación solo código, que se carga aparte: la capa del muro (src/scene3d/wallLayer.ts, con el muro, la valla, el altillo, los mecánicos y el comisario: unos 16 KB), el agarre de las manos (src/scene3d/handGrip.ts, 3 KB, que comparte con el podio) y el rótulo (WallPartyScreen, 1 KB). Los personajes son los de la previa (public/previa/), que se bajan la primera vez y no cuentan aquí; ningún modelo nuevo. El paquete principal sigue dentro de su límite (PF8, 85 KB); la instalación medida es de 11.372 KB y se dejan 3 KB de margen, porque la medida varía cosa de 1 KB entre compilaciones; los modelos, 3.686 KB, igual que antes.",
     "notaAV4": "[19/12/2026] El usuario autoriza subir offlineCoreKB de 11.310 a 11.348 KB y modelsKB de 3.660 a 3.686 KB («Sí, súbelos»): AV4 (Sprint 21) añade el podio 3D. Va en la instalación el podio modelado en Blender (public/podio/podio.glb, 114 KB, scripts/blender/podio-av4/podio.py con scripts/build-podio.mjs) y la escena (src/scene3d/podiumScene.ts y src/components/Podium3D.tsx), que se carga aparte al abrir la ventana del podio. Los pilotos son el de la previa (public/previa/piloto.glb, con las animaciones del podio), que se baja la primera vez y no cuenta aquí. El paquete principal sigue dentro de su límite (PF8, 85 KB); la instalación medida es de 11.348 KB y los modelos, 3.686 KB.",
     "notaAV3": "[18/12/2026] El usuario autoriza subir offlineCoreKB de 9.843 a 11.310 KB («Sí, a 11.310 KB»): AV3 (Sprint 21) añade la música del juego para el menú, la previa, el podio y el final de temporada (public/audio/musica/: cuatro pistas EDM generadas en el equipo del usuario con ACE-Step 1.5, licencia MIT, AAC estéreo a 96 kbps, 1.517 KB en total; modelo, semilla e indicación de cada una en src/audio/musicTracks.ts y en los créditos de Ajustes) y su reproductor (src/audio/MusicPlayer.ts), que se carga aparte. El paquete principal sigue dentro de su límite (PF8, 84,64 KB); la instalación medida es de 11.310 KB.",
     "notaAV2": "[18/12/2026] El usuario autoriza subir offlineCoreKB de 9.645 a 9.843 KB («Si»): AV2 (Sprint 21) añade cinco grabaciones libres para la carrera (public/audio/ambiente/: lluvia, público de fondo, ovación, bocinas y pistola; AAC mono, 198 KB en total, CC0 1.0 o dominio público, con autor y origen en src/audio/ambienceClips.ts y en los créditos de Ajustes) y el código que las mezcla (src/audio/ambienceMix.ts, src/audio/cueSynth.ts y src/audio/AmbienceSound.ts), que se carga aparte desde el sonido de los motores. El paquete principal sigue dentro de su límite (PF8, 84,7 KB); la instalación medida es de 9.843 KB con el código final.",

@@ -630,6 +630,13 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   const [fastestLapDriver, setFastestLapDriver] = useState<string | null>(null);
   const [isFinished, setIsFinished] = useState<boolean>(false);
+  // [AV5] La ventana del podio espera a que acabe la celebración en el muro (o se salte), con un tope de 15 s.
+  const [partyHold, setPartyHold] = useState(false);
+  useEffect(() => {
+    if (!isFinished || !partyHold) return;
+    const timer = setTimeout(() => setPartyHold(false), 15000);
+    return () => clearTimeout(timer);
+  }, [isFinished, partyHold]);
   const [podiumCars, setPodiumCars] = useState<CarState[]>([]);
   
   const [bestS1, setBestS1] = useState<number | null>(null);
@@ -1619,7 +1626,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [audio, music, isPaused, currentView]);
   // [AV3] La pista de cada pantalla y el volumen de la música (sonido × música).
   useEffect(() => {
-    music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null, podium: isFinished && podiumCars.length >= 3, seasonEnd: seasonEnd !== null }),
+    music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null, podium: isFinished && podiumCars.length >= 3 && !partyHold, seasonEnd: seasonEnd !== null }),
       volume: AUDIO_LEVELS[audioLevel] * MUSIC_LEVELS[musicLevel] });
   }, [music, currentView, preRace, isFinished, podiumCars, seasonEnd, audioLevel, musicLevel]);
 
@@ -3024,6 +3031,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               onWeatherTest={index => { void sendOrder({ kind: 'weatherTest', index }); }}
               preRace={preRace?.run ?? null}
               audio={audio}
+              party={{ onHold: setPartyHold, objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
             />
             {/* [GP5] La previa en la parrilla, encima del lienzo (que pasa a pantalla completa mientras dura). */}
             {preRace && (
@@ -3117,7 +3125,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               </div>
             )}
 
-            {isFinished && podiumCars.length >= 3 && (
+            {isFinished && podiumCars.length >= 3 && !partyHold && (
               <PodiumModal
                 podiumCars={podiumCars}
                 result={(slowView?.result as RaceResult | null) ?? undefined}

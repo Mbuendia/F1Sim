@@ -126,3 +126,12 @@ proyecto, sin licencia de terceros.
 
 Los coches de otros años están en `public/epoca/` (fuera de esta carpeta de modelos, que baja con el juego): se bajan la
 primera vez que se juega una temporada de ese año.
+
+## Personajes de la previa, del podio y del muro (`public/previa/`)
+
+- **Obra original:** avatares y animaciones de Microsoft Rocketbox
+- **Autor:** Microsoft — https://github.com/microsoft/Microsoft-Rocketbox
+- **Licencia:** MIT — https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE
+- **Cambios:** los de cada archivo van en sus propios datos (`asset.extras`). En la celebración del muro (AV5, 22/12/2026)
+  salen el mecánico, el ingeniero, el piloto y el comisario (`mecanico`, `ingeniero`, `piloto` y `canoso`), con los
+  colores del equipo y sin lo que llevan en la mano. Se bajan la primera vez que se usan.

@@ -23,7 +23,7 @@ export const DnfNotificationModal: React.FC<DnfNotificationModalProps> = ({
   if (!notification) return null;
 
   return (
-    <div className={styles.notificationContainer}>
+    <div className={styles.notificationContainer} data-race-notice>
       <div className={styles.dnfCard}>
         <div className={styles.headerRow}>
           <div className={styles.badgeDnf}>

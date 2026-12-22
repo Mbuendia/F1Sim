@@ -117,6 +117,8 @@ function createCarDots(): THREE.Points {
 const SPARKS = 70;
 const MAX_BURSTS = 12;
 
+export interface WallLamp { x: number; y: number; z: number; aim: { x: number; y: number; z: number }; intensity: number }
+
 export interface Frame3D {
   cars: CarState[];
   safetyCar: SafetyCarState | null;
@@ -124,6 +126,8 @@ export interface Frame3D {
   sun: Sun;
   /** Radio (m) que deben cubrir las sombras alrededor de lo que mira la cámara. */
   shadowRadius: number;
+  /** [AV5] Focos del muro durante la celebración: de noche ocupan el sitio de las farolas más lejanas (no suman luces). */
+  wallLamps?: readonly WallLamp[] | null;
   /** Segundos desde la bandera a cuadros (null: la carrera sigue); para los fuegos artificiales. */
   fireworksSec?: number | null;
   /** [LU7] Bandera de la carrera ('green', 'yellow', 'double-yellow', 'vsc', 'sc' o 'red'), para la esfera de Las Vegas. */
@@ -550,7 +554,7 @@ export class RaceScene3D {
     // cabeza. [LU5] Focos hacia su charco de luz (una luz puntual pegada a la cabeza quemaba la propia farola y el
     // resplandor de calidad alta la volvía una bola blanca) y más fuerza cuanto más alta la cabeza: la urbana a 10,6 m,
     // la torre a 18,4 m (la vieja, a 4 m y 450).
-    const lit = look.floodlights ? nearestFloodlights(this.floodlights, view.target.x, view.target.y, 8) : [];
+    const lit = look.floodlights ? [...(frame.wallLamps ?? []), ...nearestFloodlights(this.floodlights, view.target.x, view.target.y, 8)].slice(0, 8) : [];
     const lamp = LAMP_LIGHT[this.lampStyle ?? 'escenario'];
     while (this.lampLights.length < lit.length) {
       const light = new THREE.SpotLight(lamp.color, 0, lamp.distance, lamp.angle, lamp.penumbra, 2);
@@ -559,7 +563,7 @@ export class RaceScene3D {
     }
     this.lampLights.forEach((light, i) => {
       const f = lit[i];
-      light.intensity = f ? lamp.intensity : 0;
+      light.intensity = f ? (f as Partial<WallLamp>).intensity ?? lamp.intensity : 0;
       light.color.set(lamp.color);
       light.distance = lamp.distance; light.angle = lamp.angle; light.penumbra = lamp.penumbra;
       if (f) { light.position.copy(W(f.x, f.y, f.z)); light.target.position.copy(W(f.aim.x, f.aim.y, f.aim.z)); }
@@ -616,7 +620,8 @@ export class RaceScene3D {
     perfStats.gpuTimer?.begin();
     this.clouds?.draw(this.renderer, this.camera, w, h);
     // [CR5] Resplandor de las luces de noche solo en calidad alta (en móvil la recomendada nunca lo es).
-    if (bloomEnabled(level, night)) {
+    this.bloomOn = bloomEnabled(level, night);
+    if (this.bloomOn) {
       if (!this.composer) {
         const composer = new EffectComposer(this.renderer);
         composer.addPass(new RenderPass(this.scene, this.camera));
@@ -713,6 +718,23 @@ export class RaceScene3D {
   addPreRace(root: THREE.Object3D): void {
     this.world.add(lampLit(root));
   }
+
+  /**
+   * [AV5] Prepara en la tarjeta gráfica los materiales de un objeto del circuito por llamada, antes de un corte de cámara a
+   * un sitio que aún no se ha visto de cerca (de golpe eran ~700 ms de tirón). Devuelve true cuando ya no queda ninguno.
+   */
+  warmUp(): boolean {
+    const next = (this.warmQueue ??= this.world.children.slice()).pop();
+    if (next?.parent) {
+      // Con el resplandor de la noche la escena se pinta en un lienzo intermedio, que pide sus propios materiales.
+      this.renderer.setRenderTarget(this.bloomOn ? this.composer?.composer.readBuffer ?? null : null);
+      this.renderer.compile(next, this.camera, this.scene);
+      this.renderer.setRenderTarget(null);
+    }
+    return this.warmQueue.length === 0;
+  }
+  private warmQueue: THREE.Object3D[] | null = null;
+  private bloomOn = false;
 
   /** Punto del suelo bajo un punto de pantalla (o null si apunta al cielo). */
   groundAt(sx: number, sy: number, width: number, height: number): { x: number; y: number } | null {

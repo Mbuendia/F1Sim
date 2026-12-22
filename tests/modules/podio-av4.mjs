@@ -161,7 +161,8 @@ export default async function run({ server, assert, test }) {
     const budget = JSON.parse(readFileSync('docs/perf/presupuesto.json', 'utf8'));
     const note = budget.offline?.notaAV4 ?? '';
     const figure = Number((note.match(/instalación medida es de ([\d.]+) KB/) || [])[1]?.replace(/\./g, ''));
-    assert(/podio/i.test(note) && figure > 11310 && budget.limits.offlineCoreKB === figure,
+    // [AV5, autorizado por el usuario el 22/12/2026 («Sí, a 11.375 KB»)] AV5 (la celebración en el muro) sube el límite de 11.348 a 11.375 KB (notaAV5): desde entonces, el límite es al menos la cifra del podio.
+    assert(/podio/i.test(note) && figure > 11310 && budget.limits.offlineCoreKB >= figure,
       'AV4: el límite de la instalación sube a la cifra medida con el podio (nota notaAV4, aprobada por el usuario); OF1.3 comprueba que cabe', JSON.stringify({ limite: budget.limits.offlineCoreKB, nota: note.slice(0, 120) }));
   });
 }

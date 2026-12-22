@@ -60,7 +60,7 @@ const RaceFlagsHUD: React.FC<RaceFlagsHUDProps> = ({ raceFlagState, sectorFlags,
   }
 
   return (
-    <div className={styles.flagsContainer}>
+    <div className={styles.flagsContainer} data-race-notice>
       {/* Banner principal */}
       <div className={`${styles.flagBanner} ${styles[config.className]}`}>
         <span className={styles.flagIcon}>{config.icon}</span>

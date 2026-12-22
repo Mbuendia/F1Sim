@@ -48,7 +48,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | CheckCircle2 | 2 | `components/D20LuckModal.tsx`, `components/HomeScreen.tsx` |
 | ChevronDown | 2 | `components/BottomTelemetryDock.tsx`, `components/GameMenu.tsx` |
 | ChevronLeft | 1 | `components/WallProposals.tsx` |
-| ChevronRight | 5 | `components/CircuitPresentation.tsx`, `components/FacilitiesPanel.tsx`, `components/PracticeSession.tsx`, `components/PreRaceScreen.tsx`, `components/QualifyingLive.tsx` |
+| ChevronRight | 6 | `components/CircuitPresentation.tsx`, `components/FacilitiesPanel.tsx`, `components/PracticeSession.tsx`, `components/PreRaceScreen.tsx`, `components/QualifyingLive.tsx`, `components/WallPartyScreen.tsx` |
 | ChevronUp | 1 | `components/BottomTelemetryDock.tsx` |
 | CircleDot | 3 | `components/HomeScreen.tsx`, `components/RightStatsPanel.tsx`, `components/WeekendSide.tsx` |
 | ClipboardList | 1 | `components/PracticePanel.tsx` |

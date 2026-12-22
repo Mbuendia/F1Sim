@@ -9,7 +9,6 @@
  */
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -17,7 +16,8 @@ import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { loadModel } from '../renderer/modelScene';
 import { modelUrl } from '../renderer/carModel3d';
-import { PODIUM_FILES, PODIUM_STILL_T, PODIUM_TIMES, podiumBeat, podiumPhase, type PodiumEntry, type PodiumQuality } from '../simulation/Podium';
+import { createPodiumDriver, posePodiumDriver, type PodiumDriver } from './podiumPose';
+import { PODIUM_FILES, PODIUM_STILL_T, PODIUM_TIMES, podiumPhase, type PodiumEntry, type PodiumQuality } from '../simulation/Podium';
 
 export interface PodiumSceneInput {
   base: string;
@@ -135,30 +135,8 @@ class Confetti {
   }
 }
 
-interface Driver {
-  root: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; current: string; place: 1 | 2 | 3;
-  arm: THREE.Object3D; fore: THREE.Object3D; hand: THREE.Object3D; trophy: THREE.Object3D; bottle: THREE.Object3D;
-  /** Los dedos de la mano derecha, del pulgar (0) al meñique (4), cada uno con sus tres huesos. */
-  fingers: THREE.Object3D[][];
-  /** Cómo está cada hueso de los dedos en la postura de partida (la mano abierta). */
-  open: THREE.Quaternion[][];
-  /** Cuánto manda la pose del brazo derecho (0: la animación; 1: el trofeo arriba o la botella hacia delante). */
-  raise: number;
-}
+interface Driver { body: PodiumDriver; place: 1 | 2 | 3; trophy: THREE.Object3D; bottle: THREE.Object3D }
 
-/**
- * Hacia dónde apuntan el brazo y el antebrazo derechos y hacia dónde va la copa o el cuello de la botella (en el sitio
- * del piloto: x a su izquierda, y arriba, z al frente). La botella, de lado para que se lea desde la cámara: el 1.º hacia
- * arriba y al público, el 2.º y el 3.º hacia el ganador.
- */
-const GRIP = {
-  trofeo: { arm: [-0.5, 0.75, 0.3], fore: [-0.45, 0.75, 0.45], axis: [-0.3, 1, 0.15] },
-  botella: [
-    { arm: [-0.3, -0.55, 0.78], fore: [-0.55, 0.15, 0.82], axis: [-0.15, 0.8, 0.58] },
-    { arm: [-0.05, -0.55, 0.83], fore: [0.2, 0.1, 0.97], axis: [0.8, 0.55, 0.15] },
-    { arm: [-0.4, -0.45, 0.8], fore: [-0.45, 0.15, 0.88], axis: [-0.8, 0.55, 0.1] },
-  ],
-};
 /** Dónde se coge cada copa: la altura del pie desde la base (el trofeo del 1.º es el más alto). */
 const STEM = [0.6, 0.48, 0.44].map(h => 0.135 * h / 0.55);
 
@@ -228,7 +206,7 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
   if (teamMask) { teamMask.colorSpace = THREE.NoColorSpace; teamMask.needsUpdate = true; }
   const drivers: Driver[] = input.lineup.map(entry => {
     const place = entry.place;
-    const root = cloneSkinned(driverG.scene);
+    const body = createPodiumDriver(driverG, place), root = body.root;
     root.traverse(o => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       m.castShadow = true; m.frustumCulled = false;
@@ -239,17 +217,12 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
     if (spot) root.position.copy(spot.getWorldPosition(new THREE.Vector3()));
     root.rotation.y = place === 1 ? 0 : place === 2 ? 0.18 : -0.18;
     scene.add(root);
-    const mixer = new THREE.AnimationMixer(root);
-    const actions = new Map(driverG.animations.map(c => [c.name, mixer.clipAction(c)] as const));
-    const bone = (n: string) => root.getObjectByName('Bip01_' + n.replace(/ /g, '_')) ?? root.getObjectByName('Bip01 ' + n) ?? root;
     // El trofeo y la botella van en la escena y siguen a la mano.
     const loose = (src: THREE.Object3D) => {
       const o = src.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0);
       o.traverse(x => { if ((x as THREE.Mesh).isMesh) (x as THREE.Mesh).castShadow = true; }); o.visible = false; scene.add(o); return o;
     };
-    const fingers = [0, 1, 2, 3, 4].map(k => [bone(`R Finger${k}`), bone(`R Finger${k}1`), bone(`R Finger${k}2`)]);
-    return { root, mixer, actions, current: '', place, arm: bone('R UpperArm'), fore: bone('R Forearm'), hand: bone('R Hand'),
-      trophy: loose(props[place - 1]), bottle: loose(props[3]), raise: 0, fingers, open: fingers.map(c => c.map(b => b.quaternion.clone())) };
+    return { body, place, trophy: loose(props[place - 1]), bottle: loose(props[3]) };
   });
 
   const colors = input.lineup.map(e => e.primary);
@@ -271,116 +244,17 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
     composer.addPass(bokeh); composer.addPass(new OutputPass());
   }
 
-  const play = (d: Driver, name: string, fade = 0.35) => {
-    if (d.current === name) return;
-    const next = d.actions.get(name); if (!next) return;
-    const prev = d.current ? d.actions.get(d.current) : null;
-    next.reset().setEffectiveWeight(1).play();
-    if (prev) prev.crossFadeTo(next, fade, false);
-    d.current = name;
-  };
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion();
-  const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
-  /** Gira un hueso para que su hijo quede en la dirección `target` (en el mundo), mezclado con la animación según `w`. */
-  function aim(bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3, w: number) {
-    if (w <= 0 || !bone.parent) return;
-    bone.updateWorldMatrix(true, true);
-    const cur = child.getWorldPosition(v2).sub(bone.getWorldPosition(v1)).normalize();
-    q3.setFromUnitVectors(cur, target).multiply(bone.getWorldQuaternion(q1));
-    bone.quaternion.slerp(bone.parent.getWorldQuaternion(q2).invert().multiply(q3), w);
-  }
-  const local = (d: Driver, v: number[]) => new THREE.Vector3(v[0], v[1], v[2]).normalize().applyQuaternion(d.root.quaternion);
   const up = new THREE.Vector3(0, 1, 0);
-  /** Ejes de la mano derecha ahora: f hacia los nudillos, s del índice al meñique, n hacia donde mira la palma. */
-  function handAxes(d: Driver) {
-    d.root.updateMatrixWorld(true);
-    const h = at(d.hand), f = at(d.fingers[2][0]).sub(h).normalize();
-    const s = at(d.fingers[4][0]).sub(at(d.fingers[1][0])); s.addScaledVector(f, -s.dot(f)).normalize();
-    return { f, s, n: new THREE.Vector3().crossVectors(f, s) };
-  }
-  /** Gira un hueso (en el mundo) `angle` radianes alrededor de `axis`. */
-  function turn(bone: THREE.Object3D, axis: THREE.Vector3, angle: number) {
-    bone.updateWorldMatrix(true, false);
-    const w = new THREE.Quaternion().setFromAxisAngle(axis, angle).multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
-    bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(w));
-  }
-  /**
-   * Cierra la mano derecha alrededor de un cilindro de radio `r` cuyo eje va hacia `axis` (el lado del índice; el meñique,
-   * al otro). Gira la muñeca lo justo, dobla los dedos alrededor desde la mano abierta (las animaciones ya cierran el
-   * puño) y pone el pulgar por delante. Devuelve el centro del puño.
-   */
-  function grip(d: Driver, axis: THREE.Vector3, r: number, w: number) {
-    const now = handAxes(d);
-    const s = axis.clone().negate();
-    const fore = at(d.hand).sub(at(d.fore)).normalize();
-    const f = fore.addScaledVector(s, -fore.dot(s)); if (f.lengthSq() < 1e-4) f.copy(now.f); f.normalize();
-    const n = new THREE.Vector3().crossVectors(f, s);
-    const rot = new THREE.Matrix4().makeBasis(f, s, n).multiply(new THREE.Matrix4().makeBasis(now.f, now.s, now.n).transpose());
-    const world = new THREE.Quaternion().setFromRotationMatrix(rot).multiply(d.hand.getWorldQuaternion(new THREE.Quaternion()));
-    d.hand.quaternion.slerp(d.hand.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world), w);
-    const ax = handAxes(d);
-    // Lo que se coge toca la palma: su eje, a `r` más el medio grueso de la palma del nudillo del corazón.
-    const thin = r < 0.03;
-    const c = at(d.fingers[2][0]).addScaledVector(ax.f, thin ? -0.008 : -0.03).addScaledVector(ax.n, thin ? 0.028 : 0.012 + r);
-    // Cada dedo se apoya en la superficie: sus articulaciones, sobre un círculo de radio `r` más el medio grueso del dedo.
-    const R = r + 0.009;
-    const flat = (p: THREE.Vector3) => { const v = p.clone().sub(c); return [v.dot(ax.f), v.dot(ax.n)]; };
-    const dir = (a: number[], b: number[]) => ax.f.clone().multiplyScalar(b[0] - a[0]).addScaledVector(ax.n, b[1] - a[1]).normalize();
-    const spin = (p: number[], a: number) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
-    const step = (len: number) => 2 * Math.asin(Math.min(1, len / (2 * R)));
-    const norm = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-    for (let i = 1; i <= 4; i++) {
-      const [b0, b1, b2] = d.fingers[i];
-      const L1 = at(b1).distanceTo(at(b0)), L2 = at(b2).distanceTo(at(b1));
-      const k = flat(at(b0));
-      // La primera falange: el ángulo (desde f, hacia la palma) con el que su punta cae en el círculo.
-      const A = 2 * L1 * k[0], B = 2 * L1 * k[1], C = R * R - k[0] * k[0] - k[1] * k[1] - L1 * L1, M = Math.hypot(A, B);
-      if (M < 1e-9 || Math.abs(C / M) > 1) continue; // no llega: se queda como la animación
-      const phi = Math.atan2(B, A), dl = Math.acos(C / M);
-      const th = [norm(phi + dl), norm(phi - dl)].filter(a => a > -0.2).sort((a, b) => a - b)[0];
-      if (th === undefined) continue;
-      const j1 = [k[0] + L1 * Math.cos(th), k[1] + L1 * Math.sin(th)], j2 = spin(j1, step(L2)), j3 = spin(j2, step(L2 * 0.8));
-      const d2 = dir(j1, j2), d3 = dir(j2, j3);
-      aim(b0, b1, dir(k, j1), w); aim(b1, b2, d2, w);
-      // La última falange no tiene hueso detrás: se deja recta sobre la segunda y se dobla lo que toca.
-      const keep = b2.quaternion.clone(); b2.quaternion.copy(d.open[i][2]);
-      turn(b2, ax.s, Math.atan2(new THREE.Vector3().crossVectors(d2, d3).dot(ax.s), d2.dot(d3)));
-      const want = b2.quaternion.clone(); b2.quaternion.copy(keep).slerp(want, w);
-    }
-    // El pulgar, por delante: en la copa cruza hacia el meñique; en la botella va a lo largo, hacia el cuello.
-    const thumb = d.fingers[0];
-    const t1 = ax.f.clone().multiplyScalar(0.55).addScaledVector(ax.n, 0.8).addScaledVector(ax.s, -0.1).normalize();
-    const t2 = thin ? ax.s.clone().multiplyScalar(0.75).addScaledVector(ax.n, 0.2).addScaledVector(ax.f, 0.35).normalize()
-      : ax.s.clone().multiplyScalar(-0.55).addScaledVector(ax.n, 0.35).addScaledVector(ax.f, 0.75).normalize();
-    aim(thumb[0], thumb[1], t1, w); aim(thumb[1], thumb[2], t2, w);
-    d.root.updateMatrixWorld(true);
-    return c;
-  }
-
   function pose(time: number, dt: number) {
-    drivers.forEach((d, i) => {
-      const beat = podiumBeat(d.place, time, q.still);
-      play(d, beat.clip, q.still ? 0 : 0.35);
-      if (q.still) { d.mixer.setTime(0.6); d.raise = 1; } // la foto fija: cada uno con su trofeo en alto
-      else {
-        d.mixer.update(dt);
-        d.raise = beat.holds ? Math.min(1, d.raise + dt / 0.45) : Math.max(0, d.raise - dt / 0.3);
-      }
-      const holds = beat.holds, e = d.raise * d.raise * (3 - 2 * d.raise);
-      d.trophy.visible = holds === 'trofeo'; d.bottle.visible = holds === 'botella';
-      if (!holds) return;
-      const g = holds === 'botella' ? GRIP.botella[d.place - 1] : GRIP.trofeo;
-      // La botella se agita un poco mientras rocía.
-      const shake = holds === 'botella' && !q.still ? Math.sin(time * 18 + i) * 0.06 : 0;
-      aim(d.arm, d.fore, local(d, g.arm), e);
-      aim(d.fore, d.hand, local(d, [g.fore[0], g.fore[1] + shake, g.fore[2]]), e);
-      const axis = local(d, g.axis);
-      const c = grip(d, axis, holds === 'trofeo' ? 0.0125 : 0.047, e);
-      const thing = holds === 'trofeo' ? d.trophy : d.bottle;
-      thing.quaternion.setFromUnitVectors(up, axis);
+    for (const d of drivers) {
+      const hold = posePodiumDriver(d.body, time, dt, q.still);
+      d.trophy.visible = hold?.what === 'trofeo'; d.bottle.visible = hold?.what === 'botella';
+      if (!hold) continue;
+      const thing = hold.what === 'trofeo' ? d.trophy : d.bottle;
+      thing.quaternion.setFromUnitVectors(up, hold.axis);
       // La copa, cogida por el pie; la botella, por la parte de abajo del cuerpo (su origen está en el medio).
-      thing.position.copy(c).addScaledVector(axis, holds === 'trofeo' ? -STEM[d.place - 1] : 0.07);
-    });
+      thing.position.copy(hold.at).addScaledVector(hold.axis, hold.what === 'trofeo' ? -STEM[d.place - 1] : 0.07);
+    }
   }
 
   const focusAt = new THREE.Vector3(0, 1.4, 0.05);
@@ -434,7 +308,7 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
     dispose() {
       cancelAnimationFrame(raf);
       observer?.disconnect();
-      drivers.forEach(d => d.mixer.stopAllAction());
+      drivers.forEach(d => d.body.mixer.stopAllAction());
       const textures = new Set<THREE.Texture>([environment, dot]);
       scene.traverse(o => {
         const m = o as THREE.Mesh;

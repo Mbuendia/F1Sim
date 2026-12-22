@@ -297,3 +297,7 @@
 /* [GP5] La previa en la parrilla: el lienzo de la carrera ocupa toda la pantalla mientras dura, como en la tele (también
    en el móvil con el circuito oculto). */
 .raceShell[data-layout] .canvasArea[data-previa='true'] { position: fixed; inset: 0; z-index: 90; visibility: visible; pointer-events: auto; }
+/* [AV5] En el móvil, la celebración en el muro también llena la pantalla mientras dura. */
+.raceShell[data-layout='movil'] .canvasArea:has([data-wall-party]) { position: fixed; inset: 0; z-index: 90; visibility: visible; pointer-events: auto; }
+/* [AV5] Los avisos de carrera no tapan la celebración (se siguen leyendo en voz alta y vuelven al acabar). */
+.canvasArea:has([data-wall-party]) [data-race-notice] { opacity: 0; pointer-events: none; }
