@@ -31,22 +31,23 @@
 /* Descartar es un aspa: conserva su nombre escrito para los lectores de pantalla. */
 .actions .discard { width:36px; padding:0; gap:0; font-size:0; color:var(--text-2); }
 .actions .discard:hover { color:var(--text); border-color:var(--text-3); }
-/* Muro estrecho (el contenedor es el muro, definido en BoxControls): el interruptor del estratega sube a la cabecera
-   de la tarjeta del piloto, a la derecha de su nombre (esa fila tiene sitio libre), y la franja queda entera para las
-   propuestas. La tarjeta es su referencia de posición. */
+/* Muro estrecho (el contenedor es el muro, definido en BoxControls): la franja queda entera para las propuestas y el
+   interruptor del estratega va al final de la fila del ritmo, que le guarda el sitio. En la cabecera, donde estaba, tapaba
+   la etiqueta de estado y «Radio». La tarjeta es su referencia de posición: 8 px de relleno, 30 de la cabecera, 24 de los
+   medidores, dos huecos de 6 y 1 para centrarlo en su fila (en el móvil, 8, 26, 24, dos huecos de 4 y 1). */
 @container (max-width:1000px) {
-  .delegate { position:absolute; top:8px; right:12px; flex-direction:row; gap:6px; height:30px; }
+  .delegate { position:absolute; top:75px; right:12px; }
   .kind { display:none; }
   /* Con menos ancho, el motivo va en tres líneas apretadas dentro de la misma franja. */
   .item { height:46px; }
   .text { -webkit-line-clamp:3; line-clamp:3; line-height:1.05; }
 }
 @media (max-width:767px) {
-  .delegate { top:6px; right:8px; }
+  .delegate { top:67px; right:8px; }
 }
 
 /* [PW1, 10/12/2026] Estratega de la maqueta pw1-carrera: el interruptor encendido en verde (el rótulo se queda como estaba:
-   en el muro estrecho sube a la cabecera de la tarjeta y no tiene más sitio); las propuestas, con esquinas rectas. Mismo
+   en el muro estrecho va en la fila del ritmo y no tiene más sitio); las propuestas, con esquinas rectas. Mismo
    comportamiento y mismas medidas (V3). */
 .delegate:has(input:checked) { color:var(--text); }
 .switch { box-sizing:border-box; border:1px solid var(--line-strong); background:#2a2a2a; }
