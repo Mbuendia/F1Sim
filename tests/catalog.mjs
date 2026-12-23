@@ -741,6 +741,8 @@ export const modules = [
   { "id": "podio-av4", "tasks": ["AV4"], "sprint": "21", "kind": "contract" },
   { "id": "muro-av5", "tasks": ["AV5"], "sprint": "21", "kind": "contract" },
   { "id": "fuegos-av6", "tasks": ["AV6"], "sprint": "21", "kind": "contract" },
+  { "id": "repaso-3d-rv1", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "repaso-3d-suelo-rv1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "offline-of1", "tasks": ["OF1"], "sprint": "13", "kind": "contract" },
   { "id": "storage-of2", "tasks": ["OF2"], "sprint": "13", "kind": "contract" },
   { "id": "updates-of3", "tasks": ["OF3"], "sprint": "13", "kind": "contract" },

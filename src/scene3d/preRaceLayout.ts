@@ -169,7 +169,8 @@ function shotView(shot: PreRaceShot, k: number, slots: readonly GridSlot[], pitS
     const deep = byGrid(slots, Math.max(4, o.grid)) ?? p;
     const ahead = byGrid(slots, Math.min(slots.length, deep.grid + 3)) ?? deep;
     const fourth = byGrid(slots, Math.min(4, slots.length)) ?? p;
-    const start = up(center(p, 7), p, 8.5), end = up(center(deep, 8), deep, 6.5);
+    // [RV1] Sale a 4 m de la pole: a 7 m la cámara nacía dentro del travesaño del pórtico de salida y todo se veía gris.
+    const start = up(center(p, 4), p, 8.5), end = up(center(deep, 8), deep, 6.5);
     return { position: lerp(start, end, k), target: lerp(up(center(fourth, 0), fourth, 0.6), up(center(ahead, 0), ahead, 0.5), k), fov: 50 };
   }
   // De tres cuartos y alta (por encima de los mecánicos), por el lado del centro: tu piloto, ya con el mono, va al coche

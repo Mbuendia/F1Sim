@@ -31,6 +31,11 @@ export interface KitStrip { surface: 'asfalto' | 'grava' | 'azul' | 'verde'; poi
 export interface StadiumSection { side: 1 | -1; tier: 'grande' | 'palcos'; outline: Pt[]; path: { x: number; y: number; nx: number; ny: number; base: number }[] }
 export interface Stadium { sections: StadiumSection[]; paint: KitStrip[]; roof: boolean; boxes: boolean; portico: Pt & { heading: number; span: number; shift: number }; ends: Pt[] }
 export interface KitPlacement { circuitId: string; pieces: KitInstance[]; runoff: KitRunoff[]; strips: KitStrip[]; stadium: Stadium | null }
+/** [RV1] Si algo redondo (el pie de una torre, la copa de un árbol) pisa una planta. */
+const discInPoly = (p: Pt, r: number, poly: Pt[]) => pointInPoly(p, poly) || Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).some(a => pointInPoly({ x: p.x + r * Math.cos(a), y: p.y + r * Math.sin(a) }, poly));
+/** [RV1] Radio de la copa de un árbol (m), y si cae dentro de las gradas del estadio. */
+const CROWN_M = 3;
+const inStadium = (st: Stadium | null, tree: Pt) => Boolean(st?.sections.some(s => discInPoly(tree, CROWN_M, s.outline)));
 
 const STREET = new Set(['las-vegas', 'baku', 'jeddah', 'marina-bay']);
 /** Tramo de vuelta del estadio (la pista pasa por dentro del Foro Sol). */
@@ -124,7 +129,8 @@ function nearRunoff(plan: KitPlacement, poly: Pt[], gap: number): boolean {
 }
 /**
  * [CR11] Lo que el escenario dibuja de verdad: sin los árboles que caen dentro de una escapatoria (los pinos y palmeras
- * del escenario se ponían sin mirarla) y sin los tramos de grada que pisan una boca de túnel.
+ * del escenario se ponían sin mirarla) o de las gradas del estadio (RV1), y sin los tramos de grada que pisan una boca de
+ * túnel.
  */
 export function drawnScenery<S extends { items: Scenery['items']; portals?: Scenery['portals'] }>(plan: KitPlacement | null, scene: S): Scenery['items'] {
   const mouths = portalItems(scene.portals ?? []);
@@ -133,7 +139,7 @@ export function drawnScenery<S extends { items: Scenery['items']; portals?: Scen
     return [[-L, -W], [L, -W], [L, W], [-L, W]].map(([u, v]) => ({ x: it.x + u * c - v * s, y: it.y + u * s + v * c }));
   };
   const overMouth = (it: Scenery['items'][number]) => { const r = corners(it, 1); return mouths.some(m => { const q = corners(m); return r.some(p => pointInPoly(p, q)) || q.some(p => pointInPoly(p, r)); }); };
-  return scene.items.filter(it => !(it.kind === 'tree' && plan && inRunoff(plan, it)) && !(it.kind === 'grandstand' && mouths.length && overMouth(it)));
+  return scene.items.filter(it => !(it.kind === 'tree' && plan && (inRunoff(plan, it) || inStadium(plan.stadium, it))) && !(it.kind === 'grandstand' && mouths.length && overMouth(it)));
 }
 /** Hacia dónde mira la cara útil de la pieza (su `front`), en el plano del juego. */
 export function kitFront(piece: string, heading: number): Pt {
@@ -589,12 +595,14 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       const dx = q.x - b.x, dy = q.y - b.y, c = Math.cos(b.heading), s = Math.sin(b.heading);
       return Math.abs(dx * c + dy * s) < b.length / 2 + 8 && Math.abs(-dx * s + dy * c) < b.width / 2 + 8;
     });
+    // [RV1] Ni en la zona de trabajo de los boxes, con un metro de margen para el pie: en Baréin y Lusail salían delante de los garajes.
+    const inService = (q: Pt) => pit.serviceArea.length >= 3 && discInPoly(q, 1, pit.serviceArea);
     const spots: { k: number; i: number; side: 1 | -1; p: Pt; reach: number }[] = [];
     for (let k = 0; k * LAMP_SPECS.spacing < lap; k++) {
       const i = Math.round(k * LAMP_SPECS.spacing / step) % n;
       for (const side of [1, -1] as const) {
         const reach = (walls[side][i] ?? half + verge) + back, p = at(i, side, reach);
-        if (freeSpot(p, 1, reach - 1 - half) && clearOfWalls(p, back - 1) && !underBridge(p) && !underBridge(at(i, side, reach - HEAD_OFFSET[lamp].out))) spots.push({ k, i, side, p, reach });
+        if (!inService(p) && freeSpot(p, 1, reach - 1 - half) && clearOfWalls(p, back - 1) && !underBridge(p) && !underBridge(at(i, side, reach - HEAD_OFFSET[lamp].out))) spots.push({ k, i, side, p, reach });
       }
     }
     let chosen = quality === 'bajo' ? spots.filter(l => (l.k % 2 ? 1 : -1) === l.side) : spots;
@@ -679,7 +687,9 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     }
     flush();
   }
-  return { circuitId, pieces: clean, runoff, strips, stadium: zone ? stadium(C, N, T, n, half, verge, walls, maxoff, asph, stadiumZone, stadiumOut, pit.fastLane) : null };
+  // [RV1] Sin los árboles que atravesarían las gradas del estadio.
+  const venue = zone ? stadium(C, N, T, n, half, verge, walls, maxoff, asph, stadiumZone, stadiumOut, pit.fastLane) : null;
+  return { circuitId, pieces: venue ? clean.filter(p => !(BY_ID[p.piece]?.role === 'arbol' && inStadium(venue, p))) : clean, runoff, strips, stadium: venue };
 }
 
 function stadium(C: Pt[], N: Pt[], T: Pt[], n: number, half: number, verge: number, walls: Record<number, (number | null)[]>,

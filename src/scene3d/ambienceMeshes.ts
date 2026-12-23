@@ -129,12 +129,12 @@ export function finishTrail(points: THREE.Points, count: number): void {
   if (count) { points.geometry.getAttribute('position').needsUpdate = true; points.geometry.getAttribute('color').needsUpdate = true; }
 }
 
-/** Público: un punto por persona, del color de su ropa. `baseAt` da la altura del suelo bajo cada asiento. */
-export function createCrowd(seats: readonly Seat[], palette: readonly string[], baseAt: (x: number, y: number) => number): THREE.Points | null {
+/** Público: un punto por persona, del color de su ropa. */
+export function createCrowd(seats: readonly Seat[], palette: readonly string[]): THREE.Points | null {
   if (!seats.length) return null;
   const pos = new Float32Array(seats.length * 3), col = new Float32Array(seats.length * 3), c = new THREE.Color();
   seats.forEach((s, i) => {
-    pos.set([s.x, baseAt(s.x, s.y) + s.up, s.y], i * 3);
+    pos.set([s.x, s.up, s.y], i * 3);
     c.set(palette[s.color % palette.length]); col.set([c.r, c.g, c.b], i * 3);
   });
   const g = new THREE.BufferGeometry();

@@ -36,6 +36,7 @@ import { raceStore } from '../state/raceStore';
 import { carViews } from '../engine/raceCars';
 import type { RosterEntry } from '../engine/raceCars';
 import { ViewInterpolator } from '../engine/ViewInterpolator';
+import { HeadingEase } from '../scene3d/headingEase';
 import { engineSoundLoader, type EngineSoundLoader } from '../audio/engineSoundLoader';
 import type { EngineHost } from '../audio/EngineSound';
 
@@ -344,6 +345,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
 
     // [N3] La pose sale de las vistas rápidas que manda el motor: se interpola entre ellas al ritmo de la pantalla.
     const interpolator = new ViewInterpolator();
+    // [RV1] El morro gira según avanza el coche; el rumbo del motor cambia de golpe al elegir otra línea.
+    const headings = new HeadingEase();
     let seenFastAt = -1;
     /** Fotograma montado con lo último del almacén. */
     const scene = (now: number): PaintScene => {
@@ -358,7 +361,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
       const poses = new Map(painted.cars.map(car => [car.id, car]));
       const cars = base.map(car => {
         const pose = poses.get(car.id);
-        return pose ? Object.assign(car, { worldX: pose.worldX, worldY: pose.worldY, worldAngle: pose.worldAngle, progress: pose.progress, trackT: pose.trackT }) : car;
+        return pose ? Object.assign(car, { worldX: pose.worldX, worldY: pose.worldY, worldAngle: headings.angle({ ...pose, isInPitLane: pose.inPit }, track), progress: pose.progress, trackT: pose.trackT }) : car;
       });
       const slow = state.slow;
       const sc = painted.safetyCar;

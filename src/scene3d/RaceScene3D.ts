@@ -43,7 +43,7 @@ import { CloudLayer, cloudShaded } from './cloudLayer';
 import { CLOUD_QUALITY, cloudOffset, dryCloudCover, rainCloudFactor, sunDimming, windVector } from './clouds';
 import type { CloudLevel } from '../settings/clouds';
 import { SphereScreen, type SphereScene } from './sphereScreen';
-import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, standsOf, trailPoints, wetFilm, type Stand } from './ambience';
+import { SPARKS as SPARK_TRAIL, SPRAY, crowdSeats, skyLook, sparking, stadiumSeats, standsOf, trailPoints, wetFilm, type Stand } from './ambience';
 import { createCrowd, createSky, createTrail, createWetFilm, finishTrail, setPointLook, updateSky, writeTrail } from './ambienceMeshes';
 import { sprayLevel } from '../renderer/WeatherRenderer';
 import { TEAMS } from '../data/teams';
@@ -57,6 +57,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { groundLook } from './groundLook';
 import { carHeightAt, itemBaseHeight, reliefFor, terrainSize, WALL_SLOPE, type Relief } from './relief';
 import { pitTunnelFor, type PitTunnel } from './pitTunnel';
 import { roadTunnelFor, type RoadTunnel } from './roadTunnel';
@@ -83,8 +84,6 @@ const LAMP_LIGHT: Record<LampStyle | 'escenario', { color: string; intensity: nu
   torre: { color: LAMP_COLOR.torre, intensity: 950, distance: 120, angle: 0.65, penumbra: 0.35 },
   escenario: { color: '#fff6e0', intensity: 450, distance: 140, angle: 1.2, penumbra: 0.5 },
 };
-/** [PF2] Capa que solo ve la cámara de la sombra (el coche ligero que da la sombra del completo). */
-const SHADOW_ONLY_LAYER = 1;
 /** [UX16] Puntos a la vez como mucho (uno por coche). */
 const MAX_DOTS = 40;
 const RING_CODE = { ninguno: 0, blanco: 1, seguido: 2 } as const;
@@ -316,8 +315,6 @@ export class RaceScene3D {
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.bias = -0.0004;
     this.sunLight.shadow.normalBias = 0.4;
-    // [PF2] La cámara de la sombra ve también la capa 1: ahí va el coche ligero cuando solo da sombra.
-    this.sunLight.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     this.scene.add(this.sunLight, this.sunLight.target, this.hemi, this.world);
     // [LU1] Sin preventDefault el navegador no devuelve nunca el contexto. Al volver, three.js vuelve a subir geometrías y
     // texturas; aquí se rehacen las sombras, los materiales y el posproceso. La carrera no depende del lienzo: sigue igual.
@@ -578,7 +575,8 @@ export class RaceScene3D {
     updateSky(this.sky, skyNow, new THREE.Vector3(v.x, v.z, v.y), this.camera, frame.raceTimeSec ?? 0);
     // [NB1] Nubes volumétricas en la cúpula; la que tapa el sol solo baja su luz en la escena (el motor no cambia).
     const sunThrough = this.updateClouds(frame, night, new THREE.Vector3(v.x, v.z, v.y), w, h);
-    const target = W(view.target.x, view.target.y, 0);
+    // [RV1] A la altura del suelo que se mira: con el centro a cota cero, lo alto de Spa se salía de la zona de sombras.
+    const target = W(view.target.x, view.target.y, reliefFor(this.circuitId)?.groundHeight(view.target.x, view.target.y) ?? 0);
     const r = frame.shadowRadius;
     this.sunLight.target.position.copy(target);
     this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(r * 2 + 200));
@@ -1009,7 +1007,7 @@ export class RaceScene3D {
       const level = forceLod && planned === 'completo' ? 'ligero' : planned;
       // De cerca, el modelo completo; a media distancia, el ligero; de lejos, nada (va su punto). La caja, solo mientras
       // cargan los modelos. [UX16] Los modelos solo se esconden: al acercarse vuelven sin cargarse otra vez.
-      // [PF2] La sombra sale del ligero: con el completo a la vista, el ligero pasa a la capa que solo ve la sombra.
+      // [PF2] La sombra sale del ligero: con el completo a la vista, el ligero solo da sombra y no se ve.
       const shadowFromLod = shadowSource(level) === 'ligero' && slot.lod !== null;
       if (slot.full) {
         slot.full.visible = level === 'completo' || !slot.lod;
@@ -1018,7 +1016,7 @@ export class RaceScene3D {
       if (slot.lod) {
         const showLod = level === 'ligero' || !slot.full;
         slot.lod.visible = level === 'ligero' || !slot.full || (level === 'completo' && shadowFromLod);
-        setLayer(slot.lod, showLod ? 0 : SHADOW_ONLY_LAYER);
+        setShadowOnly(slot.lod, !showLod);
       }
       slot.proxy.visible = !slot.full && !slot.lod;
       holder.visible = level !== 'punto';
@@ -1036,11 +1034,14 @@ export class RaceScene3D {
     this.wetFilmMesh = createWetFilm(track.points, track.trackWidthMeters || 12, i => this.carHeight({ trackT: i / n }));
     this.sprayFx = createTrail('estela', 26 * SPRAY.count, 1.5, 70);
     this.sparkFx = createTrail('chispas', 26 * SPARK_TRAIL.count, 0.24, 9);
-    const stands = standsOf(items, kit?.pieces ?? [], piece => CIRCUIT_KIT.find(p => p.id === piece)?.dims);
+    const stands = standsOf(items, kit?.pieces ?? [], piece => CIRCUIT_KIT.find(p => p.id === piece)?.dims, track);
+    // [RV1] Una grada va entera a una altura (las del kit ya traen la suya); su gente, con ella y no con el suelo de cada punto.
+    if (relief) for (const stand of stands) stand.z ??= itemBaseHeight(circuitId, { kind: 'grandstand', x: stand.x, y: stand.y }, []);
     this.standList = stands;
-    const seats = stands.flatMap(stand => crowdSeats(stand, track.points, CROWD_COLORS.length, level === 'bajo' ? 0.5 : 1));
-    this.crowd = createCrowd(seats, CROWD_COLORS, (x, y) => (relief ? relief.groundHeight(x, y) : 0));
-    this.crowdSeatList = seats.map(s => ({ x: s.x, y: s.y, z: (relief ? relief.groundHeight(s.x, s.y) : 0) + s.up, color: CROWD_COLORS[s.color % CROWD_COLORS.length] }));
+    const density = level === 'bajo' ? 0.5 : 1;
+    const seats = [...stands.flatMap(stand => crowdSeats(stand, track.points, CROWD_COLORS.length, density)), ...stadiumSeats(kit?.stadium ?? null, CROWD_COLORS.length, density)];
+    this.crowd = createCrowd(seats, CROWD_COLORS);
+    this.crowdSeatList = seats.map(s => ({ x: s.x, y: s.y, z: s.up, color: CROWD_COLORS[s.color % CROWD_COLORS.length] }));
     this.world.add(this.wetFilmMesh, this.sprayFx, this.sparkFx);
     if (this.crowd) this.world.add(this.crowd);
   }
@@ -1193,25 +1194,37 @@ function setCastShadow(root: THREE.Object3D, cast: boolean): void {
   root.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = cast; });
 }
 
-/** [PF2] Pone todas las piezas de un modelo en una sola capa (0: la de la cámara; 1: solo la sombra). */
-const layerState = new WeakMap<THREE.Object3D, number>();
-function setLayer(root: THREE.Object3D, layer: number): void {
-  if (layerState.get(root) === layer) return;
-  layerState.set(root, layer);
-  root.traverse(o => o.layers.set(layer));
+/**
+ * [RV1] Un modelo que solo da sombra: no pinta ni color ni profundidad, así que no se ve, pero entra en el mapa de sombras.
+ * Antes iba en una capa que solo veía la cámara de la sombra; three.js mira la capa con la cámara de la escena, y el coche
+ * de cerca se quedaba sin sombra. Cada coche tiene sus materiales, y vuelven a pintar como antes al verse otra vez.
+ */
+const shadowOnlyState = new WeakMap<THREE.Object3D, boolean>();
+function setShadowOnly(root: THREE.Object3D, only: boolean): void {
+  if ((shadowOnlyState.get(root) ?? false) === only) return;
+  shadowOnlyState.set(root, only);
+  root.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of [mesh.material].flat()) {
+      const own = (m.userData.write ??= { color: m.colorWrite, depth: m.depthWrite }) as { color: boolean; depth: boolean };
+      m.colorWrite = !only && own.color;
+      m.depthWrite = !only && own.depth;
+    }
+  });
 }
 
 export function buildGround(track: TrackDefinition, circuitId: string, infield: { x: number; y: number }[][], water: { x: number; y: number }[][], street: boolean, kit: KitPlacement | null = null, escapes: { points: { x: number; y: number }[] }[] = []): THREE.Object3D {
   const b = track.bounds, pad = 3000;
   const flat = new FlatBuilder();
   const layers = getTrackLayers(track, circuitId);
-  const outside = street ? '#3b3f46' : '#3f6a34';
+  const { outside, infield: inside } = groundLook(circuitId, street);
   // [CK5] Con relieve, el terreno es una malla con alturas (y su color de dentro y fuera); lo demás se pega encima.
   const relief = reliefFor(circuitId);
   if (relief) flat.ground = relief.groundHeight;
   else {
     flat.fill([{ x: b.minX - pad, y: b.minY - pad }, { x: b.maxX + pad, y: b.minY - pad }, { x: b.maxX + pad, y: b.maxY + pad }, { x: b.minX - pad, y: b.maxY + pad }], col(outside));
-    for (const poly of infield) flat.fill(poly, col(street ? '#464a51' : '#4a7a3c'));
+    for (const poly of infield) flat.fill(poly, col(inside));
   }
   // [CR2] El carril de superficie y sus líneas no se pintan sobre la zanja del túnel ni en su tramo tapado.
   const tunnel = pitTunnelFor(circuitId), pitGeo = getPitLaneGeometry(track);
@@ -1233,9 +1246,9 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
       else paintRunoffs(flat, track, circuitId, runoffZones3d(track, circuitId));
     }
     if (bands >= 0 && i >= bands && i < bands + runoffFills) return;
-    if (s.kind === 'stroke' && s.color === '#5a4f3a' && s.width >= layers.trackWidthM + 10) return;
-    // [CR4] En Mónaco la banda oscura ancha del plano 2D (49 m) se pegaba a las laderas y las dejaba negras: fuera.
-    if (circuitId === 'monaco' && relief && s.kind === 'stroke' && s.width >= layers.trackWidthM + 10) return;
+    // [RV1] Las bandas anchas del plano 2D (la de grava de toda la vuelta y la oscura, de unos 50 m) no van en la vista 3D: el
+    // suelo llega igual hasta la pista. La oscura dejaba una franja casi negra en 13 circuitos; en Mónaco ya se quitaba (CR4).
+    if (s.kind === 'stroke' && s.width >= layers.trackWidthM + 10) return;
     if (s.kind === 'fill') { if (!s.mapOnly) flat.fill(s.points, col(s.color, s.alpha ?? 1)); }
     else if (tunnel && tunnelShapes.has(s.points)) for (const run of uncoveredRuns(s.points, tunnel)) flat.ribbon(run, Math.max(s.width, s.hairline ? 0.2 : 0), col(s.color, s.alpha ?? 1));
     else flat.ribbon(s.points, Math.max(s.width, s.hairline ? 0.2 : 0), col(s.color, s.alpha ?? 1), s.closed);
@@ -1247,8 +1260,7 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
     const deck = deckSpan(track, o.upperT);
     const outer = layers.trackWidthM / 2 + SIDE_M + 0.6;
     const edge = (d: number) => deck.map(p => ({ x: p.x + Math.cos(p.angle + Math.PI / 2) * d, y: p.y + Math.sin(p.angle + Math.PI / 2) * d }));
-    const terrain = shapes[0]?.color ?? outside;
-    flat.fill([...edge(-outer), ...edge(outer).reverse()], col(terrain));
+    flat.fill([...edge(-outer), ...edge(outer).reverse()], col(outside));
     const lower = deckSpan(track, o.lowerT, DECK_HALF_M + 15);
     flat.ribbon(lower, layers.trackWidthM, col(ASPHALT_DRY));
     for (const sd of [-1, 1]) {
@@ -1259,9 +1271,9 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
   if (relief) {
     // El terreno escribe profundidad (tapa lo que queda detrás de una loma); la pista y las pinturas, encima, sin escribirla.
     const group = new THREE.Group();
-    // [CR4] Mónaco: piedra clara de ciudad en vez de la ladera oscura (revisión del usuario, 04/11/2026).
+    // [CR4] Mónaco: piedra clara de ciudad en vez de la ladera oscura (revisión del usuario, 04/11/2026); su suelo, en groundLook.ts.
     const monaco = circuitId === 'monaco';
-    const terrain = buildTerrain(track, relief, infield, monaco ? '#8a8378' : street ? '#3b3f46' : '#3f6a34', monaco ? '#7d776d' : street ? '#464a51' : '#4a7a3c', monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', monaco ? '#3a362f' : undefined);
+    const terrain = buildTerrain(track, relief, infield, outside, inside, monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', monaco ? '#3a362f' : undefined);
     terrain.renderOrder = -11;
     const decals = flat.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     decals.renderOrder = -10;
