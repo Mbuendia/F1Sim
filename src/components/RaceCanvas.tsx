@@ -242,7 +242,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         scene3dLoadedRef.current = true;
         const scene = created;
         import('../scene3d/wallLayer').then(m => {
-          if (!cancelled) wallRef.current = m.mountWall({ scene, track, circuitId, roster: () => rosterRef.current, base: import.meta.env.BASE_URL, teamId: playerTeamId, still: reducedMotion, shadows: level === 'alto', link: () => partyRef.current, onShow: setPartyShow });
+          if (!cancelled) wallRef.current = m.mountWall({ scene, track, circuitId, roster: () => rosterRef.current, base: import.meta.env.BASE_URL, teamId: playerTeamId, still: reducedMotion, shadows: level === 'alto', audio, link: () => partyRef.current, onShow: setPartyShow });
         }).catch(error => console.warn('Sin el muro de la meta', error));
       })
       .catch(error => { console.error('Vista 3D no disponible', error); scene3dRef.current = null; setView3d(false); })
@@ -440,6 +440,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           run.project = p => scene3d.project(p.x, p.y, p.z, w, h);
           run.anchors = preLayer.anchors(run.t);
         }
+        // [AV6] La meta es de quien la cruza primero: ahí empiezan los fuegos, su nombre en la esfera y la ovación.
+        const finished = Boolean(raceStore.getState().slow?.finished) || frame.cars.some(car => car.status === 'finished');
         // [AV5] Los coches que ya han acabado siguen de largo y, si tu equipo lo celebra, la cámara se va al muro.
         const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h });
         if (wall) frame.cars = wall.cars;
@@ -447,8 +449,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         // [PF12] En pausa la cámara tampoco se mueve (la de persecución seguía acercándose y el coche parecía ir hacia atrás).
         const usual = preView ? { view: preView, shadowRadius: 45 } : director.view(frame.cars, followRef.current, frame.raceTimeSec, dtRaw, w / h, car => scene3d.carHeight(car), Boolean(raceStore.getState().slow?.paused));
         const shot = cut ? { view: cut, shadowRadius: 40 } : usual;
-        if (wallRef.current) wallRef.current.eye = shot.view.position;
-        const finished = Boolean(raceStore.getState().slow?.finished);
+        if (wallRef.current) wallRef.current.eye = shot.view;
         if (finished && finishedAt === null) finishedAt = performance.now();
         if (!finished) finishedAt = null;
         const fireworksSec = finishedAt === null ? null : (performance.now() - finishedAt) / 1000;
@@ -472,10 +473,10 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         engineSoundRef.current?.frame({ cars: frame.cars, view: shot.view, mode: preView ? 'tv' : director.mode, followId: followRef.current, raceTimeSec: frame.raceTimeSec,
           raceSpeed: slowView?.speed ?? 1, paused: Boolean(slowView?.paused), lowQuality: q?.profile === QUALITY_PROFILES.bajo,
           // [AV2] El ambiente: gradas, lluvia por tramo, agua, semáforo, meta y las paradas de tus coches.
-          scene: { stands: scene3d.stands(), rain: frame.rain, depthAt: frame.depthAt, points: track.points, lights: slowView?.light ?? '', finished: Boolean(slowView?.finished), team: playerTeamId, base: import.meta.env.BASE_URL },
+          scene: { stands: scene3d.stands(), rain: frame.rain, depthAt: frame.depthAt, points: track.points, lights: slowView?.light ?? '', finished, team: playerTeamId, base: import.meta.env.BASE_URL },
           // [AV5] La celebración se oye desde su cámara, también si ibas a bordo.
           ...(cut ? { mode: 'tv' as const } : null) });
-        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
+        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, tvShot: Boolean(cut), fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
           // [VS2] Nubosidad para el cielo y agua para el asfalto mojado y la estela de los coches.
           cloudCover: frame.cloudCover, wet: frame.layers ? { rainMmH: frame.layers.rain, waterMm: frame.layers.water, depthAt: frame.depthAt } : null,
           // [NB1] El viento del clima mueve las nubes; la semilla da el cielo de esta carrera.

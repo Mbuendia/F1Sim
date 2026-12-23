@@ -12,7 +12,11 @@ export const FINISH_LINE_M = 1.5;
 export const ASPHALT_DRY = '#272b35';
 export const ASPHALT_WET = '#161922';
 
-export interface FillShape { kind: 'fill'; points: Point2D[]; color: string; alpha?: number }
+export interface FillShape {
+  kind: 'fill'; points: Point2D[]; color: string; alpha?: number;
+  /** Señal del mapa 2D (el punto rojo de la meta): no está pintada en el suelo, así que la vista 3D no la lleva. */
+  mapOnly?: boolean;
+}
 export interface StrokeShape {
   kind: 'stroke'; points: Point2D[]; closed?: boolean; width: number; color: string; alpha?: number;
   /** Línea fina: nunca se pinta con menos de un píxel, por lejos que esté la cámara. */
@@ -99,7 +103,7 @@ export function buildTrackLayers(track: TrackDefinition, circuitId: string): Tra
         points: [{ x: a.x - tx, y: a.y - ty }, { x: b.x - tx, y: b.y - ty }, { x: b.x + tx, y: b.y + ty }, { x: a.x + tx, y: a.y + ty }] });
     }
     const beacon = at(0);
-    shapes.push({ kind: 'fill', color: '#e10600', points: Array.from({ length: 12 }, (_, k) => ({ x: beacon.x + Math.cos(k * Math.PI / 6) * 1.5, y: beacon.y + Math.sin(k * Math.PI / 6) * 1.5 })) });
+    shapes.push({ kind: 'fill', mapOnly: true, color: '#e10600', points: Array.from({ length: 12 }, (_, k) => ({ x: beacon.x + Math.cos(k * Math.PI / 6) * 1.5, y: beacon.y + Math.sin(k * Math.PI / 6) * 1.5 })) });
   }
 
   // Cajones de parrilla.

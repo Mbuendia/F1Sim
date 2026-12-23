@@ -37,7 +37,7 @@ export default async function run({ server, assert, test }) {
     assert(followed.sizePx > mine.sizePx && followed.ring === 'seguido', 'UX16: el seguido se distingue');
     const plan = d.planCars([car(1, 3000), car(2, 3000, { teamId: 'ferrari', color: '#dc0000' })], { fovDeg: 55, viewportHeightPx: 800, playerTeamId: 'mclaren', followedCarId: null }, new Map());
     assert(plan.every(p => p.level === 'punto') && plan[0].dot.color === '#ff8000' && plan[1].dot.color === '#dc0000' && plan[0].dot.ring === 'blanco', 'UX16: cada punto con el color de su equipo');
-    assert((scene.match(/new THREE\.Points\(/g) ?? []).length === 2 && /this\.dots\b/.test(scene) && /gl_PointSize/.test(scene), 'UX16: un solo objeto de puntos para todos los coches (el otro es el de los fuegos artificiales), de tamaño fijo en píxeles');
+    assert((scene.match(/new THREE\.Points\(/g) ?? []).length === 1 && /this\.dots\b/.test(scene) && /gl_PointSize/.test(scene), 'UX16: un solo objeto de puntos para todos los coches, de tamaño fijo en píxeles');
   });
 
   await test('UX16: de lejos, ningún modelo', () => {
@@ -56,7 +56,7 @@ export default async function run({ server, assert, test }) {
     const near = d.planCars([car(1, 25)], { fovDeg: 55, viewportHeightPx: 800 }, prev);
     assert(near[0].level === 'completo' && near[0].dot === null, 'UX16: de cerca, el coche completo');
     // Al pasar a punto los modelos solo se esconden: no se liberan ni se vuelven a cargar.
-    const placeCars = scene.slice(scene.indexOf('private placeCars'), scene.indexOf('private placeFireworks'));
+    const placeCars = scene.slice(scene.indexOf('private placeCars'), scene.indexOf('private placeSafetyCar'));
     assert(!/disposeModel|release\?\.\(\)|\.remove\(/.test(placeCars) && /if \(!slot\.full && this\.carModel\)/.test(placeCars), 'UX16: los modelos se crean una vez y solo se esconden');
   });
 

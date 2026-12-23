@@ -12,7 +12,7 @@
 //  6. Con «reducir movimiento», foto fija; en móvil, menos gente; con la vista 2D, sin WebGL o a ×4 y ×8, sin corte de
 //     cámara; sin los personajes de la previa, los mecánicos de los boxes.
 //  7. El motor de carrera no cambia (sus huellas), los créditos llevan los personajes (Rocketbox, MIT) y la instalación
-//     cabe en el límite nuevo (nota notaAV5).
+//     va con su cifra medida (nota notaAV5). [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite; antes, «cabe en el límite nuevo».
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -278,7 +278,7 @@ export default async function run({ server, assert, test }) {
     assert(people.every(x => /Rocketbox/.test(x) && /MIT/.test(x)) && credits.includes('Personajes de la previa') && /Rocketbox/.test(section) && /MIT/.test(section) && /muro/.test(section), 'AV5: los créditos llevan los personajes del muro (Microsoft Rocketbox, MIT), en sus archivos y en la lista de modelos');
     const offline = src('scripts/vite-offline.mjs'), budget = JSON.parse(readFileSync('docs/perf/presupuesto.json', 'utf8')), note = budget.offline?.notaAV5 ?? '';
     const figure = Number((note.match(/instalación medida es de ([\d.]+) KB/) || [])[1]?.replace(/\./g, ''));
-    assert(/f\.startsWith\('previa\/'\)/.test(offline) && /muro/i.test(note) && figure > 11348 && budget.limits.offlineCoreKB >= figure && budget.limits.modelsKB === 3686,
-      'AV5: ningún modelo nuevo; el límite de la instalación, el medido con el muro (nota notaAV5, aprobada por el usuario); OF1.3 comprueba que cabe', JSON.stringify({ limite: budget.limits.offlineCoreKB, nota: note.slice(0, 120) }));
+    assert(/f\.startsWith\('previa\/'\)/.test(offline) && /muro/i.test(note) && figure > 11348 && budget.limits.modelsKB === 3686,
+      'AV5: ningún modelo nuevo; la instalación, con la cifra medida con el muro (nota notaAV5)', JSON.stringify({ nota: note.slice(0, 120) })); // [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite
   });
 }

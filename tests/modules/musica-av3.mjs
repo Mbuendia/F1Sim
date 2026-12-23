@@ -13,7 +13,7 @@
 //  5. Carga aparte: el reproductor va en su propio trozo de código (import dinámico) y el paquete principal sigue con su
 //     límite de 85 KB.
 //  6. Lo demás no cambia: el motor de carrera, sus vistas y los sonidos de hoy (sounds.ts, AudioEngine.ts y su test).
-//  7. Instalación: la música va en la instalación y el límite sube con la cifra medida, aprobada por el usuario.
+//  7. Instalación: la música va en la instalación, con su cifra medida. [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite; antes, «el límite sube con la cifra medida».
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -247,8 +247,8 @@ export default async function run({ server, assert, test }) {
     const budget = JSON.parse(readFileSync('docs/perf/presupuesto.json', 'utf8'));
     const note = budget.offline?.notaAV3 ?? ''; // como las demás notas de límite, en «offline»
     const figure = Number((note.match(/instalación medida es de ([\d.]+) KB/) || [])[1]?.replace(/\./g, ''));
-    // [AV4, autorizado por el usuario el 19/12/2026 («Sí, súbelos»)] AV4 (el podio 3D) sube el límite de 11.310 a 11.348 KB (notaAV4): desde entonces, el límite es al menos la cifra de la música.
-    assert(/música/i.test(note) && figure > 9843 && budget.limits.offlineCoreKB >= figure,
-      'AV3: el límite de la instalación sube a la cifra medida con la música (nota notaAV3, aprobada por el usuario); OF1.3 comprueba que cabe', JSON.stringify({ limite: budget.limits.offlineCoreKB, nota: note.slice(0, 120) }));
+    // [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite.
+    assert(/música/i.test(note) && figure > 9843,
+      'AV3: la instalación, con la cifra medida con la música (nota notaAV3)', JSON.stringify({ nota: note.slice(0, 120) }));
   });
 }
