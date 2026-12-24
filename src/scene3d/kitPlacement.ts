@@ -23,7 +23,7 @@ import { portalItems } from './osmCrossings';
 
 export type Braking = 'fuerte' | 'media' | 'rapida';
 /** [LU6] En las farolas de noche (poste_luz): `lamp`, su estilo, y `reach`, los metros del poste al eje de la pista. */
-export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number; lamp?: LampStyle; reach?: number; along?: number }
+export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number; /** [RV2] Altura en sus dos puntas de lo que va pintado en el suelo: sigue la cuesta. */ ends?: [number, number]; lamp?: LampStyle; reach?: number; along?: number }
 /** `limited`: [CR11] no cabe entera, la recorta el sitio que hay (otro tramo, el pit lane, un monumento o un edificio). */
 export interface KitRunoff { corner: number; t: number; side: 1 | -1; braking: Braking | 'estadio'; asphalt: number; gravel: number; limited?: true }
 /** Franja de suelo (escapatoria o asfalto pintado del estadio) como polígono, para el suelo de la escena. */
@@ -671,6 +671,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
         const foot = kitFootprint(inst);
         if (foot.some(q => nearPit(q) || wet(q) || inMonument(q, 0) || full.nearest(q).d < half + KIT_RULES.trackClearanceM)) continue;
         if (relief) inst.z = round(Math.min(...foot.map(q => relief.groundHeight(q.x, q.y))));
+        if (relief && piece === 'marcas_suelo') { const at = (d: number) => round(relief.groundHeight(inst.x + d * Math.cos(inst.heading), inst.y + d * Math.sin(inst.heading)) + 0.15); inst.ends = [at(-tile / 2), at(tile / 2)]; }
         clean.push(inst);
       }
       carry -= L;

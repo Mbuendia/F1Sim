@@ -10,7 +10,7 @@ import type { RaceSimulation } from '../simulation/RaceSimulation';
 import type { TeamOrderMode } from '../simulation/RaceSimulation';
 import type { TireCompound } from '../types/f1';
 import { createSnapshot, restoreSnapshot } from '../simulation/Snapshot';
-import { fastView, slowView, teamView } from './RaceView';
+import { fastView, serviceStop, slowView, teamView } from './RaceView';
 import { projectedFinish } from './finishOrder';
 import { WEATHER_TESTS } from '../data/weatherScenarios';
 import type { FastView, SlowView, TeamView } from './RaceView';
@@ -47,6 +47,9 @@ export type EngineRequest =
 /** [N6] Por qué se rechaza una orden por permisos (y no por el estado de la carrera). */
 export type PermissionCode = 'equipo-ajeno' | 'solo-anfitrion' | 'espectador' | 'fuera-de-sala';
 
+/** [RV2] Coches que están en boxes por una sanción: pasan sin parar o paran sin que nadie los toque. */
+export interface PenaltyPasses { penalties?: [number, 'drive-through' | 'stop-go'][] }
+
 export type EngineMessage =
   | { type: 'ack'; seq: number; ok: boolean; reason?: string; code?: PermissionCode; compliance?: Compliance }
   | { type: 'saved'; seq: number; snapshot: unknown }
@@ -54,7 +57,7 @@ export type EngineMessage =
   | { type: 'error'; seq: number | null; reason: string }
   | { type: 'fast'; view: FastView }
   /** [AV5] `arrival`: la clasificación prevista (carId y puesto), desde la última vuelta. */
-  | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][] } }
+  | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][] } & PenaltyPasses }
   | { type: 'team'; teamId: string; view: TeamView };
 
 export interface EngineHostOptions {
@@ -251,13 +254,13 @@ export class EngineHost {
       if (pending) this.sim.teamOrderNotices = [];
       if (this.isShared) {
         // [N6] Cada aviso y la tirada van solo en la vista de su equipo; los de la IA no van a nadie.
-        out.push({ type: 'slow', view: { ...slowView(this.sim, [], { privateTeams: true }), ...this.pauseInfo(), ...this.arrival() } });
+        out.push({ type: 'slow', view: { ...slowView(this.sim, [], { privateTeams: true }), ...this.pauseInfo(), ...this.arrival(), ...this.penaltyPasses() } });
         for (const teamId of this.teams) {
           const notices = raw.filter(notice => notice.teamId === teamId).map(notice => notice.text);
           out.push({ type: 'team', teamId, view: teamView(this.sim, teamId, { notices }) });
         }
       } else {
-        out.push({ type: 'slow', view: { ...slowView(this.sim, raw.map(notice => notice.text)), ...this.arrival() } });
+        out.push({ type: 'slow', view: { ...slowView(this.sim, raw.map(notice => notice.text)), ...this.arrival(), ...this.penaltyPasses() } });
         for (const teamId of this.teams) out.push({ type: 'team', teamId, view: this.teamView(teamId) });
       }
       this.dirtyTeams.clear();
@@ -285,12 +288,20 @@ export class EngineHost {
     return arrival ? { arrival } : {};
   }
 
+  /** [RV2] Quién cumple una sanción en boxes: la escena no lo lleva a su cajón ni saca a sus mecánicos. */
+  private penaltyPasses(): PenaltyPasses {
+    const penalties = this.sim.cars.flatMap(({ id, pitStop: { isPitting, passMode } }): NonNullable<PenaltyPasses['penalties']> => (isPitting && passMode && passMode !== 'service' ? [[id, passMode]] : []));
+    return penalties.length ? { penalties } : {};
+  }
+
   /** Lo que, al cambiar, merece una vista lenta inmediata: bandera, semáforo, Safety Car, pausa y final. */
   private slowKey(): string {
     const s = this.sim;
     // [MJ2, 19/11/2026] Con una pausa de invitado, cada segundo de la cuenta atrás manda una vista nueva.
     const countdown = this.guestPause ? Math.ceil(GUEST_PAUSE_SEC - this.guestPause.elapsed) : '';
-    return [s.raceFlagState, s.lightState, s.safetyCar.mode, s.isPaused, s.isFinished, s.latestDnf?.id ?? '', s.activeLuckEvent?.id ?? '', s.speedMultiplier, countdown].join('|');
+    return [s.raceFlagState, s.lightState, s.safetyCar.mode, s.isPaused, s.isFinished, s.latestDnf?.id ?? '', s.activeLuckEvent?.id ?? '', s.speedMultiplier, countdown,
+      // [RV2] Las paradas empiezan y acaban a su hora: con la vista de cada segundo, la mitad se veía empezada (en una sala, por el gasto, como siempre).
+      this.isShared ? '' : s.cars.filter(car => serviceStop(s, car)).map(car => car.id).join(',')].join('|');
   }
 
   /** [MJ2, 19/11/2026] Lo que todos ven de las pausas: quién ha pausado, cuánto le queda y cuántas le quedan a cada jugador. */

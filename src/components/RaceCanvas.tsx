@@ -36,6 +36,8 @@ import { raceStore } from '../state/raceStore';
 import { carViews } from '../engine/raceCars';
 import type { RosterEntry } from '../engine/raceCars';
 import { ViewInterpolator } from '../engine/ViewInterpolator';
+import { BoxPull } from '../scene3d/boxPull';
+import { CarSpread } from '../scene3d/carSpread';
 import { HeadingEase } from '../scene3d/headingEase';
 import { engineSoundLoader, type EngineSoundLoader } from '../audio/engineSoundLoader';
 import type { EngineHost } from '../audio/EngineSound';
@@ -347,6 +349,10 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     const interpolator = new ViewInterpolator();
     // [RV1] El morro gira según avanza el coche; el rumbo del motor cambia de golpe al elegir otra línea.
     const headings = new HeadingEase();
+    // [RV2] Los que el motor lleva uno dentro de otro, cada uno en su sitio.
+    const spread = new CarSpread();
+    // [RV2] El que para, dentro de su cajón y no en mitad del carril.
+    const boxes = new BoxPull();
     let seenFastAt = -1;
     /** Fotograma montado con lo último del almacén. */
     const scene = (now: number): PaintScene => {
@@ -363,6 +369,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         const pose = poses.get(car.id);
         return pose ? Object.assign(car, { worldX: pose.worldX, worldY: pose.worldY, worldAngle: headings.angle({ ...pose, isInPitLane: pose.inPit }, track), progress: pose.progress, trackT: pose.trackT }) : car;
       });
+      boxes.place(cars, track, painted.raceTimeSec, spread);
+      spread.place(cars, track, painted.raceTimeSec);
       const slow = state.slow;
       const sc = painted.safetyCar;
       const safetyCar = {

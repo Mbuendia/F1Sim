@@ -8,8 +8,6 @@ import { syncCompound } from './compoundMount';
 import { pitStopPose, pitStopTimeline, type PitPose, type PitTimeline } from './pitStopAnimation';
 import { CREW_MODEL, CREW_RETURN_SEC, PIT_CREW_ROLES, crewPhase, crewPose, dressCrew, type CrewPhase, type CrewRole } from './pitCrew3d';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { PitStopModel } from '../simulation/PitStopModel';
-import { RejoinModel } from '../simulation/RejoinModel';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { TrackDefinition } from '../data/barcelonaTrack';
 import type { CarState, SafetyCarState } from '../types/f1';
@@ -58,7 +56,10 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { groundLook } from './groundLook';
-import { carHeightAt, itemBaseHeight, reliefFor, terrainSize, WALL_SLOPE, type Relief } from './relief';
+import { boxSpot, garageSide } from './boxPull';
+import { solidNormals } from './normals';
+import { buildTerrain } from './terrainMesh';
+import { carHeightAt, itemBaseHeight, reliefFor, WALL_SLOPE } from './relief';
 import { pitTunnelFor, type PitTunnel } from './pitTunnel';
 import { roadTunnelFor, type RoadTunnel } from './roadTunnel';
 import { prepareLook } from './qualityChange';
@@ -231,8 +232,10 @@ export function applyNosePose(root: THREE.Object3D, stop: { start: number; durat
 }
 
 /** [CA7] El equipo de mecánicos de un coche: su grupo en el box y cada mecánico con sus animaciones. */
-interface CrewMember { role: CrewRole; root: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; clip: string; wheel: THREE.Group; band: THREE.MeshLambertMaterial }
-interface CrewTeam { phase: CrewPhase; since: number; group: THREE.Group; members: CrewMember[]; garageSide: number; timeline: PitTimeline | null; from: string; to: string }
+interface CrewMember { role: CrewRole; root: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; clip: string; wheel: THREE.Group; band: THREE.MeshLambertMaterial; /** [RV2] Dónde estaba al pasar de un coche a su compañero. */ again?: { x: number; z: number } }
+interface CrewTeam { teamId: string; phase: CrewPhase; since: number; group: THREE.Group; members: CrewMember[]; garageSide: number; timeline: PitTimeline | null; from: string; to: string; /** [RV2] Desde cuándo tienen el paso libre (null, un coche lo tapa). */ gone: number | null }
+/** [RV2] Un coche deja libre el paso a sus mecánicos cuando está a más de estos metros del cajón. */
+const CREW_CLEAR_M = 6;
 
 interface CarSlot { full: THREE.Object3D | null; lod: THREE.Object3D | null; proxy: THREE.Mesh; release: (() => void) | null; key: string; upgraded?: boolean }
 
@@ -456,7 +459,7 @@ export class RaceScene3D {
     const lamps = kit ? kit.pieces.filter(p => p.piece === 'poste_luz') : [];
     this.lampStyle = lamps.length ? NIGHT_LAMP_STYLE[circuitId] ?? 'urbana' : null;
     this.floodlights = kit ? lampLights(lamps) : scenery.items.filter(it => it.kind === 'floodlight').map(it => ({ x: it.x, y: it.y, z: it.height - 2, aim: { x: it.x, y: it.y, z: 0 } }));
-    this.world.add(lampLit(buildGround(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? [])));
+    this.world.add(lampLit(buildGround(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? [], drawnScenery(kit, scenery))));
     this.world.add(lampLit(buildWalls(track, circuitId, scenery.barriers)));
     this.addAmbience(track, circuitId, drawnScenery(kit, scenery), kit, level);
     if (scenery.pitBuilding) this.world.add(lampLit(buildPitBuildingMesh(scenery.pitBuilding, circuitId)));
@@ -807,9 +810,22 @@ export class RaceScene3D {
   /** Altura del coche (m): la del relieve (CK5) y, en Suzuka, el puente para los que van por la carretera de arriba. */
   /** [CA7] Pone, mueve y quita los mecánicos del box de un coche según su parada. */
   private updateCrew(car: CarState, stop: CarState['pitStop']['serviceStop'] | null): void {
-    const prev = this.crews.get(car.id) ?? null;
-    let phase = crewPhase(car, prev?.phase ?? null);
-    if (phase === 'saliendo' && prev?.phase === 'saliendo' && this.raceTimeSec - prev.since > CREW_RETURN_SEC) phase = null;
+    let prev = this.crews.get(car.id) ?? null, phase = crewPhase(car, prev?.phase ?? null);
+    // [RV2] Hecha la parada, nadie vuelve a salir por ese coche; y si cumple una sanción o abandona, nadie lo toca.
+    if (phase === 'llegando' && car.pitStop.served) phase = prev ? 'saliendo' : null;
+    if (phase === 'llegando' && (car.status === 'out' || (car.pitStop.passMode ?? 'service') !== 'service')) phase = null;
+    // [RV2] Doble parada: los mismos mecánicos hacen los dos coches. Mientras el segundo espera no sale nadie por él y, al irse el
+    // primero, lo esperan en sus puestos.
+    const mate = car.pitStop?.mateBehind;
+    if (prev && phase === 'saliendo' && mate !== undefined && !this.crews.has(mate)) { this.relayCrew(car.id, prev, mate); return; }
+    if (!prev && phase) {
+      if (car.pitStop.queued) return;
+      // En cada cajón hay un solo equipo. Si la pantalla se paró en pleno relevo, siguen con el primero: pasan a este en cuanto acaban.
+      const other = [...this.crews].find(([, crew]) => crew.teamId === car.team.id);
+      if (other && other[1].phase !== 'saliendo') return;
+      if (other) prev = this.relayCrew(...other, car.id);
+    }
+    if (phase === 'saliendo' && prev?.phase === 'saliendo' && prev.gone !== null && this.raceTimeSec - prev.gone > CREW_RETURN_SEC) phase = null;
     if (!phase) {
       if (prev) { this.world.remove(prev.group); prev.members.forEach(m => m.mixer.stopAllAction()); this.crews.delete(car.id); }
       return;
@@ -824,10 +840,14 @@ export class RaceScene3D {
     const team = prev ?? this.createCrew(car, phase);
     if (!team) return;
     if (team.phase !== phase) { team.phase = phase; team.since = this.raceTimeSec; }
+    // [RV2] ¿Sigue ahí el coche que tapa el paso? El suyo al acabar la parada o, si esperan al segundo, el primero.
+    const near = phase === 'saliendo' ? car.isInPitLane && Math.hypot(car.worldX - team.group.position.x, car.worldY - team.group.position.z) < CREW_CLEAR_M : Boolean(car.pitStop?.queued);
+    team.gone = near ? null : team.gone ?? this.raceTimeSec;
+    if (phase === 'llegando') { team.from = car.tires.compound; team.to = car.pitStop.targetCompound ?? car.tires.compound; }
     if (stop) { team.timeline = pitStopTimeline(stop); team.from = stop.from; team.to = stop.to; team.since = stop.start; }
     const t = this.raceTimeSec - team.since;
     for (const m of team.members) {
-      const pose = crewPose(m.role, { phase, t, timeline: team.timeline, from: team.from, to: team.to, garageSide: team.garageSide });
+      const pose = crewPose(m.role, { phase, t, timeline: team.timeline, from: team.from, to: team.to, garageSide: team.garageSide, gone: team.gone === null ? null : this.raceTimeSec - team.gone, again: m.again });
       m.root.visible = pose.visible;
       m.root.position.set(pose.x, 0, pose.z);
       m.root.rotation.y = Math.atan2(-pose.fz, pose.fx);
@@ -842,20 +862,25 @@ export class RaceScene3D {
     }
   }
 
+  /** [RV2] Los mecánicos de un coche pasan al de su compañero, cada uno desde donde esté. */
+  private relayCrew(from: number, crew: CrewTeam, to: number): CrewTeam {
+    this.crews.delete(from);
+    this.crews.set(to, crew);
+    for (const m of crew.members) m.again = { x: m.root.position.x, z: m.root.position.z };
+    return Object.assign(crew, { phase: 'llegando' as const, since: this.raceTimeSec, gone: null });
+  }
+
   /** [CA7] Crea el equipo en el box del coche: 16 mecánicos con los colores del equipo, mirando como el coche parado. */
   private createCrew(car: CarState, phase: CrewPhase): CrewTeam | null {
     const track = this.track, model = this.crewModel;
     if (!track || !model) return null;
-    const progress = track.pitEntryT + PitStopModel.getBoxProgress(car, track) * RejoinModel.pitLaneLength(track);
-    const at = calculateCarWorldPosition({ progress, isInPitLane: true, lateralOffset: 0 }, track);
+    // [RV2] En su cajón, que es donde para el coche; el garaje, al otro lado del carril.
+    const spot = boxSpot(track, car.team.id);
+    if (!spot) return null;
     const group = new THREE.Group();
-    group.position.copy(W(at.worldX, at.worldY, this.carHeight({ trackT: ((progress % 1) + 1) % 1, worldX: at.worldX, worldY: at.worldY, isInPitLane: true })));
-    group.rotation.set(0, -at.worldAngle, 0, 'YZX');
-    group.updateMatrixWorld(true);
-    // El garaje, al otro lado de la pista.
-    let near = track.points[0], best = Infinity;
-    for (const p of track.points) { const d = (p.x - at.worldX) ** 2 + (p.y - at.worldY) ** 2; if (d < best) { best = d; near = p; } }
-    const garageSide = group.worldToLocal(W(near.x, near.y, 0)).z > 0 ? -1 : 1;
+    group.position.copy(W(spot.x, spot.y, this.carHeight({ trackT: 0, worldX: spot.x, worldY: spot.y, isInPitLane: true })));
+    group.rotation.set(0, -spot.angle, 0, 'YZX');
+    const side = garageSide(spot);
     this.crewWheel ??= { tyre: new THREE.CylinderGeometry(0.34, 0.34, 0.32, 18), band: new THREE.TorusGeometry(0.3, 0.018, 6, 24), rubber: new THREE.MeshLambertMaterial({ color: '#141414' }) };
     const livery = carLivery(car.team);
     const members: CrewMember[] = PIT_CREW_ROLES.map(role => {
@@ -883,7 +908,7 @@ export class RaceScene3D {
       return { role, root, mixer, actions, clip: '', wheel, band };
     });
     this.world.add(group);
-    const team: CrewTeam = { phase, since: this.raceTimeSec, group, members, garageSide, timeline: null, from: car.tires.compound, to: car.pitStop.targetCompound ?? car.tires.compound };
+    const team: CrewTeam = { teamId: car.team.id, phase, since: this.raceTimeSec, group, members, garageSide: side, gone: null, timeline: null, from: car.tires.compound, to: car.pitStop.targetCompound ?? car.tires.compound };
     this.crews.set(car.id, team);
     return team;
   }
@@ -1142,15 +1167,30 @@ class FlatBuilder {
     if (this.ground && this.level === null) { this.drape(a, b, c, color, 0); return; }
     for (const p of [a, b, c]) { this.positions.push(p.x, this.level ?? p.y, p.z); this.colors.push(color.r, color.g, color.b); }
   }
+  /** [RV2] Alturas ya preguntadas (al centímetro): los triángulos vecinos y las capas que van encima comparten puntos. */
+  private readonly known = new Map<number, number>();
+  private at(x: number, y: number) {
+    const key = Math.round(x * 100) * 4194304 + Math.round(y * 100);
+    let z = this.known.get(key);
+    if (z === undefined) { z = this.ground!(x, y); this.known.set(key, z); }
+    return z;
+  }
+  /** [RV2] Lo que mide un lado que todavía hay que partir (0 si ya se ciñe): más de 10 m, o más de 3 si a la mitad el suelo se le
+   * separa 25 cm. Depende solo del lado, así que los dos triángulos que lo comparten lo parten igual. */
+  private loose(a: THREE.Vector3, b: THREE.Vector3) {
+    const long = Math.hypot(a.x - b.x, a.z - b.z);
+    if (long > 10 || long < 3) return long > 10 ? long : 0;
+    return Math.abs(this.at((a.x + b.x) / 2, (a.z + b.z) / 2) - (this.at(a.x, a.z) + this.at(b.x, b.z)) / 2) > 0.25 ? long : 0;
+  }
   private drape(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, color: THREE.Color, depth: number) {
-    const ab = Math.hypot(a.x - b.x, a.z - b.z), bc = Math.hypot(b.x - c.x, b.z - c.z), ca = Math.hypot(c.x - a.x, c.z - a.z), m = Math.max(ab, bc, ca);
-    if (m > 10 && depth < 10) {
+    const ab = this.loose(a, b), bc = this.loose(b, c), ca = this.loose(c, a), m = Math.max(ab, bc, ca);
+    if (m > 0 && depth < 12) {
       if (m === ab) { const k = a.clone().lerp(b, 0.5); this.drape(a, k, c, color, depth + 1); this.drape(k, b, c, color, depth + 1); }
       else if (m === bc) { const k = b.clone().lerp(c, 0.5); this.drape(a, b, k, color, depth + 1); this.drape(a, k, c, color, depth + 1); }
       else { const k = c.clone().lerp(a, 0.5); this.drape(a, b, k, color, depth + 1); this.drape(k, b, c, color, depth + 1); }
       return;
     }
-    for (const p of [a, b, c]) { this.positions.push(p.x, this.ground!(p.x, p.z) + p.y + 0.15, p.z); this.colors.push(color.r, color.g, color.b); }
+    for (const p of [a, b, c]) { this.positions.push(p.x, this.at(p.x, p.z) + p.y + 0.15, p.z); this.colors.push(color.r, color.g, color.b); }
   }
   fill(points: { x: number; y: number }[], color: THREE.Color, z = 0) {
     if (points.length < 3) return;
@@ -1179,7 +1219,7 @@ class FlatBuilder {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    g.computeVertexNormals();
+    solidNormals(g);
     return new THREE.Mesh(g, material);
   }
 }
@@ -1214,7 +1254,9 @@ function setShadowOnly(root: THREE.Object3D, only: boolean): void {
   });
 }
 
-export function buildGround(track: TrackDefinition, circuitId: string, infield: { x: number; y: number }[][], water: { x: number; y: number }[][], street: boolean, kit: KitPlacement | null = null, escapes: { points: { x: number; y: number }[] }[] = []): THREE.Object3D {
+/** [RV2] Lo que se apoya en el suelo con toda su planta: en cuesta, con zócalo donde el suelo no le llega. */
+const STANDING = new Set<SceneItem['kind']>(['grandstand', 'building', 'paddock', 'vip', 'landmark', 'wall']);
+export function buildGround(track: TrackDefinition, circuitId: string, infield: { x: number; y: number }[][], water: { x: number; y: number }[][], street: boolean, kit: KitPlacement | null = null, escapes: { points: { x: number; y: number }[] }[] = [], items: SceneItem[] = []): THREE.Object3D {
   const b = track.bounds, pad = 3000;
   const flat = new FlatBuilder();
   const layers = getTrackLayers(track, circuitId);
@@ -1235,10 +1277,12 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
   // Escapatorias (23/10/2026): las del escenario 2D se cambian por las de las referencias (grava, asfalto, mixtas o
   // pintadas) y la banda de grava de toda la vuelta desaparece: la grava solo va en las curvas.
   const scenario = getScenario(circuitId);
-  const runoffFills = buildScenarioGeometry(track, scenario).runoffPolygons.length;
+  const runoffFills = buildScenarioGeometry(track, scenario).runoffPolygons.length, wet: [number, number] = [0, 0];
   shapes.forEach((s, i) => {
     if (i === bands) {
+      wet[0] = flat.positions.length;
       for (const poly of water) { if (relief) flat.level = relief.waterLevel(poly) + 0.05; flat.fill(poly, col('#2b6f9e')); flat.level = null; }
+      wet[1] = flat.positions.length;
       // [CR4] Escapatorias de asfalto (Mónaco), debajo de la pista y sus pianos.
       for (const e of escapes) flat.fill(e.points, col('#33373f'));
       // [CK3] Con kit, las escapatorias son las suyas (asfalto y luego grava; asfalto pintado en el estadio).
@@ -1273,7 +1317,7 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
     const group = new THREE.Group();
     // [CR4] Mónaco: piedra clara de ciudad en vez de la ladera oscura (revisión del usuario, 04/11/2026); su suelo, en groundLook.ts.
     const monaco = circuitId === 'monaco';
-    const terrain = buildTerrain(track, relief, infield, outside, inside, monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', monaco ? '#3a362f' : undefined);
+    const terrain = buildTerrain({ track, relief, painted: flat.positions, lakes: wet, infield, harbour: monaco ? water : [], standing: items.filter(it => STANDING.has(it.kind)).map(it => ({ x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, z: itemBaseHeight(circuitId, it, water) - (it.sunk ?? 0), dig: it.kind === 'grandstand' })), wallSlope: WALL_SLOPE, colors: { outside, inside, wall: monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', plinth: monaco ? '#b3a993' : '#a19d93', glow: monaco ? '#3a362f' : undefined } });
     terrain.renderOrder = -11;
     const decals = flat.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     decals.renderOrder = -10;
@@ -1301,15 +1345,14 @@ async function buildKitSurfaces(kit: KitPlacement, base: string, circuitId: stri
     let source: THREE.MeshStandardMaterial | null = null;
     gltf?.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !source) source = m.material as THREE.MeshStandardMaterial; });
     if (!source) continue;
-    const pos: number[] = [], uv: number[] = [];
-    for (const st of strips) for (let k = 1; k < st.points.length - 1; k++) for (const p of [st.points[0], st.points[k], st.points[k + 1]]) {
-      const v = W(p.x, p.y, (relief ? relief.groundHeight(p.x, p.y) : 0) + 0.03);
-      pos.push(v.x, v.y, v.z); uv.push(p.x / 5, p.y / 5);
-    }
+    const flat = new FlatBuilder(), pos = flat.positions, uv: number[] = [];
+    if (relief) flat.ground = relief.groundHeight;
+    for (const st of strips) flat.fill(st.points, new THREE.Color(), 0.03);
+    for (let k = 0; k < pos.length; k += 3) uv.push(pos[k] / 5, pos[k + 2] / 5);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geometry.computeVertexNormals();
+    solidNormals(geometry);
     const material = (source as THREE.MeshStandardMaterial).clone();
     material.side = THREE.DoubleSide; material.depthWrite = false;
     material.polygonOffset = true; material.polygonOffsetFactor = -3; material.polygonOffsetUnits = -6;
@@ -1319,46 +1362,6 @@ async function buildKitSurfaces(kit: KitPlacement, base: string, circuitId: stri
     group.add(mesh);
   }
   return group.children.length ? group : null;
-}
-
-/** [CK5] Terreno con relieve: rejilla de `terrainSize` (150.000 triángulos como mucho) con el color de dentro y fuera. */
-function buildTerrain(track: TrackDefinition, relief: Relief, infield: { x: number; y: number }[][], outside: string, inside: string, wall: string, glow?: string): THREE.Mesh {
-  const { x0, y0, cell, cols, rows } = terrainSize(track);
-  const pos = new Float32Array(cols * rows * 3), colors = new Float32Array(cols * rows * 3);
-  const out = new THREE.Color(outside), inn = new THREE.Color(inside);
-  const boxes = infield.map(poly => ({ poly, minX: Math.min(...poly.map(p => p.x)), maxX: Math.max(...poly.map(p => p.x)), minY: Math.min(...poly.map(p => p.y)), maxY: Math.max(...poly.map(p => p.y)) }));
-  const inPoly = (x: number, y: number, poly: { x: number; y: number }[]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if ((poly[i].y > y) !== (poly[j].y > y) && x < (poly[j].x - poly[i].x) * (y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) c = !c; return c; };
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const k = r * cols + c, x = x0 + c * cell, y = y0 + r * cell, p = W(x, y, relief.groundHeight(x, y));
-    pos.set([p.x, p.y, p.z], k * 3);
-    const tint = boxes.some(bx => x >= bx.minX && x <= bx.maxX && y >= bx.minY && y <= bx.maxY && inPoly(x, y, bx.poly)) ? inn : out;
-    colors.set([tint.r, tint.g, tint.b], k * 3);
-  }
-  // [CK5, paredes] Donde el terreno pasa del 45 % (rampas entre dos tramos a distinta altura), muro de hormigón en la
-  // ciudad y roca en el campo, como en el real.
-  const wallTint = new THREE.Color(wall), hAt = (r: number, c: number) => pos[(Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))) * 3 + 1];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const h = hAt(r, c), slope = Math.max(Math.abs(hAt(r, c + 1) - h), Math.abs(hAt(r, c - 1) - h), Math.abs(hAt(r + 1, c) - h), Math.abs(hAt(r - 1, c) - h)) / cell;
-    if (slope > WALL_SLOPE) colors.set([wallTint.r, wallTint.g, wallTint.b], (r * cols + c) * 3);
-  }
-  const index: number[] = [];
-  for (let r = 0; r + 1 < rows; r++) for (let c = 0; c + 1 < cols; c++) { const a = r * cols + c, b = a + 1, d = a + cols, e = d + 1; index.push(a, d, b, b, d, e); }
-  // Faldón hasta el horizonte (3 km), a la altura más baja del borde de la rejilla: que no se vea el final del terreno.
-  let edge = Infinity;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (r === 0 || c === 0 || r === rows - 1 || c === cols - 1) edge = Math.min(edge, pos[(r * cols + c) * 3 + 1]);
-  const far = 3000, x1 = x0 + (cols - 1) * cell, y1 = y0 + (rows - 1) * cell, ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  const allPos = Array.from(pos), allCol = Array.from(colors), base = cols * rows;
-  for (const [x, y] of [...ring, [x0 - far, y0 - far], [x1 + far, y0 - far], [x1 + far, y1 + far], [x0 - far, y1 + far]]) { const p = W(x, y, edge - 0.3); allPos.push(p.x, p.y, p.z); allCol.push(out.r, out.g, out.b); }
-  for (let k = 0; k < 4; k++) { const i0 = base + k, i1 = base + (k + 1) % 4, o0 = base + 4 + k, o1 = base + 4 + (k + 1) % 4; index.push(i0, o0, i1, i1, o0, o1); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(allCol, 3));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  // [CR4] Con glow (Mónaco) las caras a la sombra no se quedan negras: es piedra clara a pleno sol.
-  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...(glow ? { emissive: new THREE.Color(glow) } : {}) }));
-  mesh.receiveShadow = true;
-  return mesh;
 }
 
 /** Muros, guardarraíles y muro del pit como paredes de verdad (proyectan sombra). */
@@ -1433,7 +1436,7 @@ function buildTecpro(b: SceneBarrier): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
+  solidNormals(g);
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: sponsorTexture(b.sponsor ?? 'Pirulí'), side: THREE.DoubleSide }));
   mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
@@ -1477,7 +1480,7 @@ function buildWalls(track: TrackDefinition, circuitId: string, barriers: SceneBa
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
+  solidNormals(g);
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = true; mesh.receiveShadow = true;
   const group = new THREE.Group();
@@ -1528,7 +1531,7 @@ function buildRoadTunnel(t: RoadTunnel, track: TrackDefinition, circuitId: strin
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
+  solidNormals(g);
   const structure = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   structure.castShadow = true; structure.receiveShadow = true;
   // Luces del techo: una cada 20 m, en el centro.
@@ -1637,7 +1640,7 @@ function buildPitTunnel(t: PitTunnel): THREE.Group {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
+  solidNormals(g);
   const trench = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   trench.receiveShadow = true;
   // Tapón invisible: a los lados de la zanja (40 m) y sobre el tramo tapado, justo bajo el suelo.
@@ -1678,7 +1681,7 @@ function buildElevatedRoad(track: TrackDefinition, o: { upperT: number }, circui
   const add = (positions: number[], color: string, opts: { cast?: boolean; double?: boolean } = {}) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.computeVertexNormals();
+    solidNormals(g);
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     m.castShadow = opts.cast ?? true; m.receiveShadow = true;
     group.add(m);
@@ -1696,7 +1699,8 @@ function buildElevatedRoad(track: TrackDefinition, o: { upperT: number }, circui
       const e = sd * (width / 2 - 0.25);
       quad(lines, at(s0, e - 0.12, z0 + 0.01), at(s1, e - 0.12, z1 + 0.01), at(s1, e + 0.12, z1 + 0.01), at(s0, e + 0.12, z0 + 0.01));
       // Pretil (pared de 1 m) y, en las rampas, el muro hasta el suelo; bajo el tablero, solo el canto de 1 m.
-      const base0 = s0.deck && s1.deck ? s0.h - 1 : 0, base1 = s0.deck && s1.deck ? s1.h - 1 : 0;
+      const foot = (s: typeof span[number]) => { const p = at(s, sd * outer, 0); return relief ? Math.min(0, relief.groundHeight(p.x, p.z) - s.g) - 0.3 : 0; };
+      const base0 = s0.deck && s1.deck ? s0.h - 1 : foot(s0), base1 = s0.deck && s1.deck ? s1.h - 1 : foot(s1);
       quad(rails, at(s0, sd * outer, base0), at(s1, sd * outer, base1), at(s1, sd * outer, z1 + 1), at(s0, sd * outer, z0 + 1));
     }
   }
@@ -1850,11 +1854,15 @@ function garageTextureOf(): THREE.CanvasTexture {
 function buildPitBuildingMesh(pb: PitBuilding, circuitId: string): THREE.Group {
   const group = new THREE.Group();
   const pts = pb.points, n = pts.length, half = pb.depth / 2, f = pb.front;
-  const relief = reliefFor(circuitId), base = pts.map(p => (relief ? relief.groundHeight(p.x, p.y) : 0));
+  const relief = reliefFor(circuitId), ground = (p: { x: number; y: number }) => (relief ? relief.groundHeight(p.x, p.y) : 0);
   const normals = pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
   });
+  // [RV2] Los garajes van a la altura del suelo que tienen delante (antes, a la del centro del edificio: en cuesta quedaban hundidos); el
+  // muro de atrás y los testeros bajan hasta el suelo.
+  const under = (i: number, d: number) => ground({ x: pts[i].x + normals[i].x * d * f, y: pts[i].y + normals[i].y * d * f });
+  const base = pts.map((_, i) => under(i, half)), foot = pts.map((_, i) => Math.min(0, under(i, -half) - base[i], under(i, 0) - base[i]) - 0.2);
   const off = (i: number, d: number, z: number) => W(pts[i].x + normals[i].x * d * f, pts[i].y + normals[i].y * d * f, z + base[i]);
   const run: number[] = [0];
   for (let i = 1; i < n; i++) run.push(run[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
@@ -1864,7 +1872,7 @@ function buildPitBuildingMesh(pb: PitBuilding, circuitId: string): THREE.Group {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     if (uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.computeVertexNormals();
+    solidNormals(g);
     const mesh = new THREE.Mesh(g, material);
     mesh.castShadow = true; mesh.receiveShadow = true;
     group.add(mesh);
@@ -1882,11 +1890,11 @@ function buildPitBuildingMesh(pb: PitBuilding, circuitId: string): THREE.Group {
   // Muro trasero, losa entre plantas, cubierta que vuela y testeros.
   make((pos, uv) => {
     for (let i = 0; i + 1 < n; i++) {
-      quad(pos, uv, off(i, -half, 0), off(i + 1, -half, 0), off(i + 1, -half, H), off(i, -half, H));
+      quad(pos, uv, off(i, -half, foot[i]), off(i + 1, -half, foot[i + 1]), off(i + 1, -half, H), off(i, -half, H));
       quad(pos, uv, off(i, -half, H), off(i + 1, -half, H), off(i + 1, half + 2.5, H), off(i, half + 2.5, H));
       quad(pos, uv, off(i, half - 1, GARAGE), off(i + 1, half - 1, GARAGE), off(i + 1, half, GARAGE), off(i, half, GARAGE));
     }
-    for (const i of [0, n - 1]) quad(pos, uv, off(i, -half, 0), off(i, half, 0), off(i, half, H), off(i, -half, H));
+    for (const i of [0, n - 1]) quad(pos, uv, off(i, -half, foot[i]), off(i, half, foot[i]), off(i, half, H), off(i, -half, H));
   }, new THREE.MeshLambertMaterial({ color: '#e4e7eb', side: THREE.DoubleSide }));
   return group;
 }

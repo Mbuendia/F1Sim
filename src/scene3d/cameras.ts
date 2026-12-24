@@ -23,7 +23,7 @@ export const CAMERA_LABELS: Record<CameraMode3D, string> = {
 export interface V3 { x: number; y: number; z: number }
 /** `up`: hacia dónde queda la parte de arriba de la pantalla (solo hace falta mirando en vertical). */
 export interface CameraView { position: V3; target: V3; fov: number; up?: V3 }
-export interface CarPose { x: number; y: number; heading: number; t: number; speedMs?: number; z?: number; /** [CA5] Parado en su box, haciendo la parada. */ inBox?: boolean }
+export interface CarPose { x: number; y: number; heading: number; t: number; speedMs?: number; z?: number; /** [CA5] Parado en su box, haciendo la parada. */ inBox?: boolean; /** [RV2] En qué lado del coche parado quedan los garajes: 1, su derecha; −1, su izquierda. */ garage?: 1 | -1 }
 
 /** [CA8, 07/11/2026] Más cerca del coche (antes 12 m detrás y 3,5 m de alto). [19/11/2026, el usuario: «se ve el coche que le
  *  sigue»] Más cerca y más alta (antes 6,5 m y 2,2 m): mira por encima del coche de detrás aunque vaya pegado. */
@@ -55,8 +55,10 @@ export function cenitalGiroView(car: CarPose, zoom = 1): CameraView {
 /** [CA5] Cámara de boxes: a un lado y algo por delante del coche parado, baja, para ver el cambio de ruedas. */
 export function pitBoxView(car: CarPose): CameraView {
   const c = Math.cos(car.heading), s = Math.sin(car.heading), z = car.z ?? 0;
+  // [RV2] Desde el lado del carril: con el coche en su cajón, al otro lado están los garajes.
+  const side = car.garage === 1 ? -4.6 : 4.6;
   return {
-    position: { x: car.x + c * 4.2 - s * 4.6, y: car.y + s * 4.2 + c * 4.6, z: z + 1.7 },
+    position: { x: car.x + c * 4.2 - s * side, y: car.y + s * 4.2 + c * side, z: z + 1.7 },
     target: { x: car.x, y: car.y, z: z + 0.45 },
     fov: 50,
   };

@@ -8,6 +8,7 @@ import type { CarState } from '../types/f1';
 import { isCarVisible } from '../utils/carPosition';
 import { TvDirector, cenitalGiroView, cenitalView, chaseView, helicopterView, onboardView, overviewView, pitBoxView, type CameraMode3D, type CameraView, type CarPose, type V3 } from './cameras';
 import { cameraCeiling, cameraFloor, reliefFor } from './relief';
+import { boxSpot, garageSide } from './boxPull';
 
 /** [MJ7, 19/11/2026] Ajuste de los gestos sobre la cámara puesta. */
 export interface TouchAdjust { mode: CameraMode3D; zoom: number; x: number; y: number; lens: number }
@@ -19,6 +20,12 @@ export const LENS_MAX = 4;
 export const LENS_MIN = 0.7;
 
 export interface Orbit { x: number; y: number; distance: number; azimuth: number; elevation: number }
+
+/** [RV2] Lado en el que quedan los garajes de un coche parado en su cajón. */
+function garageOf(track: TrackDefinition, car: CarState): 1 | -1 | undefined {
+  const spot = car.pitStop?.serviceStop ? boxSpot(track, car.team.id) : null;
+  return spot ? garageSide(spot) : undefined;
+}
 
 export class CameraDirector3D {
   orbit: Orbit = { x: 0, y: 0, distance: 400, azimuth: Math.PI / 2, elevation: 0.9 };
@@ -113,7 +120,7 @@ export class CameraDirector3D {
     if (paused && this.smooth && this.mode === this.lastMode && this.mode !== 'libre' && this.touchVersion === this.lastTouchVersion) return { view: clone(this.smooth), shadowRadius: this.lastRadius };
     this.lastTouchVersion = this.touchVersion;
     const car = this.focusCar(cars, selectedId);
-    const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop) } : null;
+    const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop), garage: garageOf(this.track, car) } : null;
     let wanted: CameraView;
     let radius = 120;
     let cut = this.mode !== this.lastMode;
