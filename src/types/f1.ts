@@ -249,6 +249,10 @@ export interface PitStopState {
   pendingLog?: Omit<PitStopLog, 'totalSec' | 'transitSec' | 'queueSec' | 'releaseHoldSec'> | null;
   playerControlled?: boolean;
   entryProgress?: number;
+  /** [RV2] Solo para pintar: espera detrás de su compañero, quién espera detrás de él, y ya ha hecho su parada en este paso por boxes. */
+  queued?: boolean;
+  mateBehind?: number;
+  served?: boolean;
   // Q11: Double stack — waiting state
   waitingForBox: boolean;            // true when queued behind teammate at the shared box
   boxWaitTimer: number;              // accumulated wait time (sim seconds) behind teammate

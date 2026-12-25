@@ -4,6 +4,7 @@
  * de sponsors.ts, y el estadio de Hermanos Rodríguez. Sigue los grupos de `kitGroups`.
  */
 import * as THREE from 'three';
+import { solidNormals } from './normals';
 import { CIRCUIT_KIT } from './circuitKit';
 import { kitFront, type KitInstance, type KitPlacement, type Stadium } from './kitPlacement';
 import { SPONSOR_COLORS, type Sponsor } from './sponsors';
@@ -36,8 +37,13 @@ export async function buildKit(plan: KitPlacement, base: string): Promise<THREE.
         // El guardarraíl de Shanghái tiene una textura de metal muy oscura: más claro para que se vea con la luz del juego.
         if (BRIGHTEN[piece]) { material = material.clone(); material.color.setScalar(BRIGHTEN[piece]); }
         const inst = new THREE.InstancedMesh(mesh.geometry, material, list.length);
-        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
-        list.forEach((p, k) => { q.setFromAxisAngle(up, -p.heading); inst.setMatrixAt(k, m.compose(W(p.x, p.y, p.z ?? 0), q, one).multiply(mesh.matrixWorld)); });
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), across = new THREE.Vector3(0, 0, 1), tilt = new THREE.Quaternion();
+        list.forEach((p, k) => {
+          q.setFromAxisAngle(up, -p.heading);
+          // [RV2] Las rayas pintadas siguen la cuesta; a la altura de un solo punto quedaban medio enterradas.
+          if (p.ends) q.multiply(tilt.setFromAxisAngle(across, Math.atan2(p.ends[1] - p.ends[0], BY_ID[piece].dims[0])));
+          inst.setMatrixAt(k, m.compose(W(p.x, p.y, p.ends ? (p.ends[0] + p.ends[1]) / 2 : p.z ?? 0), q, one).multiply(mesh.matrixWorld));
+        });
         inst.instanceMatrix.needsUpdate = true;
         inst.computeBoundingSphere();
         inst.castShadow = SHADOW.has(piece); inst.receiveShadow = true;
@@ -135,7 +141,7 @@ function buildSigns(plan: KitPlacement): THREE.Mesh | null {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  geo.setIndex(idx); solidNormals(geo); geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
   mesh.name = 'kit:rotulos';
   return mesh;
@@ -159,7 +165,7 @@ function buildStadium(st: Stadium): THREE.Group {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const idx: number[] = []; for (const [mi, list] of groups) { geo.addGroup(idx.length, list.length, mi); idx.push(...list); }
-    geo.setIndex(idx); geo.computeVertexNormals();
+    geo.setIndex(idx); solidNormals(geo);
     const mesh = new THREE.Mesh(geo, materials); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
   };
   for (const sec of st.sections) {

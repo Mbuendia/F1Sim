@@ -8,6 +8,7 @@ import type { CarState } from '../types/f1';
 import { isCarVisible } from '../utils/carPosition';
 import { TvDirector, cenitalGiroView, cenitalView, chaseView, helicopterView, onboardView, overviewView, pitBoxView, type CameraMode3D, type CameraView, type CarPose, type V3 } from './cameras';
 import { cameraCeiling, cameraFloor, reliefFor } from './relief';
+import { boxSpot, garageSide } from './boxPull';
 
 /** [MJ7, 19/11/2026] Ajuste de los gestos sobre la cámara puesta. */
 export interface TouchAdjust { mode: CameraMode3D; zoom: number; x: number; y: number; lens: number }
@@ -20,11 +21,22 @@ export const LENS_MIN = 0.7;
 
 export interface Orbit { x: number; y: number; distance: number; azimuth: number; elevation: number }
 
+/** [RV2] Lado en el que quedan los garajes de un coche parado en su cajón. */
+function garageOf(track: TrackDefinition, car: CarState): 1 | -1 | undefined {
+  const spot = car.pitStop?.serviceStop ? boxSpot(track, car.team.id) : null;
+  return spot ? garageSide(spot) : undefined;
+}
+
 export class CameraDirector3D {
   orbit: Orbit = { x: 0, y: 0, distance: 400, azimuth: Math.PI / 2, elevation: 0.9 };
   private tv: TvDirector | null = null;
   private smooth: CameraView | null = null;
   private lastShot = -1;
+  /** [MC] El reloj de quien mira (s) y el de la carrera en el fotograma anterior: a ×8 la carrera va veinte veces más deprisa. */
+  private realSec = 0;
+  private lastRaceSec = NaN;
+  /** [MC] El plano de la tele es del helicóptero: va clavado al coche, sin retraso. */
+  private flying = false;
   /** [CA5] El coche elegido estaba parado en su box en el fotograma anterior. */
   private wasInBox = false;
   private lastMode: CameraMode3D | null = null;
@@ -112,8 +124,9 @@ export class CameraDirector3D {
     // [PF12] En pausa la cámara se queda donde está (salvo que se cambie de modo): nada se mueve en la imagen.
     if (paused && this.smooth && this.mode === this.lastMode && this.mode !== 'libre' && this.touchVersion === this.lastTouchVersion) return { view: clone(this.smooth), shadowRadius: this.lastRadius };
     this.lastTouchVersion = this.touchVersion;
+    const raceDt = Math.min(2, Math.max(dt, timeSec - this.lastRaceSec || 0)); this.lastRaceSec = timeSec; this.realSec += dt;
     const car = this.focusCar(cars, selectedId);
-    const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop) } : null;
+    const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop), garage: garageOf(this.track, car) } : null;
     let wanted: CameraView;
     let radius = 120;
     let cut = this.mode !== this.lastMode;
@@ -140,8 +153,8 @@ export class CameraDirector3D {
       case 'tv': {
         this.tv ??= new TvDirector(this.track, this.circuitId);
         if (!pose) { wanted = overviewView(this.track, aspect); break; }
-        const shot = this.tv.view(pose, timeSec);
-        wanted = shot.view;
+        const shot = this.tv.view(pose, timeSec, this.realSec);
+        wanted = shot.view; this.flying = shot.flying;
         if (shot.cameraIndex !== this.lastShot) { cut = true; this.lastShot = shot.cameraIndex; }
         radius = 140;
         break;
@@ -180,7 +193,7 @@ export class CameraDirector3D {
     // [CK5] Con relieve: las cámaras fijas de la tele y la mirada del helicóptero y de la libre suben con el suelo.
     const relief = reliefFor(this.circuitId);
     if (relief) {
-      if (this.mode === 'tv') wanted.position.z += relief.groundHeight(wanted.position.x, wanted.position.y);
+      if (this.mode === 'tv' && !this.flying) wanted.position.z += relief.groundHeight(wanted.position.x, wanted.position.y);
       if (this.mode === 'helicoptero' || this.mode === 'libre') wanted.target.z += relief.groundHeight(wanted.target.x, wanted.target.y);
       if (this.mode === 'libre') wanted.position.z += relief.groundHeight(wanted.target.x, wanted.target.y);
     }
@@ -190,7 +203,8 @@ export class CameraDirector3D {
     } else {
       // Persecución y helicóptero siguen al coche con algo de retraso; la mirada va más pegada que la posición.
       const kp = 1 - Math.exp(-dt * (this.mode === 'persecucion' ? 6 : 2.5));
-      const kt = 1 - Math.exp(-dt * (this.mode === 'tv' ? 30 : 10));
+      // [MC] La tele gira al paso de la carrera: con el reloj de quien mira, a ×4 y ×8 el coche que pasa cerca se salía del cuadro.
+      const kt = 1 - Math.exp(this.mode === 'tv' ? -raceDt * 30 : -dt * 10);
       lerp(this.smooth.position, wanted.position, kp);
       lerp(this.smooth.target, wanted.target, kt);
       this.smooth.fov += (wanted.fov - this.smooth.fov) * kt;
@@ -200,6 +214,7 @@ export class CameraDirector3D {
       if (this.mode === 'cenital' || this.mode === 'cenital-giro' || (this.mode === 'persecucion' && pose && !inBox)) this.smooth = clone(wanted);
       // [MJ7, 19/11/2026] La vista general es fija: con los dedos va directa a donde la llevan (sin retraso).
       if (this.mode === 'vista') this.smooth = clone(wanted);
+      if (this.mode === 'tv' && this.flying && pose && !inBox) this.smooth = clone(wanted);
     }
     // [CK5] Ninguna cámara queda bajo el suelo (persecución, a bordo, tele y helicóptero).
     if (relief) this.smooth.position.z = Math.max(this.smooth.position.z, cameraFloor(this.circuitId, this.smooth.position.x, this.smooth.position.y));

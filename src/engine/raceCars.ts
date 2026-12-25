@@ -5,6 +5,7 @@
 import type { CarState, Driver, Team } from '../types/f1';
 import { decodeFast } from './RaceView';
 import type { FastView, SlowView, TeamView } from './RaceView';
+import type { PenaltyPasses } from './EngineHost';
 import { gearTopsFor, telemetryGear } from '../simulation/PowertrainModel';
 import { CIRCUIT_TOP_KMH } from '../data/gearing';
 
@@ -23,6 +24,8 @@ export function carViews({ roster, fast, slow, teams, drsChangedAt = {}, circuit
 }): CarView[] {
   const poses = new Map((fast ? decodeFast(fast) : []).map(pose => [pose.id, pose]));
   const publicCars = new Map((slow?.cars ?? []).map(car => [car.id, car]));
+  // [RV2] Los que cumplen una sanción en boxes (lo añade el anfitrión del motor, como la clasificación prevista del muro).
+  const passes = new Map((slow as (SlowView & PenaltyPasses) | null)?.penalties ?? []);
   const privateCars = new Map(Object.values(teams).flatMap(team => team.cars.map(car => [car.id, car] as const)));
   const tops = circuitId ? gearTopsFor(CIRCUIT_TOP_KMH[circuitId] ?? 345) : null;
   return roster.map(entry => {
@@ -56,8 +59,8 @@ export function carViews({ roster, fast, slow, teams, drsChangedAt = {}, circuit
         ? { ...(ownState.tires ?? {}), ...own.tyres }
         : { compound: pub?.compound ?? 'medium', lapsOnTire: pub?.tyreLaps ?? 0 },
       pitStop: own
-        ? { ...(ownState.pitStop ?? {}), ...own.pit, activeBoxOrder: own.boxOrder, stints: pub?.stints ?? ownState.pitStop?.stints ?? [], serviceStop: pub?.stop ?? null }
-        : { isPitting: pub?.isPitting ?? false, waitingForBox: pub?.waitingForBox ?? false, totalPitStops: pub?.totalPitStops ?? 0, stints: pub?.stints ?? [], serviceStop: pub?.stop ?? null },
+        ? { ...(ownState.pitStop ?? {}), ...own.pit, activeBoxOrder: own.boxOrder, stints: pub?.stints ?? ownState.pitStop?.stints ?? [], serviceStop: pub?.stop ?? null, passMode: passes.get(entry.id) ?? 'service' }
+        : { isPitting: pub?.isPitting ?? false, waitingForBox: pub?.waitingForBox ?? false, totalPitStops: pub?.totalPitStops ?? 0, stints: pub?.stints ?? [], serviceStop: pub?.stop ?? null, passMode: passes.get(entry.id) ?? 'service' },
       ...(own ? {
         energy: { ...(ownState.energy ?? {}), percent: own.energy?.percent ?? 0 }, drsStatus: own.drsStatus, drsUses: own.drsUses, wallProposals: own.proposals,
         wallDelegated: own.delegated, paceMode: own.paceMode, offTrack: own.offTrack ?? undefined, pitLaneStart: own.pitLaneStart ?? undefined,

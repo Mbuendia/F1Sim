@@ -372,7 +372,9 @@ function build(track: TrackDefinition, circuitId: string): Scenery {
     const straightOn = (name: string, tStart: number, len: number, width = 2 * half + 6) => {
       const f = frameAt(track, tStart), dx = Math.cos(f.angle), dy = Math.sin(f.angle);
       let l = len;
-      while (l > 30 && water.some(poly => pointInPoly({ x: f.x + dx * l, y: f.y + dy * l }, poly))) l -= 5;
+      // No acaba en el agua ni, [RV2], subiendo por el muro de los boxes: en la Piscina quedan más arriba.
+      const end = (v: number) => ({ x: f.x + dx * l + f.nx * v, y: f.y + dy * l + f.ny * v });
+      while (l > 30 && (water.some(poly => pointInPoly(end(0), poly)) || [-1, 0, 1].some(v => distanceTo(pit.fastLane, pit.fastLane, end(v * width / 2), 40) < 12))) l -= 5;
       const w = width / 2, p = (u: number, v: number) => ({ x: f.x + dx * u + f.nx * v, y: f.y + dy * u + f.ny * v });
       return { name, points: [p(0, -w), p(l, -w), p(l, w), p(0, w)] };
     };
@@ -392,7 +394,9 @@ function build(track: TrackDefinition, circuitId: string): Scenery {
       flush();
     }
     barriers.length = 0; barriers.push(...kept);
-    for (let k = items.length - 1; k >= 0; k--) if (items[k].kind !== 'yacht' && inside(items[k])) items.splice(k, 1);
+    // [RV2] Fuera lo que la pisa con cualquier parte de su planta, no solo con su centro: un edificio quedaba colgado encima.
+    const onEscape = (it: SceneItem) => { const c = Math.cos(it.heading), s = Math.sin(it.heading); for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) if (inside({ x: it.x + u * it.length / 8 * c - v * it.width / 8 * s, y: it.y + u * it.length / 8 * s + v * it.width / 8 * c })) return true; return false; };
+    for (let k = items.length - 1; k >= 0; k--) if (items[k].kind !== 'yacht' && onEscape(items[k])) items.splice(k, 1);
   }
   // [CR4] Junto a las bocas del túnel de la pista (Mónaco) no queda nada del escenario: ni vallas ni edificios.
   const roadTunnel = ROAD_TUNNELS[circuitId];

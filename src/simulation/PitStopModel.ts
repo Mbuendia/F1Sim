@@ -131,39 +131,21 @@ export class PitStopModel {
     return false;
   }
 
-  // [Q11] Check if a teammate is currently being serviced at the shared box.
-  // Returns the teammate CarState if they are occupying the box, or null if box is free.
+  /**
+   * [Q11] Compañero que está en el cajón compartido, o null si está libre. El cajón es de quien se para en él, hasta que acaba su
+   * servicio y sus sanciones: el que espera no se lo quita. Quien cumple un drive-through pasa de largo y no lo ocupa.
+   * Un coche averiado en él lo ocupa hasta que se lo llevan.
+   */
   static getTeammateInBox(car: CarState, allCars: CarState[], track?: TrackDefinition): CarState | null {
     const teamId = car.driver?.teamId;
     if (!teamId) return null;
     for (const other of allCars) {
-      if (other.id === car.id) continue;
-      if (other.driver?.teamId !== teamId) continue;
-      if (!other.isInPitLane || !other.pitStop.isPitting) continue;
-      const otherBoxProgress = this.getBoxProgress(other, track);
-      // Teammate is at or past the box, not waiting in queue, and still being serviced
-      if (other.pitStop.pitLaneProgress >= otherBoxProgress &&
-          !other.pitStop.waitingForBox &&
-          other.pitStop.currentStopTimer < other.pitStop.stopDuration) {
-        return other;
-      }
-    }
-    // Also resolve ties if both cars just arrived and neither is waiting yet:
-    // The car with the lower ID (or ahead on track) gets priority to prevent deadlock.
-    for (const other of allCars) {
-      if (other.id === car.id) continue;
-      if (other.driver?.teamId !== teamId) continue;
-      if (!other.isInPitLane || !other.pitStop.isPitting) continue;
-      const otherBoxProgress = this.getBoxProgress(other, track);
-      if (other.pitStop.pitLaneProgress >= otherBoxProgress &&
-          other.pitStop.currentStopTimer < other.pitStop.stopDuration) {
-         // Tie-breaker: if both are at the box and neither has started service (timer === 0),
-         // the one with higher pitLaneProgress (deeper in box) or lower ID wins.
-         if (car.pitStop.currentStopTimer === 0 && other.pitStop.currentStopTimer === 0) {
-            if (other.pitStop.pitLaneProgress > car.pitStop.pitLaneProgress) return other;
-            if (other.pitStop.pitLaneProgress === car.pitStop.pitLaneProgress && other.id < car.id) return other;
-         }
-      }
+      if (other.id === car.id || other.driver?.teamId !== teamId) continue;
+      const pit = other.pitStop;
+      if (!other.isInPitLane || !pit.isPitting || pit.waitingForBox || pit.passMode === 'drive-through') continue;
+      if (other.status === 'out' && !other.isRetiredVisible) continue;
+      const busy = pit.currentStopTimer < pit.stopDuration || (pit.penaltyHoldSec ?? 0) > 0;
+      if (busy && pit.pitLaneProgress >= this.getBoxProgress(other, track)) return other;
     }
     return null;
   }

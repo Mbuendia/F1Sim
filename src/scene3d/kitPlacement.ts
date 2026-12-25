@@ -23,7 +23,7 @@ import { portalItems } from './osmCrossings';
 
 export type Braking = 'fuerte' | 'media' | 'rapida';
 /** [LU6] En las farolas de noche (poste_luz): `lamp`, su estilo, y `reach`, los metros del poste al eje de la pista. */
-export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number; lamp?: LampStyle; reach?: number; along?: number }
+export interface KitInstance { piece: string; x: number; y: number; heading: number; t: number; side: 1 | -1; sponsor?: Sponsor; label?: string; z?: number; /** [RV2] Altura en sus dos puntas de lo que va pintado en el suelo: sigue la cuesta. */ ends?: [number, number]; lamp?: LampStyle; reach?: number; along?: number }
 /** `limited`: [CR11] no cabe entera, la recorta el sitio que hay (otro tramo, el pit lane, un monumento o un edificio). */
 export interface KitRunoff { corner: number; t: number; side: 1 | -1; braking: Braking | 'estadio'; asphalt: number; gravel: number; limited?: true }
 /** Franja de suelo (escapatoria o asfalto pintado del estadio) como polígono, para el suelo de la escena. */
@@ -57,13 +57,14 @@ const brakingOf = (kmh?: number): Braking | null => kmh === undefined ? 'media'
 
 /** Rejilla de puntos para búsquedas de cercanía. */
 class Grid {
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
   constructor(private pts: Pt[], private cell = 16) { pts.forEach((p, i) => { const k = this.key(p.x, p.y); (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(i); }); }
-  private key(x: number, y: number) { return `${Math.floor(x / this.cell)},${Math.floor(y / this.cell)}`; }
+  // Clave de número: con texto, montar un circuito tardaba casi el doble en estas búsquedas.
+  private key(x: number, y: number) { return Math.floor(x / this.cell) * 1048576 + Math.floor(y / this.cell); }
   /** Índices a menos de r. */
   range(p: Pt, r: number): number[] {
     const out: number[] = [], c = this.cell, x0 = Math.floor((p.x - r) / c), x1 = Math.floor((p.x + r) / c), y0 = Math.floor((p.y - r) / c), y1 = Math.floor((p.y + r) / c);
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const i of this.cells.get(`${x},${y}`) ?? []) if (Math.hypot(this.pts[i].x - p.x, this.pts[i].y - p.y) < r) out.push(i);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const own = this.cells.get(x * 1048576 + y); if (own) for (const i of own) if (Math.hypot(this.pts[i].x - p.x, this.pts[i].y - p.y) < r) out.push(i); }
     return out;
   }
   nearest(p: Pt, rMax = 400): { i: number; d: number } {
@@ -211,9 +212,12 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     pointInPoly(p, poly) || poly.some((a, k) => segDist(p, a, poly[(k + 1) % poly.length]) < RUNOFF_BUILDING_GAP_M));
   /** Dentro de la planta de un monumento o edificio (con margen). */
   let ignoreReal = false;
-  const inMonument = (p: Pt, m = 2) => (!ignoreReal && inReal(p, m)) || monuments.some(it => {
-    const dx = p.x - it.x, dy = p.y - it.y, c = Math.cos(it.heading), s = Math.sin(it.heading);
-    return Math.abs(dx * c + dy * s) < it.length / 2 + m && Math.abs(-dx * s + dy * c) < it.width / 2 + m;
+  // Con el giro ya calculado y un descarte por distancia: en Spa hay miles de árboles y se pregunta en cada punto.
+  const plants = monuments.map(it => ({ x: it.x, y: it.y, c: Math.cos(it.heading), s: Math.sin(it.heading), l: it.length / 2, w: it.width / 2, r: Math.hypot(it.length, it.width) / 2 }));
+  const inMonument = (p: Pt, m = 2) => (!ignoreReal && inReal(p, m)) || plants.some(it => {
+    const dx = p.x - it.x, far = it.r + 1.42 * m; if (dx > far || dx < -far) return false;
+    const dy = p.y - it.y; if (dy > far || dy < -far) return false;
+    return Math.abs(dx * it.c + dy * it.s) < it.l + m && Math.abs(-dx * it.s + dy * it.c) < it.w + m;
   });
   /** La torre de posiciones puede quedar sobre un edificio real (segunda pasada de su sitio); el resto, no. */
   const inMonumentFor = (piece: string, q: Pt) => { ignoreReal = piece === 'torre_posiciones' || piece === 'grada_roja'; const r = inMonument(q, 0); ignoreReal = false; return r; };
@@ -230,7 +234,8 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
   // (la escapatoria se pinta encima del suelo; las piezas sí esquivan el agua).
   const solid = monuments.filter(it => it.kind !== 'dune' && it.kind !== 'tree' && !it.id?.startsWith('boca-'));
   const inSolid = (p: Pt) => solid.some(it => {
-    const dx = p.x - it.x, dy = p.y - it.y, c = Math.cos(it.heading), s = Math.sin(it.heading);
+    const dx = p.x - it.x, dy = p.y - it.y, far = (it.length + it.width) / 2 + 6; if (dx > far || dx < -far || dy > far || dy < -far) return false;
+    const c = Math.cos(it.heading), s = Math.sin(it.heading);
     return Math.abs(dx * c + dy * s) < it.length / 2 + 3 && Math.abs(-dx * s + dy * c) < it.width / 2 + 3;
   });
   const roomFor = (p: Pt, i: number, margin: number) => {
@@ -671,6 +676,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
         const foot = kitFootprint(inst);
         if (foot.some(q => nearPit(q) || wet(q) || inMonument(q, 0) || full.nearest(q).d < half + KIT_RULES.trackClearanceM)) continue;
         if (relief) inst.z = round(Math.min(...foot.map(q => relief.groundHeight(q.x, q.y))));
+        if (relief && piece === 'marcas_suelo') { const at = (d: number) => round(relief.groundHeight(inst.x + d * Math.cos(inst.heading), inst.y + d * Math.sin(inst.heading)) + 0.15); inst.ends = [at(-tile / 2), at(tile / 2)]; }
         clean.push(inst);
       }
       carry -= L;
