@@ -505,7 +505,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           const z = scene3d.carHeight(car) + 1.8;
           const p = scene3d.project(car.worldX, car.worldY, z, w, h);
           return { ...p, distance: Math.hypot(car.worldX - eye.x, car.worldY - eye.y, z - eye.z) };
-        }, w, h);
+        }, w, h, cut ? null : director.tvCarId);
         const rendered = performance.now();
         WeatherRenderer.renderClouds(ctx, camera, skyCover(frame.cloudCover, frame.rain));
         if (frame.layers) WeatherRenderer.renderDrops(ctx, track, camera, frame.rain, frame.raceTimeSec);
