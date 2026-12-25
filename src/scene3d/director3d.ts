@@ -109,6 +109,9 @@ export class CameraDirector3D {
 
   private syncTouch(): void { if (this.touchAdj.mode !== this.mode) this.touchAdj = { mode: this.mode, zoom: 1, x: 0, y: 0, lens: 1 }; }
 
+  /** [MC3, 25/12/2026] El coche que sigue la tele: lleva su nombre aunque el plano sea de lejos. En las demás cámaras, ninguno. */
+  tvCarId: number | null = null;
+
   /** [LU4, 09/12/2026] La órbita de la libre ya está puesta (toFree) para el siguiente fotograma: view() no la toca. */
   private orbitReady = false;
 
@@ -126,6 +129,7 @@ export class CameraDirector3D {
     this.lastTouchVersion = this.touchVersion;
     const raceDt = Math.min(2, Math.max(dt, timeSec - this.lastRaceSec || 0)); this.lastRaceSec = timeSec; this.realSec += dt;
     const car = this.focusCar(cars, selectedId);
+    this.tvCarId = this.mode === 'tv' ? car?.id ?? null : null;
     const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop), garage: garageOf(this.track, car) } : null;
     let wanted: CameraView;
     let radius = 120;
@@ -235,15 +239,15 @@ function orbitFrom(v: CameraView): Orbit {
 const clone = (v: CameraView): CameraView => ({ position: { ...v.position }, target: { ...v.target }, fov: v.fov, up: v.up ? { ...v.up } : undefined });
 const lerp = (a: V3, b: V3, k: number) => { a.x += (b.x - a.x) * k; a.y += (b.y - a.y) * k; a.z += (b.z - a.z) * k; };
 
-/** Etiquetas de los coches en la vista 3D: de lejos, la posición; de cerca, «COD · Pn» de los cercanos y el elegido. */
+/** Etiquetas de los coches en la vista 3D: de lejos, la posición; de cerca, «COD · Pn» de los cercanos, el elegido y el de la tele. */
 export function drawLabels3D(
   ctx: CanvasRenderingContext2D, cars: CarState[], selectedId: number | null, compact: boolean,
-  project: (car: CarState) => { x: number; y: number; visible: boolean; distance: number }, width: number, height: number,
+  project: (car: CarState) => { x: number; y: number; visible: boolean; distance: number }, width: number, height: number, tvCarId: number | null = null,
 ): void {
   const occupied: { x: number; y: number; w: number; h: number }[] = [];
   const list = cars.filter(isCarVisible).map(car => ({ car, p: project(car) }))
-    .filter(({ p, car }) => p.visible && p.x > 0 && p.x < width && p.y > 0 && p.y < height && (compact || car.id === selectedId || p.distance < 140))
-    .sort((a, b) => Number(b.car.id === selectedId) - Number(a.car.id === selectedId) || a.car.currentPosition - b.car.currentPosition);
+    .filter(({ p, car }) => p.visible && p.x > 0 && p.x < width && p.y > 0 && p.y < height && (compact || car.id === selectedId || car.id === tvCarId || p.distance < 140))
+    .sort((a, b) => Number(b.car.id === selectedId) - Number(a.car.id === selectedId) || Number(b.car.id === tvCarId) - Number(a.car.id === tvCarId) || a.car.currentPosition - b.car.currentPosition);
   ctx.save();
   ctx.font = `700 ${compact ? 10 : 12}px 'Barlow Condensed', sans-serif`;
   ctx.textAlign = 'center';

@@ -235,3 +235,10 @@ Coche tapado, a siete ritmos: menos del 1,5 % en 21 circuitos; Marina Bay 3,2 % 
 - Vídeos a ×1 de los seis, sin tirones.
 - Triángulos (alta / media / baja, millones): Baréin 2,20 / 0,90 / 0,37; Lusail 1,99 / 0,85 / 0,32; los otros cuatro, como mucho 1,95 / 0,90 / 0,47.
 - Paquete principal: 84,7 KB (límite, 85).
+
+## Tras publicar (25/12/2026): el nombre del coche en la televisión
+
+- En el juego publicado, la tele a ×2 enseñaba casi todo desde el helicóptero, a 166 m (a ×1, a 95), y los nombres solo se pintaban hasta 140 m: costaba encontrar el coche. A ×1 pasaba lo mismo con las cámaras fijas lejanas.
+- El coche que sigue la tele (el elegido o, si no hay ninguno, el primero) lleva ahora su nombre a cualquier distancia (`tvCarId` en `director3d.ts`). De los demás, solo los que están a menos de 140 m, como antes, para no llenar la pantalla.
+- No cambia ni la altura del helicóptero ni los cortes. Prueba «Nombre en la televisión» en `carga-y-tele`: Mónaco, Spa y Marina Bay a ×1, ×2, ×4 y ×8.
+- Queda escrito y sin tocar: cuando falta un archivo de `/assets/`, Firebase contesta con la portada y el navegador la guarda un año con ese nombre. Solo importaría si una versión futura volviera a tener un archivo idéntico a uno borrado.
