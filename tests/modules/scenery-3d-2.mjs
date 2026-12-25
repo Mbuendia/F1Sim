@@ -43,7 +43,7 @@ export default async function run({ server, assert, test }) {
   const load = path => server.ssrLoadModule(path);
   const { sceneryFor } = await load('/src/scene3d/scenery.ts');
   const { SPONSORS } = await load('/src/scene3d/sponsors.ts');
-  const { yasHotelColor, FIREWORK_CIRCUITS, fireworkBursts } = await load('/src/scene3d/effects.ts');
+  const { yasHotelColor } = await load('/src/scene3d/effects.ts'), fireworks = await load('/src/scene3d/fireworkShow.ts'), { wallSite } = await load('/src/scene3d/pitWall.ts');
   const { CAMERA_MODES, cenitalView, cenitalGiroView } = await load('/src/scene3d/cameras.ts');
   const { Camera } = await load('/src/renderer/Camera.ts');
   const { NIGHT_RACES } = await load('/src/renderer/lighting.ts');
@@ -100,12 +100,12 @@ export default async function run({ server, assert, test }) {
     // [CK3, autorizado por el usuario el 30/10/2026] las luces de la noche son los postes de luz del kit.
     const lit = [...NIGHT_RACES, 'yas-marina'].filter(id => kits[id].pieces.filter(p => p.piece === 'poste_luz').length < 40);
     assert(lit.length === 0, 'Focos: cuarenta o más torres de luz en Abu Dabi y en las carreras de noche', lit.join(', '));
-    assert(FIREWORK_CIRCUITS.includes('yas-marina') && FIREWORK_CIRCUITS.length === 1, 'Fuegos: solo en Abu Dabi', FIREWORK_CIRCUITS.join(', '));
-    assert(fireworkBursts('yas-marina', track, null).length === 0, 'Fuegos: nada mientras no acaba la carrera');
-    assert(fireworkBursts('barcelona', tracks.barcelona, 5).length === 0, 'Fuegos: en otro circuito, nada aunque acabe');
-    const bursts = fireworkBursts('yas-marina', track, 5);
-    assert(bursts.length > 0 && bursts.every(b => b.z >= 40 && Math.hypot(b.x - start.x, b.y - start.y) <= 600), 'Fuegos: al acabar, en el cielo sobre la meta', String(bursts.length));
-    assert(fireworkBursts('yas-marina', track, 90).length === 0, 'Fuegos: se apagan pasado un minuto');
+    // [AV6, autorizado por el usuario el 22/12/2026] los fuegos son de las carreras nocturnas (el resto lo comprueba fuegos-av6).
+    assert(NIGHT_RACES.has('yas-marina') && !NIGHT_RACES.has('barcelona'), 'Fuegos: en Abu Dabi y las demás carreras de noche, no en las de día');
+    const sites = fireworks.fireworkSites(track, 'yas-marina', wallSite(track, 'yas-marina'), () => 0, []), show = fireworks.fireworkShow({ circuitId: 'yas-marina', sites, team: { primary: '#ff8000', secondary: '#47c7fc' }, finale: false, small: false, shotAt: null, until: 0 });
+    const bursts = fireworks.alive(show, 5).filter(l => !l.plane);
+    assert(bursts.length > 0 && bursts.every(l => l.at.z >= 40 && Math.hypot(l.at.x - start.x, l.at.y - start.y) <= 700), 'Fuegos: al acabar, en el cielo sobre la meta', String(bursts.length));
+    assert(fireworks.alive(show, -0.1).length === 0 && fireworks.alive(show, 90).length === 0, 'Fuegos: nada mientras no acaba la carrera, y se apagan antes de minuto y medio');
   });
 
   await test('Hotel de Abu Dabi: de rojo a azul, suave', () => {

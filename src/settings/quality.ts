@@ -47,6 +47,14 @@ export function bloomEnabled(level: QualityLevel, night: boolean): boolean {
   return night && level === 'alto';
 }
 
+/**
+ * [MC] El acabado de la imagen (oclusión ambiental, luz volumétrica, resplandor y revelado en un paso aparte): solo en calidad alta. En media y
+ * baja la escena va directa a la pantalla, con el mismo revelado ACES.
+ */
+export function finishEnabled(level: QualityLevel): boolean {
+  return level === 'alto';
+}
+
 export function effectiveQuality(setting: QualitySetting, device: DeviceInfo): QualityLevel {
   return setting === 'auto' ? recommendedQuality(device) : setting;
 }

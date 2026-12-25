@@ -12,7 +12,7 @@
 //     8); con la vista 2D elegida en Ajustes, el podio 2D.
 //  6. Sin WebGL o si fallan los modelos: el podio de hoy, con los mismos resultados y botones.
 //  7. Cabecera «F-UNO»; créditos de los modelos (los del juego y Rocketbox, MIT) en sus archivos; la instalación, en el
-//     límite nuevo (nota notaAV4, aprobada por el usuario).
+//     límite nuevo (nota notaAV4, aprobada por el usuario). [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
@@ -161,8 +161,8 @@ export default async function run({ server, assert, test }) {
     const budget = JSON.parse(readFileSync('docs/perf/presupuesto.json', 'utf8'));
     const note = budget.offline?.notaAV4 ?? '';
     const figure = Number((note.match(/instalación medida es de ([\d.]+) KB/) || [])[1]?.replace(/\./g, ''));
-    // [AV5, autorizado por el usuario el 22/12/2026 («Sí, a 11.375 KB»)] AV5 (la celebración en el muro) sube el límite de 11.348 a 11.375 KB (notaAV5): desde entonces, el límite es al menos la cifra del podio.
-    assert(/podio/i.test(note) && figure > 11310 && budget.limits.offlineCoreKB >= figure,
-      'AV4: el límite de la instalación sube a la cifra medida con el podio (nota notaAV4, aprobada por el usuario); OF1.3 comprueba que cabe', JSON.stringify({ limite: budget.limits.offlineCoreKB, nota: note.slice(0, 120) }));
+    // [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite.
+    assert(/podio/i.test(note) && figure > 11310,
+      'AV4: la instalación, con la cifra medida con el podio (nota notaAV4)', JSON.stringify({ nota: note.slice(0, 120) }));
   });
 }

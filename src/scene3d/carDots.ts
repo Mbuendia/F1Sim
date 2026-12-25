@@ -72,6 +72,8 @@ export function planCars(cars: CarPlanInput[], view: {
    * cerradas o con coches pegados delante o detrás se vean siempre bien. En calidad baja (corte Infinity) no se aplica.
    */
   focusCarId?: number | null; focusRadiusM?: number;
+  /** [AV6] Sin puntos (false) en las tomas de televisión del final: son una señal que se ve a través de los edificios. */
+  marks?: boolean;
 }, previous: Map<number, CarLevel>): CarPlan[] {
   const plans: CarPlan[] = [];
   const focus = view.focusCarId != null && (view.focusRadiusM ?? 0) > 0 && Number.isFinite(view.fullCarPx ?? FULL_PX)
@@ -86,7 +88,7 @@ export function planCars(cars: CarPlanInput[], view: {
       if (Math.hypot(car.x - focus.x!, car.y - focus.y!) <= radius) level = 'completo';
     }
     previous.set(car.id, level);
-    const style = level === 'punto' ? dotStyle({ mine: Boolean(view.playerTeamId) && car.teamId === view.playerTeamId, followed: car.id === view.followedCarId }) : null;
+    const style = level === 'punto' && view.marks !== false ? dotStyle({ mine: Boolean(view.playerTeamId) && car.teamId === view.playerTeamId, followed: car.id === view.followedCarId }) : null;
     plans.push({ id: car.id, level, dot: style ? { ...style, color: car.color } : null });
   }
   return plans;

@@ -183,7 +183,7 @@ import { ChallengeLoopholesPanel } from './components/ChallengeLoopholes';
 import { LOOPHOLE, loopholePace, withPace } from './simulation/Loopholes';
 import { loopholeById } from './data/loopholes';
 import { upgradeLevels, UPGRADE_PROJECTS } from './simulation/upgradeParts';
-import { calendarView, emptySeason, grandsPrixRun, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
+import { calendarView, emptySeason, grandsPrixRun, isSeasonFinale, isSeasonRace, nextRound, parseArchive, parseSeason, roundWeather, settleRace, settleSkip, sprintPending, withWeatherSeed, practiceFor, withPractice, SEASONS_STORAGE_KEY, SEASON_RACES, SEASON_STATE_KEY } from './simulation/Season';
 import { COMPOUND_LABEL } from './simulation/TireInventory';
 import { carryTyres, isSprintVenue, podiumHomeLabel, sprintLaps, sprintWeekendTyres, weekendTyres } from './simulation/Weekend';
 import { quickCars, quickRace } from './simulation/QuickSim';
@@ -632,6 +632,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [isFinished, setIsFinished] = useState<boolean>(false);
   // [AV5] La ventana del podio espera a que acabe la celebración en el muro (o se salte), con un tope de 15 s.
   const [partyHold, setPartyHold] = useState(false);
+  // [AV6] Con la cámara en el muro o en los fuegos, los avisos que tapan la pantalla esperan a que acabe.
+  const [partyCut, setPartyCut] = useState(false);
   useEffect(() => {
     if (!isFinished || !partyHold) return;
     const timer = setTimeout(() => setPartyHold(false), 15000);
@@ -1628,7 +1630,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   useEffect(() => {
     music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null, podium: isFinished && podiumCars.length >= 3 && !partyHold, seasonEnd: seasonEnd !== null }),
       volume: AUDIO_LEVELS[audioLevel] * MUSIC_LEVELS[musicLevel] });
-  }, [music, currentView, preRace, isFinished, podiumCars, seasonEnd, audioLevel, musicLevel]);
+  }, [music, currentView, preRace, isFinished, podiumCars, partyHold, seasonEnd, audioLevel, musicLevel]);
 
   // El golpe de suerte de un rival no interrumpe: se aplica solo y queda como aviso. La modal es para los pilotos propios.
   const ownLuckEvent = activeLuckEvent && teamCars.some(car => car.id === activeLuckEvent.luckyCarId) ? activeLuckEvent : null;
@@ -3031,7 +3033,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               onWeatherTest={index => { void sendOrder({ kind: 'weatherTest', index }); }}
               preRace={preRace?.run ?? null}
               audio={audio}
-              party={{ onHold: setPartyHold, objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
+              party={{ onHold: setPartyHold, onCut: setPartyCut, finale: mode === 'career' && raceCounts && isSeasonFinale(championship, season), objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
             />
             {/* [GP5] La previa en la parrilla, encima del lienzo (que pasa a pantalla completa mientras dura). */}
             {preRace && (
@@ -3146,17 +3148,17 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               />
             )}
 
-            <DnfNotificationModal
+            {!partyCut && <DnfNotificationModal
               notification={activeDnf}
               onDismiss={() => {
                 dismissedDnf.current = activeDnf?.id ?? null;
                 void sendOrder({ kind: 'dnfClear' });
                 setActiveDnf(null);
               }}
-            />
+            />}
 
             {/* ── MODAL DE SUERTE CON DADO D20 (SAFETY CAR & BANDERA ROJA) ── */}
-            {ownLuckEvent && activeLuckEvent && (
+            {ownLuckEvent && activeLuckEvent && !partyCut && (
               <D20LuckModal
                 key={activeLuckEvent.id}
                 event={ownLuckEvent}

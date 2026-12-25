@@ -16,6 +16,8 @@ export interface PreRaceRun {
   still: boolean;
   /** Lo pone el lienzo: la escena 3D está lista y pinta la previa. */
   has3d: boolean;
+  /** Lo pone el lienzo: la escena 3D todavía se está cargando y la previa la espera. */
+  loading?: boolean;
   /** Lo pone el lienzo: un punto del mundo en la pantalla (en px del lienzo). */
   project: ((p: Point3) => { x: number; y: number; visible: boolean }) | null;
   /** Lo pone el lienzo: dónde apuntan los rótulos de la parrilla. */

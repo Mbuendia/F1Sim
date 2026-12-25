@@ -6,10 +6,12 @@
  */
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type * as THREE from 'three';
+import type { EngineHost } from '../audio/EngineSound';
 import type { TrackDefinition } from '../data/barcelonaTrack';
 import type { RosterEntry } from '../engine/raceCars';
 import { carLivery } from '../data/liveries';
 import { modelUrl } from '../renderer/carModel3d';
+import { NIGHT_RACES } from '../renderer/lighting';
 import { loadModel } from '../renderer/modelScene';
 import type { GpObjective } from '../simulation/Board';
 import { PARTY_TIMES, PARTY_TITLE, WallPartyRun, type Arrival } from '../simulation/WallParty';
@@ -17,6 +19,7 @@ import { raceStore } from '../state/raceStore';
 import type { CarState } from '../types/f1';
 import { calculateCarWorldPosition } from '../utils/carPosition';
 import type { CameraView } from './cameras';
+import type { Fireworks } from './fireworksLayer';
 import { CREW_MODEL } from './pitCrew3d';
 import { buildPitWall, wallSite, type WallSite } from './pitWall';
 import type { RaceScene3D, WallLamp } from './RaceScene3D';
@@ -26,8 +29,11 @@ export { createWallCrew, fallbackCrew };
 
 /** Lo que enseña el rótulo (null: no hay corte de cámara). `caption`: si ya toca enseñar el resultado. */
 export interface PartyShow { position: number; name: string; team: string; color: string; title: string; caption: boolean }
-/** Lo que la aplicación le dice a la celebración: el objetivo de la junta y a quién avisar para que el podio espere. */
-export interface PartyLink { objective: GpObjective | null; onHold(hold: boolean): void }
+/**
+ * Lo que la aplicación le dice a la celebración: el objetivo de la junta, a quién avisar para que el podio espere y, [AV6],
+ * si es la última carrera de la temporada (fuegos con traca mayor) y a quién avisar de que hay corte de cámara.
+ */
+export interface PartyLink { objective: GpObjective | null; finale?: boolean; onHold(hold: boolean): void; onCut?(cut: boolean): void }
 
 /** Tras la bandera a cuadros, los coches sueltan el acelerador hasta esta velocidad (m/s), como mucho a este ritmo (m/s²). */
 const COAST = { speed: 50, ease: 8, brake: 20, grip: 22, braking: 14, side: 0.55 };
@@ -59,12 +65,12 @@ export function createCoast(track: TrackDefinition) {
 }
 
 export interface WallLayer {
-  /** Un fotograma: los coches (con los que siguen de largo) y, si hay corte, la cámara de la celebración y a quién enfoca. */
+  /** Un fotograma: los coches (con los que siguen de largo) y, si hay corte, la cámara de la celebración o de los fuegos y a quién enfoca. */
   frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number }): { cars: CarState[]; view: CameraView | null; carId: number | null };
-  /** Focos que alumbran el muro de noche mientras dura el corte. */
+  /** Focos que alumbran el muro de noche mientras se celebra (ninguno en la toma de los fuegos: quemaban el pórtico de la meta). */
   lamps: WallLamp[];
-  /** Dónde ha quedado la cámara. */
-  eye: { x: number; y: number } | null;
+  /** La cámara con la que se ha pintado el último fotograma. */
+  eye: CameraView | null;
   skip(): void;
   dispose(): void;
 }
@@ -74,7 +80,7 @@ function wallLamps(site: WallSite, heightAt: (x: number, y: number) => number): 
   return [-16, 0, 16].map(u => { const f = site.at(u), z = heightAt(f.x, f.y); return { x: f.x + f.nx * 14, y: f.y + f.ny * 14, z: z + 12, aim: { x: f.x, y: f.y, z: z + 2.6 }, intensity: 400 }; });
 }
 
-export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void }): WallLayer {
+export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void }): WallLayer {
   const { track, circuitId } = o, relief = reliefFor(circuitId), heightAt = (x: number, y: number) => relief?.groundHeight(x, y) ?? 0;
   const site = wallSite(track, circuitId), coast = createCoast(track), run = new WallPartyRun({ teamId: o.teamId, still: o.still });
   const wall = site ? buildPitWall(site, heightAt, o.shadows) : null; if (wall) o.scene.addPreRace(wall.group);
@@ -85,7 +91,7 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   const input = { track, circuitId, heightAt, livery, small, still: o.still };
 
   // --- La gente: el comisario, al montar la capa; los mecánicos, cuando se acerca el final ---
-  let crew: WallCrew | null = null, models: CrewModels | null = null, dead = false, asked = false, ready = false, warm = false, fresh = 0, shown: PartyShow | null = null, level: string | null = null, hold = false, clock = 0, wavingFor = 0;
+  let crew: WallCrew | null = null, models: CrewModels | null = null, dead = false, asked = false, ready = false, warm: boolean | null = null, fresh = 0, shown: PartyShow | null = null, level: string | null = null, hold = false, clock = 0, wavingFor = 0;
   const loaded: GLTF[] = [], get = async (file: string) => { const g = await loadModel(modelUrl(o.base, file)); loaded.push(g); if (dead) release(g); return g; };
   const seat = (next: WallCrew) => { if (dead) { next.dispose(); return; } crew?.dispose(); crew = next; level = null; fresh = 4; o.scene.addPreRace(next.group); };
   const spare = () => get(CREW_MODEL).then(model => { ready = true; models = null; seat(fallbackCrew({ ...input, model })); }).catch(error => console.warn('El muro se queda sin gente', error));
@@ -95,29 +101,45 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
     Promise.all([get('previa/mecanico.glb'), get('previa/ingeniero.glb')]).then(([mechanic, engineer]) => { if (models) Object.assign(models, { mechanic, engineer }); ready = true; }).catch(spare);
   };
   const setHold = (next: boolean) => { if (next !== hold) { hold = next; o.link()?.onHold(next); } };
-  const setShow = (next: PartyShow | null) => { if (next?.caption !== shown?.caption || Boolean(next) !== Boolean(shown)) { shown = next; o.onShow(next); } };
+  const setShow = (next: PartyShow | null) => {
+    if ((['caption', 'title', 'name', 'position'] as const).every(k => next?.[k] === shown?.[k])) return;
+    if (!next !== !shown) o.link()?.onCut?.(next !== null);
+    shown = next; o.onShow(next);
+  };
 
+  // [AV6] Los fuegos de las carreras nocturnas y su toma, en su propio trozo: con los circuitos de día no se baja.
+  let sky: Fireworks | null = null;
+  if (site && NIGHT_RACES.has(circuitId)) import('./fireworksLayer').then(m => { if (!dead) sky = m.mountFireworks({ scene: o.scene, track, circuitId, site, heightAt, teamId: o.teamId, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin fuegos', error));
+
+  const spots = site ? wallLamps(site, heightAt) : [];
   const layer: WallLayer = {
     eye: null,
-    lamps: site ? wallLamps(site, heightAt) : [],
+    lamps: [],
     frame(f) {
       const slow = raceStore.getState().slow, paused = Boolean(slow?.paused), speed = slow?.speed ?? 1, dt = paused ? 0 : f.dt, cars = coast.step(f.cars, dt * speed);
       if (!site || !slow) return { cars, view: null, carId: null };
       clock += dt; dress();
       const lapM = track.lapLengthMeters, lastLap = slow.lap >= slow.totalLaps, someone = f.cars.some(c => c.status === 'finished');
       // Sin la clasificación prevista (un motor de una versión anterior), los puestos de ahora.
+      const entry = (id: number | null | undefined) => o.roster().find(e => e.id === id);
       const arrival: Arrival = (slow as typeof slow & { arrival?: Arrival }).arrival ?? f.cars.filter(c => c.status !== 'out').map(c => [c.id, c.currentPosition] as const);
       run.objective = o.link()?.objective ?? null;
-      run.step({ dt, timeSec: f.raceTimeSec, speed, paused, finished: Boolean(slow.finished), totalLaps: slow.totalLaps, lapM, view3d: crew !== null, arrival,
-        cars: f.cars.map(c => ({ id: c.id, teamId: c.team.id, status: c.status, trackT: c.trackT, speedKmh: c.currentSpeedKmh, lap: c.currentLap })) });
-      setHold(run.hold);
+      const step = { dt, timeSec: f.raceTimeSec, speed, paused, cars: f.cars.map(c => ({ id: c.id, teamId: c.team.id, status: c.status, trackT: c.trackT, speedKmh: c.currentSpeedKmh, lap: c.currentLap })) };
+      run.step({ ...step, finished: Boolean(slow.finished), totalLaps: slow.totalLaps, lapM, view3d: crew !== null, arrival });
+      // Sin nadie clasificado todavía (a todos les falta algo, como cambiar de compuesto), quien va primero en la pista.
+      const winner = entry(arrival.find(([, place]) => place === 1)?.[0] ?? f.cars.find(c => c.currentPosition === 1)?.id);
+      const up = sky?.frame({ ...step, sprint: slow.raceFormat === 'sprint', party: run.hold, ending: lastLap || someone, finale: Boolean(o.link()?.finale), winner, eye: layer.eye, aspect: f.aspect });
+      setHold(run.hold || Boolean(up?.hold));
 
-      const far = !run.cut && fresh <= 0 && (!layer.eye || Math.hypot(layer.eye.x - site.x, layer.eye.y - site.y) > NEAR_M);
+      const far = !run.cut && !up?.view && fresh <= 0 && (!layer.eye || Math.hypot(layer.eye.position.x - site.x, layer.eye.position.y - site.y) > NEAR_M);
       if (crew) {
         if (o.teamId && (lastLap || someone)) callMechanics();
         const people = run.expected === null || run.level !== null || (ready && crew.prepare(run.expected));
-        if (!people) fresh = 4; // unos fotogramas a la vista, para que su primera vez no dé un tirón en el corte
-        else if (run.expected && !run.level && !warm) warm = o.scene.warmUp();
+        // Antes de un corte, con todos en su sitio, se prepara la tarjeta gráfica (desde el principio si hay gente nueva). Hasta
+        // entonces los mecánicos no se ven, y al acabar salen unos fotogramas a la vista: así ni al salir ni en el corte hay tirón.
+        if (!people) warm = null;
+        else if (!run.level && !warm && (run.expected || (sky && lastLap))) { warm = o.scene.warmUp(warm === null); if (warm) fresh = 4; }
+        for (const p of crew.people) if (p.role !== 'comisario') p.root.visible = warm === true || run.level !== null;
         if (run.level && run.level !== level) { crew.setLevel(run.level); level = run.level; }
         if (!run.level && level && far) { crew.setLevel(null); level = null; }
         crew.group.visible = !far;
@@ -133,13 +155,16 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
         }
       }
 
-      if (!run.cut || !crew || !run.level) { setShow(null); return { cars, view: null, carId: null }; }
-      const who = o.roster().find(e => e.id === run.carId), place = arrival.find(([id]) => id === run.carId)?.[1] ?? 0;
-      setShow({ position: place, name: who ? `${who.driver.firstName} ${who.driver.lastName}` : '', team: who?.team.name ?? '', color: livery.primary, title: PARTY_TITLE[run.level], caption: run.t > 1.1 && run.t < PARTY_TIMES.end - 0.2 });
-      return { cars, view: crew.view(run.t, f.aspect), carId: run.carId };
+      // La celebración y, al acabar, la toma de los fuegos con el nombre de quien ha ganado: sin hueco entre las dos.
+      const party = run.cut && crew ? run.level : null, who = party ? entry(run.carId) : winner; layer.lamps = party ? spots : [];
+      if (!party && !up?.view) { setShow(null); return { cars, view: null, carId: null }; }
+      const place = party ? arrival.find(([id]) => id === run.carId)?.[1] ?? 0 : 1;
+      setShow({ position: place, name: who ? `${who.driver.firstName} ${who.driver.lastName}` : '', team: who?.team.name ?? '', color: party ? livery.primary : carLivery(who?.team).primary, title: PARTY_TITLE[party ?? 'victoria'],
+        caption: !party || (run.t > 1.1 && (run.t < PARTY_TIMES.end - 0.2 || Boolean(up?.hold))) });
+      return { cars, view: party && crew ? crew.view(run.t, f.aspect) : up?.view ?? null, carId: party ? run.carId : null };
     },
-    skip() { run.skip(); setHold(false); setShow(null); },
-    dispose() { dead = true; setHold(false); setShow(null); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
+    skip() { if (run.cut || !sky) run.skip(); sky?.skip(); setHold(false); setShow(null); },
+    dispose() { dead = true; setHold(false); setShow(null); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
   };
   return layer;
 }

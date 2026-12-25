@@ -4,6 +4,11 @@
  * están en ambienceMeshes.ts. Todo se genera por código: no entra ningún archivo nuevo en la descarga.
  */
 import type { Sun } from '../renderer/lighting';
+import type { TrackDefinition } from '../data/barcelonaTrack';
+import type { SceneItem } from './scenery';
+import type { Stadium } from './kitPlacement';
+import { itemTransform } from './instancing';
+import { STAND_GAPS, STAND_STEPS, STAND_TILT } from './standSteps';
 
 /** Lo que el ambiente añade a la escena: una llamada de dibujo cada uno (el límite del contrato es seis). */
 export const AMBIENCE_OBJECTS = ['cielo', 'pelicula-de-agua', 'estela', 'chispas', 'publico'] as const;
@@ -78,42 +83,83 @@ export function sparking(carId: number, speedKmh: number, timeSec: number): bool
 }
 
 // ── Público ──
-export interface Stand { id: string; x: number; y: number; heading: number; length: number; width: number; height: number }
+/** `z`: altura a la que se dibuja, entera (en los circuitos con cuestas; si no, cero). */
+export interface Stand { id: string; model?: string; x: number; y: number; z?: number; heading: number; length: number; width: number; height: number }
+/** `up`: altura de la persona en la escena, con la de su grada ya sumada. */
 export interface Seat { x: number; y: number; up: number; color: number }
 
 const KIT_STANDS = new Set(['grada_comun', 'grada_roja', 'grada_pequena']);
-/** Las gradas de un circuito: las del escenario (también las de OpenStreetMap) y las piezas de grada del kit. */
+/** Las gradas de un circuito: las del escenario (también las de OpenStreetMap) y las piezas de grada del kit. [RV1] Con el
+ *  circuito, cada una va girada como se dibuja: las del escenario dan media vuelta si no miran a la pista. */
 export function standsOf(
-  items: readonly { id?: string; kind: string; x: number; y: number; heading: number; length: number; width: number; height: number }[],
-  kitPieces: readonly { piece: string; x: number; y: number; heading: number }[],
+  items: readonly { id?: string; kind: string; model?: string; x: number; y: number; heading: number; length: number; width: number; height: number }[],
+  kitPieces: readonly { piece: string; x: number; y: number; z?: number; heading: number }[],
   kitDims: (piece: string) => readonly number[] | undefined,
+  track?: TrackDefinition,
 ): Stand[] {
-  const out: Stand[] = items.filter(it => it.kind === 'grandstand').map((it, i) => ({ id: it.id ?? `grada-${i}`, x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, height: it.height }));
+  const drawn = (it: (typeof items)[number]) => (track ? itemTransform(it as SceneItem, { x: 1, y: 1, z: 1 }, track).heading : it.heading);
+  const out: Stand[] = items.filter(it => it.kind === 'grandstand').map((it, i) => ({ id: it.id ?? `grada-${i}`, model: it.model, x: it.x, y: it.y, heading: drawn(it), length: it.length, width: it.width, height: it.height }));
   kitPieces.forEach((p, i) => {
     const d = KIT_STANDS.has(p.piece) ? kitDims(p.piece) : undefined;
-    if (d) out.push({ id: `kit-${p.piece}-${i}`, x: p.x, y: p.y, heading: p.heading, length: d[0], width: d[1], height: d[2] });
+    if (d) out.push({ id: `kit-${p.piece}-${i}`, model: p.piece, x: p.x, y: p.y, z: p.z, heading: p.heading, length: d[0], width: d[1], height: d[2] });
   });
   return out;
 }
 
-const SEAT_M = 0.95, ROW_M = 1.5, FULL = 0.86;
+/** Entre personas, entre filas, parte de los asientos llenos y altura del centro de cada una sobre su escalón. */
+const SEAT_M = 0.95, ROW_M = 1.5, FULL = 0.86, SIT_M = 0.45;
 /** La gente de una grada: filas que suben desde el lado de la pista hacia atrás, con algún asiento vacío.
- *  `density` (1 o 0,5) aclara la grada en calidad baja; `colors` es cuántos colores de ropa hay para elegir. */
+ *  [RV1] Cada fila, en un escalón de verdad de su modelo (standSteps.ts) y sin nadie en las bocas de acceso ni en los pasillos;
+ *  un modelo sin medir usa una cuesta media. `density` (1 o 0,5) aclara la grada en calidad baja; `colors` es cuántos
+ *  colores de ropa hay para elegir. */
 export function crowdSeats(stand: Stand, trackPoints: readonly { x: number; y: number }[], colors: number, density = 1): Seat[] {
   const dx = Math.cos(stand.heading), dy = Math.sin(stand.heading), nx = -dy, ny = dx;
-  // El frente es el lado más cercano a la pista.
-  let best = Infinity, toward = 1;
-  for (let i = 0; i < trackPoints.length; i += 4) {
+  const model = stand.model ?? '', steps = STAND_STEPS[model], tilt = STAND_TILT[model] ?? 0;
+  // El frente es el del modelo (−Z) o, sin medir, el lado más cercano a la pista.
+  let best = Infinity, toward = -1;
+  if (!steps) for (let i = 0; i < trackPoints.length; i += 4) {
     const p = trackPoints[i], d = (p.x - stand.x) ** 2 + (p.y - stand.y) ** 2;
     if (d < best) { best = d; toward = (p.x - stand.x) * nx + (p.y - stand.y) * ny >= 0 ? 1 : -1; }
   }
-  const cols = Math.max(2, Math.floor((stand.length - 2) / (SEAT_M / density))), rows = Math.max(2, Math.floor((stand.width * 0.78) / ROW_M));
-  const key = Math.round(stand.x * 7 + stand.y * 13), seats: Seat[] = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    if (hash(key + r, c) > FULL) continue;
-    const u = ((c + 0.5) / cols - 0.5) * (stand.length - 2), f = (r + 0.5) / rows;
-    const v = toward * stand.width * (0.5 - 0.15 - 0.68 * f);
-    seats.push({ x: stand.x + dx * u + nx * v, y: stand.y + dy * u + ny * v, up: stand.height * (0.14 + 0.52 * f) + 0.6, color: Math.floor(hash(key + c, r + 77) * colors) % colors });
+  const cols = Math.max(2, Math.floor((stand.length - 2) / (SEAT_M / density))), rows = steps?.length ?? Math.max(2, Math.floor((stand.width * 0.78) / ROW_M));
+  const key = Math.round(stand.x * 7 + stand.y * 13), base = stand.z ?? 0, seats: Seat[] = [];
+  for (let r = 0; r < rows; r++) {
+    // De la fila: lo que hay del frente del modelo a ella y su altura, en partes del fondo y del alto; y sus huecos a lo largo.
+    const f = (r + 0.5) / rows, [back, rise] = steps?.[r] ?? [0.15 + 0.68 * f, 0.14 + 0.52 * f], gaps = STAND_GAPS[model]?.[r] ?? [], sit = steps ? SIT_M : 0.6;
+    for (let c = 0; c < cols; c++) {
+      if (hash(key + r, c) > FULL) continue;
+      const u = ((c + 0.5) / cols - 0.5) * (stand.length - 2), along = u / stand.length + 0.5;
+      if (gaps.some(([from, to]) => along > from && along < to)) continue;
+      const v = toward * stand.width * (0.5 - back);
+      seats.push({ x: stand.x + dx * u + nx * v, y: stand.y + dy * u + ny * v, up: base + stand.height * rise + tilt * u + sit, color: Math.floor(hash(key + c, r + 77) * colors) % colors });
+    }
   }
+  return seats;
+}
+
+/** [RV1] Filas de la grada grande del estadio (Foro Sol), de abajo arriba: metros hacia atrás y altura del escalón. Son las de los
+ *  dos pisos que dibuja buildStadium en kitMeshes.ts. */
+const STADIUM_ROWS: readonly (readonly [number, number])[] = [
+  ...Array.from({ length: 18 }, (_, r) => [(r + 0.5) * 0.85, 1.3 + 0.5 * (r + 1)] as const),
+  ...Array.from({ length: 16 }, (_, r) => [18.3 + (r + 0.5) * 0.85, 12.8 + 0.575 * (r + 1)] as const),
+];
+/** [RV1] La gente del estadio, fila a fila, siguiendo su curva. */
+export function stadiumSeats(stadium: Stadium | null, colors: number, density = 1): Seat[] {
+  const seats: Seat[] = [];
+  stadium?.sections.forEach(({ tier, path }, n) => {
+    if (tier !== 'grande') return;
+    STADIUM_ROWS.forEach(([back, rise], r) => {
+      const at = (q: (typeof path)[number]) => ({ x: q.x + q.nx * (q.base + back), y: q.y + q.ny * (q.base + back) });
+      // `next`: metros hasta la siguiente persona, seguidos de un tramo de la curva al otro.
+      for (let k = 1, next = 0.5; k < path.length; k++) {
+        const a = at(path[k - 1]), b = at(path[k]), length = Math.hypot(b.x - a.x, b.y - a.y);
+        for (; next <= length; next += SEAT_M / density) {
+          const u = next / length, key = Math.round((k + u) * 997);
+          if (hash(key + n, r + 5) <= FULL) seats.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, up: rise + SIT_M, color: Math.floor(hash(key, r + 77) * colors) % colors });
+        }
+        next -= length;
+      }
+    });
+  });
   return seats;
 }

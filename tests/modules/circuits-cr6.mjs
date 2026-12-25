@@ -54,7 +54,8 @@ const BEFORE = {
   'marina-bay': '442267e16b45fdb3', lusail: '47e417b0ad6d5b4b', 'yas-marina': 'e135ab113d6ee801', hungaroring: 'edaf6a704bc008df',
   'mexico-city': '522e381d95c87905', montreal: 'a1a6b9637760d522', austin: '5b7469f930d5039f',
 };
-const MONACO_SCENE = 'f38837daa6647321';
+// [RV2, autorizado por el usuario el 24/12/2026] Mónaco cambia a propósito: el suelo ya no tapa el puerto ni la pista y nada pisa las escapatorias.
+const MONACO_SCENE = '868d3c7411589a50';
 const BRANDS = /rolex|pirelli|heineken|emirates|etihad|aramco|\bdhl\b|shell|ferrari|mercedes|red ?bull|mclaren|allianz|\bubs\b|marriott|hilton|bellagio|mgm|caesars|hard rock|singapore airlines|lenovo|crypto\.?com|qatar airways|honda|petronas|rolex/i;
 /** Clave de justificación de cada tipo de punto de CR1. */
 const KEY_OF = what => /^Agua/.test(what) ? 'agua' : /barcos/.test(what) ? 'barcos' : /^Escenario/.test(what) ? 'objetos' : /^T[uú]neles/.test(what) ? 'tuneles'

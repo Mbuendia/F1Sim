@@ -45,6 +45,15 @@ export function crewSlot(role: CrewRole): CrewSlot {
   return { x: hx + 0.6, z: side * 1.55 };
 }
 
+/** [RV2] A cuántos metros del centro se apartan los de los gatos: el coche pasa por su puesto al llegar y al irse. */
+const ASIDE_M = 1.6;
+/** [RV2] Dónde espera cada uno a que llegue el coche: el del gato trasero, apartado hacia el garaje, y los que lo sujetan, medio metro más fuera. */
+function crewWait(role: CrewRole, garage: number): CrewSlot {
+  const slot = crewSlot(role);
+  if (role === 'gato_trasero') return { x: slot.x, z: garage * ASIDE_M };
+  return role.startsWith('sujeta') ? { x: slot.x, z: Math.sign(slot.z) * 1.75 } : slot;
+}
+
 const wheelIndex = (role: string) => WHEELS.indexOf(role.slice(-2) as typeof WHEELS[number]);
 
 /** Mira hacia el coche desde su puesto. */
@@ -56,8 +65,9 @@ function faceCar(s: CrewSlot): { fx: number; fz: number } {
 /**
  * Lo que hace cada mecánico. `t`: segundos desde que empezó la fase (llegando: desde que el coche entró en el pit lane;
  * parada: el reloj de la parada; saliendo: desde que acabó). `garageSide`: lado del garaje (-1 izquierda, 1 derecha).
+ * [RV2] `gone`: segundos desde que se fue el coche que tapa el paso (null, sigue ahí). `again`: vienen de la parada del compañero, y desde dónde.
  */
-export function crewPose(role: CrewRole, ctx: { phase: CrewPhase; t: number; timeline: PitTimeline | null; from: string; to: string; garageSide?: number }): CrewPose {
+export function crewPose(role: CrewRole, ctx: { phase: CrewPhase; t: number; timeline: PitTimeline | null; from: string; to: string; garageSide?: number; gone?: number | null; again?: CrewSlot }): CrewPose {
   const slot = crewSlot(role), side = ctx.garageSide ?? -1;
   const garage = { x: slot.x, z: side * GARAGE_M };
   const face = faceCar(slot);
@@ -71,18 +81,31 @@ export function crewPose(role: CrewRole, ctx: { phase: CrewPhase; t: number; tim
       carrying: carrying ? { compound: carrying } : null, visible: true };
   };
 
+  const tl = ctx.timeline, gone = ctx.gone === undefined ? ctx.t : ctx.gone;
+  const phase = (name: string) => tl!.phases.find(p => p.name === name)!;
+  // [RV2] Con el coche ya en el suelo, los de los gatos se apartan: `clear`, dónde están cuando acaba la parada.
+  const jack = kind === 'gato', aside = { x: slot.x, z: side * ASIDE_M };
+  const clear = { x: slot.x, z: side * Math.min(ASIDE_M, tl ? (tl.duration - phase('salida').start) * CREW_RUN_MS : 0) };
   if (ctx.phase === 'llegando') {
-    const carry = kind === 'pone' ? ctx.to : null;
-    return run(garage, slot, ctx.t, carry) ?? at('esperar', carry);
+    const carry = kind === 'pone' ? ctx.to : null, wait = crewWait(role, side), still = (s: CrewSlot) => ({ ...at('esperar', carry), x: s.x, z: s.z });
+    if (!ctx.again) return run(garage, wait, ctx.t, carry) ?? still(wait);
+    // Doble parada: cada uno va desde donde esté. El del gato delantero vuelve a su puesto cuando se ha ido el primer coche.
+    if (role === 'gato_delantero' && gone !== null) return run(gone < ctx.t ? aside : ctx.again, slot, gone, null) ?? at('esperar');
+    return run(ctx.again, jack ? aside : wait, ctx.t, carry) ?? still(jack ? aside : wait);
   }
   if (ctx.phase === 'saliendo') {
-    const carry = kind === 'quita' ? ctx.from : null;
-    return run(slot, garage, ctx.t, carry) ?? { ...at('esperar', carry), x: garage.x, z: garage.z, visible: false };
+    const carry = kind === 'quita' ? ctx.from : null, from = jack ? clear : kind === 'quita' ? { x: slot.x, z: slot.z + Math.sign(slot.z) * 0.6 } : slot;
+    // [RV2] Los del lado del carril cruzan por donde estaba el coche: esperan a que se haya ido.
+    const since = slot.z * side < 0 ? gone : ctx.t;
+    if (since === null) return { ...at(kind === 'quita' ? 'quitar_rueda' : 'esperar', carry), x: from.x, z: from.z };
+    return run(from, garage, since, carry) ?? { ...at('esperar', carry), x: garage.x, z: garage.z, visible: false };
   }
   // Parada
-  const tl = ctx.timeline, t = ctx.t;
+  const t = ctx.t;
   if (!tl) return at('esperar');
-  const phase = (name: string) => tl.phases.find(p => p.name === name)!;
+  const step = run(crewWait(role, side), slot, t, null);
+  if (step) return { ...step, ...face };
+  if (jack && t >= phase('salida').start) return run(slot, aside, t - phase('salida').start, null) ?? { ...at('esperar'), x: aside.x, z: aside.z };
   if (kind === 'gato') return t >= phase('gato-arriba').start && t < phase('gato-abajo').end ? at('gato') : at('esperar');
   if (kind === 'sujeta') return at('sujetar');
   const w = tl.wheels[wheelIndex(role)];

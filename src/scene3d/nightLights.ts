@@ -113,8 +113,14 @@ export class NightLights {
   /** Luz que dejan en el suelo, continua por toda la pista y el pit lane (sin pista, ninguna). */
   readonly ground: GroundLight | null;
   private readonly groundMap: THREE.DataTexture | null;
+  /** Cámaras de televisión y las torres (por su número) que se esconden mientras están en antena: las que cruzan su imagen. */
+  shots: { x: number; y: number; hide: number[] }[] = [];
+  private shot = -1;
+  private readonly frames: THREE.Matrix4[];
+  private readonly spots: Float32Array;
 
-  constructor(pieces: LampPlace[], readonly style: LampStyle, track?: TrackDefinition | null) {
+  /** `lit`: las farolas que alumbran el suelo, si son más que las que se dibujan (las que tapaban una cámara de televisión). */
+  constructor(pieces: LampPlace[], readonly style: LampStyle, track?: TrackDefinition | null, lit: LampPlace[] = pieces) {
     this.group.name = 'farolas';
     const geo = lampGeometry(style), n = pieces.length, urban = style === 'urbana';
     const frames = pieces.map(p => new THREE.Matrix4().compose(W(p.x, p.y, p.z ?? 0), new THREE.Quaternion().setFromAxisAngle(UP, -lampFacing(p)), new THREE.Vector3(1, 1, 1)));
@@ -127,15 +133,17 @@ export class NightLights {
       this.group.add(mesh);
       return mesh;
     };
+    this.frames = frames;
     const body = instanced('farolas:cuerpo', geo.body, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.6 }), frames);
     body.receiveShadow = true;
     this.lit = new THREE.MeshStandardMaterial({ color: '#1d1f22', emissive: urban ? COLORS.caraUrbana : COLORS.caraTorre, emissiveIntensity: 0, roughness: 0.3 });
     instanced('farolas:luz', geo.faces, this.lit, frames);
-    this.ground = track ? buildGroundLight(track, pieces, style) : null;
+    this.ground = track ? buildGroundLight(track, lit, style) : null;
     this.groundMap = this.ground ? groundTexture(this.ground) : null;
     // Brillo: un punto por cabeza (la urbana) o por foco (la torre), ya en su sitio del mundo.
     const pos = new Float32Array(n * geo.glows.length * 3), v = new THREE.Vector3();
     frames.forEach((m, k) => geo.glows.forEach((g, j) => { v.copy(g).applyMatrix4(m); pos.set([v.x, v.y, v.z], (k * geo.glows.length + j) * 3); }));
+    this.spots = pos.slice();
     const points = new THREE.BufferGeometry();
     points.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.glow = glowMaterial(urban ? COLORS.luzUrbana : COLORS.luzTorre, LAMP_SPECS[style].glow);
@@ -144,6 +152,24 @@ export class NightLights {
     glow.renderOrder = 6;
     this.group.add(glow);
     this.setNight(false);
+  }
+
+  /** La cámara desde la que se mira: si es una de televisión, sin las torres que se le cruzan; si no, todas en su sitio. */
+  onAir(x: number, y: number): void {
+    const i = this.shots.findIndex(s => Math.abs(s.x - x) < 0.5 && Math.abs(s.y - y) < 0.5);
+    if (i === this.shot) return;
+    const back = this.shots[this.shot]?.hide ?? [], gone = this.shots[i]?.hide ?? [], none = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.shot = i;
+    const glow = (this.group.getObjectByName('farolas:brillo') as THREE.Points).geometry.getAttribute('position') as THREE.BufferAttribute, each = this.spots.length / Math.max(1, this.frames.length);
+    for (const name of ['farolas:cuerpo', 'farolas:luz']) {
+      const mesh = this.group.getObjectByName(name) as THREE.InstancedMesh;
+      for (const k of back) mesh.setMatrixAt(k, this.frames[k]);
+      for (const k of gone) mesh.setMatrixAt(k, none);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    for (const k of back) for (let j = k * each; j < (k + 1) * each; j++) (glow.array as Float32Array)[j] = this.spots[j];
+    for (const k of gone) for (let j = k * each; j < (k + 1) * each; j += 3) (glow.array as Float32Array)[j + 1] = -1e4;
+    glow.needsUpdate = true;
   }
 
   /** De noche, cabeza encendida, brillo y luz en el suelo; de día, todo apagado (el cuerpo se sigue viendo). */

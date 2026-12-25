@@ -57,7 +57,7 @@ export function offlineLists(outDir, base, aiChunks = new Set()) {
   const hash = createHash('sha256');
   for (const f of files) {
     const isAi = f.endsWith('.wasm') || aiChunks.has(f) || AI_NAME.test(f.split('/').pop());
-    (isAi ? ai : (f.startsWith('epoca/') || f.startsWith('mejoras/') || f.startsWith('presentacion/') || f.startsWith('primera/') || f.startsWith('plan/') || f.startsWith('desafio/') || f.startsWith('estetica/') || f.startsWith('previa/')) ? lazy : core).push(base + f);
+    (isAi ? ai : (f.startsWith('epoca/') || f.startsWith('mejoras/') || f.startsWith('presentacion/') || f.startsWith('primera/') || f.startsWith('plan/') || f.startsWith('desafio/') || f.startsWith('estetica/') || f.startsWith('previa/') || f.startsWith('world/')) ? lazy : core).push(base + f);
     hash.update(f).update('\0').update(readFileSync(join(outDir, f))).update('\0');
   }
   return { version: hash.digest('hex').slice(0, 16), base, core, ai, lazy };

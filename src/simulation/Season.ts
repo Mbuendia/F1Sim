@@ -220,6 +220,11 @@ export function nextRound(championship: ChampionshipState, season: SeasonState =
   return next ? seasonCalendar(season)[next.round - 1] : null;
 }
 
+/** [AV6] La carrera que toca es la última de la temporada. */
+export function isSeasonFinale(championship: ChampionshipState, season: SeasonState = emptySeason()): boolean {
+  return nextRound(championship, season)?.round === seasonRounds(season);
+}
+
 export function seasonComplete(championship: ChampionshipState, season: SeasonState = emptySeason()): boolean {
   return nextRound(championship, season) === null;
 }

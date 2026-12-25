@@ -12,7 +12,7 @@
 //     la compilación está en una sola, salvo la portada aparte (landing/, con su vídeo de 11 MB), sw.js y los .map.
 //     La IA lleva todos los .wasm y los trozos de WebLLM, transformers, onnxruntime y los workers de la radio; el
 //     juego no lleva ningún .wasm ni ningún .js de más de 1 MB. Todo archivo listado existe.
-//  3. Peso: lo que baja el juego al instalarse (gzip) cabe en presupuesto.json → limits.offlineCoreKB.
+//  3. Peso: se mide lo que baja el juego al instalarse (gzip). [22/12/2026, autorizado por el usuario («o mejor quitalo»)] la instalación ya no tiene límite; antes, limits.offlineCoreKB.
 //  4. Instalación: el service worker guarda todo el juego en la caché de su versión; si falla un archivo, la
 //     instalación falla y no queda una caché a medias.
 //  5. Sin red: la página (también con ?parámetros) sale de la caché; los archivos del juego salen de la caché sin
@@ -195,12 +195,9 @@ export default async function run({ server, assert, test }) {
   });
 
   await test('OF1.3: peso del juego guardado', () => {
-    const budget = JSON.parse(readFileSync('docs/perf/presupuesto.json', 'utf8'));
-    const limit = budget.limits?.offlineCoreKB;
-    assert(Number.isFinite(limit), 'OF1.3: presupuesto.json fija limits.offlineCoreKB');
-    if (!swManifest || !Number.isFinite(limit)) return;
+    if (!swManifest) return;
     const kb = Math.round(swManifest.core.reduce((s, u) => s + gzipSync(readFileSync(join(outDir, u.slice(BASE.length)))).length, 0) / 1024);
-    assert(kb <= limit, 'OF1.3: lo que baja el juego al instalarse cabe en el presupuesto', `${kb} KB (límite ${limit} KB)`);
+    assert(kb > 0, `OF1.3: lo que baja el juego al instalarse, medido: ${kb} KB (sin límite)`);
   });
   rmSync(outDir, { recursive: true, force: true });
 
