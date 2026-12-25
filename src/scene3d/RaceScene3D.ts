@@ -1212,6 +1212,18 @@ export class RaceScene3D {
     finishTrail(this.sparkFx, sparks);
   }
 
+  private placeSafetyCar(sc: SafetyCarState | null): void {
+    const out = !sc || !sc.isDeployed || sc.mode === 'idle' || sc.mode === 'in' || !this.track;
+    if (out) { if (this.safetyRoot) this.safetyRoot.visible = false; return; }
+    if (!this.safetyModel) { this.loadSafety(); return; }
+    const pos = calculateCarWorldPosition({ progress: sc.progress, isInPitLane: Boolean(sc.isInPitLane), lateralOffset: 0 }, this.track!);
+    const root = this.safetyRoot!;
+    root.visible = true;
+    const scPose = { trackT: ((sc.progress % 1) + 1) % 1, isInPitLane: Boolean(sc.isInPitLane), worldX: pos.worldX, worldY: pos.worldY, worldAngle: pos.worldAngle };
+    root.position.copy(W(pos.worldX, pos.worldY, this.carHeight(scPose)));
+    root.rotation.set(0, -pos.worldAngle, this.pitchAt(scPose), 'YZX');
+  }
+
   /** [MC] En los circuitos con su mundo se carga con el circuito y sale con sus programas hechos: prepararlos al salir paraba la imagen 0,9 s. */
   private loadSafety(): void {
     if (this.safetyRoot) this.world.add(this.safetyRoot);
@@ -1228,18 +1240,6 @@ export class RaceScene3D {
       this.safetyRoot = g.scene;
       this.world.add(g.scene);
     }).catch(() => { /* sin Safety Car en 3D */ });
-  }
-
-  private placeSafetyCar(sc: SafetyCarState | null): void {
-    const out = !sc || !sc.isDeployed || sc.mode === 'idle' || sc.mode === 'in' || !this.track;
-    if (out) { if (this.safetyRoot) this.safetyRoot.visible = false; return; }
-    if (!this.safetyModel) { this.loadSafety(); return; }
-    const pos = calculateCarWorldPosition({ progress: sc.progress, isInPitLane: Boolean(sc.isInPitLane), lateralOffset: 0 }, this.track!);
-    const root = this.safetyRoot!;
-    root.visible = true;
-    const scPose = { trackT: ((sc.progress % 1) + 1) % 1, isInPitLane: Boolean(sc.isInPitLane), worldX: pos.worldX, worldY: pos.worldY, worldAngle: pos.worldAngle };
-    root.position.copy(W(pos.worldX, pos.worldY, this.carHeight(scPose)));
-    root.rotation.set(0, -pos.worldAngle, this.pitchAt(scPose), 'YZX');
   }
 
   /** [LU7] Para las capturas de revisión: fuerza una animación de la esfera (null, la de la carrera). */

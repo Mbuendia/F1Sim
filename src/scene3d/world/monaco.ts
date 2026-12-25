@@ -382,4 +382,3 @@ export function mesaRoca(costa: P[][]) {
     return d;
   };
 }
-export const ROCA = 48;

@@ -15,6 +15,4 @@ if (five) chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(
   float ancho = radius * mix( 2.3, 0.55, cerca * 0.25 ); shadow = 0.0;
   for ( int i = 0; i < 12; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * ancho, shadowCoord.z ) );
   shadow /= 12.0; }`);
-/** Si se ha podido cambiar (lo mira la prueba; con otra versión de three.js, se queda la sombra normal). */
-export const SOFT_SHADOWS = Boolean(five);
 export const SOFT_RADIUS = 2.2;
