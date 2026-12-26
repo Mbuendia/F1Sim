@@ -19,6 +19,7 @@ import { getPitLaneGeometry } from '../utils/pitLaneGeometry';
 import { overpassFor, bridgeSide } from '../renderer/overpass';
 import { bridgeRoadHeight, DECK_HALF_M, DECK_HEIGHT_M, RAMP_M, SIDE_M } from '../renderer/BridgeRenderer';
 import { CAR_MODEL, SAFETY_CAR_MODEL, activeCarYear, modelUrl, playerCarUpgrades } from '../renderer/carModel3d';
+import type { LiveryStore } from '../renderer/liveryPaint';
 import { disposeModel, dressCar, dressSafetyCar, loadCarModel, loadModel, loadUpgradeParts, mountUpgrades } from '../renderer/modelScene';
 import { carLivery } from '../data/liveries';
 import { compoundStyle } from '../utils/compounds';
@@ -49,7 +50,7 @@ import { tvCamerasFor, tvSight, type CameraView } from './cameras';
 import { perfStats } from '../dev/perfStats';
 import { planCars, shadowSource, type CarLevel } from './carDots';
 import { itemTransform, planInstances } from './instancing';
-import { QUALITY_PROFILES, bloomEnabled, finishEnabled, type QualityLevel, type QualityProfile } from '../settings/quality';
+import { QUALITY_PROFILES, bloomEnabled, browserDevice, finishEnabled, type QualityLevel, type QualityProfile } from '../settings/quality';
 import { canopyPanels, canopyTint, panelColor } from './yasCanopy';
 import { Finish } from './finish';
 import { undevelop } from './develop';
@@ -68,7 +69,7 @@ import { breath, finish, slowly } from '../utils/breath';
 import { sponsorTexture } from './sponsorArt';
 import { buildWorldSlowly, type BuiltWorld } from './world/build';
 import { circuitCharacter } from './world/character';
-import { hasWorld, loadWorld } from './world/data';
+import { dropWorldCopies, hasWorld, loadWorld } from './world/data';
 import { TV_POST_M, TV_SHELTER_M, clearOfTv, crossesTv, inFrontOfTv, keptItems, keptKit } from './world/replaced';
 import { pitFloor } from './world/pitFloor';
 import { worldUniforms } from './world/uniforms';
@@ -330,6 +331,12 @@ export class RaceScene3D {
   private loadingSafety = false;
   /** [LU1] El navegador ha quitado el contexto gráfico (en el móvil, para liberar memoria): no se pinta hasta que vuelva. */
   private contextLost = false;
+  /** Se han soltado copias de lo que ya está en la tarjeta: si el navegador la quita, la escena se monta de nuevo entera. */
+  private slim = false;
+  /** Cómo montarla de nuevo; sin esto no se suelta nada. */
+  onRebuild: (() => void) | null = null;
+  private swept = { textures: 0, frames: 0 };
+  private readonly liveries: LiveryStore = { textures: new Map(), half: false };
 
   private constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
@@ -347,7 +354,7 @@ export class RaceScene3D {
     // texturas; aquí se rehacen las sombras, los materiales y el posproceso. La carrera no depende del lienzo: sigue igual.
     const canvas = renderer.domElement;
     canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.contextLost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { if (!this.disposed) this.restoreContext(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.disposed) return; if (this.slim && this.onRebuild) this.onRebuild(); else this.restoreContext(); });
   }
 
   /** [LU1] Rehace lo que vivía en la tarjeta gráfica y no se recupera solo: mapa de sombras, programas y posproceso. */
@@ -783,6 +790,8 @@ export class RaceScene3D {
     perfStats.drawCalls = drawn.calls; perfStats.triangles = drawn.triangles;
     perfStats.geometries = this.renderer.info.memory.geometries; perfStats.textures = this.renderer.info.memory.textures;
     perfStats.gl = this.renderer.getContext();
+    // Cuando ha subido algo nuevo a la tarjeta, y como mucho una vez por segundo.
+    if (this.onRebuild && ++this.swept.frames > 60 && perfStats.textures !== this.swept.textures) { this.swept = { textures: perfStats.textures, frames: 0 }; this.dropCopies(); }
     return canvas;
   }
 
@@ -848,8 +857,34 @@ export class RaceScene3D {
     });
     for (const skin of skins) {
       if ((renderer.properties.get(skin) as { __version?: number }).__version === skin.version) continue;
-      renderer.initTexture(skin); yield; yield; yield;
+      renderer.initTexture(skin); if (this.onRebuild) this.dropCopy(skin); yield; yield; yield;
     }
+  }
+
+  /**
+   * Lo pintado en un lienzo y ya subido a la tarjeta no hace falta dos veces. En el iPhone una página no puede pasar de 2 GB,
+   * contando también lo de la tarjeta, y al entrar en carrera se pasaba: el sistema la cerraba.
+   */
+  private dropCopies(): void {
+    const all = new Set<THREE.Texture>();
+    this.world.traverse(o => {
+      const { material } = o as THREE.Mesh;
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const uniforms = (this.renderer.properties.get(m) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? {};
+        for (const v of [...Object.values(m), ...Object.values(uniforms).map(u => u.value)]) if (v?.isTexture) all.add(v);
+      }
+    });
+    // Dos texturas pueden compartir lienzo (una copia con otra repetición): se suelta cuando están las dos.
+    const waiting = new Set([...all].filter(t => !this.uploaded(t)).map(t => t.source));
+    for (const t of all) if (!waiting.has(t.source)) this.dropCopy(t);
+    if (dropWorldCopies(t => this.uploaded(t))) this.slim = true;
+  }
+  private uploaded(t: THREE.Texture): boolean { return t.version > 0 && (this.renderer.properties.get(t) as { __version?: number }).__version === t.version; }
+  private dropCopy(t: THREE.Texture): void {
+    const c = t.image as HTMLCanvasElement | undefined;
+    if (!t.userData.once || !c?.getContext || !c.width || !this.uploaded(t)) return;
+    t.image = { width: c.width, height: c.height }; c.width = c.height = 0;
+    this.slim = true;
   }
 
   /** Punto del suelo bajo un punto de pantalla (o null si apunta al cielo). */
@@ -1069,6 +1104,7 @@ export class RaceScene3D {
       }
       const holder = (slot as CarSlot & { holder: THREE.Group }).holder;
       if (!slot.full && this.carModel) {
+        this.liveries.half = browserDevice().mobile;
         const root = this.carModel.scene.clone(true);
         root.traverse(o => {
           const mesh = o as THREE.Mesh;
@@ -1076,7 +1112,7 @@ export class RaceScene3D {
           mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => m.clone()) : mesh.material.clone();
           mesh.castShadow = true; mesh.receiveShadow = true;
         });
-        slot.release = dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color);
+        slot.release = dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color, this.liveries);
         slot.full = lampLit(root);
         holder.add(root);
       }
@@ -1088,7 +1124,7 @@ export class RaceScene3D {
           mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => m.clone()) : mesh.material.clone();
           mesh.castShadow = true;
         });
-        dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color);
+        dressCar(root, carLivery(car.team), car.driver.number, compoundStyle(car.tires.compound).color, this.liveries);
         slot.lod = lampLit(root);
         holder.add(root);
       }

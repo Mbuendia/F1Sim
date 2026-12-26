@@ -220,6 +220,7 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
       release?.();
       composer.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       sceneRef.current = null;
     };
