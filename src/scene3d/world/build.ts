@@ -19,7 +19,8 @@ export function buildWorldSlowly(plan: What, uniforms: Uniforms, stop: () => boo
     for (;;) {
       await new Promise(resolve => setTimeout(resolve, 0));
       if (stop()) return null;
-      const step = work.next();
+      const until = performance.now() + 30;
+      let step = work.next(); while (!step.done && performance.now() < until) step = work.next();
       if (step.done) return built(step.value, uniforms);
     }
   });

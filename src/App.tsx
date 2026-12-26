@@ -5,6 +5,11 @@ import { isFirstRunDone } from './settings/firstRun';
 import { browserSettingsStorage, readRaceView } from './settings/graphics';
 import { markPresented, presentationKey, readPresentationOn, shouldPresent, wasPresented, writePresentationOn } from './settings/presentation';
 import { readPreRaceOn } from './settings/preRace';
+import { readCurtainsOn } from './settings/curtains';
+import { carLivery } from './data/liveries';
+import { championCurtain, curtainDue, gpCurtain, winnerCurtain, type CurtainCar } from './simulation/Curtains';
+import { curtainStage, loadCurtainScreen } from './state/curtainStage';
+import { CurtainHost } from './components/CurtainHost';
 import { firstCornerT, gridFacts, interviewCaption, intervieweeFor, interviewLines, preRaceScript, preRaceShown, type GridFacts, type InterviewLine } from './simulation/PreRace';
 import { radioModel, startRadioShown } from './simulation/StartRadio';
 import type { StartRadioChoice } from './components/StartRadioScreen';
@@ -170,7 +175,7 @@ import { browserDevStorage, freeRaceWeather, isDevMode } from './dev/devMode';
 import { runQualifying, qualifyingSeed } from './simulation/Qualifying';
 import { activeProjects, emptyProgram, installFirst, parseProgram, upgradesFor, PROGRAM_STORAGE_KEY } from './simulation/Development';
 import type { DevelopmentProgram } from './simulation/Development';
-import { raceSeasonForm, seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withLegacyYear } from './simulation/Season';
+import { raceSeasonForm, seasonCalendar, seasonForm, seasonRegulation, seasonRounds, seasonYear, withFastestLapPoint, withLegacyYear } from './simulation/Season';
 import { setActiveCarYear, setPlayerCarUpgrades } from './renderer/carModel3d';
 import { getRuleSet, DEFAULT_RULE_SET_ID } from './rules/ruleSets';
 import { regulationFor, regulationByRuleSet, setActiveRegulation } from './rules/regulations';
@@ -223,7 +228,7 @@ import type { CarSetup } from './simulation/Setup';
 import { DRIVERS } from './data/drivers';
 import { lineupOf, offerContract, pairOf, rosterOf } from './simulation/Contracts';
 import { agreePromotion, reserveOf, setStandIn, signReserve, standInDrivers } from './simulation/Academy';
-import type { Driver } from './types/f1';
+import type { Driver, Team } from './types/f1';
 import { TEAMS } from './data/teams';
 import { RaceResultHistory, StartLightState, CarState, RaceFlagState, SafetyCarState, DnfNotification, D20LuckEvent, TrackWeatherState, RejoinEstimate } from './types/f1';
 import { RotateCw, ArrowLeft, Camera as CameraIcon, Maximize2, ListOrdered, PanelRight, ZoomIn, ZoomOut } from './icons';
@@ -302,6 +307,8 @@ function newsInput(info: ChallengeInfo, kind: NewsKind, year: number, round: num
   return { kind, year, round, vars, next, ...(press ? { press } : {}), ...(rumor ? { rumor } : {}), ...(extra.vote ? { vote: extra.vote } : {}),
     ...(top ? { comment: { handle: top.handle, text: top.text, likes: top.likes } } : {}) };
 }
+
+const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   // Piloto y Circuito seleccionados
@@ -640,6 +647,13 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     return () => clearTimeout(timer);
   }, [isFinished, partyHold]);
   const [podiumCars, setPodiumCars] = useState<CarState[]>([]);
+  // [AV7] Cortinillas: la entrada está puesta; la del ganador ya ha salido en esta carrera; la música del final de
+  // temporada empieza con la del campeón y sigue hasta acabar el cierre.
+  const [entryCurtain, setEntryCurtain] = useState(false);
+  const [winnerSeen, setWinnerSeen] = useState(false);
+  const [titleMusic, setTitleMusic] = useState<false | 'cortinilla' | 'cierre'>(false);
+  /** Se ha visto correr (no se ha abierto ya acabada) y la ha llevado sola el estratega («Simular la carrera»). */
+  const sawRunning = useRef(false), autoRan = useRef(false);
   
   const [bestS1, setBestS1] = useState<number | null>(null);
   const [bestS2, setBestS2] = useState<number | null>(null);
@@ -732,6 +746,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     setIsPaused(slow.paused);
     setLeaderLap(slow.lap);
     setRaceTimeSec(slow.t);
+    if (!slow.finished) sawRunning.current = true;
     setIsFinished(slow.finished);
     // [N10] Tolerante a fotos incompletas (por el respaldo llegaban sin los campos vacíos y esto tiraba la aplicación).
     setBestS1(slow.bestSectors?.[0] ?? null);
@@ -848,6 +863,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     clearNotices();
     setLightState('idle');
     setIsFinished(false);
+    setWinnerSeen(false);
     // [MJ11, 20/11/2026] Antes de la salida, el plan de carrera.
     setPlanOpen(true);
     // [N3] Carrera nueva: el motor arranca otra vez desde la copia preparada.
@@ -1339,18 +1355,47 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     return new Promise(resolve => { startRadioDoneRef.current = resolve; setStartRadio({ model, teamColor: own[0].team.color }); });
   }, [simulation, playerCodes, mode]);
 
+  // [AV7] Las cortinillas: en la carrera profesional y la libre; no en la sprint, el multijugador, la carrera automática ni
+  // con el ajuste apagado. Se piden al turno (state/curtainStage.ts) y se pintan por encima de cualquier pantalla.
+  const curtainMoment = useCallback(() => ({ on: readCurtainsOn(browserSettingsStorage()), mode, format: simulation.raceFormat, shared: Boolean(sharedRef.current), auto: autoRan.current, seen: false }), [mode, simulation]);
+  const curtainTeam = useCallback((team: { id: string; name: string }) => ({ id: team.id, name: team.name,
+    color: mode === 'career' && challenge?.identity && team.id === management.playerTeamId ? identityAccent(challenge.identity) : teamAccent(team.id) }), [mode, challenge, management.playerTeamId]);
+  const curtainCar = useCallback((team: Team): CurtainCar => ({ id: team.id, year: mode === 'career' ? seasonYear(season) : null, livery: carLivery(team) }), [mode, season]);
+  const openEntryCurtain = useCallback(() => {
+    if (!curtainDue('gp', { ...curtainMoment(), resumed: false })) return null;
+    const round = mode === 'career' && raceCounts ? nextRound(championship, season)?.round ?? null : null;
+    return gpCurtain({ circuit: OFFICIAL_CIRCUITS[simulation.circuitId], points: simulation.activeTrack.points, round, rounds: seasonRounds(season), championship: round ? championship : null,
+      own: simulation.cars.filter(c => playerCodes.includes(c.driver.code)).map(c => ({ ...c.driver, team: curtainTeam(c.team), start: c.pitLaneStart ? null : c.currentPosition })) });
+  }, [curtainMoment, curtainTeam, mode, raceCounts, championship, season, simulation, playerCodes]);
+  // Los coches en grande que no vienen hechos (tu livery, los años sin fin) se hacen al entrar en la carrera.
+  useEffect(() => {
+    if (currentView !== 'race') { sawRunning.current = false; autoRan.current = false; setWinnerSeen(false); return; }
+    if (!curtainDue('ganador', { ...curtainMoment(), resumed: false }) || autoRequested.current) return;
+    let left = false;
+    const teams = [...new Map(simulation.cars.map(c => [c.team.id, c.team])).values()];
+    loadCurtainScreen().then(m => m.prepareLargeCars(teams.map(curtainCar), import.meta.env.BASE_URL, () => left)).catch(() => { /* sin ella, la partida sigue */ });
+    return () => { left = true; };
+  }, [currentView, curtainMoment, curtainCar, simulation]);
+
   // [MJ11, 20/11/2026] «A la parrilla»: el plan de cada coche (neumático de salida, paradas, ritmo o estratega) y la salida.
   const handlePlanConfirm = useCallback(async (plans: Record<number, CarPlan>) => {
     for (const [id, plan] of Object.entries(plans)) for (const order of planOrders(Number(id), plan)) await sendOrder(order);
-    setPlanOpen(false);
     // [GP5] Antes del semáforo, la previa (saltable); al acabar o saltarla, la salida.
-    const preRaceEnd = openPreRace();
-    if (preRaceEnd) await preRaceEnd;
+    // [AV7] Y antes de la previa, la entrada al Gran Premio: tapa el plan y, ya con todo en su sitio, la parrilla se carga detrás.
+    const previa: { end: Promise<void> | null } = { end: null };
+    const closePlan = () => setPlanOpen(false), toGrid = () => { previa.end = openPreRace(); };
+    const entry = openEntryCurtain();
+    if (entry) {
+      setEntryCurtain(true);
+      await curtainStage.play(entry, { covered: closePlan, settled: toGrid }, { still: reducedMotion() });
+      setEntryCurtain(false);
+    } else { closePlan(); toGrid(); }
+    if (previa.end) await previa.end;
     // [GP6] La radio del ingeniero: salida y rival a vigilar de cada coche, antes de la vuelta de formación.
     const radioEnd = openStartRadio();
     if (radioEnd) for (const c of await radioEnd) await sendOrder({ kind: 'startChoice', carId: c.carId, mode: c.mode, watchCarId: c.watchCarId });
     await sendOrder({ kind: 'startSequence' });
-  }, [sendOrder, openPreRace, openStartRadio]);
+  }, [sendOrder, openEntryCurtain, openPreRace, openStartRadio]);
 
   const handleStartFormationLap = useCallback(() => {
     void sendOrder({ kind: lightState === 'grid-ready' ? 'confirmStart' : 'startSequence' });
@@ -1364,7 +1409,36 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   };
 
   // [N3] Antes de cerrar la ronda, la copia de la pestaña se pone al día con el motor: el cierre lee de ella.
-  const handleGoHome = useCallback(() => { void syncFromEngineRef.current().then(() => goHomeRef.current()); }, []);
+  // [AV7] Al salir de la última carrera, primero el campeón: tapa la carrera y detrás se cierra la ronda.
+  const championCard = useCallback(() => {
+    if (simulation.podiumCars.length < 3 || !curtainDue('campeon', { ...curtainMoment(), resumed: false, counts: raceCounts, last: isSeasonFinale(championship, season) })) return null;
+    const result = simulation.confirmResult();
+    if (!result) return null;
+    const year = seasonYear(season), form = seasonForm(season), counted = withFastestLapPoint(result, 'gp', year, seasonRegulation(season).fastestLapPoint);
+    return championCurtain({
+      year, championship: addRace(championship, 'cortinilla', selectedCircuitId, counted), playerTeam: management.playerTeamId,
+      driver: code => { const d = simulation.cars.find(c => c.driver.code === code)?.driver ?? Object.values(rosterOf(management.contracts)).find(x => x.code === code); return d && { ...d, helmet: management.helmets?.[d.id] }; },
+      team: id => curtainTeam({ id, name: form?.[id]?.name ?? TEAMS[id]?.name ?? id }), place: id => OFFICIAL_CIRCUITS[id]?.location ?? id,
+      car: id => { const team = simulation.cars.find(c => c.team.id === id)?.team; return team && curtainCar(team); },
+    });
+  }, [simulation, curtainMoment, curtainTeam, curtainCar, raceCounts, championship, season, selectedCircuitId, management]);
+  const championCardRef = useRef(championCard);
+  useEffect(() => { championCardRef.current = championCard; }, [championCard]);
+  const leavingRace = useRef(false);
+  const handleGoHome = useCallback(() => {
+    if (leavingRace.current) return;
+    leavingRace.current = true;
+    void syncFromEngineRef.current().then(async () => {
+      const card = championCardRef.current();
+      if (!card) { goHomeRef.current(); return; }
+      setTitleMusic('cortinilla');
+      await curtainStage.play(card, { settled: () => goHomeRef.current() }, { still: reducedMotion() });
+      setTitleMusic('cierre');
+    }).finally(() => { leavingRace.current = false; });
+  }, []);
+  useEffect(() => {
+    if (titleMusic === 'cierre' && currentView !== 'race' && currentView !== 'report' && !winter && !seasonEnd) setTitleMusic(false);
+  }, [titleMusic, currentView, winter, seasonEnd]);
   const goHomeNow = useCallback(() => {
     // [LU1] Carrera acabada: ya no hay ninguna que retomar.
     suspendedRef.current = null;
@@ -1628,9 +1702,24 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   }, [audio, music, isPaused, currentView]);
   // [AV3] La pista de cada pantalla y el volumen de la música (sonido × música).
   useEffect(() => {
-    music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null, podium: isFinished && podiumCars.length >= 3 && !partyHold, seasonEnd: seasonEnd !== null }),
+    music.update({ scene: musicScene({ view: currentView, preRace: preRace !== null || entryCurtain, podium: isFinished && podiumCars.length >= 3 && !partyHold, seasonEnd: seasonEnd !== null || titleMusic !== false }),
       volume: AUDIO_LEVELS[audioLevel] * MUSIC_LEVELS[musicLevel] });
-  }, [music, currentView, preRace, isFinished, podiumCars, partyHold, seasonEnd, audioLevel, musicLevel]);
+  }, [music, currentView, preRace, entryCurtain, isFinished, podiumCars, partyHold, seasonEnd, titleMusic, audioLevel, musicLevel]);
+
+  // [AV7] El ganador: cuando ya toca el podio (tras el muro y los fuegos) y antes de que salga. El podio en 3D se monta
+  // detrás cuando la cortinilla ya está quieta; el dado y los avisos de abandono también la esperan. Una carrera que se abre ya acabada no lo repite.
+  const podiumReady = isFinished && podiumCars.length >= 3 && !partyHold;
+  const winnerDue = podiumReady && !winnerSeen && curtainDue('ganador', { ...curtainMoment(), resumed: !sawRunning.current });
+  const winnerUp = useRef(false);
+  useEffect(() => {
+    if (!winnerDue || winnerUp.current) return;
+    winnerUp.current = true;
+    void import('./components/Podium3D').catch(() => { /* el podio sale en 2D */ });
+    const { driver, team, id } = podiumCars[0], start = simulation.pitLaneStarters.includes(driver.id) ? null : simulation.cars.find(c => c.id === id)?.gridPosition;
+    const card = winnerCurtain({ circuit: OFFICIAL_CIRCUITS[simulation.circuitId], winner: { ...driver, team: curtainTeam(team), start }, result: slowView?.result as RaceResult | null ?? null,
+      championship: mode === 'career' && raceCounts ? championship : null, own: playerCodes.includes(driver.code), car: curtainCar(team) });
+    void curtainStage.play(card, { settled: () => setWinnerSeen(true) }, { still: reducedMotion() }).then(() => { winnerUp.current = false; });
+  }, [winnerDue, podiumCars, simulation, slowView, mode, raceCounts, championship, playerCodes, curtainTeam, curtainCar]);
 
   // El golpe de suerte de un rival no interrumpe: se aplica solo y queda como aviso. La modal es para los pilotos propios.
   const ownLuckEvent = activeLuckEvent && teamCars.some(car => car.id === activeLuckEvent.luckyCarId) ? activeLuckEvent : null;
@@ -1967,6 +2056,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   useEffect(() => {
     if (currentView !== 'race' || !autoRequested.current) return;
     autoRequested.current = false;
+    autoRan.current = true;
     const latest = autoLatest.current;
     setQualifyingLive(false);
     autoStartingRef.current = true;
@@ -3036,7 +3126,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               party={{ onHold: setPartyHold, onCut: setPartyCut, finale: mode === 'career' && raceCounts && isSeasonFinale(championship, season), objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
             />
             {/* [GP5] La previa en la parrilla, encima del lienzo (que pasa a pantalla completa mientras dura). */}
-            {preRace && (
+            {preRace && !entryCurtain && (
               <Suspense fallback={null}>
                 <PreRaceScreen run={preRace.run} facts={preRace.facts} interview={preRace.interview} caption={preRace.caption} trackImage={preRace.trackImage} circuitName={preRace.circuitName} onDone={finishPreRace} />
               </Suspense>
@@ -3127,7 +3217,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               </div>
             )}
 
-            {isFinished && podiumCars.length >= 3 && !partyHold && (
+            {isFinished && podiumCars.length >= 3 && !partyHold && !winnerDue && (
               <PodiumModal
                 podiumCars={podiumCars}
                 result={(slowView?.result as RaceResult | null) ?? undefined}
@@ -3149,7 +3239,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             )}
 
             {!partyCut && <DnfNotificationModal
-              notification={activeDnf}
+              notification={winnerDue ? null : activeDnf}
               onDismiss={() => {
                 dismissedDnf.current = activeDnf?.id ?? null;
                 void sendOrder({ kind: 'dnfClear' });
@@ -3158,7 +3248,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
             />}
 
             {/* ── MODAL DE SUERTE CON DADO D20 (SAFETY CAR & BANDERA ROJA) ── */}
-            {ownLuckEvent && activeLuckEvent && !partyCut && (
+            {!winnerDue && ownLuckEvent && activeLuckEvent && !partyCut && (
               <D20LuckModal
                 key={activeLuckEvent.id}
                 event={ownLuckEvent}
@@ -3217,4 +3307,6 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   );
 };
 
-export default App;
+/** [AV7] El juego con el sitio de las cortinillas por encima: así pueden tapar una pantalla y destapar la siguiente. */
+const AppWithCurtains: typeof App = props => <><App {...props} /><CurtainHost /></>;
+export default AppWithCurtains;

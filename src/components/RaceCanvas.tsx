@@ -112,7 +112,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
   // [GP5] La previa en curso (la lee cada fotograma) y su parrilla viva cuando ya está montada.
   const preRaceRef = useRef<PreRaceRun | null>(preRace);
   preRaceRef.current = preRace;
-  const preLayerRef = useRef<{ run: PreRaceRun; layer: PreRaceStarted | null } | null>(null);
+  const preLayerRef = useRef<{ run: PreRaceRun; layer: PreRaceStarted | null; preparing: boolean } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const trackLayerRef = useRef<TrackLayerGL | null>(null);
   const layerLostRef = useRef(false);
@@ -240,7 +240,10 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         scene3dLoadedRef.current = false;
         camera.view3d = true;
         setView3d(true);
+        created.veilWorld();
         await created.load(track, circuitId, import.meta.env.BASE_URL, mark);
+        if (cancelled) return;
+        await created.unveil();
         if (cancelled) return;
         scene3dLoadedRef.current = true;
         const scene = created;
@@ -426,24 +429,24 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         const sun3 = sunAt({ circuitId, raceTimeSec: frame.raceTimeSec, cloudCover: frame.cloudCover });
         // [GP5] La previa: al empezar se monta la parrilla viva (aparte, con import dinámico) y al acabar o saltar se libera.
         const run = preRaceRef.current;
-        if (run) run.loading = !scene3dLoadedRef.current;
+        if (run) { run.loading = !scene3dLoadedRef.current; run.preparing = preLayerRef.current?.preparing === true; }
         let held = preLayerRef.current;
         if (held && (held.run !== run || held.run.done || held.run.script.flat)) { held.layer?.dispose(); held.run.has3d = false; held.run.project = null; preLayerRef.current = held = null; }
         if (run && !run.done && !run.script.flat && !held && frame.cars.length && scene3dLoadedRef.current) {
-          const state: { run: PreRaceRun; layer: PreRaceStarted | null } = { run, layer: null };
+          const state: { run: PreRaceRun; layer: PreRaceStarted | null; preparing: boolean } = { run, layer: null, preparing: true };
           preLayerRef.current = held = state;
           const strongSun = sun3.mode === 'sol' && sun3.length < 1.3 && frame.cloudCover < 0.45;
           import('../scene3d/preRaceLayer')
-            .then(mod => mod.startPreRace({ run, cars: frame.cars, heightOf: car => scene3d.carHeight(car), playerTeamId, pitLane: track.pitLanePoints, umbrellas: strongSun || frame.rain.some(r => r > 0.05), seats: scene3d.crowdSeats(), surfaceAt: points => scene3d.standSurface(points), base: import.meta.env.BASE_URL,
+            .then(mod => mod.enterPreRace(scene3d, () => mod.startPreRace({ run, cars: frame.cars, heightOf: car => scene3d.carHeight(car), playerTeamId, pitLane: track.pitLanePoints, umbrellas: strongSun || frame.rain.some(r => r > 0.05), seats: scene3d.crowdSeats(), surfaceAt: points => scene3d.standSurface(points), base: import.meta.env.BASE_URL,
               // [GP5] En la previa, cada coche en su cajón pintado (uno a cada lado); el motor no cambia.
-              gridPose: (car, lateralOffset) => calculateCarWorldPosition({ progress: car.progress, lateralOffset, isInPitLane: false }, track), gridLateral: GRID_LATERAL_OFFSET }))
+              gridPose: (car, lateralOffset) => calculateCarWorldPosition({ progress: car.progress, lateralOffset, isInPitLane: false }, track), gridLateral: GRID_LATERAL_OFFSET }), () => preLayerRef.current !== state || run.done || Boolean(run.script.flat) || scene3dRef.current !== scene3d))
             .then(layer => {
-              if (preLayerRef.current !== state || run.done || run.script.flat || scene3dRef.current !== scene3d) { layer.dispose(); return; }
-              scene3d.addPreRace(layer.group);
+              if (!layer) return;
               state.layer = layer;
               run.has3d = true;
             })
-            .catch(error => console.warn('Previa sin la parrilla en 3D', error));
+            .catch(error => console.warn('Previa sin la parrilla en 3D', error))
+            .finally(() => { state.preparing = false; });
         }
         const preLayer = run && held?.layer ? held.layer : null;
         const preView = preLayer && run ? preLayer.view(run.t, run.still) : null;

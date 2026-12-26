@@ -452,6 +452,9 @@ export function scenePortals(track: TrackDefinition, circuitId: string) {
 type Box = Pick<SceneItem, 'x' | 'y' | 'heading' | 'length' | 'width'>;
 /** Si dos plantas rectangulares se pisan (con `gap` metros de holgura), por separación de ejes. */
 function overlaps(a: Box, b: Box, gap: number): boolean {
+  // Lo que queda lejos no se pisa: sin calcular sus esquinas (en Spa son miles de árboles, cada uno contra todos).
+  const reach = (Math.hypot(a.length + gap, a.width + gap) + Math.hypot(b.length + gap, b.width + gap)) / 2 + 0.01;
+  if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) return false;
   const corners = (o: Box) => {
     const c = Math.cos(o.heading), s = Math.sin(o.heading), l = o.length / 2 + gap / 2, w = o.width / 2 + gap / 2;
     return [[l, w], [l, -w], [-l, -w], [-l, w]].map(([u, v]) => ({ x: o.x + u * c - v * s, y: o.y + u * s + v * c }));

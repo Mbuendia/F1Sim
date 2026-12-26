@@ -1,0 +1,145 @@
+/* [AV7] Las tres cortinillas. Lo que se ve quieto es la composición final: las animaciones solo dicen de dónde viene cada
+   cosa, y casi todas mueven posición y opacidad, así que siguen fluidas aunque el juego esté cargando el 3D.
+   Medidas en cqw y cqh: manda la pantalla de la cortinilla, no la ventana. --dur: lo que dura; --corte: lo que tarda la
+   cuchilla en tapar; --eq y --tinta: el color del equipo y el texto que se lee encima; --d: cuándo entra cada cosa; --n: lo que ocupa un titular (em), para que quepa entero. */
+.curtain { position: absolute; inset: 0; overflow: hidden; container-type: size; color: var(--text); font-family: var(--font-ui); --entra: cubic-bezier(.16, .84, .3, 1); --pie: clamp(var(--letra-1), 1.3cqw, 20px); }
+.curtain * { box-sizing: border-box; margin: 0; }
+.card { position: absolute; inset: 0; background: var(--bg); overflow: hidden; animation: dentro 1ms linear var(--corte) both; }
+.card.gone { animation: dentro 1ms linear var(--corte) both, fuera 1ms linear var(--t-lento) both; }
+@keyframes dentro { from { opacity: 0; } }
+@keyframes fuera { to { opacity: 0; } }
+
+/* La cuchilla: entra, tapa la pantalla un instante (ahí cambia lo de debajo) y se va por el otro lado. */
+.blade { position: absolute; top: 0; bottom: 0; left: calc(-20cqw - 30cqh); width: calc(140cqw + 60cqh); background: var(--hoja, var(--accion)); transform: translateX(110%) skewX(-16deg); animation: barre var(--t-pausado) both; }
+.blade.thin { left: 0; width: 9cqw; background: var(--text); animation-name: barre-fina; }
+@keyframes barre { 0% { transform: translateX(-110%) skewX(-16deg); animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 44%, 56% { transform: translateX(0) skewX(-16deg); animation-timing-function: cubic-bezier(.6, 0, .7, .4); } 100% { transform: translateX(110%) skewX(-16deg); } }
+@keyframes barre-fina { from { transform: translateX(calc(-9cqw - 40cqh)) skewX(-16deg); } to { transform: translateX(calc(110cqw + 40cqh)) skewX(-16deg); } }
+
+/* Letras */
+.label, .gold { font: 700 var(--pie)/1.2 var(--font-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.gold { --pie: clamp(var(--letra-2), 1.9cqw, 28px); color: var(--aviso); animation: entra calc(var(--t-medio) * 2) var(--entra) var(--d) both; }
+.big { font: italic 800 var(--t)/.86 var(--font-titular); text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; padding-top: .13em; }
+.first { --t: clamp(var(--letra-3), 2.3cqw, 36px); font: 700 var(--t)/1.1 var(--font-datos); }
+.line { display: block; overflow: hidden; padding: .06em .12em .04em 0; }
+.line > * { display: block; animation: sube calc(var(--t-lento) * 1.4) var(--entra) var(--d, 0s) both; }
+@keyframes sube { from { transform: translateY(105%); } }
+@keyframes entra { from { transform: translateX(-6cqw); opacity: 0; } }
+.own { display: inline-block; margin-left: .6em; padding: .1em .5em; background: var(--eq); color: var(--tinta); letter-spacing: .06em; }
+.skip { position: absolute; z-index: 5; right: 24px; top: 18px; min-height: var(--toque); padding: 0 18px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--text) 50%, transparent); background: color-mix(in srgb, var(--negro) 72%, transparent); color: var(--text); font: 800 var(--letra-2) var(--font-datos); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.skip:hover { background: var(--accion); border-color: var(--accion); }
+.skip:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* 1 · La entrada al Gran Premio: el trazado se dibuja desde la línea de meta y una vuelta no deja de correr. */
+.field { position: absolute; left: 53cqw; right: -30cqw; top: 0; bottom: 0; background: var(--accion); transform: skewX(-16deg); }
+/* El dibujo empieza siempre por debajo de «Saltar» (18 px y 44 de alto), también con el móvil tumbado. */
+.track { --arriba: max(13cqh, 80px); --ancho: 41cqw; --alto: calc(90cqh - var(--arriba)); --mide: min(var(--ancho), calc(var(--alto) * var(--w) / var(--h))); position: absolute; right: calc(4cqw + (var(--ancho) - var(--mide)) / 2); top: calc(var(--arriba) + (var(--alto) - var(--mide) * var(--h) / var(--w)) / 2); width: var(--mide); aspect-ratio: var(--w) / var(--h); }
+.track svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.track path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.track .road { stroke: var(--accion-oscuro); stroke-width: 38; animation: dentro calc(var(--t-medio) * 2) linear var(--t-lento) both; }
+.track .drawn { stroke: var(--text); stroke-width: 17; stroke-dasharray: 1000; animation: dibuja 1.2s cubic-bezier(.5, 0, .2, 1) calc(var(--t-medio) * 2) both; }
+.lap { position: absolute; left: 0; top: 0; width: calc(24 / var(--w) * 100%); aspect-ratio: 1; border-radius: 50%; background: var(--bg); opacity: 0; will-change: transform, opacity; }
+.track .finish { stroke: var(--bg); stroke-width: 13; animation: dentro var(--t-medio) linear var(--t-lento) both; }
+@keyframes dibuja { from { stroke-dashoffset: 1000; } }
+.heading { position: absolute; left: 5cqw; bottom: 35cqh; }
+.heading .label { --pie: clamp(var(--letra-2), 1.7cqw, 26px); margin-bottom: 1.6cqh; animation: entra calc(var(--t-medio) * 2) var(--entra) calc(var(--t-medio) * 2) both; }
+.place { --t: min(15cqw, calc(44cqw / var(--n)), 34cqh); }
+.common { --t: min(5cqw, 9cqh); line-height: 1; }
+.grid { position: absolute; left: 5cqw; width: 41cqw; bottom: 7cqh; display: grid; gap: 1.2cqh; }
+.slot { display: flex; align-items: stretch; min-width: 0; background: var(--panel-2); animation: entra calc(var(--t-medio) * 2) var(--entra) var(--d) both; }
+.slot > b { --t: clamp(30px, min(4.4cqw, 9cqh), 72px); display: grid; place-items: center; width: 2.1em; background: var(--eq); color: var(--tinta); font: italic 800 var(--t)/1 var(--font-titular); }
+.slot > span { display: grid; align-content: center; gap: .3cqh; padding: 1.3cqh 2.2cqw 1.4cqh 1.4cqw; }
+.slot strong { --t: clamp(var(--letra-4), min(2.7cqw, 6cqh), 42px); font: italic 800 var(--t)/1 var(--font-titular); text-transform: uppercase; }
+.slot small { font: 600 var(--pie)/1.25 var(--font-datos); letter-spacing: .02em; color: var(--text-2); }
+
+/* 2 · El ganador: su coche cruza el campo del color del equipo; la franja negra es el suelo. */
+.stage { position: absolute; left: 0; right: 0; top: 0; height: 57cqh; background: radial-gradient(ellipse 62% 92% at 46% 100%, color-mix(in srgb, var(--eq), var(--text) 42%), var(--eq) 78%); overflow: hidden; }
+.number { --t: 74cqh; position: absolute; right: 8cqw; bottom: -.13em; font: italic 800 var(--t)/.8 var(--font-titular); letter-spacing: -.04em; color: color-mix(in srgb, var(--eq) 80%, var(--negro)); animation: contra calc(var(--dur) - var(--corte)) linear var(--corte) both; }
+@keyframes contra { from { transform: translateX(5cqw); } }
+.car { --ancho: min(76cqw, 200cqh); position: absolute; left: 7cqw; top: calc(57cqh - var(--ancho) * .212); width: var(--ancho); animation: llega calc(var(--t-medio) * 4) cubic-bezier(.1, .75, .25, 1) var(--corte) both; }
+.car img { display: block; width: 100%; animation: rueda calc(var(--dur) - 1.1s) linear 1.1s both; }
+@keyframes llega { from { transform: translateX(-95cqw); } }
+@keyframes rueda { from { transform: translateX(0); } to { transform: translateX(4cqw); } }
+.data { position: absolute; left: 5cqw; right: 5cqw; top: 57cqh; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4cqw; }
+.last { --t: min(14cqw, calc(54cqw / var(--n)), 24cqh); }
+.facts { display: grid; gap: 1.6cqh; list-style: none; padding: 0; }
+.facts li { display: grid; grid-template-columns: auto 1fr; gap: 1.1cqw; align-items: baseline; animation: entra calc(var(--t-medio) * 2) var(--entra) var(--d) both; }
+.facts b { --t: clamp(26px, min(4cqw, 9cqh), 62px); min-width: 3.3em; font: italic 800 var(--t)/1 var(--font-titular); white-space: nowrap; }
+.facts span { --t: clamp(var(--letra-2), 1.7cqw, 26px); font: 600 var(--t)/1.15 var(--font-datos); color: var(--text-2); }
+
+/* 3 · El campeón: primero, cómo se ganó el título ronda a ronda; después, quién lo ha ganado. */
+.upper { position: absolute; left: 5cqw; right: 5cqw; top: 8cqh; height: 40cqh; }
+.before { position: absolute; inset: 0; display: grid; align-content: center; animation: fuera 1ms linear 3.45s both; }
+.before .big { --t: min(8.4cqw, 17cqh); }
+.before .label { --pie: clamp(var(--letra-2), 1.9cqw, 28px); }
+.year { --t: min(22cqw, 40cqh); position: absolute; right: 4cqw; top: 6cqh; font: italic 800 var(--t)/.84 var(--font-titular); letter-spacing: -.02em; color: var(--panel-2); animation: fuera 1ms linear 3.45s both; }
+.who { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3cqw; animation: dentro 1ms linear 3.45s both; }
+.who .last { --t: min(14cqw, calc((87cqw - 45cqh) / var(--n)), 24cqh); }
+.figures { --t: clamp(var(--letra-2), 1.8cqw, 28px); margin-top: 1.4cqh; font: 600 var(--t)/1.2 var(--font-datos); animation: entra calc(var(--t-medio) * 2) var(--entra) 4.1s both; }
+.helmet { animation: casco var(--t-pausado) var(--entra) 3.6s both; }
+.helmet svg { display: block; height: min(37cqh, 88cqh - 230px); width: auto; }
+@keyframes casco { from { transform: translateX(26cqw) rotate(9deg); opacity: 0; } }
+.edge { position: absolute; left: -10cqw; right: -10cqw; top: 0; height: 51cqh; overflow: hidden; }
+.edge .blade { animation-delay: 3.1s; }
+.chart { position: absolute; left: 5cqw; right: 5cqw; top: 52cqh; height: 29cqh; }
+.canvas { position: absolute; left: 0; right: 7.5cqw; top: 0; bottom: calc(var(--pie) * 1.9); }
+.reveal { position: absolute; inset: -14px 0; overflow: hidden; animation: abre 2.4s cubic-bezier(.4, 0, .3, 1) var(--t-pausado) both; }
+.reveal > div { position: absolute; inset: 14px 0; animation: contraabre 2.4s cubic-bezier(.4, 0, .3, 1) var(--t-pausado) both; }
+@keyframes abre { from { transform: translateX(-100%); } }
+@keyframes contraabre { from { transform: translateX(100%); } }
+.canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.curve { fill: none; stroke: var(--eq); stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.area { fill: var(--eq); opacity: .2; }
+.zero { position: absolute; left: 0; right: 0; height: 1px; background: var(--text-3); }
+.dot { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: var(--eq); box-shadow: 0 0 0 2px var(--bg); }
+.margin { --t: clamp(var(--letra-5), 4cqw, 60px); position: absolute; left: calc(100% + 12px); font: italic 800 var(--t)/1 var(--font-titular); white-space: nowrap; transform: translateY(-50%); animation: dentro var(--t-medio) linear 3.05s both; }
+.rounds { position: absolute; left: 0; right: 7.5cqw; bottom: 0; display: flex; justify-content: space-between; gap: 1cqw; font: 600 var(--pie)/1.1 var(--font-datos); color: var(--text-3); }
+.makers { position: absolute; left: 0; right: 0; bottom: 0; height: 13cqh; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2.4cqw; padding: 0 5cqw; background: var(--m); color: var(--mt); animation: levanta calc(var(--t-medio) * 2) var(--entra) 5s both; }
+@keyframes levanta { from { transform: translateY(100%); } }
+.makers span { font: 700 var(--pie)/1.1 var(--font-datos); max-width: 9em; }
+.makers strong { --t: min(4cqw, 6cqh, calc(50cqw / var(--n))); font: italic 800 var(--t)/1 var(--font-titular); text-transform: uppercase; }
+.makers img { width: min(25cqw, 58cqh); display: block; animation: llega calc(var(--t-medio) * 4) cubic-bezier(.1, .75, .25, 1) 5.25s both; }
+
+/* Con el móvil tumbado, el casco baja para dejar sitio a «Saltar». */
+@container (max-height: 480px) and (orientation: landscape) { .helmet { align-self: end; } }
+
+/* En vertical (móvil), todo en una columna. */
+@container (orientation: portrait) {
+  .field { left: -10cqw; right: -10cqw; bottom: auto; height: 51cqh; transform: skewY(-5deg) translateY(-3cqh); }
+  .track { --arriba: max(11cqh, 80px); --ancho: 80cqw; --alto: calc(45cqh - var(--arriba)); right: calc(10cqw + (var(--ancho) - var(--mide)) / 2); }
+  .heading { left: 6cqw; bottom: 26cqh; }
+  .place { --t: min(23cqw, calc(86cqw / var(--n))); }
+  .common { --t: 10cqw; }
+  .grid { left: 6cqw; width: 88cqw; bottom: 5cqh; }
+  .slot > b { --t: 36px; }
+  .slot > span { padding: 1cqh 3cqw; }
+  .stage { height: 46cqh; }
+  .number { --t: 42cqh; right: 12cqw; }
+  .car { --ancho: 94cqw; left: 1cqw; top: calc(46cqh - var(--ancho) * .212); }
+  .data { left: 6cqw; right: 6cqw; top: 46cqh; grid-template-columns: 1fr; align-content: center; gap: 3cqh; }
+  .last { --t: min(25cqw, calc(86cqw / var(--n))); }
+  .facts { gap: 1.2cqh; }
+  .facts li { grid-template-columns: 7.2em 1fr; gap: 3cqw; }
+  .facts b { --t: 32px; min-width: 0; }
+  .upper { left: 6cqw; right: 6cqw; top: 10cqh; height: 45cqh; }
+  .before .big { --t: 15cqw; }
+  .year { --t: 44cqw; top: 9cqh; }
+  .who { grid-template-columns: 1fr; align-content: center; gap: 1.5cqh; }
+  .who .last { --t: min(24cqw, calc(86cqw / var(--n))); }
+  .helmet { order: -1; }
+  .helmet svg { height: 20cqh; }
+  .edge { height: 57cqh; }
+  .chart { left: 6cqw; right: 6cqw; top: 57cqh; height: 28cqh; }
+  .canvas { right: 17cqw; bottom: 8cqh; }
+  .dot { width: 9px; height: 9px; margin: -4.5px; }
+  .rounds { right: 0; flex-wrap: wrap; gap: .5cqh 0; }
+  .rounds .legend { order: 3; width: 100%; }
+  .rounds span:last-child { margin-right: 17cqw; }
+  .makers { padding: 0 6cqw; grid-template-columns: minmax(0, 1fr) 38cqw; gap: .4cqh 3cqw; align-content: center; }
+  .makers span { max-width: none; }
+  .makers strong { --t: clamp(var(--letra-2), 5.4cqw, 26px); grid-row: 2; }
+  .makers img { width: 38cqw; grid-row: 1 / 3; grid-column: 2; }
+}
+
+/* «Reducir movimiento»: la composición final, quieta, y se quita sola. */
+.curtain[data-quieta='true'] * { animation: none !important; }
+.curtain[data-quieta='true'] :is(.blade, .lap, .before, .year) { display: none; }

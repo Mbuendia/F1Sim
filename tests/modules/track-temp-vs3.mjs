@@ -23,10 +23,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // tres, forzando 38,5 °C (antes 3382658b…, c7b7692a… y 9561b090…).
 // [MD26, autorizado por el usuario el 03/12/2026 («Sí, actualízalas»)] Con los errores de pilotaje y la nueva decisión de Safety Car o VSC cambian las
 // tres, forzando 38,5 °C (antes 1ea13f0e…, 594b8b56… y 46b63941…).
+// [MD30 y GP6, autorizado por el usuario el 26/12/2026 («Si», a «actualizar las tres referencias del test del motor»)] Se quedaron sin
+// poner al día con dos cambios ya aprobados, MD30 (07/12/2026) y GP6 (18/12/2026): cambian las tres, forzando 38,5 °C (antes 786a0ca2…, c6b4e74c… y 46ad34aa…).
 const BEFORE_VS3 = {
-  'monza-seco': '786a0ca2e1d5fa099baa5fb89c9ea53c736061b7d5ff63e01012754ef184e182',
-  'monaco-lluvia-sc': 'c6b4e74ce2bcb0c8c1ba02cd4e8884b37b8e969cec137ca8edd8e8ebfde14198',
-  'spa-vsc-roja-ordenes': '46ad34aa271227e196ae173261ebd808554fbc3e7d16e7355ae582473b291ae3',
+  'monza-seco': '0f748cc708e9168f5d3b5e90688286c28e0fc00f550b63fed109eadc7554c5cc',
+  'monaco-lluvia-sc': '092d8fd7b8541b72d4f41f5219216ac97d5e78578bbc04f72666d29f11d91819',
+  'spa-vsc-roja-ordenes': '043a7c875d8b300badb0bf929d86e51f32d6f0a801387cb0d66441d797f90d50',
 };
 const LAP_S = 90, DT = 0.25;
 

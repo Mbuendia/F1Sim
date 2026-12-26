@@ -141,14 +141,14 @@
 /* [PW1, 10/12/2026] Barra de la maqueta pw1-carrera: cifras condensadas grandes (×1 a ×8), la velocidad activa en el rojo de
    acción con una raya blanca debajo, separadores finos y la pausa en un gris más oscuro. Con invitados, ×8 sale atenuado. Sin
    animaciones con movimiento reducido. */
-.buttonGroup { border-radius: 0; background: #0b0b0b; }
-.btn { min-width: 56px; padding: 0 10px; font-family: var(--font-datos); font-size: 20px; font-weight: 800; letter-spacing: 0.01em;
+.buttonGroup { border-radius: 0; background: var(--hundido); }
+.btn { min-width: 56px; padding: 0 10px; font-family: var(--font-datos); font-size: var(--letra-4); font-weight: 800; letter-spacing: 0.01em;
   transition: background-color var(--t-rapido) ease, color var(--t-rapido) ease; }
 .btn + .btn { border-left: 1px solid var(--line); }
-.btn.active { background: var(--accion); color: #fff; box-shadow: inset 0 -3px 0 #fff; }
-.btn:hover:not(:disabled):not(.active) { background: #171717; color: var(--text); }
+.btn.active { background: var(--accion); color: var(--text); box-shadow: inset 0 -3px 0 var(--text); }
+.btn:hover:not(:disabled):not(.active) { background: color-mix(in srgb, var(--panel) 30%, var(--panel-2)); color: var(--text); }
 .btn:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-.pause { min-width: 50px; background: #1b1b1b; color: var(--text); }
+.pause { min-width: 50px; background: var(--panel-2); color: var(--text); }
 .step:disabled { opacity: 0.35; cursor: not-allowed; }
 @media (max-width: 1279px) {
   .cycle { min-width: 58px; }

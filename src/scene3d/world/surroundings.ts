@@ -112,7 +112,7 @@ let mesa: ((x: number, y: number) => number) | null = null;
 export const ponMesa = (f: typeof mesa) => {
   mesa = f;
 };
-export function entorno(e: {
+export function* entorno(e: {
   sol: Solids;
   ficha: CircuitCharacter;
   detalle: QualityLevel;
@@ -293,6 +293,7 @@ export function entorno(e: {
         g.fill();
       }
     });
+  yield;
   if (PAVED[id])
     pega(A.g, 1, g => {
       g.globalCompositeOperation = 'source-over';
@@ -335,6 +336,7 @@ export function entorno(e: {
       g.stroke();
     }
   });
+  yield;
   pista(A.g, 2 * half + 13);
   if (mar)
     pega(B.g, 1, g => {
@@ -342,6 +344,7 @@ export function entorno(e: {
       traza(g, mar, true);
       g.fill();
     });
+  yield;
   pega(B.g, 4, g => {
     g.globalCompositeOperation = 'lighten';
     g.fillStyle = '#00f';
@@ -358,6 +361,7 @@ export function entorno(e: {
   B.g.globalCompositeOperation = 'lighter';
   C.g.fillStyle = '#f00';
   C.g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  yield;
   pista(C.g, 2 * half + 13);
   C.g.globalCompositeOperation = 'source-over';
   const lagos = (e.sc.water as {
@@ -371,6 +375,7 @@ export function entorno(e: {
   }[] = [];
   const libre = (x: number, y: number, r = 0.6) => aPista(x, y) > half + 7 && !ed.ocupado(x, y, r) && !(mar && en(mar, x, y)) && !lagos.some(w => x > w.x0 && x < w.x1 && y > w.y0 && y < w.y1 && en(w.p, x, y)) && e.monte.s(x, y) < 0;
   for (const c of aceras) {
+    yield;
     let resto = 9;
     let lado = 1;
     for (let i = 0; i + 1 < c.p.length; i++) {
@@ -420,6 +425,7 @@ export function entorno(e: {
   }
   B.g.filter = 'none';
   for (const f of farolas) {
+    yield;
     const x = f.x + Math.cos(f.a) * 1.6;
     const y = f.y + Math.sin(f.a) * 1.6;
     const r = 17;
@@ -461,6 +467,7 @@ export function entorno(e: {
       m.needsUpdate = true;
     };
   // ── Mar, muelles y montaña ──
+  yield;
   if (mar && e.nivel !== null) {
     const agua = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000).rotateX(-Math.PI / 2), materialMar(u, uf));
     agua.position.set(3000, e.nivel, 2500);
@@ -574,6 +581,7 @@ export function entorno(e: {
       grupo.add(x);
     }
   // ── Vegetación ──
+  yield;
   const mat = materialPlanta(worldTextures().plantas, u);
   const rnd = azar(id.length * 977);
   const sitio: Record<string, {
@@ -634,6 +642,7 @@ export function entorno(e: {
   // Los bosques del mapa, enteros. Donde los hay, fuera de ellos es prado: ni arboledas ni setos de relleno.
   const bosque = woodsOf(id, d.bosque, eje, half, e.detalle), prado = bosque.trees.length ? 0.1 : 1;
   for (const t of bosque.trees) {
+    yield;
     if (!libre(t.x, t.y, 1.6) || (t.d < 420 && (ed.pisa(t.x, t.y) || e.vetado(t.x, t.y) || e.valla(t.x, t.y) < 1.2)))
       continue;
     const z = g0(t.x, t.y) - 0.15, [a, b, c] = VISTA[t.k];
@@ -646,6 +655,7 @@ export function entorno(e: {
     sol.round('tronco', t.x, t.y, 0.3 * t.h, z, z + COPA[t.k][1] * t.h);
   }
   for (const v of d.verde) {
+    yield;
     const xs = v.map(q => q[0]);
     const ys = v.map(q => q[1]);
     const x0 = Math.min(...xs);
@@ -662,6 +672,7 @@ export function entorno(e: {
       }
     }
   }
+  yield;
   for (const c of [...aceras, ...(e.barrios ?? []).filter(b => aPista(b.p[0][0], b.p[0][1]) < 620)])
     for (let i = 0; i + 1 < c.p.length; i++) {
       const [p, q] = [c.p[i], c.p[i + 1]];
@@ -702,6 +713,7 @@ export function entorno(e: {
       if (prado === 1 && (it.model === 'palm' || it.model === 'tree' || it.model === 'pine') && (e.ficha.plants.kept === undefined || rnd() < e.ficha.plants.kept) && !ed.ocupado(it.x, it.y, 1) && !e.vetado(it.x, it.y) && aPista(it.x, it.y) > half + 5)
         pon(it.model === 'palm' ? PALMA : ownWorld ? ARBOL : 'pino', it.x, it.y, it.model === 'palm' ? it.height / (PALMA === 'abanico' ? 16 : 10.5) : 0.95);
   // Los árboles del kit, en su sitio y con las especies del circuito.
+  yield;
   for (const p of e.arboles ?? [])
     if (prado === 1 && !ed.ocupado(p.x, p.y, 1) && !e.vetado(p.x, p.y) && aPista(p.x, p.y) > half + 5)
       pon(tipo(rnd(), true), p.x, p.y, 0.8 + 0.4 * rnd());
@@ -774,6 +786,7 @@ export function entorno(e: {
     }
   }
   for (const [q, l] of simples) {
+    yield;
     const forma = q.slice(0, q.indexOf(':')), im = new THREE.InstancedMesh(formas[forma], mat, l.length);
     l.forEach(({ s, k, ex, ey }, i) => { im.setMatrixAt(i, planta(s, ex, ey)); im.setColorAt(i, pinta(s, k)); });
     im.computeBoundingSphere();
@@ -782,6 +795,7 @@ export function entorno(e: {
     tri += formas[forma].attributes.position.count / 3 * l.length;
   }
   for (const [k, lista] of Object.entries(sitio)) {
+    yield;
     const trozos = new Map<string, typeof lista>();
     const lado = k.startsWith('lejos') ? 6000 : k === 'cana' ? 210 : 420;
     for (const s of lista) {

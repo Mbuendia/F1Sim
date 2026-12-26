@@ -1475,7 +1475,7 @@ export function bocasBoxes(track: any, pit: any, alto: (x: number, y: number) =>
   return { grupo: G, sitios, bocas };
 }
 /** Todo junto. Se llama antes de plantar los árboles (añade los suyos) y devuelve el público de más. */
-export function lugares(e: {
+export function* lugares(e: {
   sol: Solids;
   detalle: QualityLevel;
   track: any;
@@ -1505,6 +1505,7 @@ export function lugares(e: {
   const { u, nivel, alto, sol } = e;
   G.name = 'mundo-lugares';
   const F = flota(e.mar, e.tierra, eje);
+  yield;
   const B = barcos(F.barcos, F.pant, nivel, u, G, sol, e.detalle);
   const O = B.O;
   casino(O, alto(CASINO.x + Math.cos(CASINO.f) * 3, CASINO.y + Math.sin(CASINO.f) * 3), G);
@@ -1520,6 +1521,7 @@ export function lugares(e: {
     for (let k = 0; k < 6; k++)
       O.solido(sol, 'edificio', -80 + k * k * 1.1 + k * 2.4, 78 - k * 6.5, -9.4 + k * 0.5, 10.4 - k * 1.25, k * 3.9, (k + 1) * 3.9 + 1);
   }
+  yield;
   for (const [x, y, c] of [[1066, 730, '#b3202b'], [690, 778, '#2c7a4b']] as [number, number, string][]) {
     faro(O, x, y, nivel + 0.9, c);
     sol.round('faro', x, y, 2.3, nivel + 0.9, nivel + 13.5);
@@ -1537,6 +1539,7 @@ export function lugares(e: {
   suelosPlaza(eje, alto, half, G);
   devota(O, alto, sol);
   rotulos(O, eje, e.track.lapLengthMeters, half, alto, G);
+  yield;
   const nCoches = aparcados(e.calles, alto, cerca, e.libre, u, G, sol, e.detalle === 'alto' ? 420 : e.detalle === 'medio' ? 200 : 70);
   {
     const q = eje[Math.floor(2893 / e.track.lapLengthMeters * eje.length)];

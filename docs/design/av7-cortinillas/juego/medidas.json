@@ -1,0 +1,35 @@
+{
+  "nota": "AV7: medido en Chrome por scripts/check-curtains.mjs (npm run cortinillas:medir). No se edita a mano.",
+  "huella": "a55980f5821efd45984d528da305ea9daee4ec6eea1ed94e110b7513a9b862de",
+  "pantallas": [
+    {
+      "w": 1440,
+      "h": 900
+    },
+    {
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "w": 390,
+      "h": 844
+    },
+    {
+      "w": 360,
+      "h": 640
+    },
+    {
+      "w": 844,
+      "h": 390
+    }
+  ],
+  "circuitos": 23,
+  "equipos": 10,
+  "cortinillas": 109,
+  "textos": 12675,
+  "cortados": 0,
+  "letraMin": 14,
+  "contrasteMin": 6.3,
+  "saltarMin": 44,
+  "destellosPorSegundo": 2
+}

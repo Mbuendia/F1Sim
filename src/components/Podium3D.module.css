@@ -9,7 +9,7 @@
 .scene {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: #07080b;
+  background: var(--escena);
   overflow: hidden;
   border: 1px solid var(--line);
 }
@@ -37,15 +37,15 @@
   padding: 6px 12px;
   font-weight: 800;
   letter-spacing: .1em;
-  font-size: 15px;
+  font-size: var(--letra-2);
 }
 
 .caption span {
-  background: rgba(5, 5, 5, .82);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   padding: 6px 12px;
   font-weight: 700;
   letter-spacing: .08em;
-  font-size: 15px;
+  font-size: var(--letra-2);
 }
 
 .plates {
@@ -71,7 +71,7 @@
 .pos {
   grid-row: span 2;
   font-family: var(--font-titular);
-  font-size: 40px;
+  font-size: var(--letra-6);
   line-height: 1;
   color: var(--text-2);
 }
@@ -83,19 +83,19 @@
 
 .name b {
   display: block;
-  font: 800 18px var(--font-datos);
+  font: 800 var(--letra-3) var(--font-datos);
   text-transform: uppercase;
   letter-spacing: .03em;
 }
 
 .name small {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--letra-1);
 }
 
 .gap {
   grid-column: 3;
-  font: 700 15px var(--font-datos);
+  font: 700 var(--letra-2) var(--font-datos);
   color: var(--text-2);
   letter-spacing: .06em;
 }
@@ -108,7 +108,7 @@
 
 .winner .pos {
   color: var(--aviso);
-  font-size: 52px;
+  font-size: var(--letra-8);
 }
 
 .winner .gap {
@@ -118,7 +118,7 @@
 @media (max-width: 767px) {
   .scene { aspect-ratio: 4 / 5; }
   .caption { left: 10px; bottom: 10px; }
-  .caption b, .caption span { font-size: 13px; padding: 5px 9px; }
+  .caption b, .caption span { font-size: var(--letra-1); padding: 5px 9px; }
   .plates { grid-template-columns: 1fr; }
   .winner { order: -1; }
 }

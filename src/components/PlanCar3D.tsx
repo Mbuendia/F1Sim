@@ -65,6 +65,8 @@ export function PlanCar3D({ look, className, onReady }: { look: PlanCarLook; cla
         holder.rotation.y = PLAN_CAR.headingDeg * Math.PI / 180;
         holder.add(gltf.scene);
         scene.add(holder);
+        await renderer.compileAsync(scene, camera).catch(() => undefined);
+        if (disposed) { models.disposeModel(gltf.scene); renderer.dispose(); return; }
         renderer.render(scene, camera);
         onReady?.(true);
         cleanup = () => { models.disposeModel(gltf.scene); renderer.dispose(); };

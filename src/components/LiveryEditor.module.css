@@ -53,7 +53,7 @@
 }
 
 /* [PW2, 10/12/2026] Aviso mientras carga el coche del estudio (maqueta pw2-carga): los controles ya funcionan. */
-.loadingNote { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px; background: #11161d; border: 1px solid #22344a; color: #cfe3ff; font-size: var(--letra-1); line-height: 1.4; }
+.loadingNote { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px; background: var(--nota); border: 1px solid var(--nota-linea); color: var(--nota-texto); font-size: var(--letra-1); line-height: 1.4; }
 .loadingNote svg { flex-shrink: 0; margin-top: 1px; color: var(--info); }
 
 /* [PW3, 10/12/2026] Maqueta pw3-plantillas. Las plantillas, en una tira con su miniatura bajo el coche y a lo ancho, que se
@@ -70,9 +70,9 @@
   min-width: 0;
   margin: 0;
   padding: 8px 12px 12px;
-  background: #0c0c0c;
+  background: var(--hundido);
   border: 1px solid var(--line);
-  box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 -12px 24px color-mix(in srgb, var(--negro) 55%, transparent);
 }
 .strip legend { float: left; width: 100%; padding: 0; margin: 0 0 8px; color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.16em; text-transform: uppercase; }
 .templates { clear: both; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
@@ -95,7 +95,7 @@
 }
 .template img { display: block; width: 100%; height: auto; }
 .template:hover { border-color: var(--line-strong); color: var(--text); }
-.template[aria-checked='true'] { color: var(--text); border-color: var(--accion); background: linear-gradient(180deg, #2a1113, #1a1a1a); transform: translateY(-4px); box-shadow: 0 10px 22px rgba(225, 6, 0, 0.22); }
+.template[aria-checked='true'] { color: var(--text); border-color: var(--accion); background: linear-gradient(180deg, color-mix(in srgb, var(--accion) 12%, var(--panel)), var(--panel-2)); transform: translateY(-4px); box-shadow: 0 10px 22px color-mix(in srgb, var(--accion) 22%, transparent); }
 .template[aria-checked='true']::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: -1px; height: 3px; background: var(--accion); }
 
 .block { margin-top: 10px; }
@@ -104,21 +104,21 @@
 .pattern, .finish { border: 1px solid var(--line); border-radius: var(--radio-s); background: var(--panel-2); color: var(--text); cursor: pointer; transition: border-color var(--t-rapido), background var(--t-rapido); }
 .pattern { display: grid; gap: 6px; padding: 8px; text-align: left; }
 .cardHead { display: flex; gap: 10px; align-items: center; }
-.cardHead img { flex-shrink: 0; width: 44px; height: 44px; outline: 1px solid rgba(255, 255, 255, 0.2); outline-offset: -1px; }
+.cardHead img { flex-shrink: 0; width: 44px; height: 44px; outline: 1px solid color-mix(in srgb, var(--text) 20%, transparent); outline-offset: -1px; }
 .pattern b, .finish b { display: block; font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.04em; text-transform: uppercase; }
 .pattern small, .finish small { display: block; color: var(--text-2); font-size: var(--letra-1); line-height: 1.25; }
 .where { display: block; width: 100%; height: auto; opacity: 0.75; transition: opacity var(--t-rapido); }
 .pattern:hover, .finish:hover { border-color: var(--line-strong); }
-.pattern[aria-pressed='true'], .finish[aria-pressed='true'] { border-color: var(--accion); background: #1f1011; box-shadow: inset 0 0 0 1px var(--accion); }
+.pattern[aria-pressed='true'], .finish[aria-pressed='true'] { border-color: var(--accion); background: color-mix(in srgb, var(--accion) 7%, var(--panel)); box-shadow: inset 0 0 0 1px var(--accion); }
 .pattern[aria-pressed='true'] .where { opacity: 1; }
 .finishes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .finish { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 4px 8px; text-align: center; }
 /* Bolas de muestra en rojo, como la maqueta; la de carbono lleva la textura de carbono del juego (--carbono, del editor). */
-.ball { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55); }
-.ball[data-ball='brillo'] { background: radial-gradient(circle at 34% 28%, #fff 0 5%, #ff8a97 10%, #d7263d 34%, #7a1020 72%, #2b0509 100%); }
-.ball[data-ball='mate'] { background: radial-gradient(circle at 40% 34%, #c94a5c 0%, #ad2336 42%, #6a1422 86%, #3a0a12 100%); }
-.ball[data-ball='cromado'] { background: radial-gradient(circle at 34% 26%, #fff 0 6%, transparent 15%), linear-gradient(180deg, #f5f7fa 0%, #b8c0c8 26%, #3a4048 47%, #11151a 52%, #8d96a0 68%, #e8edf2 88%, #fff 100%); }
-.ball[data-ball='carbono'] { background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6) 0 4%, transparent 13%), radial-gradient(circle at 42% 36%, transparent 28%, rgba(0, 0, 0, 0.8) 100%), var(--carbono) center / 34px, #1a1a1a; }
+.ball { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 10px 16px color-mix(in srgb, var(--negro) 55%, transparent); }
+.ball[data-ball='brillo'] { background: var(--muestra-brillo); }
+.ball[data-ball='mate'] { background: var(--muestra-mate); }
+.ball[data-ball='cromado'] { background: var(--muestra-cromado); }
+.ball[data-ball='carbono'] { background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--text) 60%, transparent) 0 4%, transparent 13%), radial-gradient(circle at 42% 36%, transparent 28%, color-mix(in srgb, var(--negro) 80%, transparent) 100%), var(--carbono) center / 34px, var(--panel-2); }
 
 @media (max-width: 760px) {
   .editor { grid-template-areas: 'preview' 'strip' 'controls'; }
@@ -136,50 +136,50 @@
    se marca lo que cambia: qué cambias, dónde va y la cuenta de 1,5 s. */
 .paintSlots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .paintSlot { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radio-s); background: var(--panel-2); color: var(--text); text-align: left; cursor: pointer; transition: border-color var(--t-rapido), background var(--t-rapido); }
-.paintSlot > i { flex-shrink: 0; width: 30px; height: 30px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.paintSlot > i { flex-shrink: 0; width: 30px; height: 30px; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
 .paintSlot b { display: block; font: 800 var(--letra-2) var(--font-datos); letter-spacing: 0.04em; text-transform: uppercase; }
 .paintSlot b + span { color: var(--text-3); font: 600 var(--letra-1) var(--font-datos); letter-spacing: 0.04em; }
 .paintSlot:hover { border-color: var(--line-strong); }
-.paintSlot[aria-pressed='true'] { border-color: var(--info); background: #121a24; box-shadow: inset 0 0 0 1px var(--info), 0 0 16px rgba(90, 169, 255, 0.25); }
+.paintSlot[aria-pressed='true'] { border-color: var(--info); background: color-mix(in srgb, var(--info) 7%, var(--panel)); box-shadow: inset 0 0 0 1px var(--info), 0 0 16px color-mix(in srgb, var(--info) 25%, transparent); }
 .subLabel { display: block; margin: 12px 0 6px; color: var(--text-3); font-size: var(--letra-1); text-transform: uppercase; letter-spacing: 0.04em; }
 .zoneSeg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line-strong); }
 .zoneSeg button { min-height: 40px; padding: 0 6px; border: 0; border-right: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text-2); font: 700 var(--letra-1) var(--font-ui); white-space: nowrap; cursor: pointer; }
 .zoneSeg button:last-child { border-right: 0; }
-.zoneSeg button[aria-pressed='true'] { background: var(--info); color: #001528; }
-.zoneNote { display: flex; gap: 10px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid #22344a; background: #11161d; color: #cfe3ff; font-size: var(--letra-1); line-height: 1.35; }
+.zoneSeg button[aria-pressed='true'] { background: var(--info); color: var(--negro); }
+.zoneNote { display: flex; gap: 10px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--nota-linea); background: var(--nota); color: var(--nota-texto); font-size: var(--letra-1); line-height: 1.35; }
 .zoneNote svg { flex-shrink: 0; color: var(--info); }
 .picker { display: grid; gap: 12px; margin-top: 12px; }
 .picker :global(.react-colorful) { width: 100%; height: auto; gap: 12px; }
-.picker :global(.react-colorful__saturation) { height: 180px; flex: none; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.picker :global(.react-colorful__saturation) { height: 180px; flex: none; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent); }
 .picker :global(.react-colorful__hue) { height: 24px; flex: none; border-radius: 0; }
-.picker :global(.react-colorful__pointer) { width: 26px; height: 26px; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.picker :global(.react-colorful__pointer) { width: 26px; height: 26px; border: 3px solid var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--negro) 60%, transparent), 0 4px 10px color-mix(in srgb, var(--negro) 50%, transparent); }
 .picker :global(.react-colorful__hue-pointer) { width: 14px; height: 34px; border-radius: 0; }
 .picker :global(.react-colorful__interactive:focus-visible .react-colorful__pointer) { outline: 2px solid var(--foco); outline-offset: 2px; }
 .pickRow { display: flex; gap: 10px; align-items: stretch; }
 .beforeNow { display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0; width: 112px; border: 1px solid var(--line-strong); }
 .beforeNow i { display: grid; place-items: end start; min-height: 48px; padding: 3px 5px; background: var(--c); font: 700 var(--letra-1) var(--font-datos); font-style: normal; }
-.hex { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line-strong); background: #0b0b0b; font: 800 20px var(--font-datos); letter-spacing: 0.06em; }
+.hex { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line-strong); background: var(--hundido); font: 800 var(--letra-4) var(--font-datos); letter-spacing: 0.06em; }
 .hex > span { color: var(--text-3); }
 .hex input { width: 100%; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: inherit; letter-spacing: inherit; text-transform: uppercase; }
 .hex:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
 .hex:has(input[aria-invalid='true']) { border-color: var(--aviso); }
 .swatches > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatches button { width: 44px; height: 44px; border: 0; border-radius: var(--radio-s); background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); cursor: pointer; }
-.swatches button[aria-pressed='true'] { outline: 2px solid #fff; outline-offset: 2px; }
+.swatches button { width: 44px; height: 44px; border: 0; border-radius: var(--radio-s); background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); cursor: pointer; }
+.swatches button[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: 2px; }
 .paintSlot:focus-visible, .zoneSeg button:focus-visible, .swatches button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .preview > .markCap, .preview > .markTimer { width: auto; height: auto; }
 .markCap { position: absolute; left: 16px; top: 14px; display: grid; justify-items: start; gap: 6px; pointer-events: none; }
-.markKicker { padding: 2px 8px; background: rgba(0, 0, 0, 0.65); color: var(--info); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.12em; text-transform: uppercase; }
-.markPill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.7); font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.05em; text-transform: uppercase; }
-.markPill i { width: 16px; height: 16px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
-.markTimer { position: absolute; left: 50%; bottom: 14px; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); color: var(--text-2); font: 600 var(--letra-1) var(--font-datos); letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.markKicker { padding: 2px 8px; background: color-mix(in srgb, var(--negro) 65%, transparent); color: var(--info); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.12em; text-transform: uppercase; }
+.markPill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--negro) 70%, transparent); font: 700 var(--letra-1) var(--font-datos); letter-spacing: 0.05em; text-transform: uppercase; }
+.markPill i { width: 16px; height: 16px; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent); }
+.markTimer { position: absolute; left: 50%; bottom: 14px; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); color: var(--text-2); font: 600 var(--letra-1) var(--font-datos); letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px var(--negro); }
 .markBar { display: block; width: 240px; height: 3px; background: var(--info); box-shadow: 0 0 10px var(--info); transform-origin: left; animation: markRun 1.5s linear forwards; }
 @keyframes markRun { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (max-width: 760px) {
   .picker :global(.react-colorful__saturation) { height: 170px; }
   .markCap { left: 10px; top: 10px; }
-  .markTimer { bottom: 8px; font-size: 13px; white-space: normal; text-align: center; width: 90%; }
+  .markTimer { bottom: 8px; font-size: var(--letra-1); white-space: normal; text-align: center; width: 90%; }
   .markBar { width: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {

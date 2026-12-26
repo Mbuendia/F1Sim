@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { TrackDefinition } from '../data/barcelonaTrack';
 import { MAX_GROUND_TRIANGLES, terrainSize, type Relief } from './relief';
 import { solidNormals } from './normals';
+import { finish } from '../utils/breath';
 
 type Pt = { x: number; y: number };
 
@@ -47,10 +48,12 @@ export function inPolygon(x: number, y: number, poly: Pt[]): boolean {
   return c;
 }
 
-export function buildTerrain(o: TerrainOptions): THREE.Mesh {
+export const buildTerrain = (o: TerrainOptions): THREE.Mesh => finish(terrainSteps(o));
+/** La misma malla, por pasos: con cuestas cuesta más de un segundo. */
+export function* terrainSteps(o: TerrainOptions): Generator<void, THREE.Mesh> {
   const { relief, painted } = o, { x0, y0, cell, cols, rows } = terrainSize(o.track), base = cols * rows;
   const X: number[] = new Array(base), Y: number[] = new Array(base), Z: number[] = new Array(base);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c; X[k] = x0 + c * cell; Y[k] = y0 + r * cell; Z[k] = relief.groundHeight(X[k], Y[k]); }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (!c) yield; const k = r * cols + c; X[k] = x0 + c * cell; Y[k] = y0 + r * cell; Z[k] = relief.groundHeight(X[k], Y[k]); }
 
   const ports = o.harbour.map(poly => ({ poly, level: relief.waterLevel(poly), minX: Math.min(...poly.map(p => p.x)), maxX: Math.max(...poly.map(p => p.x)), minY: Math.min(...poly.map(p => p.y)), maxY: Math.max(...poly.map(p => p.y)) }));
   // Dentro del puerto y en su orilla, el suelo (el del muelle, que luego se corta) no baja del agua.
@@ -108,6 +111,7 @@ export function buildTerrain(o: TerrainOptions): THREE.Mesh {
   };
   const index: number[] = [];
   for (let r = 0; r + 1 < rows; r++) for (let c = 0; c + 1 < cols; c++) {
+    if (!c) yield;
     const a = r * cols + c, n = fine.has(a) ? FINE : 1, step = FINE / n;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (di: number, dj: number) => (n === 1 ? (r + dj) * cols + c + di : vertex(c * FINE + (i + di) * step, r * FINE + (j + dj) * step)), p = q(0, 0), b = q(1, 0), d = q(0, 1), e = q(1, 1); index.push(p, d, b, b, d, e); }
   }
@@ -134,6 +138,7 @@ export function buildTerrain(o: TerrainOptions): THREE.Mesh {
     return !d ? Z[a] * (1 - w) + Z[b] * w : w < d.u ? Z[a] + (d.za - raw[a]) * w / d.u : Z[b] + (d.zb - raw[b]) * (1 - w) / (1 - d.u);
   };
 
+  yield;
   // El sitio de cada grada en la ladera, sin tocar lo que hay junto a algo pintado.
   for (const s of buried) around(s, room4, third, (i, j) => {
     const k = i % FINE === 0 && j % FINE === 0 ? (j / FINE) * cols + i / FINE : extra.get(j * wide + i);
@@ -141,6 +146,7 @@ export function buildTerrain(o: TerrainOptions): THREE.Mesh {
     Z[k] = Math.min(Z[k], s.z - 0.1);
   });
 
+  yield;
   // 3. Lo que todavía asoma se baja lo justo. Bajar un punto nunca hace asomar a otro: con una pasada basta.
   const push = (ks: number[], ws: number[], z: number) => {
     let top = 0; for (let q = 0; q < 3; q++) top += height(ks[q]) * ws[q];
@@ -170,6 +176,7 @@ export function buildTerrain(o: TerrainOptions): THREE.Mesh {
     return v;
   };
   for (let t = 0; t < index.length; t += 3) {
+    if (t % 3000 === 0) yield;
     let A = index[t], B = index[t + 1], C = index[t + 2], ab = dropOn(A, B), bc = dropOn(B, C), ca = dropOn(C, A);
     const n = +!!ab + +!!bc + +!!ca;
     if (!n) { cut.push(A, B, C); continue; }

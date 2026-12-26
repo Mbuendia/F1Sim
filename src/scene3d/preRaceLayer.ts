@@ -35,7 +35,7 @@ export interface PreRaceLayerInput extends LayoutInput {
   /** Asientos del público (m, con su altura) y su color. */
   seats: readonly { x: number; y: number; z: number; color: string }[];
   /** La altura de la grada encima de cada punto (null si no hay): el público se pone sobre los escalones que se ven. */
-  surfaceAt?: (points: readonly Point3[]) => (number | null)[];
+  surfaceAt?: (points: readonly Point3[]) => Promise<(number | null)[]>;
   /** import.meta.env.BASE_URL */
   base: string;
 }
@@ -231,7 +231,7 @@ export async function createPreRaceLayer(input: PreRaceLayerInput): Promise<PreR
     }
     // Público con figuras en las gradas cerca de lo que mira la cámara (el resto sigue con puntos), de cara a la parrilla.
     const figure = parrilla.scene.getObjectByName('figura-grada');
-    const seats = figure ? crowdSpots(input, layout, rand) : [];
+    const seats = figure ? await crowdSpots(input, layout, rand) : [];
     if (figure && seats.length) {
       const inv = figure.matrixWorld.clone().invert(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1);
       const sizes = seats.map(() => 0.9 + rand() * 0.2);
@@ -367,7 +367,7 @@ export async function createPreRaceLayer(input: PreRaceLayerInput): Promise<PreR
  * (sin ella, donde dice el asiento), de cara al coche de la parrilla más cercano y con algo de giro; un tercio con la
  * ropa de otro color.
  */
-function crowdSpots(input: PreRaceLayerInput, layout: PreRaceLayout, rand: () => number): { x: number; y: number; z: number; color: string; face: number }[] {
+async function crowdSpots(input: PreRaceLayerInput, layout: PreRaceLayout, rand: () => number): Promise<{ x: number; y: number; z: number; color: string; face: number }[]> {
   if (!input.seats.length || !input.slots.length) return [];
   const r2 = CROWD_RADIUS_M ** 2;
   const near = input.seats.map(s => ({ s, d: Math.min(...layout.focus.map(f => (s.x - f.x) ** 2 + (s.y - f.y) ** 2)) }))
@@ -389,7 +389,7 @@ function crowdSpots(input: PreRaceLayerInput, layout: PreRaceLayout, rand: () =>
       spots.push({ x: s.x - fy * side + fx * back, y: s.y + fx * side + fy * back, z: s.z + (back ? 0.45 : 0), color, face: face + (rand() - 0.5) * 0.5, back: back !== 0 });
     }
   });
-  const ground = input.surfaceAt ? input.surfaceAt(spots) : spots.map(() => null);
+  const ground = input.surfaceAt ? await input.surfaceAt(spots) : spots.map(() => null);
   const out: { x: number; y: number; z: number; color: string; face: number }[] = [];
   spots.forEach((p, i) => {
     const z = ground[i] ?? (p.back ? null : p.z - 0.6);
@@ -449,6 +449,23 @@ export async function startPreRace(o: PreRaceStart): Promise<PreRaceStarted> {
     view: (t, still) => preRaceCamera(o.run.script, slots, pitSide, t, still),
     placeCars: cars => cars.map(car => { const s = pose.get(car.id); return s ? { ...car, worldX: s.x, worldY: s.y, worldAngle: s.heading } : car; }),
   };
+}
+
+/**
+ * Monta la parrilla y la mete en la escena sin parar la página: se ve cuando la tarjeta gráfica tiene todo lo suyo (veil.ts); de
+ * golpe era un parón de unos 2 s. Si entretanto ya no hace falta (`gone`), se libera sin llegar a salir y devuelve null.
+ */
+export async function enterPreRace(scene: { addPreRace(root: THREE.Object3D, calm?: boolean): void; ready(root: THREE.Object3D): Promise<void> }, start: () => Promise<PreRaceStarted>, gone: () => boolean): Promise<PreRaceStarted | null> {
+  const layer = await start();
+  if (!gone()) {
+    layer.group.visible = false;
+    scene.addPreRace(layer.group, true);
+    await scene.ready(layer.group);
+    layer.group.visible = true;
+  }
+  if (!gone()) return layer;
+  layer.dispose();
+  return null;
 }
 
 /** Los huecos de la parrilla desde los coches de la salida; con `gridPose`, cada coche en su cajón (uno a cada lado). */

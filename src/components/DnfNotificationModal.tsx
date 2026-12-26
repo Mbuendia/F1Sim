@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import styles from './DnfNotificationModal.module.css';
 import { DnfNotification } from '../types/f1';
 import { AlertOctagon, X } from '../icons';
+import { curtainStage } from '../state/curtainStage';
 
 interface DnfNotificationModalProps {
   notification: DnfNotification | null;
@@ -12,13 +13,15 @@ export const DnfNotificationModal: React.FC<DnfNotificationModalProps> = ({
   notification,
   onDismiss
 }) => {
+  // [AV7] Sus 7 s no cuentan mientras una cortinilla lo tapa.
+  const covered = useSyncExternalStore(curtainStage.subscribe, curtainStage.current, () => null) !== null;
   useEffect(() => {
-    if (!notification) return;
+    if (!notification || covered) return;
     const timer = setTimeout(() => {
       onDismiss();
     }, 7000); // Auto-dismiss after 7 seconds
     return () => clearTimeout(timer);
-  }, [notification?.id, onDismiss]);
+  }, [notification?.id, onDismiss, covered]);
 
   if (!notification) return null;
 

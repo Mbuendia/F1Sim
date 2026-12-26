@@ -298,7 +298,7 @@ export function* constructSteps(track: TrackDefinition, id: string, level: Quali
   const boxes = (it: { x: number; y: number; heading: number; length: number; width: number }) => ({ x: it.x, y: it.y, heading: it.heading, length: it.length + 3, width: it.width + 3 });
   const extra: Dato[] = items.filter(q => q.model === 'vip-lounge').map(it => ({ o: 'vip', n: 'Paddock Club', p: rect(it.x, it.y, it.heading, it.length, it.width), a: it.length * it.width, t: 'commercial', l: 2, h: 9, k: 0 }));
   yield;
-  const ed = edificios(houses.filter(b => !steep(b) && (mc ? !APARTE.has(b.o) : mine.size === 0 || mine.has(b.o) || far(b))), {
+  const ed = yield* edificios(houses.filter(b => !steep(b) && (mc ? !APARTE.has(b.o) : mine.size === 0 || mine.has(b.o) || far(b))), {
     sol, ficha, nivel: level, track, id, ground: height, relleno: (blocks ?? filler(id, axis, sea, water, hill)).filter(b => !hides(b)), prohibido: banned,
     mar: mc && sea ? [sea.map(([x, y]) => ({ x, y }))] : sc.water, extra, u,
     cajas: [...stands.map(boxes), ...items.filter(it => ['vip', 'paddock', 'landmark'].includes(it.kind) && !/grua|casino|marina-bay-sands|hotel-lago|city-wall|monorrail|dune|flame-towers/.test(it.model as string)).map(boxes)],
@@ -317,18 +317,19 @@ export function* constructSteps(track: TrackDefinition, id: string, level: Quali
     const c = Math.cos(s.heading), t = Math.sin(s.heading), dx = x - s.x, dy = y - s.y;
     return Math.abs(dx * c + dy * t) < s.length / 2 + 4 && Math.abs(-dx * t + dy * c) < s.width / 2 + 5;
   });
-  const lg = mc ? lugares({ sol, detalle: level, track, alto: height, mar: sea!, tierra: (x, y) => !!harbour && !within(sea!, x, y), nivel: waterLevel!, u, escape: ESCAPE, arboles: d.arboles, calles: d.calles, boxes: turned!,
+  const lg = mc ? yield* lugares({ sol, detalle: level, track, alto: height, mar: sea!, tierra: (x, y) => !!harbour && !within(sea!, x, y), nivel: waterLevel!, u, escape: ESCAPE, arboles: d.arboles, calles: d.calles, boxes: turned!,
     libre: (x, y, r) => ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([p, q]) => ed.pisa(x + p, y + q)) }) : null;
   if (lg) seats = [...seats, ...lg.gente];
   yield;
   const region = REGION[id];
   const treesOf = own5 ? (kit?.pieces ?? []).filter(p => /^arbol_/.test(p.piece)) : [], tufts: Pt[] = [];
   if (id === 'zandvoort') { const r = dice(91); for (let i = 0; i < 26000; i++) { const p = axis[Math.floor(r() * n)], a = r() * 6.283, q = half + 8 + 95 * r() * r(), x = p.x + Math.cos(a) * q, y = p.y + Math.sin(a) * q; if (ground(x, y) > 0.35) tufts.push({ x, y }); } }
-  const en = entorno({ arboles: [...treesOf, ...(town?.trees ?? [])], matas: tufts, barrios: town?.streets, sol, ficha, detalle: level, region, track, id, ground, u, ed, sc, items, d: town ? { ...d, verde: [...d.verde, ...town.gardens] } : d, mar: sea, monte: hill, nivel: waterLevel, puerto: harbour, vetado: vetoed, valla: toFence, tapa: covers, carril: pit.fastLane, ancho: pit.fastLaneWidth, servicio: pit.serviceArea,
+  const en = yield* entorno({ arboles: [...treesOf, ...(town?.trees ?? [])], matas: tufts, barrios: town?.streets, sol, ficha, detalle: level, region, track, id, ground, u, ed, sc, items, d: town ? { ...d, verde: [...d.verde, ...town.gardens] } : d, mar: sea, monte: hill, nivel: waterLevel, puerto: harbour, vetado: vetoed, valla: toFence, tapa: covers, carril: pit.fastLane, ancho: pit.fastLaneWidth, servicio: pit.serviceArea,
     boxes: sc.pitBuilding?.points, ladera: slope ? (m: THREE.Material) => mallaLadera(slope, sea!, m, level === 'bajo' ? 15 : level === 'medio' ? 11 : 9) : undefined });
   yield;
   land?.paint(en.mascaras);
   const bank = BANKS[id]; if (bank) seats = [...seats, ...onTheBank({ ...bank, axis, half, lap: track.lapLengthMeters || n, shirts, many: Math.round(bank.many * density), free: (x, y) => !vetoed(x, y) && toFence(x, y) > 1.6 && !ed.ocupado(x, y, 1.2) && !covers(x, y, 0.5, height(x, y), height(x, y) + 1.9), fence: toBarrier, lane: pit.fastLane, up: height })];
+  yield;
   const signs = worldSigns(), bx = bocasBoxes(track, pit, height, u, sol), garages: Garaje[] = [];
   const pz = piezas({ sol, carteles: signs, detalle: level, track, id, ground, sc, items, ed, bajo: bx.sitios });
   yield;

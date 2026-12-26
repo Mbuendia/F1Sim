@@ -52,7 +52,7 @@
 .scene3dWaiting {
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #07080b;
+  background: var(--escena);
   border: 1px solid var(--line);
   margin-bottom: 16px;
 }

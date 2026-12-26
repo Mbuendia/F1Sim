@@ -41,15 +41,15 @@
 /* [PW5] Solo tu coche: el escenario a pantalla casi completa, tu equipo arriba y «Empezar la temporada» abajo. */
 .solo .stage { min-height: max(480px, calc(100vh - 48px)); }
 .soloTitle { position: absolute; left: 40px; top: 32px; display: grid; justify-items: start; gap: 10px; pointer-events: none; }
-.kicker { padding: 2px 8px; background: rgba(0, 0, 0, 0.6); color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.14em; text-transform: uppercase; }
-.soloTitle h1 { margin: 0; font: 400 clamp(44px, 7vw, 96px) / 0.95 var(--font-titular); text-transform: uppercase; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
-.soloTitle p { margin: 0; color: var(--text-2); font-size: var(--letra-3); text-shadow: 0 2px 8px #000; }
+.kicker { padding: 2px 8px; background: color-mix(in srgb, var(--negro) 60%, transparent); color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.14em; text-transform: uppercase; }
+.soloTitle h1 { margin: 0; font: 400 calc(var(--letra-8) * 1.15) / 0.95 var(--font-titular); text-transform: uppercase; text-shadow: 0 6px 30px color-mix(in srgb, var(--negro) 60%, transparent); }
+.soloTitle p { margin: 0; color: var(--text-2); font-size: var(--letra-3); text-shadow: 0 2px 8px var(--negro); }
 .soloDrivers { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.soloDrivers li { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.6); font: 700 var(--letra-2) var(--font-datos); letter-spacing: 0.04em; }
-.soloDrivers b { color: var(--accion); font: 800 22px var(--font-titular); }
-.soloFoot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 28px 40px; background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0)); }
-.soloFoot button { min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--radio-s); background: rgba(20, 20, 20, 0.85); color: var(--text); font: 700 var(--letra-2) var(--font-datos); cursor: pointer; }
-.soloFoot .primary { min-height: 56px; padding: 0 36px; border-color: var(--accion); background: var(--accion); font-size: 22px; text-transform: uppercase; }
+.soloDrivers li { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--negro) 60%, transparent); font: 700 var(--letra-2) var(--font-datos); letter-spacing: 0.04em; }
+.soloDrivers b { color: var(--accion); font: 800 var(--letra-4) var(--font-titular); }
+.soloFoot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 28px 40px; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 92%, transparent), transparent); }
+.soloFoot button { min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--radio-s); background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--text); font: 700 var(--letra-2) var(--font-datos); cursor: pointer; }
+.soloFoot .primary { min-height: 56px; padding: 0 36px; border-color: var(--accion); background: var(--accion); font-size: var(--letra-4); text-transform: uppercase; }
 .soloFoot button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .soloFoot p { flex: 1 1 280px; margin: 0; color: var(--text-2); font-size: var(--letra-2); line-height: 1.4; }
 .soloFoot p b { color: var(--text); }
@@ -58,8 +58,9 @@
   .solo .stage { min-height: 100vh; display: grid; grid-template-rows: auto 340px auto; }
   .solo .canvas { grid-row: 2; height: 340px; }
   .soloTitle { position: relative; left: 0; top: 0; grid-row: 1; padding: 20px 16px 0; }
+  .soloTitle h1 { font-size: var(--letra-8); }
   .soloFoot { position: relative; grid-row: 3; flex-direction: column; align-items: stretch; padding: 16px; background: none; }
-  .soloFoot .primary { justify-content: center; font-size: 20px; }
+  .soloFoot .primary { justify-content: center; font-size: var(--letra-4); }
   .stage { min-height: 0; display: flex; flex-direction: column; }
   .canvas { position: relative; inset: auto; height: 260px; }
   .panel { margin-left: 0; width: 100%; min-height: 0; background: var(--negro); }

@@ -17,8 +17,8 @@ let pending: Promise<void> | null = null;
 
 type PortraitLivery = { primary: string; secondary: string; sponsors: string[] };
 type PortraitTeam = { id: string; number: number; key?: string; livery?: PortraitLivery; year?: number | null };
-/** [PW2] Formato de la imagen (el script de los retratos hechos pide WebP) y si se pueden usar los que ya vienen hechos. */
-export type PortraitOptions = { format?: 'image/png' | 'image/webp'; quality?: number; premade?: boolean };
+/** [PW2] Formato de la imagen (el script de los retratos hechos pide WebP) y si se pueden usar los que ya vienen hechos. [AV7] Ancho en píxeles: las cortinillas lo piden en grande. */
+export type PortraitOptions = { format?: 'image/png' | 'image/webp'; quality?: number; premade?: boolean; width?: number };
 const keyOf = (team: { id: string; key?: string }) => team.key ?? team.id;
 
 /** Retrato ya generado de un equipo (URL de imagen), o undefined si aún no existe. [TL3] `key`: equipo y año. */
@@ -55,7 +55,7 @@ export function buildCarPortraits(teams: PortraitTeam[], base: string, options: 
   return pending;
 }
 
-async function portraitsWith(missing: PortraitTeam[], base: string, { format = 'image/png', quality }: PortraitOptions): Promise<void> {
+async function portraitsWith(missing: PortraitTeam[], base: string, { format = 'image/png', quality, width = WIDTH_PX }: PortraitOptions): Promise<void> {
   const gltf = await loadCarModel(base, missing[0].year);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   try {
@@ -76,7 +76,7 @@ async function portraitsWith(missing: PortraitTeam[], base: string, { format = '
       const camera = new THREE.OrthographicCamera(-length / 2, length / 2, height / 2, -height / 2, 0.1, 50);
       camera.position.set(centerX, centerY, box.max.z + 6);
       camera.lookAt(centerX, centerY, 0);
-      renderer.setSize(WIDTH_PX, Math.round(WIDTH_PX * height / length), false);
+      renderer.setSize(width, Math.round(width * height / length), false);
       renderer.render(scene, camera);
       cache.set(keyOf(team), renderer.domElement.toDataURL(format, quality));
       release();
