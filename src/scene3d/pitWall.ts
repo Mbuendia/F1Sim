@@ -75,7 +75,7 @@ export function paintedTexture(w: number, h: number, paint: (x: CanvasRenderingC
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d'); if (!x) return null;
   paint(x);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.once = true; return t;
 }
 
 /** Piezas sueltas (cajas y paños) que se juntan en una sola malla por material. */

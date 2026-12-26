@@ -743,6 +743,7 @@ export const modules = [
   { "id": "fuegos-av6", "tasks": ["AV6"], "sprint": "21", "kind": "contract" },
   { "id": "cortinillas-av7", "tasks": ["AV7"], "sprint": "21", "kind": "contract" },
   { "id": "carga-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "memoria-carrera", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "previa-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-rv1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-suelo-rv1", "tasks": [], "sprint": null, "kind": "contract" },

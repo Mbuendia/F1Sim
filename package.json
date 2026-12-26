@@ -11,6 +11,7 @@
     "retratos": "node scripts/build-car-portraits.mjs",
     "retratos:grandes": "node scripts/build-large-cars.mjs",
     "cortinillas:medir": "node scripts/check-curtains.mjs",
+    "iphone:memoria": "node scripts/iphone-memory.mjs",
     "prebuild": "npm run check:tasks",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

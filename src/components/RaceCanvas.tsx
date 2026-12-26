@@ -28,6 +28,7 @@ import { CameraDirector3D, drawLabels3D } from '../scene3d/director3d';
 import type { CameraMode3D } from '../scene3d/cameras';
 import { WEATHER_TESTS } from '../data/weatherScenarios';
 import { browserSettingsStorage, readRaceView } from '../settings/graphics';
+import { raceGuard } from '../settings/raceGuard';
 import { QUALITY_PROFILES, browserDevice, createQualityGovernor, effectiveQuality, readQuality, type QualityProfile } from '../settings/quality';
 import { createCloudWatcher, effectiveClouds, readClouds } from '../settings/clouds';
 import type { TrackDefinition } from '../data/barcelonaTrack';
@@ -206,17 +207,22 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
       if (director.mode === 'vista' || director.mode === 'libre') director.mode = 'persecucion';
     } else if (director.mode === 'persecucion' || director.mode === 'a-bordo') director.mode = 'vista';
   }, [followId, director]);
+  // Las fotos de los coches y la pista en WebGL son de la vista 2D: con la 3D no se cargan (salvo que falle).
+  const [flat, setFlat] = useState(() => { const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : ''); return !supportsWebGL() || params.has('2d') || params.has('canvas') || readRaceView(browserSettingsStorage()) === '2d' || (browserDevice().mobile && readQuality(browserSettingsStorage()) === 'auto' && raceGuard(browserSettingsStorage()).fallback() === '2d'); });
+  /** Veces que la escena 3D se ha montado de nuevo porque el navegador le quitó la tarjeta gráfica. */
+  const [rebuilt, setRebuilt] = useState(0);
   const reducedMotion = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true, []);
   const selectedEntry = selectedCarId === null ? null : roster.find(entry => entry.id === selectedCarId) ?? null;
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
     // [UX2] La vista 2D también se elige en Ajustes (se guarda en el dispositivo).
-    if (!supportsWebGL() || params.has('2d') || params.has('canvas') || readRaceView(browserSettingsStorage()) === '2d') return;
+    if (flat) return;
     let cancelled = false;
     let created: RaceScene3D | null = null;
     // [PF4] Nivel de calidad: el de Ajustes o, en automático, el del dispositivo; el vigilante lo baja si caen los fps.
     const setting = readQuality(browserSettingsStorage());
-    const level = effectiveQuality(setting, browserDevice());
+    const phone = browserDevice().mobile, guard = raceGuard(phone ? browserSettingsStorage() : null);
+    const level = setting === 'auto' && guard.fallback() ? 'bajo' : effectiveQuality(setting, browserDevice());
+    const watch = () => (document.hidden || !created ? guard.rest() : guard.watch(level)), leave = () => guard.rest();
     qualityRef.current = { profile: QUALITY_PROFILES[level], governor: createQualityGovernor({ start: level, auto: setting === 'auto' }), frames: 0, windowStart: performance.now() };
     // [NB1] Nubes: las de Ajustes o, sin elegir, las del dispositivo (que bajan solas si hace falta).
     const cloudSetting = readClouds(browserSettingsStorage());
@@ -233,9 +239,11 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
       .then(async module => {
         mark('motor3d');
         created = module.RaceScene3D.create(QUALITY_PROFILES[level].antialias);
-        if (!created || cancelled) { created?.destroy(); created = null; return; }
+        if (!created || cancelled) { created?.destroy(); created = null; if (!cancelled) setFlat(true); return; }
         created.setQuality(QUALITY_PROFILES[level]);
+        created.onRebuild = () => { if (!cancelled) setRebuilt(n => n + 1); };
         created.setClouds(effectiveClouds(cloudSetting, browserDevice()));
+        watch(); document.addEventListener('visibilitychange', watch); window.addEventListener('pagehide', leave);
         scene3dRef.current = created;
         scene3dLoadedRef.current = false;
         camera.view3d = true;
@@ -251,16 +259,17 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           if (!cancelled) wallRef.current = m.mountWall({ scene, track, circuitId, roster: () => rosterRef.current, base: import.meta.env.BASE_URL, teamId: playerTeamId, still: reducedMotion, shadows: level === 'alto', audio, link: () => partyRef.current, onShow: setPartyShow });
         }).catch(error => console.warn('Sin el muro de la meta', error));
       })
-      .catch(error => { console.error('Vista 3D no disponible', error); scene3dRef.current = null; setView3d(false); })
+      .catch(error => { console.error('Vista 3D no disponible', error); scene3dRef.current = null; setView3d(false); if (!cancelled) setFlat(true); })
       .finally(finish);
     return () => {
-      cancelled = true; clearTimeout(slowTimer); setLoading3d(null); scene3dRef.current = null; scene3dLoadedRef.current = false; camera.view3d = false; setView3d(false);
+      cancelled = true; leave(); document.removeEventListener('visibilitychange', watch); window.removeEventListener('pagehide', leave);
+      clearTimeout(slowTimer); setLoading3d(null); scene3dRef.current = null; scene3dLoadedRef.current = false; camera.view3d = false; setView3d(false);
       // [GP5] La parrilla viva se libera antes que la escena.
       preLayerRef.current?.layer?.dispose(); preLayerRef.current = null;
       wallRef.current?.dispose(); wallRef.current = null;
       created?.destroy();
     };
-  }, [track, circuitId, camera]);
+  }, [track, circuitId, camera, rebuilt]);
 
   // [MJ6, 19/11/2026] La cámara sigue al piloto solo con «Seguir».
   useEffect(() => {
@@ -274,16 +283,17 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
   // [R56] Imágenes de los modelos 3D vistos desde arriba para los coches de pista. Se generan aparte al entrar en
   // carrera; hasta que están (o si no hay WebGL o falla la carga) la pista sigue con su dibujo vectorial.
   useEffect(() => {
-    if (!supportsWebGL() || !roster.length) return;
+    if (!flat || !supportsWebGL() || !roster.length) return;
     let cancelled = false;
     import('../renderer/carSprites3d')
       .then(sprites => sprites.buildCarSprites(roster as unknown as CarState[], import.meta.env.BASE_URL, () => cancelled))
       .catch(() => { /* sin imágenes: dibujo vectorial */ });
     return () => { cancelled = true; };
-  }, [roster]);
+  }, [roster, flat]);
 
   // [G8] Pista en WebGL: se carga al entrar en carrera. Sin WebGL (o si falla) la pinta el Canvas, con un aviso.
   useEffect(() => {
+    if (!flat) return;
     // Con `?canvas` en la dirección se fuerza el respaldo, para probarlo en un navegador que sí tiene WebGL.
     if (!supportsWebGL() || new URLSearchParams(window.location.search).has('canvas')) { setCanvasFallback(true); return; }
     let cancelled = false;
@@ -297,7 +307,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
       })
       .catch(() => { if (!cancelled) setCanvasFallback(true); });
     return () => { cancelled = true; trackLayerRef.current = null; layer?.destroy(); };
-  }, []);
+  }, [flat]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

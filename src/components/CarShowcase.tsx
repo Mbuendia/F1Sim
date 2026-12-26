@@ -23,15 +23,19 @@ interface CarShowcaseProps {
   livery?: { primary: string; secondary: string; sponsors: string[] };
 }
 
-/** Comprueba si el navegador puede crear un contexto WebGL, sin lanzar errores. */
+let known: boolean | null = null;
+/** Comprueba si el navegador puede crear un contexto WebGL, sin lanzar errores. Una vez por página: cada prueba dejaba un contexto abierto, y un móvil aguanta pocos. */
 export function supportsWebGL(doc: Pick<Document, 'createElement'> | undefined = typeof document !== 'undefined' ? document : undefined): boolean {
+  const own = typeof document !== 'undefined' && doc === document;
+  if (own && known !== null) return known;
+  let can = false;
   try {
-    if (!doc) return false;
-    const canvas = doc.createElement('canvas') as HTMLCanvasElement;
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
+    const canvas = doc?.createElement('canvas') as HTMLCanvasElement | undefined, gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl');
+    can = Boolean(gl);
+    if (own) gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* sin 3D */ }
+  if (own) known = can;
+  return can;
 }
 
 /** Vitrina del monoplaza: visor 3D girable o, sin WebGL, la silueta 2D. [PW2] Mientras baja el visor, la silueta en líneas de la carga. */

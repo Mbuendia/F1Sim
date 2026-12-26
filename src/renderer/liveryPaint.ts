@@ -11,6 +11,8 @@ export interface CarFrame { x0: number; x1: number; xr: number; xf: number; top:
 const SIDE_W = 2048, SIDE_H = 512, TOP_H = 512;
 type LiveryTextures = { sideR: THREE.Texture; sideL: THREE.Texture; top: THREE.Texture; finish?: { sideR: THREE.Texture; sideL: THREE.Texture; top: THREE.Texture } };
 const cache = new Map<string, LiveryTextures>();
+/** Los lienzos de una sola escena. La carrera lleva los suyos: suelta la copia en cuanto están en la tarjeta (RaceScene3D) y, solo en el móvil, van a la mitad (su pantalla no da para más). */
+export interface LiveryStore { textures: Map<string, LiveryTextures>; half: boolean }
 
 const luminance = (hex: string) => {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
@@ -155,15 +157,23 @@ function texture(c: HTMLCanvasElement): THREE.Texture {
   return t;
 }
 
+function halved(c: HTMLCanvasElement): HTMLCanvasElement {
+  const h = document.createElement('canvas'); h.width = c.width / 2; h.height = c.height / 2;
+  h.getContext('2d')!.drawImage(c, 0, 0, h.width, h.height); c.width = c.height = 0;
+  return h;
+}
+
 /** Lienzos de una librea para un coche (se guardan: los comparten los coches del mismo equipo). */
-export function liveryTextures(key: string, art: LiveryArt, f: CarFrame) {
+export function liveryTextures(key: string, art: LiveryArt, f: CarFrame, own?: LiveryStore) {
+  const kept = own?.textures ?? cache;
   const k = `${key}|${f.x0.toFixed(2)}|${f.x1.toFixed(2)}|${f.top.toFixed(2)}`;
-  let t = cache.get(k);
+  let t = kept.get(k);
   if (!t) {
     t = { sideR: texture(sideCanvas(art, f, false)), sideL: texture(sideCanvas(art, f, true)), top: texture(topCanvas(art, f)) };
     // [MD18] Con acabados, sus lienzos (proyectados igual que el dibujo).
     if (art.finish) t.finish = { sideR: dataTexture(finishCanvas(art.finish.side, f, 'right')), sideL: dataTexture(finishCanvas(art.finish.side, f, 'left')), top: dataTexture(finishCanvas(art.finish.top, f, 'top')) };
-    cache.set(k, t);
+    if (own) for (const x of [t.sideR, t.sideL, t.top, ...(t.finish ? [t.finish.sideR, t.finish.sideL, t.finish.top] : [])]) { if (own.half) x.image = halved(x.image as HTMLCanvasElement); x.userData.once = true; }
+    kept.set(k, t);
   }
   return t;
 }
