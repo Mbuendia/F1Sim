@@ -165,4 +165,22 @@ export default async function run({ server, assert, test }) {
     assert(/podio/i.test(note) && figure > 11310,
       'AV4: la instalación, con la cifra medida con el podio (nota notaAV4)', JSON.stringify({ nota: note.slice(0, 120) }));
   });
+  // [26/12/2026, pedido por el usuario («arregla los fallos»)] La distancia sale del resultado oficial, no de la pista.
+  await test('AV4, arreglo: la distancia del podio es la oficial, con sanciones y vueltas perdidas', async () => {
+    if (!exists) return missing();
+    const cars = podiumCars(), { ResultsTable } = await load('/src/components/ResultsTable.tsx'), Podium3D = (await load('/src/components/Podium3D.tsx')).default;
+    // El primero en pista perdió la victoria: en vivo, los tres del podio van a más de 15 s de él.
+    cars.forEach((c, i) => { c.gapToLeaderSec = [15.927, 16.587, 19.477][i]; });
+    const row = (c, position, timeSec, laps = 10) => ({ carId: c.id, driverCode: c.driver.code, driverName: name(c), teamId: c.team.id, teamName: c.team.name, laps, timeSec, penaltySec: 0, retired: false, position, status: 'clasificado', points: 0 });
+    const said = rows => {
+      const official = { ...result, rows }, gapOf = (html, css) => [...html.matchAll(new RegExp('class="[^"]*' + css + '[^"]*">([^<]*)<', 'g'))].map(m => m[1].replace(',', '.'));
+      const deep = gapOf(renderToStaticMarkup(createElement(Podium3D, { cars, result: official, gpName: 'GP', circuitName: 'Mónaco', onFail: () => {} })), '_gap_');
+      return { deep: [deep[0], deep[2]], flat: gapOf(modal({ view: '2d', podiumCars: cars, result: official }), '_gapText_'),
+        table: [...renderToStaticMarkup(createElement(ResultsTable, { result: official })).matchAll(/<td>(\+[^<]*)<\/td>/g)].map(m => m[1]).slice(0, 2) };
+    };
+    const same = said([row(cars[0], 1, 900), row(cars[1], 2, 900.66), row(cars[2], 3, 903.55)]), lapped = said([row(cars[0], 1, 900), row(cars[1], 2, 931.2), row(cars[2], 3, 905, 9)]);
+    const ok = (s, want) => [s.deep, s.flat, s.table].every(list => list.join() === want);
+    assert(ok(same, '+0.660 s,+3.550 s') && ok(lapped, '+31.200 s,+1 vuelta'), 'AV4: el podio en 3D, el podio en 2D y la tabla dicen la misma distancia al ganador, también con una sanción o una vuelta perdida', JSON.stringify({ same, lapped }));
+    assert(/<Scene3D cars=\{podiumCars\} result=\{result\}/.test(src('src/components/PodiumModal.tsx')) && /podiumLineup\(cars\), \[cars\]/.test(src('src/components/Podium3D.tsx')), 'AV4: la ventana pasa el resultado al podio en 3D y cambiarlo no reinicia la ceremonia');
+  });
 }

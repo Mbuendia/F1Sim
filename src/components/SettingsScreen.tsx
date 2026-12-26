@@ -9,6 +9,7 @@ import { browserSettingsStorage, readRaceView, writeRaceView, type RaceView } fr
 import { QUALITY_LABELS, browserDevice, readQuality, recommendedQuality, writeQuality, type QualitySetting } from '../settings/quality';
 import { readPresentationOn, writePresentationOn } from '../settings/presentation';
 import { readPreRaceOn, writePreRaceOn } from '../settings/preRace';
+import { readCurtainsOn, writeCurtainsOn } from '../settings/curtains';
 import { defaultClouds, effectiveClouds, readClouds, writeClouds, type CloudLevel, type CloudSetting } from '../settings/clouds';
 import RadioSettings, { type RadioSettingsProps } from './RadioSettings';
 import { LiveAiStatusBadge } from './AiStatusBadge';
@@ -114,6 +115,9 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
   // [GP5] La previa en la parrilla antes de cada salida.
   const [preRaceOn, setPreRaceOn] = useState(() => readPreRaceOn(storage));
   const choosePreRace = (on: boolean) => { setPreRaceOn(on); writePreRaceOn(storage, on); };
+  // [AV7] Las cortinillas: la entrada al Gran Premio, el ganador y el campeón.
+  const [curtainsOn, setCurtainsOn] = useState(() => readCurtainsOn(storage));
+  const chooseCurtains = (on: boolean) => { setCurtainsOn(on); writeCurtainsOn(storage, on); };
   const recommended = useMemo(() => QUALITY_LABELS[recommendedQuality(browserDevice())].toLowerCase(), []);
   // [UX3] Modo desarrollador: siete toques seguidos en la versión lo encienden; se apaga desde su sección.
   const [devOn, setDevOn] = useState(() => isDevMode(storage));
@@ -181,6 +185,9 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <Segmented wrap label="Previa de la carrera" name="ajustes-previa" value={preRaceOn ? 'si' : 'no'} onChange={value => choosePreRace(value === 'si')}
               options={[{ value: 'si', label: 'Antes de cada salida' }, { value: 'no', label: 'No volver a verla' }]} />
             <p className={s.dim}>La parrilla y la cuenta atrás antes del semáforo: unos 30 s, 15 s en la sprint, y siempre se puede saltar. No sale en el multijugador.</p>
+            <Segmented wrap label="Cortinillas" name="ajustes-cortinillas" value={curtainsOn ? 'si' : 'no'} onChange={value => chooseCurtains(value === 'si')}
+              options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
+            <p className={s.dim}>La entrada al Gran Premio, el ganador y el campeón: de 5 a 8 s, y siempre se pueden saltar. No salen en la sprint ni en el multijugador.</p>
           </section>
 
           <section className={s.settingsSection} aria-labelledby="ajustes-controles">

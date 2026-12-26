@@ -83,7 +83,7 @@ function wallLamps(site: WallSite, heightAt: (x: number, y: number) => number): 
 export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void }): WallLayer {
   const { track, circuitId } = o, relief = reliefFor(circuitId), heightAt = (x: number, y: number) => relief?.groundHeight(x, y) ?? 0;
   const site = wallSite(track, circuitId), coast = createCoast(track), run = new WallPartyRun({ teamId: o.teamId, still: o.still });
-  const wall = site ? buildPitWall(site, heightAt, o.shadows) : null; if (wall) o.scene.addPreRace(wall.group);
+  const wall = site ? buildPitWall(site, heightAt, o.shadows) : null; if (wall) o.scene.addPreRace(wall.group, true);
   // La lista de pilotos puede llegar después que el circuito: los colores se toman cuando ya está (los mecánicos salen al final).
   const livery = { primary: '#444b55', secondary: '#ffffff' }; let dressed = false;
   const dress = () => { const own = dressed ? undefined : o.roster().find(e => e.team.id === o.teamId); if (own) { const { primary, secondary } = carLivery(own.team); Object.assign(livery, { primary, secondary }); dressed = true; } };
@@ -93,7 +93,7 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   // --- La gente: el comisario, al montar la capa; los mecánicos, cuando se acerca el final ---
   let crew: WallCrew | null = null, models: CrewModels | null = null, dead = false, asked = false, ready = false, warm: boolean | null = null, fresh = 0, shown: PartyShow | null = null, level: string | null = null, hold = false, clock = 0, wavingFor = 0;
   const loaded: GLTF[] = [], get = async (file: string) => { const g = await loadModel(modelUrl(o.base, file)); loaded.push(g); if (dead) release(g); return g; };
-  const seat = (next: WallCrew) => { if (dead) { next.dispose(); return; } crew?.dispose(); crew = next; level = null; fresh = 4; o.scene.addPreRace(next.group); };
+  const seat = (next: WallCrew) => { if (dead) { next.dispose(); return; } crew?.dispose(); crew = next; level = null; fresh = 4; o.scene.addPreRace(next.group, true); };
   const spare = () => get(CREW_MODEL).then(model => { ready = true; models = null; seat(fallbackCrew({ ...input, model })); }).catch(error => console.warn('El muro se queda sin gente', error));
   if (site) void Promise.all([get('previa/piloto.glb'), get('previa/canoso.glb')]).then(([driver, marshal]) => { models = { driver, marshal }; seat(createWallCrew({ ...input, models })); }).catch(spare);
   const callMechanics = () => {

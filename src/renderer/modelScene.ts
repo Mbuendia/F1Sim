@@ -12,6 +12,7 @@ import type { BrandEmblem } from '../data/brands';
 import { EMBLEMS, LOGOS } from './logos';
 import { carbonWeave, liveryTextures, projectedMaterial, studioEnvironment } from './liveryPaint';
 import { BODY_ZONES } from './carMark';
+import { breath } from '../utils/breath';
 // [PW4] La marca del editor de livery va con el coche (se baja con él).
 export { markCar } from './carMark';
 import type { CarFrame } from './liveryPaint';
@@ -36,7 +37,7 @@ export async function loadCarModel(base: string, year: number | null | undefined
     if (file === (lod ? fallback.lod : fallback.file)) throw error;
     gltf = await loadModel(modelUrl(base, lod ? fallback.lod : fallback.file), onProgress);
   }
-  paintZones(gltf.scene);
+  await paintZones(gltf.scene);
   splitNose(gltf.scene);
   return gltf;
 }
@@ -109,30 +110,43 @@ const FLOOR_TOP = 0.06;
  * alerones y placas. Sin tocar los archivos (el presupuesto de modelos no da para reexportarlos).
  */
 type CarbonPiece = 'carbon' | 'halo' | 'paint';
+/** Los vértices que están en el mismo milímetro (las costuras los llevan repetidos), con el mismo número cada grupo. */
+function weld(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, matrix?: THREE.Matrix4): { id: Uint32Array; count: number } {
+  const p = new THREE.Vector3(), id = new Uint32Array(pos.count), size = 2 ** Math.ceil(Math.log2(pos.count * 2 + 2)), slots = new Int32Array(size).fill(-1), at = new Int32Array(pos.count * 3);
+  let count = 0;
+  for (let v = 0; v < pos.count; v++) {
+    p.fromBufferAttribute(pos, v); if (matrix) p.applyMatrix4(matrix);
+    const x = Math.round(p.x * 1000), y = Math.round(p.y * 1000), z = Math.round(p.z * 1000);
+    let slot = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
+    for (;;) {
+      const g = slots[slot];
+      if (g < 0) { slots[slot] = count; at[count * 3] = x; at[count * 3 + 1] = y; at[count * 3 + 2] = z; id[v] = count++; break; }
+      if (at[g * 3] === x && at[g * 3 + 1] === y && at[g * 3 + 2] === z) { id[v] = g; break; }
+      slot = (slot + 1) & (size - 1);
+    }
+  }
+  return { id, count };
+}
 /** [19/11/2026] Qué es cada pieza suelta de lo que el modelo trae en carbono (por su caja), una respuesta por cara. */
 function carbonShells(mesh: THREE.Mesh, f: { xf: number; xr: number; top: number }, isCarbon = true): CarbonPiece[] {
   const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index!;
   const p = new THREE.Vector3();
-  const keys: string[] = [], parent = new Map<string, string>();
-  const find = (k: string) => { let r = k; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(k, r); return r; };
-  for (let v = 0; v < pos.count; v++) {
-    p.fromBufferAttribute(pos, v).applyMatrix4(mesh.matrixWorld);
-    const k = Math.round(p.x * 1000) + ',' + Math.round(p.y * 1000) + ',' + Math.round(p.z * 1000);
-    keys.push(k); if (!parent.has(k)) parent.set(k, k);
-  }
+  const { id: keys, count } = weld(pos, mesh.matrixWorld), parent = new Int32Array(count);
+  for (let i = 0; i < count; i++) parent[i] = i;
+  const find = (k: number) => { let r = k; while (parent[r] !== r) r = parent[r]; parent[k] = r; return r; };
   for (let i = 0; i < idx.count; i += 3) {
     const a = find(keys[idx.getX(i)]);
-    for (const j of [1, 2]) { const b = find(keys[idx.getX(i + j)]); if (a !== b) parent.set(b, a); }
+    for (const j of [1, 2]) { const b = find(keys[idx.getX(i + j)]); if (a !== b) parent[b] = a; }
   }
-  const box = new Map<string, { n: number; mn: THREE.Vector3; mx: THREE.Vector3 }>();
-  const faceRoot: string[] = [];
+  const box = new Map<number, { n: number; mn: THREE.Vector3; mx: THREE.Vector3 }>();
+  const faceRoot: number[] = [];
   for (let i = 0; i < idx.count; i += 3) {
     const r = find(keys[idx.getX(i)]); faceRoot.push(r);
     let b = box.get(r); if (!b) box.set(r, b = { n: 0, mn: new THREE.Vector3(Infinity, Infinity, Infinity), mx: new THREE.Vector3(-Infinity, -Infinity, -Infinity) });
     b.n++;
     for (let k = 0; k < 3; k++) { p.fromBufferAttribute(pos, idx.getX(i + k)).applyMatrix4(mesh.matrixWorld); b.mn.min(p); b.mx.max(p); }
   }
-  const kind = new Map<string, CarbonPiece>();
+  const kind = new Map<number, CarbonPiece>();
   for (const [r, { n, mn, mx }] of box) {
     const dx = mx.x - mn.x, dz = mx.z - mn.z, az = Math.max(Math.abs(mn.z), Math.abs(mx.z));
     const nearWheel = dx < 0.8 && ((mx.x > f.xf - 0.45 && mn.x < f.xf + 0.45) || (mx.x > f.xr - 0.45 && mn.x < f.xr + 0.45));
@@ -166,7 +180,7 @@ function carbonShells(mesh: THREE.Mesh, f: { xf: number; xr: number; top: number
   });
 }
 
-export function paintZones(root: THREE.Object3D): number {
+export async function paintZones(root: THREE.Object3D): Promise<number> {
   const named = new Map<string, THREE.Material>();
   root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) for (const x of materialsOf(m)) if (!named.has(x.name)) named.set(x.name, x); });
   const carbon = named.get(CAR_MODEL.materials.carbon), paint = named.get(CAR_MODEL.materials.primary) ?? named.get(CAR_MODEL.materials.secondary);
@@ -205,12 +219,12 @@ export function paintZones(root: THREE.Object3D): number {
   let moved = 0;
   // La raya entre costado y lateral, recta: los triángulos que la cruzan se cortan por esa altura antes de pintar.
   const splitY = 0.42 * top;
-  for (const mesh of meshes) mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, splitY);
+  for (const mesh of meshes) { mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, splitY); await breath(30); }
   // [19/11/2026] Y el borde del fondo plano, también recto (antes salía en sierra por los triángulos).
-  for (const mesh of meshes) mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, FLOOR_TOP);
+  for (const mesh of meshes) { mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, FLOOR_TOP); await breath(30); }
   // [MJ14] Y el del suelo de carbono (0,17 m), recto también.
-  for (const mesh of meshes) mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, 0.17);
-  for (const mesh of meshes) mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, 0.62);
+  for (const mesh of meshes) { mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, 0.17); await breath(30); }
+  for (const mesh of meshes) { mesh.geometry = splitAtHeight(mesh.geometry, mesh.matrixWorld, 0.62); await breath(30); }
   for (const mesh of meshes) {
     const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index;
     if (!idx) continue;
@@ -219,9 +233,11 @@ export function paintZones(root: THREE.Object3D): number {
     // carbono son piezas sueltas (halo, brazos de suspensión, tomas de freno, fondo, laterales del pontón, aleta…). Cada
     // pieza se decide entera: carbono, halo, alerón o carrocería pintada. Así no quedan piezas pintadas a medias, en sierra.
     const shellOf = carbonShells(mesh, { xf, xr, top }, wasCarbon);
+    await breath(30);
     const faceZone: string[] = [];
     const faceX: number[] = [], faceAz: number[] = [], faceNy: number[] = [], faceYs: number[] = [], faceHalo: boolean[] = [], faceOut: number[] = [], faceUp: number[] = [];
     for (let i = 0; i < idx.count; i += 3) {
+      if (i % 60000 === 0) await breath(30);
       const i0 = idx.getX(i), i1 = idx.getX(i + 1), i2 = idx.getX(i + 2);
       a.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
       b.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
@@ -278,29 +294,32 @@ export function paintZones(root: THREE.Object3D): number {
     // Fronteras sin dientes: dos pasadas en las que cada cara pintada toma la zona que más tienen ella y sus vecinas
     // (las que comparten vértice). El carbono no se mueve.
     // Los vértices de las costuras van repetidos: se reconocen por su posición (al milímetro).
-    const keyOf = (v: number) => `${Math.round(pos.getX(v) * 1000)},${Math.round(pos.getY(v) * 1000)},${Math.round(pos.getZ(v) * 1000)}`;
-    const vkey = new Map<number, string>();
-    const byVertex = new Map<string, number[]>();
-    for (let f = 0; f < faceZone.length; f++) for (let k = 0; k < 3; k++) {
-      const v = idx.getX(f * 3 + k); let key = vkey.get(v); if (!key) vkey.set(v, key = keyOf(v));
-      let l = byVertex.get(key); if (!l) byVertex.set(key, l = []); l.push(f);
-    }
+    await breath(30);
+    const { id: spot, count: spots } = weld(pos), faces = faceZone.length, corner = new Uint32Array(faces * 3), first = new Uint32Array(spots + 1);
+    for (let i = 0; i < corner.length; i++) { corner[i] = spot[idx.getX(i)]; first[corner[i] + 1]++; }
+    for (let i = 0; i < spots; i++) first[i + 1] += first[i];
+    const near = new Uint32Array(corner.length), filled = first.slice();
+    for (let i = 0; i < corner.length; i++) near[filled[corner[i]]++] = Math.floor(i / 3);
+    const zoneNames = [...new Set(faceZone)], CARBON = zoneNames.indexOf('carbon'), sides = zoneNames.map(z => z === 'zona_costado' || z === 'zona_lateral');
+    let codes = Uint8Array.from(faceZone, z => zoneNames.indexOf(z));
+    const votes = new Uint32Array(zoneNames.length), order: number[] = [];
     for (let pass = 0; pass < 3; pass++) {
-      const next = faceZone.slice();
-      for (let f = 0; f < faceZone.length; f++) {
-        if (faceZone[f] === 'carbon') continue;
-        const votes = new Map<string, number>();
-        for (let k = 0; k < 3; k++) for (const g of byVertex.get(vkey.get(idx.getX(f * 3 + k))!) ?? []) {
-          const z = faceZone[g]; if (z !== 'carbon') votes.set(z, (votes.get(z) ?? 0) + 1);
+      await breath(30);
+      const next = codes.slice();
+      for (let f = 0; f < faces; f++) {
+        if (codes[f] === CARBON) continue;
+        order.length = 0;
+        for (let k = 0; k < 3; k++) for (let i = first[corner[f * 3 + k]], end = first[corner[f * 3 + k] + 1]; i < end; i++) {
+          const z = codes[near[i]]; if (z !== CARBON && !votes[z]++) order.push(z);
         }
-        let best = faceZone[f], most = 0;
-        for (const [z, c] of votes) if (c > most) { best = z; most = c; }
+        let best = codes[f], most = 0;
+        for (const z of order) { if (votes[z] > most) { best = z; most = votes[z]; } votes[z] = 0; }
         // Entre costado y lateral manda la altura (la raya es recta, ya cortada).
-        const sides = (z: string) => z === 'zona_costado' || z === 'zona_lateral';
-        next[f] = sides(faceZone[f]) && sides(best) ? faceZone[f] : best;
+        next[f] = sides[codes[f]] && sides[best] ? codes[f] : best;
       }
-      for (let f = 0; f < next.length; f++) faceZone[f] = next[f];
+      codes = next;
     }
+    for (let f = 0; f < faces; f++) faceZone[f] = zoneNames[codes[f]];
     // [19/11/2026, el usuario: «el morro… pinta parte del alerón por los laterales»] El morro es la pieza que sigue unida
     // a la carrocería; las piezas sueltas del ala delantera son alerón aunque pasen por debajo del morro. Se recorre la malla
     // desde la carrocería por los vértices compartidos; si el ala está soldada al morro (todo alcanzado), se deja la regla.
@@ -310,7 +329,7 @@ export function paintZones(root: THREE.Object3D): number {
       const seeded = queue.length > 0;
       while (queue.length) {
         const f = queue.pop()!;
-        for (let k = 0; k < 3; k++) for (const g of byVertex.get(vkey.get(idx.getX(f * 3 + k))!) ?? []) if (!reached[g]) { reached[g] = 1; queue.push(g); }
+        for (let k = 0; k < 3; k++) for (let i = first[corner[f * 3 + k]], end = first[corner[f * 3 + k] + 1]; i < end; i++) { const g = near[i]; if (!reached[g]) { reached[g] = 1; queue.push(g); } }
       }
       const ahead = faceZone.map((_, f) => f).filter(f => faceX[f] > xf + 0.35 && faceZone[f] !== 'carbon');
       const loose = ahead.filter(f => !reached[f]);
@@ -337,6 +356,7 @@ export function paintZones(root: THREE.Object3D): number {
       const inside = faceOut[f] < 0.3 && (faceUp[f] < 0.5 || faceAz[f] < cockpit.az * 0.8);
       if (inside && faceZone[f] !== 'carbon' && faceX[f] > cockpit.x0 && faceX[f] < cockpit.x1 && faceAz[f] < cockpit.az && faceY[f] < cockpit.y1 && faceY[f] > 0.3) faceZone[f] = 'carbon';
     }
+    await breath(30);
     const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index!;
     const buckets = new Map<string, number[]>();
     for (let f = 0; f < faceZone.length; f++) {
@@ -372,34 +392,42 @@ export function paintZones(root: THREE.Object3D): number {
  * salga recta. Devuelve una geometría con índice nuevo; todos los atributos se interpolan en el corte.
  */
 function splitAtHeight(geo: THREE.BufferGeometry, world: THREE.Matrix4, h: number): THREE.BufferGeometry {
-  const src = geo.index ? geo.toNonIndexed() : geo;
-  const names = Object.keys(src.attributes);
+  // Lo que ya se cortó a otra altura viene suelto (cada cara con sus tres vértices): no hay que volver a soltarlo.
+  const loose = geo.userData.suelta === true, src = !loose && geo.index ? geo.toNonIndexed() : geo;
   const pos = src.attributes.position;
-  const out: Record<string, number[]> = Object.fromEntries(names.map(n => [n, []]));
   const v = new THREE.Vector3();
   const ys = new Float64Array(pos.count);
   for (let i = 0; i < pos.count; i++) ys[i] = v.fromBufferAttribute(pos, i).applyMatrix4(world).y;
-  const read = (n: string, i: number) => { const a = src.attributes[n]; const r: number[] = []; for (let k = 0; k < a.itemSize; k++) r.push(a.getComponent(i, k)); return r; };
-  const lerp = (n: string, i: number, j: number, s: number) => { const a = read(n, i), b = read(n, j); return a.map((x, k) => x + (b[k] - x) * s); };
-  const push = (vals: Record<string, number[]>) => { for (const n of names) out[n].push(...vals[n]); };
-  const vert = (i: number) => Object.fromEntries(names.map(n => [n, read(n, i)]));
-  const cut = (i: number, j: number) => { const s = (h - ys[i]) / (ys[j] - ys[i]); return Object.fromEntries(names.map(n => [n, lerp(n, i, j, s)])); };
+  // Cada vértice que sale es uno de los de antes (`from`) o el corte entre dos (`to` y cuánto, `s`). Apuntarlo en listas de
+  // números, sin un objeto por vértice, baja la preparación del coche de segundos a décimas.
+  let cuts = 0;
+  for (let t = 0; t < pos.count; t += 3) { const n = Number(ys[t] > h) + Number(ys[t + 1] > h) + Number(ys[t + 2] > h); if (n === 1 || n === 2) cuts++; }
+  if (loose && !cuts) return geo;
+  const count = pos.count + cuts * 6, from = new Uint32Array(count), to = new Uint32Array(count), s = new Float64Array(count);
+  let w = 0;
+  const vert = (i: number) => { from[w] = i; to[w++] = i; };
+  const cut = (i: number, j: number) => { from[w] = i; to[w] = j; s[w++] = (h - ys[i]) / (ys[j] - ys[i]); };
   for (let t = 0; t < pos.count; t += 3) {
-    const tri = [t, t + 1, t + 2];
-    const above = tri.filter(i => ys[i] > h);
-    if (above.length === 0 || above.length === 3) { for (const i of tri) push(vert(i)); continue; }
+    const up0 = ys[t] > h, up1 = ys[t + 1] > h, up2 = ys[t + 2] > h;
+    if (up0 === up1 && up1 === up2) { vert(t); vert(t + 1); vert(t + 2); continue; }
     // El vértice solo a un lado (a) y los otros dos (b, c), conservando el orden de las caras.
-    const lone = above.length === 1 ? above[0] : tri.find(i => ys[i] <= h)!;
-    const k = tri.indexOf(lone), b = tri[(k + 1) % 3], c = tri[(k + 2) % 3];
-    const pb = cut(lone, b), pc = cut(lone, c);
-    push(vert(lone)); push(pb); push(pc);
-    push(pb); push(vert(b)); push(vert(c));
-    push(pb); push(vert(c)); push(pc);
+    const k = up1 === up2 ? 0 : up0 === up2 ? 1 : 2, a = t + k, b = t + (k + 1) % 3, c = t + (k + 2) % 3;
+    vert(a); cut(a, b); cut(a, c);
+    cut(a, b); vert(b); vert(c);
+    cut(a, b); vert(c); cut(a, c);
   }
   const res = new THREE.BufferGeometry();
-  for (const n of names) res.setAttribute(n, new THREE.Float32BufferAttribute(out[n], src.attributes[n].itemSize));
-  const count = out.position.length / 3;
-  res.setIndex(Array.from({ length: count }, (_, i) => i));
+  for (const [name, attr] of Object.entries(src.attributes)) {
+    const size = attr.itemSize, out = new Float32Array(count * size), plain = attr instanceof THREE.BufferAttribute && !attr.normalized;
+    const all = plain ? attr.array : new Float64Array(attr.count * size);
+    if (!plain) for (let i = 0; i < attr.count; i++) for (let k = 0; k < size; k++) all[i * size + k] = attr.getComponent(i, k);
+    for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) { const x = all[from[i] * size + k]; out[i * size + k] = from[i] === to[i] ? x : x + (all[to[i] * size + k] - x) * s[i]; }
+    res.setAttribute(name, new THREE.BufferAttribute(out, size));
+  }
+  const index = new (count > 65535 ? Uint32Array : Uint16Array)(count);
+  for (let i = 0; i < count; i++) index[i] = i;
+  res.setIndex(new THREE.BufferAttribute(index, 1));
+  res.userData.suelta = true;
   return res;
 }
 

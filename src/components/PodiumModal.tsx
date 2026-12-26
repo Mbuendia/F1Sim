@@ -13,6 +13,7 @@ import type { RaceResult } from '../simulation/RaceResult';
 import { supportsWebGL } from './CarShowcase';
 import { browserSettingsStorage, readRaceView, type RaceView } from '../settings/graphics';
 import type { Podium3DProps } from './Podium3D';
+import { podiumGap } from '../simulation/Podium';
 
 /** [AV4] El podio en 3D sale con la vista 3D elegida en Ajustes y WebGL; si no, el podio de hoy. */
 export function podiumView(view: RaceView, webgl: boolean): RaceView {
@@ -154,7 +155,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
         </div>
 
         {mode === '3d' ? (Scene3D
-          ? <Scene3D cars={podiumCars} gpName={gpName} circuitName={circuitName} year={year} onFail={fail} />
+          ? <Scene3D cars={podiumCars} result={result} gpName={gpName} circuitName={circuitName} year={year} onFail={fail} />
           : <div className={styles.scene3dWaiting} aria-label="Preparando el podio en 3D" />
         ) : <div className={styles.podiumStage}>
           {/* ── 2º LUGAR (PLATA) ── */}
@@ -180,7 +181,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
                 <FlagIcon country={p2.driver.country} emoji={p2.driver.countryFlag} size={24} />
               </div>
               <div className={styles.driverName}>{p2.driver.firstName} {p2.driver.lastName}</div>
-              <div className={styles.gapText}>+{(p2.gapToLeaderSec).toFixed(2)}s</div>
+              <div className={styles.gapText}>{podiumGap(p2, result)}</div>
             </div>
             <div className={styles.pedestal} style={{ height: '140px' }}>
               <span className={styles.pedestalNumber}>2</span>
@@ -241,7 +242,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
                 <FlagIcon country={p3.driver.country} emoji={p3.driver.countryFlag} size={24} />
               </div>
               <div className={styles.driverName}>{p3.driver.firstName} {p3.driver.lastName}</div>
-              <div className={styles.gapText}>+{(p3.gapToLeaderSec).toFixed(2)}s</div>
+              <div className={styles.gapText}>{podiumGap(p3, result)}</div>
             </div>
             <div className={styles.pedestal} style={{ height: '110px' }}>
               <span className={styles.pedestalNumber}>3</span>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV7 · Cortinillas (maqueta)</title>
+<!-- [AV7, maqueta del 25/12/2026] Las tres cortinillas con datos del juego. Se construye con scratch/av7/construir.mjs: un solo
+     archivo, sin nada que bajar. Los fondos de antes y después son capturas del juego. -->
+<style>
+/*FUENTES*/
+:root { --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d; --text: #fff; --text-2: #b5b5b5; --accion: #e10600; --datos: 'Barlow Condensed', 'Arial Narrow', sans-serif; --titular: 'F-Uno Titular', 'Barlow Condensed', sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; } [hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 'Barlow', system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; } button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #5aa9ff; outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 18px; }
+h1 { font: italic 800 48px/1 var(--titular); text-transform: uppercase; } .muted { color: var(--text-2); max-width: 78ch; margin-top: 8px; }
+.tablero { display: flex; justify-content: center; background: #0b0b0b; border: 1px solid var(--line); }
+.pantalla { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1440 / 900; background: #000; } .pantalla.movil { width: 390px; max-width: 100%; aspect-ratio: 390 / 844; }
+.fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; } .pie { font: 600 16px var(--datos); color: var(--text-2); }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 16px; display: grid; gap: 12px; }
+.fila { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; } .fila > span { font: 700 16px var(--datos); color: var(--text-2); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 9px; font: 700 16px var(--datos); letter-spacing: .02em; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-bottom: 3px solid var(--c, #777); transition: background .15s, color .15s; }
+.seg button svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--c); } .seg button[aria-pressed="true"] { background: var(--c, #fff); color: #050505; } .seg button[aria-pressed="true"] svg { color: #050505; }
+.seg.mini button { padding: 0 8px; } .seg.mini svg.t { width: 30px; height: 26px; fill: none; stroke: currentColor; stroke-width: 70; stroke-linejoin: round; overflow: visible; } .seg.mini button:not([aria-pressed="true"]) svg.t { color: #fff; }
+.seg .casquito svg { width: 34px; height: 28px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .acciones input { flex: 1 1 200px; accent-color: var(--accion); min-height: 44px; } .btn { min-height: 44px; padding: 0 20px; background: var(--panel-2); border: 1px solid var(--line-strong); font: 700 16px var(--datos); } .btn.rojo { background: var(--accion); border-color: var(--accion); } .reloj { font: 600 17px var(--datos); min-width: 7.5em; }
+@media (max-width: 700px) { .wrap { padding: 16px 12px 40px; } h1 { font-size: 36px; } .fila { grid-template-columns: 1fr; gap: 6px; } .tablero { border: 0; } }
+/*CORTINILLAS*/
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Cortinillas</h1><p class="muted">Tres animaciones cortas con los datos de tu partida: antes de la parrilla, antes del podio y al acabar la temporada. La pantalla de antes y la de después son capturas del juego. Los resultados salen de dos temporadas de 2026 simuladas con el propio juego.</p></header>
+  <div class="tablero"><div class="pantalla" id="pantalla"><img class="fondo" id="antes" alt=""><img class="fondo" id="despues" alt=""><div id="sitio"></div></div></div>
+  <p class="pie" id="pie"></p>
+  <section class="panel" aria-label="Probar la maqueta">
+    <div class="acciones"><button class="btn rojo" id="repetir">Repetir</button><button class="btn" id="pausa">Pausa</button><input id="tiempo" type="range" min="0" max="8" step="0.01" value="0" aria-label="Momento de la cortinilla"><span class="reloj" id="reloj"></span></div>
+    <div class="fila"><span>Cortinilla</span><div class="seg" data-grupo="tipo">
+      <button data-valor="gp" style="--c:#ff6b61"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 17c-2-6 3-6 5-9s6-5 9-2 3 6 0 8-4 0-6 3-7 3-8 0z"/></svg>Entrada al Gran Premio</button>
+      <button data-valor="ganador" style="--c:#ffd23f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 22V3h14l-3 5 3 5H5"/></svg>Ganador</button>
+      <button data-valor="campeon" style="--c:#5aa9ff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 15v4M8 21h8"/></svg>Campeón</button></div></div>
+    <div class="fila"><span>Pantalla</span><div class="seg" data-grupo="pantalla">
+      <button data-valor="escritorio" style="--c:#c9c9c9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 4h18v12H3zM8 21h8M12 16v5"/></svg>Escritorio</button>
+      <button data-valor="movil" style="--c:#57d9a3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 2h10v20H7zM11 19h2"/></svg>Móvil</button></div></div>
+    <div class="fila"><span>Movimiento</span><div class="seg" data-grupo="mov">
+      <button data-valor="normal" style="--c:#c9c9c9"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Normal</button>
+      <button data-valor="reducido" style="--c:#57d9a3"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>Reducido</button></div></div>
+    <div class="fila"><span>Temporada</span><div class="seg" data-grupo="temporada">
+      <button data-valor="0" style="--c:#ff9a3c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 14l5-6 4 8 5-10 6 7"/></svg>Decidida al final</button>
+      <button data-valor="1" style="--c:#b678ff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 20L22 4M22 4h-7M22 4v7"/></svg>Con un dominador</button></div></div>
+    <div class="fila"><span>Tu equipo</span><div class="seg mini" data-grupo="equipo" id="equipos"></div></div>
+    <div class="fila" id="fila-circuito"><span>Gran Premio</span><div class="seg mini" data-grupo="ronda" id="rondas"></div></div>
+  </section>
+</main>
+<script>/*DATOS*/</script>
+<script>/*CODIGO*/</script>
+</body>
+</html>

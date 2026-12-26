@@ -25,7 +25,7 @@ import { compoundStyle } from '../utils/compounds';
 import { calculateCarWorldPosition, isCarVisible } from '../utils/carPosition';
 import { KIT_CIRCUIT, runoffZones3d, sceneryFor, type PitBuilding, type SceneBarrier, type SceneItem } from './scenery';
 import { portalItems } from './osmCrossings';
-import { drawnScenery, kitGroups, kitPlacementFor, realBuildingsClearOfKit, type KitPlacement } from './kitPlacement';
+import { drawnScenery, kitGroups, kitPlacementFor, prepareKit, realBuildingsClearOfKit, type KitPlacement } from './kitPlacement';
 import { buildRealBuildings } from './realBuildings';
 import { CIRCUIT_KIT } from './circuitKit';
 import { buildKit, KIT_STRIP_COLORS } from './kitMeshes';
@@ -57,11 +57,14 @@ import { SOFT_RADIUS } from './softShadows';
 import { groundLook } from './groundLook';
 import { boxSpot, garageSide } from './boxPull';
 import { solidNormals } from './normals';
-import { buildTerrain } from './terrainMesh';
+import { terrainSteps } from './terrainMesh';
 import { carHeightAt, itemBaseHeight, reliefFor, WALL_SLOPE } from './relief';
 import { pitTunnelFor, type PitTunnel } from './pitTunnel';
 import { roadTunnelFor, type RoadTunnel } from './roadTunnel';
-import { prepareLook } from './qualityChange';
+import { prepareLook, type Look } from './qualityChange';
+import { Veil } from './veil';
+import { standSurfaceSteps } from './standSurface';
+import { breath, finish, slowly } from '../utils/breath';
 import { sponsorTexture } from './sponsorArt';
 import { buildWorldSlowly, type BuiltWorld } from './world/build';
 import { circuitCharacter } from './world/character';
@@ -419,6 +422,26 @@ export class RaceScene3D {
     if (!this.change) this.applyQuality(profile);
   }
 
+  /** Las luces que enciende render() en un nivel (PF4.6 comprueba que son las mismas), sus sombras y su lienzo. */
+  private lookOf(profile: QualityProfile, night: boolean): Look {
+    const level = (Object.entries(QUALITY_PROFILES).find(([, prof]) => prof === profile)?.[0] ?? 'alto') as QualityLevel;
+    const sun = new THREE.DirectionalLight(), shadows = profile.shadowMapSize > 0;
+    sun.castShadow = shadows && !(night && level !== 'alto');
+    const lights = [sun, new THREE.HemisphereLight(), ...this.lampLights.map(() => new THREE.SpotLight()), ...(this.canopyLight && level === 'alto' ? [new THREE.PointLight()] : [])];
+    return { lights, shadows, target: this.canvasFor(level) };
+  }
+
+  /** Lo cargado que aún no se enseña porque la tarjeta no tiene sus programas (veil.ts). */
+  private veil: Veil | null = null;
+  /** Desde ahora y hasta `unveil()`, el circuito se carga sin pintarse, y repartido para no parar la página. */
+  veilWorld(): void { this.veil ??= new Veil(this.renderer, this.scene, this.camera); this.veil.cover(this.world, true); }
+  /** Prepara lo cargado, un poco por fotograma, y lo enseña cuando la tarjeta lo tiene todo. */
+  unveil(): Promise<void> { return this.ready(this.world); }
+  /** Se cumple cuando la tarjeta tiene ya lo de algo añadido con calma (o a los 20 s). */
+  ready(root: THREE.Object3D): Promise<void> { return this.veil?.release(root) ?? Promise.resolve(); }
+  /** Un respiro entre dos pasos de la carga, si se carga sin parar la página. Falso si entretanto se ha cerrado o cambiado de circuito. */
+  private async breathe(track: TrackDefinition): Promise<boolean> { if (this.veil?.covers(this.world)) await breath(); return !this.disposed && this.track === track; }
+
   /** [PF4] Un paso de la preparación del nivel pedido; al terminar, el nivel entra en este mismo fotograma. */
   private prepareQuality(night: boolean): void {
     const change = this.change;
@@ -427,12 +450,8 @@ export class RaceScene3D {
     const lit = `${night} ${this.lampLights.length}`;
     if (!change.steps || change.lit !== lit) {
       // Las luces que enciende render() en ese nivel (PF4.6 comprueba que son las mismas).
-      const { profile } = change, level = (Object.entries(QUALITY_PROFILES).find(([, prof]) => prof === profile)?.[0] ?? 'alto') as QualityLevel;
-      const sun = new THREE.DirectionalLight(), shadows = profile.shadowMapSize > 0;
-      sun.castShadow = shadows && !(night && level !== 'alto');
-      const lights = [sun, new THREE.HemisphereLight(), ...this.lampLights.map(() => new THREE.SpotLight()), ...(this.canopyLight && level === 'alto' ? [new THREE.PointLight()] : [])];
       change.lit = lit;
-      change.steps = prepareLook(this.renderer, this.scene, this.camera, { lights, shadows, target: this.canvasFor(level) });
+      change.steps = prepareLook(this.renderer, this.scene, this.camera, this.lookOf(change.profile, night));
     }
     if (!change.steps.next().done) return;
     this.applyQuality(change.profile);
@@ -473,17 +492,23 @@ export class RaceScene3D {
     this.warming = null;
     this.sphereScreen?.dispose();
     this.sphereScreen = null; this.sphereMesh = null;
+    if (!(await this.breathe(track))) return;
     const scenery = sceneryFor(track, circuitId);
+    if (!(await this.breathe(track))) return;
     // [CK3] Kit común de piezas de circuito (menos Mónaco): models/kit/, colocado por kitPlacementFor; un grupo de dibujo
     // por pieza (kitGroups). En calidad baja, sin árboles, grúas ni farolas.
     const level = this.level;
+    if (this.veil && KIT_CIRCUIT(circuitId)) await prepareKit(track, circuitId, level);
     const kit: KitPlacement | null = KIT_CIRCUIT(circuitId) ? kitPlacementFor(track, circuitId, { quality: level }) : null;
+    if (!(await this.breathe(track))) return;
     this.kitDrawGroups = kit ? kitGroups(kit).length : 0;
     const lamps = kit ? kit.pieces.filter(p => p.piece === 'poste_luz') : [];
     this.lampStyle = lamps.length ? NIGHT_LAMP_STYLE[circuitId] ?? 'urbana' : null;
     this.floodlights = kit ? lampLights(lamps) : scenery.items.filter(it => it.kind === 'floodlight').map(it => ({ x: it.x, y: it.y, z: it.height - 2, aim: { x: it.x, y: it.y, z: 0 } }));
-    const ground = lampLit(buildGround(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? [], drawnScenery(kit, scenery), hasWorld(circuitId) && !ownBoxes(circuitId) ? scenery.pitBuilding : null));
+    const floor = groundSteps(track, circuitId, scenery.infield, scenery.water, scenery.street, kit, scenery.escapes ?? [], drawnScenery(kit, scenery), hasWorld(circuitId) && !ownBoxes(circuitId) ? scenery.pitBuilding : null);
+    const ground = lampLit(this.veil ? await slowly(floor) : finish(floor));
     this.world.add(ground);
+    if (!(await this.breathe(track))) return;
     // [MC] En los circuitos con su mundo, casas, barreras, gradas, público y edificio de boxes los pone él (y el resto, el juego).
     const own = hasWorld(circuitId), shown = drawnScenery(kit, scenery), items3d = own ? keptItems(shown) : shown, kit3d = kit && own ? keptKit(kit) : kit;
     // Ni postes de farola ni puestos de comisarios pegados a las cámaras de televisión.
@@ -525,6 +550,7 @@ export class RaceScene3D {
       this.scene.add(this.canopyLight);
       this.canopyAt = -1;
     }
+    if (!(await this.breathe(track))) return;
     if (own) await this.addWorld(track, circuitId, base, level, ground);
     if (this.disposed) return;
     const [items, kitGroup, car, lod] = await Promise.all([
@@ -584,6 +610,7 @@ export class RaceScene3D {
       await loadWorld(circuitId, base, level);
       if (this.disposed || this.track !== track) return;
       const uniforms = worldUniforms(level !== 'bajo');
+      if (!(await this.breathe(track))) return;
       const look = this.look = new WorldLook({
         renderer: this.renderer, scene: this.scene, camera: this.camera, world: this.world, sun: this.sunLight, hemi: this.hemi,
         sky: () => this.sky, level: () => this.level, canvas: () => this.canvasFor(this.level), lamps: () => this.floodlights, drift: () => this.cloudDrift, carHeight: car => this.carHeight(car),
@@ -601,7 +628,7 @@ export class RaceScene3D {
       // De noche, los focos también dan en los cajones pintados.
       built.group.traverse(o => { if (o.name.startsWith('mundo-tapiz:cajones')) lampLit(o); });
       this.world.add(built.group);
-      await look.compile(built.group);
+      if (!this.veil) await look.compile(built.group);
       for (const p of parts) { if (gone()) return; p.visible = true; await new Promise(resolve => setTimeout(resolve, 20)); }
       // La gente y las gradas son las suyas: las usan el sonido del público y las figuras de la previa.
       this.standList = built.world?.stands ?? this.standList;
@@ -736,6 +763,7 @@ export class RaceScene3D {
       const sunShadow = !(night && level !== 'alto');
       if (this.sunLight.castShadow !== sunShadow) this.sunLight.castShadow = sunShadow;
     }
+    const uncover = this.veil?.frame(() => this.lookOf(this.quality, night), `${night} ${this.lampLights.length}`);
     perfStats.gpuTimer?.begin();
     this.clouds?.draw(this.renderer, this.camera, w, h);
     // [MC] En calidad alta, con su acabado: oclusión, luz en el aire, resplandor y revelado. [CR5] El resplandor fuerte, solo de noche.
@@ -749,6 +777,7 @@ export class RaceScene3D {
       this.renderer.render(this.scene, this.camera);
     }
     perfStats.gpuTimer?.end();
+    uncover?.();
     // [UX16] Para el contador de rendimiento (UX3). [PF1] Y la memoria de la gráfica y su contexto.
     const drawn = this.finishOn && this.finish ? this.finish : this.renderer.info.render;
     perfStats.drawCalls = drawn.calls; perfStats.triangles = drawn.triangles;
@@ -773,63 +802,15 @@ export class RaceScene3D {
     return this.crowdSeatList;
   }
 
-  /**
-   * [GP5] La altura de lo que hay encima de cada punto (una grada, sus escalones), o null si no hay nada: las figuras del
-   * público de la previa se ponen sobre los escalones que se ven, también en las gradas del escenario cuyos asientos
-   * calculados quedan por debajo. `z` es la altura del asiento calculado: vale lo que mira hacia arriba entre 1,2 m por
-   * debajo y 4 m por encima (no el techo ni los suelos de dentro), y de eso lo más alto. Solo piezas de menos de 200 m (no el terreno ni la pista), instancias
-   * incluidas, con un índice por celdas de 25 m.
-   */
-  standSurface(points: readonly { x: number; y: number; z: number }[]): (number | null)[] {
-    const CELL = 25, cells = new Map<string, number[]>();
-    const parts: { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; matrix: THREE.Matrix4; box: THREE.Box3 }[] = [];
-    const at = new THREE.Matrix4();
-    this.world.updateMatrixWorld(true);
-    this.world.traverse(o => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh || !mesh.visible) return;
-      const geometry = mesh.geometry;
-      if (!geometry.boundingBox) geometry.computeBoundingBox();
-      const inst = mesh as THREE.InstancedMesh, count = inst.isInstancedMesh ? inst.count : 1;
-      for (let i = 0; i < count; i++) {
-        const matrix = inst.isInstancedMesh ? (inst.getMatrixAt(i, at), mesh.matrixWorld.clone().multiply(at)) : mesh.matrixWorld.clone();
-        const box = geometry.boundingBox!.clone().applyMatrix4(matrix);
-        if (box.max.x - box.min.x > 200 || box.max.z - box.min.z > 200 || box.max.y - box.min.y < 1.5) continue;
-        const id = parts.push({ geometry, material: mesh.material, matrix, box }) - 1;
-        for (let cx = Math.floor(box.min.x / CELL); cx <= Math.floor(box.max.x / CELL); cx++)
-          for (let cz = Math.floor(box.min.z / CELL); cz <= Math.floor(box.max.z / CELL); cz++) {
-            const key = `${cx},${cz}`, list = cells.get(key);
-            if (list) list.push(id); else cells.set(key, [id]);
-          }
-      }
-    });
-    const proxy = new THREE.Mesh(), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), normal = new THREE.Vector3();
-    const hits: THREE.Intersection[] = [];
-    proxy.matrixAutoUpdate = false;
-    return points.map(p => {
-      let best: number | null = null;
-      for (const id of cells.get(`${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)}`) ?? []) {
-        const part = parts[id], box = part.box;
-        if (p.x < box.min.x || p.x > box.max.x || p.y < box.min.z || p.y > box.max.z || box.max.y < p.z - 1.2) continue;
-        proxy.geometry = part.geometry;
-        proxy.material = part.material;
-        proxy.matrixWorld.copy(part.matrix);
-        ray.set(from.set(p.x, box.max.y + 1, p.y), down);
-        hits.length = 0;
-        proxy.raycast(ray, hits);
-        for (const h of hits) {
-          if (!h.face || h.point.y < p.z - 1.2 || h.point.y > p.z + 4) continue;
-          if (normal.copy(h.face.normal).transformDirection(part.matrix).y < 0.5) continue;
-          if (best === null || h.point.y > best) best = h.point.y;
-        }
-      }
-      return best;
-    });
+  /** [GP5] La altura de la grada encima de cada punto, para las figuras del público de la previa (standSurface.ts), sin parar la página. */
+  standSurface(points: readonly { x: number; y: number; z: number }[]): Promise<(number | null)[]> {
+    return slowly(standSurfaceSteps(this.world, points));
   }
 
   /** [GP5] Mete en el circuito la parrilla viva de la previa (con la luz de las farolas de noche); la quita su dispose(). */
-  addPreRace(root: THREE.Object3D): void {
+  addPreRace(root: THREE.Object3D, calm = false): void {
     this.world.add(lampLit(root));
+    if (calm && this.veil && !this.veil.covers(this.world)) this.veil.cover(root);
   }
 
   /**
@@ -1257,6 +1238,7 @@ export class RaceScene3D {
 
   destroy(): void {
     this.disposed = true;
+    this.veil?.clear();
     this.finish?.dispose(); this.finish = null;
     this.nightLights?.dispose();
     this.nightLights = null;
@@ -1378,7 +1360,10 @@ function setShadowOnly(root: THREE.Object3D, only: boolean): void {
 /** [MC] Mónaco: los cajones van al lado del puerto y los pinta su mundo; los del plano 2D no se pintan debajo. */
 const ownBoxes = (circuitId: string) => hasWorld(circuitId) && circuitCharacter(circuitId).pit.harbour === true;
 const STANDING = new Set<SceneItem['kind']>(['grandstand', 'building', 'paddock', 'vip', 'landmark', 'wall']);
-export function buildGround(track: TrackDefinition, circuitId: string, infield: { x: number; y: number }[][], water: { x: number; y: number }[][], street: boolean, kit: KitPlacement | null = null, escapes: { points: { x: number; y: number }[] }[] = [], items: SceneItem[] = [], pits: Parameters<typeof pitFloor>[0] = null): THREE.Object3D {
+export const buildGround = (...o: Parameters<typeof groundSteps>): THREE.Object3D => finish(groundSteps(...o));
+/** El mismo suelo, por pasos. */
+export function* groundSteps(track: TrackDefinition, circuitId: string, infield: { x: number; y: number }[][], water: { x: number; y: number }[][], street: boolean, kit: KitPlacement | null = null, escapes: { points: { x: number; y: number }[] }[] = [], items: SceneItem[] = [], pits: Parameters<typeof pitFloor>[0] = null): Generator<void, THREE.Object3D> {
+  yield;
   const b = track.bounds, pad = 3000;
   const flat = new FlatBuilder();
   const layers = getTrackLayers(track, circuitId);
@@ -1436,12 +1421,13 @@ export function buildGround(track: TrackDefinition, circuitId: string, infield: 
       flat.ribbon(line, 0.25, col('#ffffff', 0.75));
     }
   }
+  yield;
   if (relief) {
     // El terreno escribe profundidad (tapa lo que queda detrás de una loma); la pista y las pinturas, encima, sin escribirla.
     const group = new THREE.Group();
     // [CR4] Mónaco: piedra clara de ciudad en vez de la ladera oscura (revisión del usuario, 04/11/2026); su suelo, en groundLook.ts.
     const monaco = circuitId === 'monaco';
-    const terrain = buildTerrain({ track, relief, painted: pits ? flat.positions.concat(pitFloor(pits, relief.groundHeight)) : flat.positions, lakes: wet, infield, harbour: monaco ? water : [], standing: items.filter(it => STANDING.has(it.kind)).map(it => ({ x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, z: itemBaseHeight(circuitId, it, water) - (it.sunk ?? 0), dig: it.kind === 'grandstand' })), wallSlope: WALL_SLOPE, colors: { outside, inside, wall: monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', plinth: monaco ? '#b3a993' : '#a19d93', glow: monaco ? '#3a362f' : undefined } });
+    const terrain = yield* terrainSteps({ track, relief, painted: pits ? flat.positions.concat(pitFloor(pits, relief.groundHeight)) : flat.positions, lakes: wet, infield, harbour: monaco ? water : [], standing: items.filter(it => STANDING.has(it.kind)).map(it => ({ x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, z: itemBaseHeight(circuitId, it, water) - (it.sunk ?? 0), dig: it.kind === 'grandstand' })), wallSlope: WALL_SLOPE, colors: { outside, inside, wall: monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', plinth: monaco ? '#b3a993' : '#a19d93', glow: monaco ? '#3a362f' : undefined } });
     terrain.renderOrder = -11;
     const decals = flat.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     decals.renderOrder = -10;

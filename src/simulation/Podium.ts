@@ -6,6 +6,7 @@
  */
 import { carLivery } from '../data/liveries';
 import type { CarState } from '../types/f1';
+import type { RaceResult } from './RaceResult';
 
 /** Los archivos de la escena: el podio (va en la instalación) y el piloto, el mismo de la previa. */
 export const PODIUM_FILES = { stage: 'podio/podio.glb', driver: 'previa/piloto.glb' } as const;
@@ -52,8 +53,6 @@ export interface PodiumEntry {
   /** Los colores del mono: los de la livery del equipo. */
   primary: string;
   secondary: string;
-  /** El hueco con el ganador (vacío para el 1.º). */
-  gap: string;
 }
 
 /** Los tres del podio de izquierda a derecha (2.º, 1.º y 3.º), como se ven desde abajo. */
@@ -65,9 +64,20 @@ export function podiumLineup(cars: CarState[]): PodiumEntry[] {
     return {
       place, carId: car.id, driverName: `${car.driver.firstName} ${car.driver.lastName}`, country: car.driver.country, flag: car.driver.countryFlag,
       teamName: car.team.name, primary: livery.primary, secondary: livery.secondary,
-      gap: place === 1 ? '' : `+${car.gapToLeaderSec.toFixed(3).replace('.', ',')} s`,
     };
   });
+}
+
+/**
+ * La distancia al ganador, la del resultado oficial (como la tabla de resultados): con las sanciones puestas y en vueltas
+ * si las perdió. La distancia en vivo (gapToLeaderSec) es la del primero en pista, que puede no ser el ganador; solo se
+ * usa si aún no hay resultado.
+ */
+export function podiumGap(car: CarState, result?: Pick<RaceResult, 'rows'>): string {
+  const winner = result?.rows[0], row = result?.rows.find(r => r.carId === car.id), lost = winner && row ? winner.laps - row.laps : 0;
+  if (lost > 0) return `+${lost} ${lost === 1 ? 'vuelta' : 'vueltas'}`;
+  const gap = winner && row ? row.timeSec - winner.timeSec : car.gapToLeaderSec;
+  return Number.isFinite(gap) ? `+${gap.toFixed(3).replace('.', ',')} s` : '—';
 }
 
 export interface PodiumQuality {

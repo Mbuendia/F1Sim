@@ -9,6 +9,8 @@
     "check:tasks": "node scripts/sync-task-index.mjs --check",
     "dashboard": "node scripts/build-dashboard.mjs",
     "retratos": "node scripts/build-car-portraits.mjs",
+    "retratos:grandes": "node scripts/build-large-cars.mjs",
+    "cortinillas:medir": "node scripts/check-curtains.mjs",
     "prebuild": "npm run check:tasks",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

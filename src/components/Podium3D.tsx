@@ -9,11 +9,14 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import styles from './Podium3D.module.css';
 import { FlagIcon } from './FlagIcon';
 import { createPodiumScene } from '../scene3d/podiumScene';
-import { podiumLineup, podiumQuality, podiumSmallScreen } from '../simulation/Podium';
+import { podiumGap, podiumLineup, podiumQuality, podiumSmallScreen } from '../simulation/Podium';
+import type { RaceResult } from '../simulation/RaceResult';
 import type { CarState } from '../types/f1';
 
 export interface Podium3DProps {
   cars: CarState[];
+  /** El resultado oficial: de ahí sale la distancia al ganador. */
+  result?: Pick<RaceResult, 'rows'>;
   gpName?: string;
   circuitName?: string;
   year?: number;
@@ -22,7 +25,7 @@ export interface Podium3DProps {
 
 const matches = (query: string) => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true;
 
-const Podium3D: React.FC<Podium3DProps> = ({ cars, gpName, circuitName, year, onFail }) => {
+const Podium3D: React.FC<Podium3DProps> = ({ cars, result, gpName, circuitName, year, onFail }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lineup = useMemo(() => podiumLineup(cars), [cars]);
   // El aviso de fallo más reciente, sin volver a abrir la escena cada vez que la ventana se dibuja.
@@ -53,7 +56,7 @@ const Podium3D: React.FC<Podium3DProps> = ({ cars, gpName, circuitName, year, on
             <span className={styles.pos}>{entry.place}</span>
             <span className={styles.flag}><FlagIcon country={entry.country} emoji={entry.flag} size={entry.place === 1 ? 28 : 24} /></span>
             <span className={styles.name}><b>{entry.driverName}</b><small>{entry.teamName}</small></span>
-            <span className={styles.gap}>{entry.place === 1 ? 'GANADOR' : entry.gap}</span>
+            <span className={styles.gap}>{entry.place === 1 ? 'GANADOR' : podiumGap(cars[entry.place - 1], result)}</span>
           </article>
         ))}
       </div>

@@ -1,0 +1,2 @@
+/* [AV7] El sitio de las cortinillas: por encima de cualquier pantalla y ventana del juego. */
+.host { position: fixed; inset: 0; z-index: 3000; }

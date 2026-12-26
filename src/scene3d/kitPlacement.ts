@@ -15,6 +15,7 @@ import { HOT, MOUNTAIN, sceneryFor, type Scenery } from './scenery';
 import { pointInPoly, rngFor, type Pt, type Poly } from './trackSpace';
 import { NIGHT_RACES } from '../renderer/lighting';
 import { reliefFor } from './relief';
+import { finish, slowly } from '../utils/breath';
 import { HEAD_OFFSET, LAMP_SPECS, NIGHT_LAMP_STYLE, type LampStyle } from './lampSpecs';
 import { buildScenarioGeometry } from '../utils/scenarioGeometry';
 import { buildingIndex } from './osmRules';
@@ -165,12 +166,20 @@ export function kitPlacementFor(track: TrackDefinition, circuitId: string, opts:
   if (!byKey) { byKey = new Map(); cache.set(track, byKey); }
   const hit = byKey.get(key);
   if (hit) return hit;
-  const plan = build(track, circuitId, opts.quality ?? 'alto');
+  const plan = finish(build(track, circuitId, opts.quality ?? 'alto'));
   byKey.set(key, plan);
   return plan;
 }
+/** Lo mismo que `kitPlacementFor`, sin parar la página (en Spa cuesta más de un segundo): después, `kitPlacementFor` ya lo tiene hecho. */
+export async function prepareKit(track: TrackDefinition, circuitId: string, quality: 'alto' | 'medio' | 'bajo'): Promise<void> {
+  const key = `${circuitId}|${quality}`;
+  if (cache.get(track)?.has(key)) return;
+  const plan = await slowly(build(track, circuitId, quality));
+  if (!cache.has(track)) cache.set(track, new Map());
+  cache.get(track)!.set(key, plan);
+}
 
-function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'medio' | 'bajo'): KitPlacement {
+function* build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'medio' | 'bajo'): Generator<void, KitPlacement> {
   const empty: KitPlacement = { circuitId, pieces: [], runoff: [], strips: [], stadium: null };
   if (circuitId === 'monaco' || !track.points.length) return empty;
   const rand = rngFor(`kit-${circuitId}`);
@@ -182,8 +191,11 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
   const N: Pt[] = T.map(t => ({ x: -t.y, y: t.x }));
   const at = (i: number, side: number, d: number): Pt => ({ x: C[i].x + N[i].x * side * d, y: C[i].y + N[i].y * side * d });
   const grid = new Grid(C);
+  yield;
   const scene = sceneryFor(track, circuitId);
+  yield;
   const pit = getPitLaneGeometry(track);
+  yield;
   const row = scene.pitBuilding ?? scene.pitRow ?? null;
   const lanePts: Pt[] = [...pit.fastLane, ...pit.walls.flat()];
   const pitPts: Pt[] = [...lanePts, ...(row?.points ?? [])];
@@ -232,18 +244,23 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
   };
   // Sitio para la escapatoria: otro tramo, el pit lane y los monumentos la cortan; el agua y las dunas de decoración no
   // (la escapatoria se pinta encima del suelo; las piezas sí esquivan el agua).
-  const solid = monuments.filter(it => it.kind !== 'dune' && it.kind !== 'tree' && !it.id?.startsWith('boca-'));
-  const inSolid = (p: Pt) => solid.some(it => {
-    const dx = p.x - it.x, dy = p.y - it.y, far = (it.length + it.width) / 2 + 6; if (dx > far || dx < -far || dy > far || dy < -far) return false;
-    const c = Math.cos(it.heading), s = Math.sin(it.heading);
-    return Math.abs(dx * c + dy * s) < it.length / 2 + 3 && Math.abs(-dx * s + dy * c) < it.width / 2 + 3;
-  });
+  const solid = monuments.filter(it => it.kind !== 'dune' && it.kind !== 'tree' && !it.id?.startsWith('boca-'))
+    .map(it => ({ x: it.x, y: it.y, c: Math.cos(it.heading), s: Math.sin(it.heading), l: it.length / 2 + 3, w: it.width / 2 + 3, far: (it.length + it.width) / 2 + 6 }));
+  const inSolid = (p: Pt) => {
+    for (const it of solid) {
+      const dx = p.x - it.x; if (dx > it.far || dx < -it.far) continue;
+      const dy = p.y - it.y; if (dy > it.far || dy < -it.far) continue;
+      if (Math.abs(dx * it.c + dy * it.s) < it.l && Math.abs(-dx * it.s + dy * it.c) < it.w) return true;
+    }
+    return false;
+  };
   const roomFor = (p: Pt, i: number, margin: number) => {
     for (const j of grid.range(p, half + margin)) if (cyc(i, j) > near) return false;
     return pitGrid.nearest(p, 16).d >= 7 && !inSolid(p);
   };
   const maxoff: Record<number, number[]> = { 1: [], [-1]: [] };
   for (const side of [1, -1]) for (let i = 0; i < n; i++) {
+    if (i % 50 === 0) yield;
     let o = half + 1;
     while (o < half + 140 && roomFor(at(i, side, o + 2), i, 3)) o += 2;
     maxoff[side].push(o);
@@ -254,6 +271,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
   const room: Record<number, number[]> = { 1: [], [-1]: [] };
   for (const side of [1, -1]) {
     for (let i = 0; i < n; i++) {
+      if (i % 50 === 0) yield;
       let o = half + 1;
       while (o < maxoff[side][i] && !nearBigBuilding(at(i, side, o + 2))) o += 2;
       room[side].push(Math.min(o, maxoff[side][i]));
@@ -313,6 +331,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     if (asph[side][i] > 0.5 && asph[side][j] > 0.5 && (stadiumZone[i] || (aEnd(side, i) - half - 1.2 > 0.3 && aEnd(side, j) - half - 1.2 > 0.3))) strips.push({ surface: stadiumZone[i] ? (side === stadiumOut ? 'azul' : 'verde') : 'asfalto', points: quad(() => half + 1.2, k => aEnd(side, k)) });
     if (grav[side][i] > 0.5 && grav[side][j] > 0.5 && lim(side, i) - aEnd(side, i) > 0.5) strips.push({ surface: 'grava', points: quad(k => aEnd(side, k), k => lim(side, k)) });
   }
+  yield;
   // ── Barreras ──
   const pieces: KitInstance[] = [];
   const placed: { p: Pt; r: number }[] = [];
@@ -376,6 +395,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       if (zone) tiles('valla_alta', walls[side], side, 0.35, stadiumZone);
     }
   }
+  yield;
   // ── Rectas, lado de boxes y obstáculos de lo grande ──
   const curv = T.map((t, i) => { const u = T[(i + 3) % n]; return Math.abs(Math.atan2(t.x * u.y - t.y * u.x, t.x * u.x + t.y * u.y)); });
   const straight = curv.map(v => v < 0.02);
@@ -444,6 +464,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     paddock('edificio_b', [10, 60, -40, 110, -90], [70, 64, 78, 84, 58], 2);
     paddock('estructura_b', [250, -170, 280, -200, 160], [40, 50, 60, 70, 30], 1);
   }
+  yield;
   // Torre de posiciones: entre la meta y la salida del pit lane, enfrente de los boxes, mirando a los que llegan.
   {
     const exit = pit.fastLane[pit.fastLane.length - 1];
@@ -549,6 +570,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       put('estructura_c', p, g.heading, Math.round(g.t * n) % n, g.side, {}, 6); break stairs;
     }
   }
+  yield;
   // Publicidad en la recta de meta (el patrocinador cambia cada dos vallas).
   const order = [...SPONSORS].sort(() => rand() - 0.5);
   const sp = (k: number) => order[k % order.length];
@@ -590,6 +612,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       if (freeSpot(p, 1, 20) && clearOfWalls(p, 2)) put('farola', p, 0, j, 1);
     }
   }
+  yield;
   // [LU6, 09/12/2026] Farolas de noche (modelos de LU5): cada 30 m a los dos lados, la urbana justo detrás del muro con el
   // brazo sobre la pista y la torre 4 m detrás. En calidad baja, un lado cada 30 m, alternando, y nunca más de la mitad.
   // Donde no caben (otro tramo, el pit lane, el agua, un edificio, un monumento o un puente encima) se saltan.
@@ -618,6 +641,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
     const along = lamp === 'torre' && quality !== 'bajo' ? LAMP_SPECS.spacing / 4 : 0;
     for (const l of chosen) put('poste_luz', l.p, Math.atan2(T[l.i].y, T[l.i].x), l.i, l.side, { lamp, reach: round(l.reach), ...(along ? { along: l.side * along } : {}) });
   }
+  yield;
   // Árboles fuera de la pista y de las escapatorias.
   // En los de calor y de montaña se quedan las palmeras y los pinos del escenario (decisión del usuario).
   // [CR6] Donde OpenStreetMap tiene bosque, arbolado o hileras de árboles (a 170 m de la pista o menos), y no en otro sitio.
@@ -646,6 +670,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
       count++;
     }
   }
+  yield;
   // Nada toca el circuito: comprobación final.
   const full = new Grid(track.points.map(q => ({ x: q.x, y: q.y })), 12);
   // [CR6] Y ninguna pieza (ni sus esquinas) sobre el agua real.
@@ -654,6 +679,7 @@ function build(track: TrackDefinition, circuitId: string, quality: 'alto' | 'med
   // [CK5] Con relieve, cada pieza apoya en el punto más bajo del suelo bajo su planta (el techo, sobre su grada).
   const relief = reliefFor(circuitId);
   if (relief) for (const p of clean) p.z = round(Math.min(...kitFootprint(p).map(q => relief.groundHeight(q.x, q.y))) + (p.z ?? 0));
+  yield;
   // [CR3] Piezas del modelo de Montreal que van pegadas al asfalto (el filtro de arriba las quitaría): bloques de piano a lo
   // largo de cada piano pintado y una línea pintada en el borde entre el asfalto y la grava de las escapatorias. Ninguna
   // pisa el pit lane, y con relieve apoyan en el punto más bajo del suelo bajo su planta, como las demás.

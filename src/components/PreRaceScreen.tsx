@@ -56,14 +56,16 @@ export default function PreRaceScreen({ run, facts, interview, onDone, trackImag
     // limpieza de abajo la dejaba acabada desde el principio (sin parrilla 3D, sin avisar al acabar y sin «Saltar»).
     run.done = false;
     skipRef.current?.focus({ preventScroll: true });
-    let frame = 0, last = performance.now(), waited = 0, loading = 0;
+    let frame = 0, last = performance.now(), waited = 0, loading = 0, preparing = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       // Mientras se monta la parrilla en 3D, el reloj espera; si no llega a tiempo (sin WebGL, en la vista cenital o
       // cargando), la cuenta atrás corta, sin 3D.
       const waiting = !run.has3d && !run.script.flat;
-      if (waiting && run.loading && loading < WAIT_LOADING_SEC) loading += dt;
+      // La parrilla se prepara sin parar la página, y con su propio margen: en un aparato lento, el circuito ya gasta el suyo.
+      if (waiting && run.preparing && preparing < WAIT_LOADING_SEC) preparing += dt;
+      else if (waiting && run.loading && loading < WAIT_LOADING_SEC) loading += dt;
       else if (waiting) waited += dt;
       if (waiting && waited >= WAIT_3D_SEC) run.script = preRaceScript(run.script.format, true);
       if (!waiting || run.script.flat) run.t = Math.min(run.script.duration, run.t + dt);

@@ -47,6 +47,16 @@
   --papel-2: #d9cfba;
   --tinta: #161412;
   --tinta-2: #4a4540;
+  /* Fondo hundido (casillas y grupos de botones sobre el panel), fondo de las escenas 3D y las notas en azul */
+  --hundido: #0b0b0b;
+  --escena: #07080b;
+  --nota: #11161d;
+  --nota-linea: #22344a;
+  --nota-texto: #cfe3ff;
+  /* [PW3] Bolas de muestra de los acabados de la livery */
+  --muestra-brillo: radial-gradient(circle at 34% 28%, #fff 0 5%, #ff8a97 10%, #d7263d 34%, #7a1020 72%, #2b0509 100%);
+  --muestra-mate: radial-gradient(circle at 40% 34%, #c94a5c 0%, #ad2336 42%, #6a1422 86%, #3a0a12 100%);
+  --muestra-cromado: radial-gradient(circle at 34% 26%, #fff 0 6%, transparent 15%), linear-gradient(180deg, #f5f7fa 0%, #b8c0c8 26%, #3a4048 47%, #11151a 52%, #8d96a0 68%, #e8edf2 88%, #fff 100%);
 
   /* Tipografías: títulos, texto y cifras */
   --font-marca: 'Barlow Condensed', 'Arial Narrow', sans-serif;

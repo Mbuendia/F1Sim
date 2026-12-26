@@ -5,7 +5,7 @@
 .loader {
   position: absolute; inset: 0; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  padding: 12px; pointer-events: none; transition: opacity 0.45s ease;
+  padding: 12px; pointer-events: none; transition: opacity var(--t-lento) ease;
 }
 .inline { position: relative; inset: auto; width: 100%; height: 190px; }
 .loader[data-studio] { gap: 22px; }
@@ -15,12 +15,12 @@
 .loader[data-studio] .silhouette { width: min(760px, 86%); }
 .silhouette img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .lines { opacity: 0.16; }
-.filled { position: absolute; inset: 0; clip-path: inset(0 calc((1 - var(--lleno)) * 100%) 0 0); transition: clip-path 0.3s linear; }
+.filled { position: absolute; inset: 0; clip-path: inset(0 calc((1 - var(--lleno)) * 100%) 0 0); transition: clip-path var(--t-medio) linear; }
 .filled img:first-child { opacity: 0.94; }
-.lit { opacity: 0.85; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6)); }
+.lit { opacity: 0.85; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--text) 60%, transparent)); }
 .scan {
   position: absolute; top: -8%; bottom: -8%; left: calc(var(--lleno) * 100%); width: 2px; margin-left: -1px;
-  background: var(--accion); box-shadow: 0 0 8px var(--accion); transition: left 0.3s linear;
+  background: var(--accion); box-shadow: 0 0 8px var(--accion); transition: left var(--t-medio) linear;
 }
 /* Sin tamaño conocido (o mientras baja el visor): la raya recorre la silueta, sin llenarla ni dar porcentaje. */
 .loader[data-unknown] .scan { animation: carLoaderScan 1.6s ease-in-out infinite alternate; }
@@ -28,11 +28,11 @@
 .status { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .kicker { font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.3em; text-transform: uppercase; color: var(--accion); }
 .title { font-family: var(--font-titular); font-size: var(--letra-2); text-transform: uppercase; line-height: 0.92; color: var(--text); }
-.loader[data-studio] .title { font-size: 34px; }
+.loader[data-studio] .title { font-size: var(--letra-6); }
 .title b { font-weight: inherit; color: var(--accion); }
-.bar { position: relative; width: min(320px, 70vw); height: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
-.bar i { display: block; height: 100%; width: calc(var(--lleno) * 100%); background: var(--accion); transition: width 0.3s linear; }
-.detail { font: 600 15px var(--font-datos); letter-spacing: 0.06em; color: var(--text-2); }
+.bar { position: relative; width: min(320px, 70vw); height: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.bar i { display: block; height: 100%; width: calc(var(--lleno) * 100%); background: var(--accion); transition: width var(--t-medio) linear; }
+.detail { font: 600 var(--letra-1) var(--font-datos); letter-spacing: 0.06em; color: var(--text-2); }
 @media (max-width: 767px) {
   .loader[data-studio] .silhouette { width: 90%; }
   .loader[data-studio] .title { font-size: var(--letra-5); }

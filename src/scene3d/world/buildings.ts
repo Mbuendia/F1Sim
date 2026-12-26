@@ -269,7 +269,7 @@ export interface Entorno {
 }
 const ANCHO = 1024;
 const ZONA = 680;
-export function edificios(datos: Dato[], e: Entorno) {
+export function* edificios(datos: Dato[], e: Entorno) {
   /** Hasta dónde llega el detalle de fachada (balcones, toldos, molduras) en cada calidad. */
   const lejania = e.nivel === 'alto' ? 1 : e.nivel === 'medio' ? 0.45 : 0;
   const half = (e.track.trackWidthMeters || 12) / 2;
@@ -390,6 +390,7 @@ export function edificios(datos: Dato[], e: Entorno) {
     return false;
   };
   for (const b of e.relleno ?? []) {
+    yield;
     const p = limpia(b.p);
     if (sobran && b.l <= 4 && p.length && aPista(p[0][0], p[0][1]) > 260 && azar(b.o + 'baja') < 0.68)
       continue;
@@ -408,6 +409,7 @@ export function edificios(datos: Dato[], e: Entorno) {
   }
   const vecino = (yo: Dato, x: number, y: number) => (rejilla.get(`${Math.floor(x / 40)},${Math.floor(y / 40)}`) ?? []).find(o => o.b !== yo && dentro(o.p, x, y));
   for (const { b, p } of buenos) {
+    yield;
     const c = caso(e.id, b, e.ficha.facades);
     const rnd = serie(b.o);
     const N = p.length;
@@ -906,6 +908,7 @@ export function edificios(datos: Dato[], e: Entorno) {
   const matToldo = new THREE.MeshStandardMaterial({ vertexColors: true, map: rayas(), side: THREE.DoubleSide, roughness: 0.9 });
   const grupo = new THREE.Group();
   grupo.name = 'mundo-edificios';
+  yield;
   for (const [k, z] of [...zonas, ['todo', suelto]] as [string, Zona][])
     for (const [n, m, mat] of [['muros', z.muros, matMuro], ['obra', z.obra, matObra], ['reja', z.reja, matReja], ['vidrio', z.vidrio, matVidrio], ['toldo', z.toldo, matToldo]] as [
       string,

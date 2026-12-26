@@ -50,8 +50,8 @@
    en el muro estrecho va en la fila del ritmo y no tiene más sitio); las propuestas, con esquinas rectas. Mismo
    comportamiento y mismas medidas (V3). */
 .delegate:has(input:checked) { color:var(--text); }
-.switch { box-sizing:border-box; border:1px solid var(--line-strong); background:#2a2a2a; }
-.switch::after { top:1px; left:1px; background:#bbb; }
+.switch { box-sizing:border-box; border:1px solid var(--line-strong); background:var(--line); }
+.switch::after { top:1px; left:1px; background:var(--text-2); }
 .delegate input:checked + .switch { background:var(--positivo); border-color:var(--positivo); }
 .delegate input:checked + .switch::after { background:var(--text); }
 .item { border-radius:0; }

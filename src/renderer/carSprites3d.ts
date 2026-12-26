@@ -31,7 +31,7 @@ function createStage(): Stage {
 
 function closeStage(stage: Stage): void {
   stage.renderer.dispose();
-  stage.renderer.forceContextLoss();
+  setTimeout(() => stage.renderer.forceContextLoss(), 20000);
 }
 
 /** Copia la imagen recién pintada y sus mitades sucesivas (para que el coche no se vea dentado al reducirlo). */
@@ -105,6 +105,7 @@ export async function buildCarSprites(
     for (const job of carSpriteJobs(cars)) {
       if (cancelled()) break;
       const release = dressCar(gltf.scene, job.livery ?? liveryFor(job.teamId), job.number, TYRE_COLOR);
+      if (!built) await stage.renderer.compileAsync(stage.scene, new THREE.OrthographicCamera()).catch(() => undefined);
       setCarSprite(job.key, carSprite(stage, gltf.scene));
       release();
       built++;
