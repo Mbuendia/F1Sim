@@ -65,6 +65,7 @@ const SafetyCar3D: React.FC = () => {
       cancelAnimationFrame(frame);
       release?.();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, []);

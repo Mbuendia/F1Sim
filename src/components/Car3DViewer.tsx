@@ -244,6 +244,8 @@ const Car3DViewer: React.FC<Car3DViewerProps> = ({ teamColor, accentColor, numbe
       renderer.domElement.removeEventListener('pointercancel', up);
       for (const item of disposables) item.dispose();
       renderer.dispose();
+      // Sin esto la memoria gráfica del visor seguía ocupada en la carrera.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [year, studio]);

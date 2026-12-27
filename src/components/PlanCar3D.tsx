@@ -36,6 +36,9 @@ export function PlanCar3D({ look, className, onReady }: { look: PlanCarLook; cla
       ]);
       if (disposed) return;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      // Al cerrar el plan se suelta el lienzo entero (en un móvil, 80 MB que seguían ocupados en la carrera). Si solo cambia el piloto, se vuelve a usar.
+      const free = () => { renderer.dispose(); if (!canvas.isConnected) { canvas.width = canvas.height = 1; renderer.forceContextLoss(); } };
+      cleanup = free;
       renderer.setPixelRatio(1);
       renderer.setSize(frame.width, frame.height, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -59,19 +62,19 @@ export function PlanCar3D({ look, className, onReady }: { look: PlanCarLook; cla
       try {
         const gltf = await models.loadCarModel(import.meta.env.BASE_URL, carModel.activeCarYear());
         if (disposed) { models.disposeModel(gltf.scene); return; }
-        models.dressCar(gltf.scene, liveries.carLivery(look.team), look.number, compoundStyle(look.compound).color);
+        models.dressCar(gltf.scene, liveries.carLivery(look.team), look.number, compoundStyle(look.compound).color, { textures: new Map(), half: false });
         const holder = new THREE.Group();
         holder.position.set(...toThree(PLAN_CAR.position));
         holder.rotation.y = PLAN_CAR.headingDeg * Math.PI / 180;
         holder.add(gltf.scene);
         scene.add(holder);
         await renderer.compileAsync(scene, camera).catch(() => undefined);
-        if (disposed) { models.disposeModel(gltf.scene); renderer.dispose(); return; }
+        if (disposed) { models.disposeModel(gltf.scene); return; }
         renderer.render(scene, camera);
         onReady?.(true);
-        cleanup = () => { models.disposeModel(gltf.scene); renderer.dispose(); };
+        cleanup = () => { models.disposeModel(gltf.scene); free(); };
       } catch {
-        renderer.dispose();
+        free(); cleanup = () => {};
         onReady?.(false);
       }
     })().catch(() => onReady?.(false));

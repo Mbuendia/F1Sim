@@ -49,6 +49,14 @@ const pixel = (): WorldTextures => {
 };
 let textures: WorldTextures | null = null;
 let loading: Promise<void> | null = null;
+/** Las fachadas ya subidas a la tarjeta sueltan su copia (72 MB en calidad alta); la siguiente escena las vuelve a leer. */
+export function dropWorldCopies(uploaded: (t: THREE.Texture) => boolean): boolean {
+  const sheets = textures ? Object.values(textures.fachadas) : [];
+  if (!loading || !sheets.length || !sheets.every(uploaded)) return false;
+  for (const t of sheets) t.image.data = null;
+  loading = null;
+  return true;
+}
 export const worldTextures = (): WorldTextures => (textures ??= pixel());
 
 /** Las 32 piezas de una hoja de 8×4 como capas de una textura (así las vecinas no se mezclan al alejarse). */

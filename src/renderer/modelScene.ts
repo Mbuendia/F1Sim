@@ -15,7 +15,7 @@ import { BODY_ZONES } from './carMark';
 import { breath } from '../utils/breath';
 // [PW4] La marca del editor de livery va con el coche (se baja con él).
 export { markCar } from './carMark';
-import type { CarFrame } from './liveryPaint';
+import type { CarFrame, LiveryStore } from './liveryPaint';
 import type { LiveryArt } from '../data/liveryArt';
 
 /** [PF3] Los modelos van comprimidos con meshopt (scripts/compress-models.mjs): el cargador lleva su descompresor. */
@@ -663,7 +663,7 @@ const CARBON_BACKGROUND = '#111111';
  * las texturas de los rótulos (para vestir después el mismo modelo con otra librea).
  */
 export function dressCar(
-  root: THREE.Object3D, livery: { primary: string; secondary: string; sponsors: string[]; zones?: Partial<Record<string, string>>; emblem?: string; art?: LiveryArt; artKey?: string; numberColor?: string; decalSlots?: Partial<Record<string, string>> }, number: number, compoundColor: string,
+  root: THREE.Object3D, livery: { primary: string; secondary: string; sponsors: string[]; zones?: Partial<Record<string, string>>; emblem?: string; art?: LiveryArt; artKey?: string; numberColor?: string; decalSlots?: Partial<Record<string, string>> }, number: number, compoundColor: string, own?: LiveryStore,
 ): () => void {
   applyLivery(root, liveryColors(livery, compoundColor));
   // [MD18] Acabado de los alerones (son piezas aparte del modelo; la livery no añade ninguna).
@@ -671,7 +671,7 @@ export function dressCar(
   // [TL4] Librea dibujada: la carrocería lee el dibujo proyectado y los rótulos sueltos se apagan (salvo los dorsales).
   const frame = root.userData.carFrame as CarFrame | undefined;
   if (livery.art && frame) {
-    const tex = liveryTextures(livery.artKey ?? JSON.stringify(livery.art).length + livery.primary, livery.art, frame);
+    const tex = liveryTextures(livery.artKey ?? JSON.stringify(livery.art).length + livery.primary, livery.art, frame, own);
     root.traverse(o => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -688,6 +688,8 @@ export function dressCar(
   for (const [material, rawText] of Object.entries(decalTexts(livery, number))) {
     // [TL5] Con librea dibujada solo quedan los dorsales y los rótulos que la librea pide (las placas del alerón de tu librea).
     const text = livery.art && !NUMBER_DECALS.has(material) ? livery.decalSlots?.[material] ?? '' : rawText;
+    // [26/12/2026, el usuario: el iPhone cerraba la página al entrar en carrera] Los que van apagados no llevan lienzo: eran 11 vacíos por coche.
+    if (livery.art && !text && !NUMBER_DECALS.has(material)) continue;
     const background = DECAL_BACKGROUND[material] ?? 'primary';
     // [TL4] Lo que hay debajo de cada rótulo: el color de su zona, si la librea lo dice.
     const zone = DECAL_ZONE[material];

@@ -440,6 +440,7 @@ export function* entorno(e: {
   const tex = (c: HTMLCanvasElement) => {
     const t = typeof document === 'undefined' ? new THREE.Texture() : new THREE.CanvasTexture(c);
     t.flipY = false;
+    t.userData.once = true;
     t.anisotropy = 8;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;

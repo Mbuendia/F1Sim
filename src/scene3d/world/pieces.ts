@@ -47,6 +47,7 @@ export const lienzo = (w: number, h: number, fn: (g: CanvasRenderingContext2D) =
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
+  t.userData.once = true;
   if (color)
     t.colorSpace = THREE.SRGBColorSpace;
   return t;

@@ -323,6 +323,8 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
       composer?.dispose(); bokeh?.dispose();
       pmrem.dispose();
       renderer.dispose();
+      // Con la ventana cerrada, fuera también su memoria gráfica (si la escena se rehace, el lienzo es el mismo).
+      if (!canvas.isConnected) renderer.forceContextLoss();
     },
   };
 }

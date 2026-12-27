@@ -99,7 +99,7 @@ export default function PartViewer({ highlight, label, accent = '#00bfa0', proje
       cancelAnimationFrame(frame);
       if (root) { root.getObjectByName('mejoras')?.removeFromParent(); root.traverse(o => { const mesh = o as THREE.Mesh; if (mesh.isMesh) mesh.geometry.dispose(); }); }
       base.dispose(); lit.dispose();
-      renderer.dispose(); renderer.domElement.remove();
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     };
   }, [highlight.join('|'), accent, project, current]);
   return <div ref={hostRef} className={className ?? m.decisionImage} role="img" aria-label={label} data-part-viewer={highlight.join(' ')} />;
