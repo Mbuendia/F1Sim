@@ -7,6 +7,7 @@ import { SETUP_FIELDS } from '../simulation/Setup';
 import type { CarSetup } from '../simulation/Setup';
 import { compoundStyle } from '../utils/compounds';
 import s from './Practice.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 // [GP3, 11/12/2026] Una sesión de libres en un resumen corto (unos 12 s): el reloj de 60 minutos baja, salen los tiempos
 // y «Lo que pasa en tu garaje». «Ir al final de la sesión» lo salta; con «reducir movimiento», se ve el final directamente.
@@ -57,6 +58,8 @@ export function PracticeSession({ session, result, drivers, teamOf, teamName, at
   onClose: () => void;
 }) {
   const [progress, setProgress] = useState(0);
+  // [Móvil P2] «Atrás» hace lo mismo que el botón de abajo.
+  useBackStep(true, atEnd ? onClose : onFinish);
   const log = result.log?.find(entry => entry.session === session) ?? null;
 
   useEffect(() => {

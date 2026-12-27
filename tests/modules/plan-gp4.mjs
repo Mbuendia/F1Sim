@@ -79,7 +79,8 @@ export default async function run({ server, assert, test }) {
 
     const html = render(Screen.RacePlanScreen, { cars: [{ id: 1, code: 'ARR', number: 6, color: '#e10600', compound: 'medium', grid: 6, inventory: full }], totalLaps, role: 'solo', onConfirm: noop, circuitId });
     const input5 = html.match(/<input[^>]*data-plan-stops[^>]*>/)?.[0] ?? '';
-    const slider = /type="range"/.test(input5) && /min="0"/.test(input5) && /max="5"/.test(input5) && /value="1"/.test(input5) && count(html, /data-stop-mark=/g) === 6;
+    // [Móvil P0, autorizado por el usuario el 26/12/2026 («Si»)] Se abre con 2 paradas (antes, 1): en Barcelona ningún plan de una parada llega a la meta.
+    const slider = /type="range"/.test(input5) && /min="0"/.test(input5) && /max="5"/.test(input5) && /value="2"/.test(input5) && count(html, /data-stop-mark=/g) === 6;
     const noButtons = !/Ninguna/.test(html) && !/>Tres</.test(html) && !/name="paradas-/.test(html);
     assert(slider && noButtons, 'GP4: el número de paradas se elige con un deslizador de 0 a 5 con sus marcas, sin botones', JSON.stringify({ input5, slider, noButtons }));
 
@@ -273,7 +274,7 @@ export default async function run({ server, assert, test }) {
     const files = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
-    assert(hash.digest('hex') === '1d5e430756402ac407ca2f2faeec0d796ebe10d152a12ef7a454873e69adce02' && src('src/engine/EngineHost.ts').includes('stops.length > 5'),
+    assert(hash.digest('hex') === 'aa33b9f8d8b055b59d2e68abfa79cd8068357c584dfe6af214311f7cfb2e0260' && src('src/engine/EngineHost.ts').includes('stops.length > 5'),
       'GP4: el motor de carrera no cambia; solo el validador de órdenes admite hasta cinco paradas', `${files.length} archivos`);
     assert(!/\.(png|jpe?g|mp4|webm|glb)\b/.test(screen), 'GP4: sin imágenes ni vídeos nuevos');
     const catalog = src('tests/catalog.mjs');

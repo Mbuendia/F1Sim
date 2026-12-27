@@ -46,7 +46,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | CarFront | 2 | `components/HomeScreen.tsx`, `components/HubHeader.tsx` |
 | Check | 11 | `components/BoxControls.tsx`, `components/ChallengeEventScreen.tsx`, `components/CircuitSheet.tsx`, `components/FormationPanel.tsx`, `components/FreeRaceWizard.tsx`, `components/PracticeDebrief.tsx`, `components/PracticePanel.tsx`, `components/PreseasonScreen.tsx`, `components/RacePlanScreen.tsx`, `components/RaceWeekendPanel.tsx`, `components/RoomScreens.tsx` |
 | CheckCircle2 | 2 | `components/D20LuckModal.tsx`, `components/HomeScreen.tsx` |
-| ChevronDown | 2 | `components/BottomTelemetryDock.tsx`, `components/GameMenu.tsx` |
+| ChevronDown | 3 | `components/BottomTelemetryDock.tsx`, `components/GameMenu.tsx`, `components/GameMenuScreen.tsx` |
 | ChevronLeft | 1 | `components/WallProposals.tsx` |
 | ChevronRight | 7 | `components/CircuitPresentation.tsx`, `components/CurtainScreen.tsx`, `components/FacilitiesPanel.tsx`, `components/PracticeSession.tsx`, `components/PreRaceScreen.tsx`, `components/QualifyingLive.tsx`, `components/WallPartyScreen.tsx` |
 | ChevronUp | 1 | `components/BottomTelemetryDock.tsx` |
@@ -68,8 +68,8 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | Droplets | 1 | `components/RightStatsPanel.tsx` |
 | ExternalLink | 3 | `components/CircuitSheet.tsx`, `components/HomeScreen.tsx`, `components/SettingsScreen.tsx` |
 | Eye | 5 | `components/DevelopmentPanel.tsx`, `components/PracticePanel.tsx`, `components/RoomScreens.tsx`, `components/SpyPanel.tsx`, `components/StartRadioScreen.tsx` |
-| FastForward | 1 | `components/RaceWeekendPanel.tsx` |
-| Flag | 13 | `components/BottomTelemetryDock.tsx`, `components/FinancePanel.tsx`, `components/FormationPanel.tsx`, `components/GameMenuScreen.tsx`, `components/HomeScreen.tsx`, `components/HubHeader.tsx`, `components/HubHome.tsx`, `components/RaceFormatSelect.tsx`, `components/RacePlanScreen.tsx`, `components/SeasonCalendar.tsx`, `components/StartLights.tsx`, `components/StartRadioScreen.tsx`, `components/WeekendFormatDialog.tsx` |
+| FastForward | 2 | `components/RaceMenu.tsx`, `components/RaceWeekendPanel.tsx` |
+| Flag | 14 | `components/BottomTelemetryDock.tsx`, `components/FinancePanel.tsx`, `components/FormationPanel.tsx`, `components/GameMenuScreen.tsx`, `components/HomeScreen.tsx`, `components/HubHeader.tsx`, `components/HubHome.tsx`, `components/RaceFormatSelect.tsx`, `components/RacePlanScreen.tsx`, `components/SeasonCalendar.tsx`, `components/SettingsScreen.tsx`, `components/StartLights.tsx`, `components/StartRadioScreen.tsx`, `components/WeekendFormatDialog.tsx` |
 | Flame | 4 | `components/FormationPanel.tsx`, `components/HomeScreen.tsx`, `components/RacePlanScreen.tsx`, `components/StartRadioScreen.tsx` |
 | FlaskConical | 2 | `components/FinancePanel.tsx`, `components/HomeScreen.tsx` |
 | FolderOpen | 2 | `components/GameMenuScreen.tsx`, `components/SavesScreen.tsx` |
@@ -93,7 +93,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | LogIn | 1 | `components/GameMenuScreen.tsx` |
 | LogOut | 4 | `components/ClientRace.tsx`, `components/GameMenu.tsx`, `components/LeaveRaceDialog.tsx`, `components/RoomScreens.tsx` |
 | Map | 1 | `components/RaceTabs.tsx` |
-| MapPin | 2 | `components/HomeScreen.tsx`, `components/RaceHeader.tsx` |
+| MapPin | 3 | `components/HomeScreen.tsx`, `components/RaceHeader.tsx`, `components/WeatherScenarioSelect.tsx` |
 | Maximize2 | 1 | `App.tsx` |
 | Medal | 2 | `components/FinancePanel.tsx`, `components/HomeScreen.tsx` |
 | Menu | 1 | `components/RaceMenu.tsx` |
@@ -116,7 +116,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | Repeat2 | 2 | `components/RaceWeekendPanel.tsx`, `components/Rebufo.tsx` |
 | Rocket | 1 | `components/HomeScreen.tsx` |
 | RotateCcw | 7 | `components/ChallengeEndScreen.tsx`, `components/HelmetEditor.tsx`, `components/HomeScreen.tsx`, `components/PodiumModal.tsx`, `components/RaceMenu.tsx`, `components/RestartRaceDialog.tsx`, `components/SetupPanel.tsx` |
-| RotateCw | 3 | `App.tsx`, `components/HomeScreen.tsx`, `components/RaceCanvas.tsx` |
+| RotateCw | 4 | `App.tsx`, `components/HomeScreen.tsx`, `components/LiveryEditor.tsx`, `components/RaceCanvas.tsx` |
 | Ruler | 1 | `components/HomeScreen.tsx` |
 | Save | 2 | `components/GameMenu.tsx`, `components/RacePlanScreen.tsx` |
 | Send | 1 | `components/RadioPanel.tsx` |
@@ -125,7 +125,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | ShieldAlert | 2 | `components/D20LuckModal.tsx`, `components/HomeScreen.tsx` |
 | ShieldCheck | 2 | `components/FacilitiesPanel.tsx`, `components/SpyPanel.tsx` |
 | Siren | 1 | `components/HomeScreen.tsx` |
-| SkipForward | 4 | `components/ChallengeStartScreen.tsx`, `components/QualifyingLive.tsx`, `components/RaceWeekendPanel.tsx`, `components/SeasonPresentation.tsx` |
+| SkipForward | 5 | `components/ChallengeStartScreen.tsx`, `components/FormationPanel.tsx`, `components/QualifyingLive.tsx`, `components/RaceWeekendPanel.tsx`, `components/SeasonPresentation.tsx` |
 | Smartphone | 2 | `components/Rebufo.tsx`, `components/RotateNotice.tsx` |
 | Sparkles | 6 | `components/D20LuckModal.tsx`, `components/FinancePanel.tsx`, `components/HomeScreen.tsx`, `components/PodiumModal.tsx`, `components/SettingsScreen.tsx`, `components/SponsorsPanel.tsx` |
 | Sun | 2 | `components/RightStatsPanel.tsx`, `components/WeatherScenarioSelect.tsx` |
@@ -144,7 +144,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 | Volume2 | 1 | `components/SettingsScreen.tsx` |
 | Wind | 4 | `components/FacilitiesPanel.tsx`, `components/HomeScreen.tsx`, `components/RightStatsPanel.tsx`, `components/SetupPanel.tsx` |
 | Wrench | 6 | `components/BoxControls.tsx`, `components/FacilitiesPanel.tsx`, `components/HomeScreen.tsx`, `components/PitStopSummary.tsx`, `components/PracticeDebrief.tsx`, `components/PracticePanel.tsx` |
-| X | 9 | `components/AiModelList.tsx`, `components/ClientRace.tsx`, `components/DnfNotificationModal.tsx`, `components/RaceMenu.tsx`, `components/RadioPanel.tsx`, `components/RadioSettings.tsx`, `components/Rebufo.tsx`, `components/RoomScreens.tsx`, `components/WallProposals.tsx` |
+| X | 10 | `components/AiModelList.tsx`, `components/ClientRace.tsx`, `components/DnfNotificationModal.tsx`, `components/RaceMenu.tsx`, `components/RadioPanel.tsx`, `components/RadioSettings.tsx`, `components/ResumeRaceBanner.tsx`, `components/Rebufo.tsx`, `components/RoomScreens.tsx`, `components/WallProposals.tsx` |
 | Zap | 10 | `components/BottomTelemetryDock.tsx`, `components/BoxControls.tsx`, `components/D20LuckModal.tsx`, `components/DrsStatusBadge.tsx`, `components/HomeScreen.tsx`, `components/RaceFormatSelect.tsx`, `components/RightStatsPanel.tsx`, `components/SeasonCalendar.tsx`, `components/WallPanel.tsx`, `components/WeekendFormatDialog.tsx` |
 | ZoomIn | 1 | `App.tsx` |
 | ZoomOut | 1 | `App.tsx` |

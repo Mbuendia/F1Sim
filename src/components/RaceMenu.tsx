@@ -1,9 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Menu, RotateCcw, X } from '../icons';
+import { FastForward, Menu, RotateCcw, X } from '../icons';
 import styles from './RaceMenu.module.css';
 import { LiveAiStatusBadge } from './AiStatusBadge';
 import { RestartRaceDialog, type RestartRaceInfo } from './RestartRaceDialog';
+import { ConfirmDialog } from './ConfirmDialog';
+import { SIMULATE_TO_END } from '../utils/confirmText';
 
 // [IA4] Los ajustes de la radio (y con ellos el código del modelo) se cargan al abrir el menú, no al arrancar el juego.
 const RadioSettings = lazy(() => import('./RadioSettings'));
@@ -28,8 +30,12 @@ interface RaceMenuProps {
   /** [PW1, 10/12/2026] «Reiniciar carrera», lo último del menú y con confirmación. Solo lo recibe quien puede reiniciar:
    *  el anfitrión o una carrera sin sala. Sin él, el menú no lo enseña. */
   onRestartRace?: () => void;
+  /** [Móvil P2] «Simular hasta el final»: el estratega lleva tus coches y se ve el resultado. Solo en una carrera sin invitados. */
+  onSimulateToEnd?: () => void;
   /** [PW1] Lo que dice la ventana de confirmación: la vuelta y, si se saben, el circuito, el tiempo y tus pilotos. */
   raceLap?: RestartRaceInfo;
+  /** El menú (o su ventana de reiniciar) se ha abierto o cerrado: la carrera se para mientras tanto. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 // R32: menú secundario de carrera. Las herramientas de prueba (Safety Car y bandera roja) viven aquí, cerradas por
@@ -46,11 +52,16 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
   audio,
   radioSettings = false,
   onRestartRace,
+  onSimulateToEnd,
   raceLap,
+  onOpenChange,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
   // [PW1] Ventana de «Reiniciar carrera»: al cerrarla sin reiniciar, el foco vuelve al botón del menú.
   const [confirming, setConfirming] = useState(false);
+  const [askingEnd, setAskingEnd] = useState(false);
+  const covering = open || confirming || askingEnd;
+  useEffect(() => { onOpenChange?.(covering); }, [covering, onOpenChange]);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRestart = useCallback(() => { setConfirming(false); triggerRef.current?.focus(); }, []);
   const [name, setName] = useState(saveName || 'Mi partida');
@@ -90,7 +101,7 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
         onClick={() => setOpen(value => !value)}
       >
         <Menu size={16} aria-hidden="true" />
-        <span className={styles.label}>Menú</span>
+        <span className={styles.label} data-icon-name>Menú</span>
       </button>
       {/* [MJ8, 19/11/2026] En el móvil el menú es una hoja que sale desde abajo; tocar fuera (el velo) o la × la cierra. */}
       {open && <div className={styles.backdrop} aria-hidden="true" onClick={() => setOpen(false)} />}
@@ -100,6 +111,11 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
             <span className={styles.sheetTitle}>Menú de carrera</span>
             <button type="button" className={styles.close} aria-label="Cerrar el menú" onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></button>
           </div>
+          {onSimulateToEnd && (
+            <button type="button" role="menuitem" className={`${styles.item} ${styles.withIcon}`} data-simulate-end onClick={() => { setOpen(false); setAskingEnd(true); }}>
+              <FastForward size={16} aria-hidden="true" />Simular hasta el final
+            </button>
+          )}
           {onSaveGame && (
             <>
               <div className={styles.section}>Partida</div>
@@ -151,6 +167,10 @@ export const RaceMenu: React.FC<RaceMenuProps> = ({
             </button>
           )}
         </div>
+      )}
+      {askingEnd && onSimulateToEnd && createPortal(
+        <ConfirmDialog {...SIMULATE_TO_END} onCancel={() => { setAskingEnd(false); triggerRef.current?.focus(); }} onConfirm={() => { setAskingEnd(false); onSimulateToEnd(); }} />,
+        document.body,
       )}
       {confirming && onRestartRace && createPortal(
         <RestartRaceDialog lap={raceLap?.lap ?? 0} totalLaps={raceLap?.total ?? 0} circuit={raceLap?.circuit} elapsed={raceLap?.elapsed}

@@ -17,6 +17,8 @@ interface WallPanelProps {
   ownColor?: string;
   /** [MD23] Si el coche que ves es de un rival: el muro lo dice (solo lee tus coches). */
   rival?: { code: string } | null;
+  /** [Móvil P2] Tu nombre como jefe de equipo, si la partida lo tiene. */
+  principal?: string;
 }
 
 const decimal = (value: number, digits = 1) => value.toFixed(digits).replace('.', ',');
@@ -57,7 +59,7 @@ const TyreRow: React.FC<{ who: string; tyre: TyreInfo }> = ({ who, tyre }) => {
  * [V4] En imagen: huecos y neumáticos como barras, energía y combustible como medidores, la ventana de parada como una
  * ficha con el puesto en grande y los avisos como fichas. El detalle escrito queda al pasar el ratón.
  */
-export const WallPanel: React.FC<WallPanelProps> = ({ reading, ownColor, rival = null }) => {
+export const WallPanel: React.FC<WallPanelProps> = ({ reading, ownColor, rival = null, principal }) => {
   if (!reading) {
     return rival ? (
       <section className={styles.wall} aria-label={`Muro: ${rival.code} es un rival`} data-wall-rival>
@@ -71,6 +73,7 @@ export const WallPanel: React.FC<WallPanelProps> = ({ reading, ownColor, rival =
   const flags = carFlags({ drsStatus: reading.drs, isInPitLane: reading.pit, pitStop: { isPitting: false }, penaltyNote: reading.penalties[0] ?? null });
   const paceTotal = Math.max(1, paceLaps.push + paceLaps.balanced + paceLaps.save);
   const window = reading.pitWindow;
+  const mate = reading.aheadMate ? reading.aheadCode : reading.behindMate ? reading.behindCode : null;
   return (
     <section className={styles.wall} aria-label={`Muro de ${reading.code}`} data-flag-drs={flags.drs ?? undefined} data-flag-pit={flags.inPit ? 'true' : undefined}>
       <h3 className={styles.title}>
@@ -78,10 +81,12 @@ export const WallPanel: React.FC<WallPanelProps> = ({ reading, ownColor, rival =
         <OwnTag own compact color={ownColor} />
         <DrsStatusBadge status={reading.drs} uses={reading.drsUses} />
       </h3>
+      {principal && <span className={styles.dim} data-principal>Jefe de equipo: {principal}</span>}
 
       <div className={styles.block}>
         <GapBar label="Delante" icon={<ArrowUp size={14} aria-hidden="true" />} seconds={reading.gapAheadSec} code={reading.aheadCode} />
         <GapBar label="Detrás" icon={<ArrowDown size={14} aria-hidden="true" />} seconds={reading.gapBehindSec} code={reading.behindCode} />
+        {mate && <span className={styles.dim} data-mate>{mate} es tu compañero de equipo: ni ataque ni defensa entre los dos</span>}
       </div>
 
       <div className={styles.meters}>

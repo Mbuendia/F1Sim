@@ -1,8 +1,12 @@
 // [MJ9, 20/11/2026] Salir de la carrera sin errores: qué se pierde al salir según el caso, y la protección del botón o el
 // gesto de atrás del móvil y de recargar o cerrar la pestaña mientras dura la carrera.
 import { useEffect, useRef } from 'react';
+import { holdBack } from './backHold';
 
 export type LeaveKind = 'libre' | 'profesional' | 'anfitrion' | 'invitado' | 'espectador';
+
+/** [Móvil P0] A dónde se vuelve: de una sala, al menú principal; de una carrera propia, al inicio de esa partida. */
+export const afterLeaving = ({ shared }: { shared: boolean }): 'menu' | 'home' => (shared ? 'menu' : 'home');
 
 /** Título y explicación del aviso de salida. `saved`: hay dónde autoguardar (carrera en solitario). */
 export function leaveText(kind: LeaveKind, opts: { saved?: boolean; roomCode?: string | null } = {}): { title: string; body: string; leave: string } {
@@ -43,7 +47,10 @@ export function useLeaveGuard(active: boolean, onBack: () => void): void {
     const onPop = () => { push(); back.current(); };
     window.addEventListener('beforeunload', onBeforeUnload);
     window.addEventListener('popstate', onPop);
+    // [Móvil P2] Fuera de la carrera, «atrás» lo atiende useBackButton.
+    const release = holdBack();
     return () => {
+      release();
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('popstate', onPop);
     };

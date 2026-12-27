@@ -71,11 +71,29 @@
 
 .resume:hover { background: var(--accion-hover); }
 
+.close {
+  flex: none;
+  width: var(--toque);
+  height: var(--toque);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radio-s);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
 @keyframes pulse { 50% { opacity: 0.35; } }
 
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 
 @media (max-width: 767px) {
-  .banner { flex-wrap: wrap; bottom: calc(92px + env(safe-area-inset-bottom)); }
-  .resume { width: 100%; justify-content: center; }
+  /* [Móvil P0] En el móvil ocupa su sitio arriba, en una fila, y la pantalla de debajo se queda con el resto: no tapa botones. */
+  .banner { --aviso: calc(64px + env(safe-area-inset-top)); position: relative; left: 0; bottom: auto; transform: none; width: 100%; height: var(--aviso); padding: env(safe-area-inset-top) 8px 0 12px; gap: 8px; border-width: 0 0 1px 3px; border-radius: 0; box-shadow: none; }
+  .banner.banner + * { height: calc(100dvh - 64px - env(safe-area-inset-top)); }
+  .pulse { display: none; }
+  .kicker { white-space: nowrap; letter-spacing: 0.02em; }
+  .where { font-size: var(--letra-1); line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .resume { padding: 0 10px; gap: 6px; font-size: var(--letra-2); }
 }

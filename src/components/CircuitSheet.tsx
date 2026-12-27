@@ -5,6 +5,7 @@ import { buildTrackFromSvg } from '../utils/svgTrackParser';
 import { FIRST_GRAND_PRIX, circuitCard, formatDuration, formatLap } from '../freeRace/freeRace';
 import { FlagIcon } from './FlagIcon';
 import s from './FreeRace.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 type Tab = 'trazado' | 'ficha' | 'estrategia' | 'tiempo' | 'enlaces';
 const TABS: { id: Tab; label: string }[] = [
@@ -63,6 +64,7 @@ export function CircuitSheet({ circuit: c, onBack, onChoose, chosen = false, ini
   circuit: CircuitSpec; onBack: () => void; onChoose?: () => void; chosen?: boolean; initialTab?: Tab;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab ?? 'trazado');
+  useBackStep(true, onBack);
   const info = circuitCard(c);
   const overtaking = c.drsZones >= 3 ? 'Alta: varias zonas de DRS y rectas anchas' : c.trackWidthCars === 2 ? 'Muy baja: urbano y estrecho' : 'Media: depende del ritmo';
   const links: [string, string | undefined][] = [['Mapa', c.googleMapsUrl], ['Web oficial', c.officialWebsiteUrl], ['Racing Circuits', c.racingCircuitsUrl], ['StatsF1', c.statsF1Url]];

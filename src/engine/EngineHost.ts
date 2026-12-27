@@ -30,11 +30,14 @@ export type EngineOrder =
   | { kind: 'acceptProposal'; carId: number; proposalId: string }
   | { kind: 'discardProposal'; carId: number; proposalId: string }
   | { kind: 'delegate'; carId: number; delegated: boolean }
-  | { kind: 'speed'; value: number }
+  /** `keepPaused`: en pausa, solo cambia la velocidad a la que se seguirá (sin él, reanuda). */
+  | { kind: 'speed'; value: number; keepPaused?: boolean }
   | { kind: 'pause'; paused: boolean }
   /** [MJ2, 19/11/2026] Pausa de un invitado y seguir. */
   | { kind: 'guestPause' }
   | { kind: 'guestResume' }
+  /** [Móvil P2] Saltar la vuelta de formación: se da entera, sin esperarla. */
+  | { kind: 'skipFormation' }
   | { kind: 'startSequence' } | { kind: 'confirmStart' } | { kind: 'endSuspended' } | { kind: 'confirmResult' }
   | { kind: 'luckVariant'; enabled: boolean } | { kind: 'luckReward'; eventId: string } | { kind: 'luckClear' } | { kind: 'dnfClear' }
   | { kind: 'weatherTest'; index: number } | { kind: 'devSafetyCar' } | { kind: 'devRedFlag'; crashCarId?: number; reason?: string };
@@ -98,6 +101,8 @@ const LUCK_ORDERS = ['luckReward', 'luckClear'];
 export const GUEST_PAUSES = 2;
 export const GUEST_PAUSE_SEC = 60;
 const PAUSE_ORDERS = ['guestPause', 'guestResume'];
+/** [Móvil P2] Saltar la formación: paso de cada llamada (s) y tope (10 minutos de carrera; una vuelta lenta no llega a 3). */
+const SKIP_FORMATION_STEP_SEC = 0.05, SKIP_FORMATION_STEPS = 12000;
 
 export class EngineHost {
   readonly sim: RaceSimulation;
@@ -434,7 +439,10 @@ export class EngineHost {
       case 'speed':
         if (typeof o.value !== 'number' || !Number.isFinite(o.value) || o.value <= 0) return reject('Velocidad no válida');
         // [N6] Con invitados, la carrera no pasa de x4.
-        sim.setSpeed(this.isShared && this.hasGuests() ? Math.min(o.value, MULTIPLAYER_LIMITS.guestSpeedCap) : o.value);
+        {
+          const value = this.isShared && this.hasGuests() ? Math.min(o.value, MULTIPLAYER_LIMITS.guestSpeedCap) : o.value;
+          if (o.keepPaused === true && sim.isPaused) sim.speedMultiplier = value; else sim.setSpeed(value);
+        }
         return done(true, '');
       case 'pause':
         if (typeof o.paused !== 'boolean') return reject('Falta si se pausa o no');
@@ -460,6 +468,17 @@ export class EngineHost {
       // [N3] Órdenes de la pantalla de carrera además del muro.
       case 'startSequence': sim.startRaceSequence(); return done(true, '');
       case 'confirmStart': sim.confirmRaceStart(); return done(true, '');
+      case 'skipFormation': {
+        if (this.isShared && this.hasGuests()) return reject('Con invitados en la sala, la vuelta de formación se da entera');
+        const forming = () => sim.lightState === 'formation-lap' || sim.lightState === 'grid-parking';
+        if (!forming()) return reject('No hay ninguna vuelta de formación que saltar');
+        // El motor la recorre igual que si se esperase (misma temperatura, mismo desgaste), pero de una vez.
+        const { isPaused, speedMultiplier } = sim;
+        sim.isPaused = false; sim.speedMultiplier = 1;
+        for (let i = 0; i < SKIP_FORMATION_STEPS && forming(); i++) sim.update(SKIP_FORMATION_STEP_SEC);
+        sim.isPaused = isPaused; sim.speedMultiplier = speedMultiplier;
+        return done(!forming(), 'La vuelta de formación no ha terminado');
+      }
       case 'endSuspended': return done(sim.endRaceSuspended(), 'Solo se puede dar por terminada con bandera roja');
       case 'confirmResult': return done(sim.confirmResult() !== null, 'La carrera aún no tiene resultado que confirmar');
       case 'luckVariant':

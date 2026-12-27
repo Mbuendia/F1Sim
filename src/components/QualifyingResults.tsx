@@ -21,8 +21,9 @@ export const QualifyingResults: React.FC<QualifyingResultsProps> = ({ result, on
   const pole = result.grid[0];
   // [R52] Clasificación sprint: mismas eliminaciones con otro nombre (SQ1, SQ2 y SQ3) y los neumáticos de S30.5.
   const sprint = result.format === 'sprint', prefix = sprint ? 'S' : '';
+  // El único motivo por el que un coche se queda sin tiempo es que le borren todas las vueltas (lo mismo que cuenta el resumen).
   const note = (slot: QualifyingResult['grid'][number]) =>
-    slot.noTime ? 'Sin tiempo' : slot.outside107 ? 'Fuera del 107 %' : slot.eliminatedIn ? `Eliminado en ${prefix}${slot.eliminatedIn}` : slot.position === 1 ? 'Pole' : `${prefix}Q3`;
+    slot.noTime ? 'Sin tiempo: vueltas anuladas por límites de pista' : slot.outside107 ? 'Fuera del 107 %' : slot.eliminatedIn ? `Eliminado en ${prefix}${slot.eliminatedIn}` : slot.position === 1 ? 'Pole' : `${prefix}Q3`;
   return (
     <section className={styles.panel} aria-label={sprint ? 'Resultado de la clasificación sprint' : 'Resultado de la clasificación'}>
       <h2 className={styles.title}>{sprint ? 'Clasificación sprint' : 'Clasificación'}</h2>
@@ -30,13 +31,13 @@ export const QualifyingResults: React.FC<QualifyingResultsProps> = ({ result, on
       {sprint && <p className={styles.pole}>SQ1 y SQ2 con neumático medio nuevo; SQ3 con blando nuevo. Esta parrilla es la del sprint.</p>}
       <div className={styles.scroll}>
         <table className={styles.table}>
-          <thead><tr><th>Pos.</th><th>Piloto</th><th>Equipo</th><th>Tiempo</th><th>Sesión</th></tr></thead>
+          <thead><tr><th>Pos.</th><th>Piloto</th><th data-col="equipo">Equipo</th><th>Tiempo</th><th>Sesión</th></tr></thead>
           <tbody>
             {result.grid.map(slot => (
               <tr key={slot.driverId} className={slot.eliminatedIn === 'Q1' ? styles.outQ1 : slot.eliminatedIn === 'Q2' ? styles.outQ2 : undefined}>
                 <td>{slot.position}</td>
                 <td><span className={styles.dot} style={{ background: slot.teamColor }} />{slot.code}</td>
-                <td>{slot.teamName}</td>
+                <td data-col="equipo">{slot.teamName}</td>
                 <td>{formatLapTime(slot.bestSec)}</td>
                 <td>
                   {note(slot)}

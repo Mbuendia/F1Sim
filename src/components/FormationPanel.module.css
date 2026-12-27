@@ -60,7 +60,8 @@
 
 @media (max-width: 1199px) { .panel { grid-template-columns: 1fr 1fr; } .start { grid-column: 1 / -1; } }
 @media (max-width: 767px) {
-  .panel { left: 6px; right: 6px; bottom: 6px; grid-template-columns: 1fr; max-height: 58vh; overflow-y: auto; gap: 6px; }
+  /* [Móvil P0] Debajo del mapa, no encima: el lienzo se queda con el sitio que sobra y se ve la vuelta entera. */
+  .panel { position: relative; left: auto; right: auto; bottom: auto; flex: none; grid-template-columns: 1fr; max-height: 44vh; overflow-y: auto; gap: 6px; padding: 6px; background: var(--bg); }
   .panel > article { padding: 10px; gap: 8px; }
   .options { grid-template-columns: 1fr; }
   .option { min-height: 0; grid-template-columns: auto 1fr; column-gap: 10px; }

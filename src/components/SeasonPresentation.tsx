@@ -19,6 +19,7 @@ import styles from './SeasonPresentation.module.css';
 import { regulationFor } from '../rules/regulations';
 import { portraitsFor } from '../data/seasonPortraits';
 import { premadePortrait } from '../renderer/carPortraitFiles';
+import { LOADER_FILL } from '../utils/carLoading';
 
 /** Duración del efecto de cada coche (s). */
 export const REVEAL_SECONDS = 6;
@@ -35,6 +36,16 @@ export function revealAt(t: number, spots = 8): { spots: number[]; rise: number;
     camRadius: 11 - 3 * ease(t / 5),
     camHeight: 3.2 - 1.5 * ease(t / 5),
   };
+}
+
+/**
+ * [Móvil P0, 26/12/2026] Encuadre del recuadro del móvil (vertical o casi cuadrado): la distancia sale de su proporción, para
+ * que el coche quepa entero en todo el giro y, de lado, ocupe más del 80 % del ancho. El de escritorio, a 8-11 m, lo cortaba.
+ */
+export function presentationShot(t: number, aspect: number): { fov: number; position: [number, number, number]; target: [number, number, number]; spin: number; lift: number } {
+  const fov = 38, angle = -0.9 + t * 0.25;
+  const far = (1 + 2.75 / (0.9 * Math.tan((fov * Math.PI) / 360) * aspect)) * (1.2 - 0.2 * ease(t / 3));
+  return { fov, position: [Math.cos(angle) * far, 0.55 + far * 0.15, Math.sin(angle) * far], target: [0, 0.55, 0], spin: t * 0.35, lift: -0.7 + 0.79 * ease((t - 0.4) / 2) };
 }
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -80,6 +91,8 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
   const sceneRef = useRef<{ show: (card: PresentationCard) => void } | null>(null);
   const webgl = useMemo(() => supportsWebGL(), []);
   const card = cards[index];
+  // [Móvil P0] Hasta que el coche está en el escenario (o si no puede estarlo), una imagen suya en vez de un hueco negro.
+  const [onStage, setOnStage] = useState(false);
 
   // Retratos de lado de cada coche con la librea de este año y la del anterior (para compararlas).
   useEffect(() => {
@@ -115,6 +128,7 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', () => { if (!disposed) setOnStage(false); });
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#020203');
     scene.fog = new THREE.Fog('#020203', 14, 30);
@@ -154,6 +168,7 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
       platform.add(root);
       car = root;
       start = performance.now();
+      setOnStage(true);
     };
     sceneRef.current = { show: mountCar };
 
@@ -182,18 +197,23 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
       // En desarrollo, `window.__presentationTime` fija el segundo del efecto (para las capturas de revisión).
       const fixed = import.meta.env.DEV ? (globalThis as { __presentationTime?: number }).__presentationTime : undefined;
       const t = fixed ?? (reduced ? REVEAL_SECONDS : (performance.now() - start) / 1000);
-      const r = revealAt(t, spots.length);
+      // En el móvil el recuadro es pequeño: su encuadre, y se ve desde el principio en vez de empezar a oscuras.
+      const phone = host.clientWidth <= 760, shot = phone ? presentationShot(t, camera.aspect) : null;
+      const r = revealAt(phone ? t + 0.8 : t, spots.length);
       spots.forEach((s, i) => { s.intensity = 12 * r.spots[i]; });
       const lit = r.spots.length ? r.spots.reduce((a, b) => a + b, 0) / r.spots.length : 1;
       for (const g of glows) g.emissiveIntensity = (g.userData.full as number) * (0.08 + 0.92 * lit);
-      key.intensity = 0.6 * r.rise;
-      ambient.intensity = 0.04 + 0.12 * r.rise;
+      key.intensity = 0.6 * (phone ? Math.max(0.5, r.rise) : r.rise);
+      ambient.intensity = 0.04 + 0.12 * (phone ? 1 : r.rise);
       if (platform) {
-        platform.position.y = -0.7 + 0.79 * r.rise;
+        platform.position.y = shot?.lift ?? -0.7 + 0.79 * r.rise;
         platform.rotation.y = reduced ? 0.6 : r.spin;
       }
-      camera.position.set(Math.cos(r.camAngle) * r.camRadius, r.camHeight, Math.sin(r.camAngle) * r.camRadius);
-      camera.lookAt(0, 0.7, 0);
+      if (shot) { camera.position.set(...shot.position); camera.lookAt(...shot.target); }
+      else {
+        camera.position.set(Math.cos(r.camAngle) * r.camRadius, r.camHeight, Math.sin(r.camAngle) * r.camRadius);
+        camera.lookAt(0, 0.7, 0);
+      }
       composer.render();
       frame = requestAnimationFrame(tick);
     };
@@ -232,10 +252,14 @@ export default function SeasonPresentation({ presentation, onDone, doneLabel = '
 
   if (!card) return null;
   if (playerOnly) {
+    // El retrato ya hecho si lleva la livery de serie; con la tuya, el coche de carbono de la pantalla de carga.
+    const number = portraitsFor(year).find(p => p.id === card.teamId)?.number ?? card.drivers[0]?.number ?? 1;
+    const reserve = premadePortrait({ id: card.teamId, number, livery: card.livery ?? undefined, year }, import.meta.env.BASE_URL) ?? import.meta.env.BASE_URL + LOADER_FILL;
     return (
       <section className={`${styles.presentation} ${styles.solo}`} aria-label={`Presentación de tu coche, temporada ${year}`} data-player-only>
         <div className={styles.stage}>
           {webgl ? <div ref={hostRef} className={styles.canvas} role="img" aria-label={`Tu coche, de ${card.name}, en el escenario`} /> : null}
+          <img className={styles.reserve} src={reserve} alt="" data-coche-reserva={onStage ? 'fuera' : 'puesta'} />
           <div className={styles.soloTitle}>
             <span className={styles.kicker}>Presentación · temporada {year}</span>
             <h1>{card.name}</h1>

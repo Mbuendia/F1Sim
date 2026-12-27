@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { LandingPage } from './components/LandingPage';
 import { codeFromLink } from './net/roomCode';
 import { markLoad } from './perf/loadMarks';
@@ -16,10 +16,12 @@ const App = lazy(() => import('./App'));
 const UpdateNotice = lazy(() => import('./components/UpdateNotice'));
 const notice = <Suspense fallback={null}><UpdateNotice /></Suspense>;
 
-/** Con un enlace de sala (?sala=…) no se enseña la portada. */
-export function startsInGame(href: string): boolean {
-  return codeFromLink(href) !== null;
+/** Con un enlace de sala (?sala=…) no se enseña la portada; tampoco al recargar con el juego abierto en esta pestaña. */
+export function startsInGame(href: string, reopened = false): boolean {
+  return reopened || codeFromLink(href) !== null;
 }
+const OPEN = 'f1sim.abierto';
+function wasOpen(): boolean { try { return sessionStorage.getItem(OPEN) !== null; } catch { return false; } }
 
 /**
  * Precarga del juego con la primera señal de que se va a jugar (mover el puntero, tocar o pulsar una tecla). Al medir,
@@ -37,19 +39,31 @@ function onFirstIntent(fn: () => void): () => void {
 
 /** [PF10] Mientras baja el juego: la pantalla de carga con los archivos que van llegando. */
 function BootLoading() {
-  const { items, slow } = useBootProgress();
-  return <LoadingScreen phase="Bajando el juego" items={items} slow={slow} />;
+  return <LoadingScreen {...useBootProgress()} />;
 }
 
 export default function Root() {
-  const [inGame, setInGame] = useState(() => typeof location !== 'undefined' && startsInGame(location.href));
+  const [inGame, setInGame] = useState(() => typeof location !== 'undefined' && startsInGame(location.href, wasOpen()));
+  // [Móvil P0] Desde el primer toque, el botón dice «Cargando»; la portada sigue hasta que el juego está listo.
+  const [busy, setBusy] = useState(false);
+  // Ya bajado, se monta sin la espera de `lazy`, y como transición: la portada no se quita hasta que el juego está pintado.
+  const [Game, setGame] = useState<ComponentType<{ startAt: 'menu' }>>(() => App);
+  const { items, phase } = useBootProgress(busy && !inGame);
   // [PF1] Marca de carga: la primera pantalla del juego está lista.
   useEffect(() => { markLoad('menu'); }, []);
-  useEffect(() => onFirstIntent(() => { void import('./App'); }), []);
-  if (!inGame) return <><LandingPage onEnter={() => setInGame(true)} />{notice}</>;
+  // Con un respiro: abrir el juego ocupa el móvil un momento y el botón tiene que haber cambiado antes.
+  useEffect(() => onFirstIntent(() => { setTimeout(() => { void import('./App'); }, 250); }), []);
+  useEffect(() => { if (inGame) try { sessionStorage.setItem(OPEN, '1'); } catch { /* sin almacén: al recargar, la portada */ } }, [inGame]);
+  const open = async () => {
+    setBusy(true);
+    await new Promise(done => setTimeout(done, 80));
+    // Si falla la descarga, lo dice la pantalla del juego, como siempre.
+    await import('./App').then(m => setGame(() => m.default), () => {});
+  };
+  if (!inGame) return <><LandingPage onEnter={() => startTransition(() => setInGame(true))} prepare={open} busy={busy} loading={busy ? { label: phase, loaded: items.filter(i => i.done).length, total: items.length } : null} />{notice}</>;
   return (
     <Suspense fallback={<BootLoading />}>
-      <App startAt="menu" />
+      <Game startAt="menu" />
       {notice}
     </Suspense>
   );

@@ -1,0 +1,18 @@
+/* [Móvil P2, 27/12/2026] Selector de color con el estilo de la app (PW4). Los degradados van aquí y no en la librería.
+   Los tonos puros van por su nombre: son los datos que se eligen, no colores de la app.
+   --aire es el sitio que se guarda en los bordes para el mando: el color puro llega hasta ahí y el mando no se sale. */
+.root :global(.react-colorful) { position: relative; display: flex; flex-direction: column; width: 100%; height: auto; gap: 12px; user-select: none; cursor: default; }
+.root :global(.react-colorful__saturation) { --aire: 13px; position: relative; flex: none; height: 180px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+  background-image: linear-gradient(0deg, black var(--aire), transparent calc(100% - var(--aire))), linear-gradient(90deg, white var(--aire), transparent calc(100% - var(--aire))); }
+.root :global(.react-colorful__hue) { --aire: 9px; --t: calc(100% - 2 * var(--aire)); position: relative; flex: none; height: 24px; border-radius: 0;
+  background: linear-gradient(90deg, red var(--aire), yellow calc(var(--aire) + var(--t) / 6), lime calc(var(--aire) + var(--t) / 3), cyan 50%, blue calc(var(--aire) + var(--t) * 2 / 3), magenta calc(var(--aire) + var(--t) * 5 / 6), red calc(100% - var(--aire))); }
+.root :global(.react-colorful__interactive) { position: absolute; inset: var(--aire); border-radius: 0; outline: none; touch-action: none; }
+.root :global(.react-colorful__hue .react-colorful__interactive) { inset: 0 var(--aire); }
+/* El borde también se puede tocar: cuenta como el extremo. */
+.root :global(.react-colorful__interactive)::before { content: ''; position: absolute; inset: calc(-1 * var(--aire)); }
+.root :global(.react-colorful__pointer) { position: absolute; z-index: 1; box-sizing: border-box; width: 26px; height: 26px; transform: translate(-50%, -50%); border: 3px solid var(--text); border-radius: 50%; background: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--negro) 60%, transparent), 0 4px 10px color-mix(in srgb, var(--negro) 50%, transparent); }
+.root :global(.react-colorful__pointer-fill) { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.root :global(.react-colorful__hue-pointer) { width: 14px; height: 34px; border-radius: 0; }
+.root :global(.react-colorful__interactive:focus-visible .react-colorful__pointer) { outline: 2px solid var(--foco); outline-offset: 2px; }
+@media (max-width: 760px) { .root :global(.react-colorful__saturation) { height: 170px; } }

@@ -116,6 +116,16 @@ export function seasonRounds(season: SeasonState = emptySeason()): number {
   return seasonCalendar(season).length;
 }
 
+/** Las rondas que se corren, en orden (sin las saltadas): la carrera de índice `i` del campeonato es la de la ronda `[i]`. */
+export function racedRounds(season: SeasonState = emptySeason()): number[] {
+  return seasonCalendar(season).map(entry => entry.round).filter(round => !season.skipped.includes(round));
+}
+
+/** Número de carrera que se enseña: el de su ronda en el calendario del año (sin calendario, el índice más uno). */
+export function raceNumberAt(raceIndex: number, totalRounds = SEASON_RACES, rounds: readonly number[] = []): number {
+  return rounds[raceIndex] ?? raceIndex % totalRounds + 1;
+}
+
 /** [TL1] A una temporada sin año (de antes de TL1) le pone el que le toca contando desde 2026. */
 export function withLegacyYear(season: SeasonState, archivedSeasons: number): SeasonState {
   return season.year === undefined ? { ...season, year: DEFAULT_SEASON_YEAR + archivedSeasons } : season;

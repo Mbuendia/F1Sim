@@ -35,7 +35,7 @@ const FacilitiesPanel = lazy(() => import('./FacilitiesPanel'));
 const FinancePanel = lazy(() => import('./FinancePanel'));
 import { MoneyCounter } from './MoneyCounter';
 import { levelOf, upgradeCost } from '../simulation/Facilities';
-import { HubHeader } from './HubHeader';
+import { HubHeader, kpisFor } from './HubHeader';
 import { BoardPanel } from './BoardPanel';
 import type { BoardState } from '../simulation/Board';
 import type { GpObjective } from '../simulation/Board';
@@ -66,6 +66,8 @@ import { F1WheelSvg } from './F1WheelSvg';
 import { Play, MapPin, History, Sparkles, Wrench, Users, ExternalLink, Flag, CheckCircle2, Zap, RotateCw, RotateCcw, Globe, Disc, Gauge, Award, Flame, Target, Activity, TrendingUp, Compass, Layers, ShieldAlert, Trophy, Rocket, Wind, Settings, CircleDot, Medal, TrendingDown, Timer, CloudRain, AlertTriangle, CarFront, BarChart3, Shield, Ruler, RefreshCw, Siren, FlaskConical, Mountain, Building2 } from '../icons';
 import { animate } from 'animejs';
 import { pitLossSecFor, pitSpeedKmhFor } from '../data/pitLoss';
+import { useBackStep } from '../utils/useBackButton';
+import { backTarget } from '../utils/screenBack';
 
 /** [PW6] Pestañas de la sede. */
 type SedeTab = 'fabrica' | 'dinero' | 'patrocinio';
@@ -83,10 +85,12 @@ interface HomeScreenProps {
    * página de Inicio (recibe cómo cambiar de pestaña) y la de Correr. Sin esto (carrera libre), el paddock de siempre.
    */
   hub?: {
-    teamName: string; accent: string; seasonNumber: number; seasonYear?: number; totalRounds?: number; round: number | null; kpis: { label: string; value: string }[];
+    teamName: string; principal?: string; accent: string; seasonNumber: number; seasonYear?: number; totalRounds?: number; round: number | null; kpis: { label: string; value: string }[];
     badges: Partial<Record<HubSection, number>>; inicio: (go: (section: HubSection) => void) => React.ReactNode; correr: React.ReactNode;
     /** [GP1] La pestaña Fin de semana enseña el fin de semana de la ronda que toca (`correr`) en lugar del calendario. */
     weekendOpen?: boolean;
+    /** [Móvil P2] Vuelve al calendario; sin él, el fin de semana no se puede cerrar (ya ha empezado). */
+    closeWeekend?: () => void;
     /** [GP1] Diálogo para elegir el formato antes de entrar al fin de semana. */
     formatDialog?: React.ReactNode;
     /** [GP2] Presentación del circuito (al entrar al fin de semana o pedida desde él). */
@@ -106,7 +110,7 @@ interface HomeScreenProps {
   onSelectWeather?: (id: string) => void;
   /** [R18] Programa de desarrollo del equipo del jugador. */
   development?: {
-    program: DevelopmentProgram; raceIndex: number; constructorsPosition: number;
+    program: DevelopmentProgram; raceIndex: number; constructorsPosition: number | null; totalRounds?: number; raceRounds?: readonly number[];
     onStart: (key: string) => void; onInstall: (projectId: string, driverId: string) => void;
     /** [T4.2] Coste de cada proyecto y lo que falta para pagarlo. */
     costs?: { costOf: (key: string) => number; shortfallOf: (key: string) => number; leadTimeOf?: (key: string) => number; maxActive?: number };
@@ -212,8 +216,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'drivers' | 'circuits'>('drivers');
   // Menú del paddock: una pestaña por sección y «Correr», la última, con la selección de carrera y la entrada a pista.
   const [section, setSection] = useState<HubSection>(hub ? 'inicio' : 'finde');
+  // [Móvil P2] «Atrás»: del fin de semana abierto al calendario, y de cualquier pestaña a Inicio.
+  useBackStep(Boolean(hub) && backTarget({ view: 'home', section }) === 'inicio', () => setSection('inicio'));
+  useBackStep(section === 'finde' && Boolean(hub?.weekendOpen && hub.closeWeekend), () => hub?.closeWeekend?.());
   // [PW6] Pestaña de la sede y lo que movió el saldo de arriba (al empezar una obra).
   const [sedeTab, setSedeTab] = useState<SedeTab>('fabrica');
+  /** Rondas de la temporada en curso: las de su calendario (22 en 2023). */
+  const totalRounds = hub?.totalRounds ?? finance?.totalRounds ?? SEASON_RACES;
   // La nota va con el saldo que dejó la obra: si el saldo cambia por otra cosa (una ronda), deja de verse.
   const [sedeNote, setSedeNote] = useState<{ text: string; balance: number } | null>(null);
   // [PW7] El piloto cuyo casco se edita (en Equipo); al cambiar de sección se cierra el editor.
@@ -338,7 +347,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className={styles.homeContainer} style={hub ? { ['--equipo' as string]: hub.accent } : undefined}>
       {hub && (
-        <HubHeader teamName={hub.teamName} seasonNumber={hub.seasonNumber} seasonYear={hub.seasonYear} totalRounds={hub.totalRounds} round={hub.round} kpis={hub.kpis} badges={hub.badges} section={section} onSection={setSection}>
+        <HubHeader teamName={hub.teamName} principal={hub.principal} seasonNumber={hub.seasonNumber} seasonYear={hub.seasonYear} totalRounds={hub.totalRounds} round={hub.round} kpis={kpisFor(section, hub.kpis)} badges={hub.badges} section={section} onSection={setSection}>
           {headerExtra}
         </HubHeader>
       )}
@@ -433,7 +442,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 );
               })}
             </div>
-            {finance && (
+            {/* En «Dinero» el saldo es la cifra grande del panel: aquí solo en las otras dos pestañas. */}
+            {finance && sedeTab !== 'dinero' && (
               <span className={styles.sedeBalance}>
                 <small>Saldo</small>
                 <MoneyCounter value={balanceOf(finance.state, finance.teamId)} note={sedeNote?.balance === balanceOf(finance.state, finance.teamId) ? sedeNote.text : undefined} />
@@ -456,7 +466,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               )}
               {sedeTab === 'dinero' && (directive ?? (board && <BoardPanel board={board} />))}
               {sedeTab === 'patrocinio' && sponsors && (
-            <SponsorsPanel sponsors={sponsors.team} onSign={sponsors.onSign} ownLivery={sponsors.ownLivery ?? true}
+            <SponsorsPanel sponsors={sponsors.team} onSign={sponsors.onSign} totalRounds={totalRounds} ownLivery={sponsors.ownLivery ?? true}
               car={sponsors.teamId && (() => {
                 const own = { ...TEAMS[sponsors.teamId], ...teamForm?.[sponsors.teamId] };
                 return <CarShowcase teamId={own.id} livery={own.livery} sponsors={sponsors.ownLivery ? undefined : sponsors.carOf(own.id)} teamColor={own.color} accentColor={own.accentColor}
@@ -526,7 +536,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <CarWorkshop teamId={selectedDriver.teamId} drivers={Object.values(roster).filter(d => d.teamId === selectedDriver.teamId)}
               accent={TEAMS[selectedDriver.teamId]?.accentColor}
               setup={setup ? { setups: setup.setups, onChange: setup.onChange } : undefined}
-              development={development ? { program: development.program, raceIndex: development.raceIndex, constructorsPosition: development.constructorsPosition,
+              development={development ? { program: development.program, raceIndex: development.raceIndex, constructorsPosition: development.constructorsPosition, totalRounds: development.totalRounds, raceRounds: development.raceRounds,
                 onStart: development.onStart, onInstall: development.onInstall, costs: development.costs } : undefined}
               components={components ? { state: components, onFitNew: onFitComponent, onUndo: onUndoComponent, costOf: componentCostOf, onRefit: onRefitComponent } : undefined} />
           </Suspense>
@@ -1354,7 +1364,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>ENTRAR A PISTA</span>
             </div>
             <span className={styles.launchSub}>{mode === 'free' ? 'Carrera libre: no cuenta para ninguna partida' : freeRace ? 'Carrera libre: no cuenta para la temporada'
-              : nextRound ? `${raceFormat === 'sprint' ? 'Clasificación sprint y sprint' : nextRound.sprintDone ? 'Clasificación y Gran Premio' : 'Empezar el Gran Premio'} · ronda ${nextRound.round} de ${SEASON_RACES}`
+              : nextRound ? `${raceFormat === 'sprint' ? 'Clasificación sprint y sprint' : nextRound.sprintDone ? 'Clasificación y Gran Premio' : 'Empezar el Gran Premio'} · ronda ${nextRound.round} de ${totalRounds}`
               : 'Empezar el Gran Premio'}</span>
           </button>
         </div>
