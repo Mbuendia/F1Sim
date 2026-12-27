@@ -90,7 +90,7 @@ Por lo leído hoy, ningún test acordado necesita cambiar. `fuegos-av6` comprueb
 - **En el juego.** Visto en Mónaco en ordenador, y en Mónaco y Spa imitando un móvil, con una copia de prueba que provoca accidentes a hora fija.
 - **La toma empieza en la pérdida de control.** Mientras se calcula el choque (de 0,1 a 1 s), la carrera ya corre y se perdía el golpe. Ahora la toma cuenta el accidente desde el principio, a velocidad real.
 - **La cámara se queda del lado de la pista,** nunca detrás de una valla, y al final abre el plano hasta los trozos que quedan a menos de 17 m.
-- **Memoria en el móvil.** Cada golpe guardaba una copia entera de la carrocería: en Mónaco, imitando un iPhone, el choque añadía unos 150 MB. Ahora hay una sola copia y se anotan los vértices que mueve cada golpe: añade unos 50 MB y se ve igual.
+- **Memoria en el móvil.** Cada golpe guardaba una copia entera de la carrocería: en Mónaco, imitando un iPhone, el choque añadía unos 150 MB. Ahora hay una sola copia y se anotan los vértices que mueve cada golpe: añade unos 50 MB y se ve igual. Junto con el arreglo de memoria del iPhone (PR 59), Mónaco con un choque llega a 772 MB; iOS cierra la página hacia los 2.048.
 - **Las salas.** Al que entra en una sala no le llega nada nuevo: ve los accidentes, pero no las salidas de pista ni los toques.
 
 ## Sin comprobar
