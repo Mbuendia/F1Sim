@@ -468,7 +468,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         // [AV6] La meta es de quien la cruza primero: ahí empiezan los fuegos, su nombre en la esfera y la ovación.
         const finished = Boolean(raceStore.getState().slow?.finished) || frame.cars.some(car => car.status === 'finished');
         // [AV5] Los coches que ya han acabado siguen de largo y, si tu equipo lo celebra, la cámara se va al muro.
-        const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h });
+        const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h, tv: director.mode === 'tv' && !preView });
         if (wall) frame.cars = wall.cars;
         const cut = preView ? null : wall?.view, clean = !preLayer && !cut;
         // [PF12] En pausa la cámara tampoco se mueve (la de persecución seguía acercándose y el coche parecía ir hacia atrás).
@@ -509,7 +509,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           // [NB1] El viento del clima mueve las nubes; la semilla da el cielo de esta carrera.
           wind: frame.weather ? { speedKmh: frame.weather.windSpeedKmh, direction: frame.weather.windDirection } : null, cloudSeed: cloudSeedRef.current,
           // [PF2.7] Con las cámaras pegadas al coche, él y los cercanos van con el modelo completo.
-          wallLamps: cut ? wallRef.current?.lamps : null,
+          wallLamps: cut ? wallRef.current?.lamps : null, wrecks: wall?.wrecks,
           focusCarId: cut ? wall!.carId : director.mode === 'persecucion' || director.mode === 'a-bordo' ? followRef.current : null }, w, h, Math.min(dpr, pixelRatioMax));
         ctx.drawImage(image, 0, 0, w, h);
         const eye = shot.view.position;
