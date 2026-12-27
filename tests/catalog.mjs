@@ -769,5 +769,6 @@ export const modules = [
   { "id": "viewport-movil", "tasks": [], "sprint": null, "kind": "regression" },
   { "id": "movil-p0", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "movil-p1", "tasks": [], "sprint": null, "kind": "contract" },
-  { "id": "movil-p2", "tasks": [], "sprint": null, "kind": "contract" }
+  { "id": "movil-p2", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "mundo-no-llega", "tasks": [], "sprint": null, "kind": "contract" }
 ];

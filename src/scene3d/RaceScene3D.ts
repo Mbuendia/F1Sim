@@ -311,6 +311,8 @@ export class RaceScene3D {
   private canvasFor(level: QualityLevel): THREE.WebGLRenderTarget | null { return finishEnabled(level) ? (this.finish ??= new Finish(this.renderer)).target : null; }
   /** [MC] El mundo del circuito (su ciudad, sus boxes, sus sitios) y su luz, en los que ya lo tienen (world/). */
   private built: BuiltWorld | null = null;
+  /** El mundo de este circuito no se ha podido montar (sus archivos no han llegado): la carrera sigue y lo avisa. */
+  worldMissing = false;
   private look: WorldLook | null = null;
   private carBusy = false;
   private carsReady = new WeakMap<THREE.Object3D, string>();
@@ -493,6 +495,7 @@ export class RaceScene3D {
    * de cada pieza que termina: escenario, kit, coche y coche ligero. */
   async load(track: TrackDefinition, circuitId: string, base: string, onProgress?: (id: 'escenario' | 'kit' | 'coche' | 'coche-ligero') => void): Promise<void> {
     this.track = track; this.circuitId = circuitId; this.lap = track.lapLengthMeters || 5000;
+    this.worldMissing = false;
     this.look?.dispose(); this.look = null;
     this.built?.dispose(); this.built = null;
     this.world.clear();
@@ -642,7 +645,7 @@ export class RaceScene3D {
       if (!this.crewModel && !this.crewLoading) this.loadCrew();
       this.loadSafety();
       this.crowdSeatList = (built.world?.seats ?? []).map(s => ({ x: s.x, y: s.y, z: s.z, color: s.color ?? '#d8d8d4' }));
-    } catch (error) { console.error('Mundo del circuito', error); }
+    } catch (error) { console.error('Mundo del circuito', error); this.worldMissing = true; }
   }
 
   render(frame: Frame3D, width: number, height: number, pixelRatio: number): HTMLCanvasElement {
