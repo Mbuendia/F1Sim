@@ -9,6 +9,7 @@ import { browserSettingsStorage, readRaceView, writeRaceView, type RaceView } fr
 import { QUALITY_LABELS, browserDevice, readQuality, recommendedQuality, writeQuality, type QualitySetting } from '../settings/quality';
 import { readPresentationOn, writePresentationOn } from '../settings/presentation';
 import { readPreRaceOn, writePreRaceOn } from '../settings/preRace';
+import { readCrashShotsOn, writeCrashShotsOn } from '../settings/crashShots';
 import { readCurtainsOn, writeCurtainsOn } from '../settings/curtains';
 import { defaultClouds, effectiveClouds, readClouds, writeClouds, type CloudLevel, type CloudSetting } from '../settings/clouds';
 import RadioSettings, { type RadioSettingsProps } from './RadioSettings';
@@ -124,6 +125,8 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
   // [AV7] Las cortinillas: la entrada al Gran Premio, el ganador y el campeón.
   const [curtainsOn, setCurtainsOn] = useState(() => readCurtainsOn(storage));
   const chooseCurtains = (on: boolean) => { setCurtainsOn(on); writeCurtainsOn(storage, on); };
+  const [crashShotsOn, setCrashShotsOn] = useState(() => readCrashShotsOn(storage));
+  const chooseCrashShots = (on: boolean) => { setCrashShotsOn(on); writeCrashShotsOn(storage, on); };
   const recommended = useMemo(() => QUALITY_LABELS[recommendedQuality(browserDevice())].toLowerCase(), []);
   // [UX3] Modo desarrollador: siete toques seguidos en la versión lo encienden; se apaga desde su sección.
   const [devOn, setDevOn] = useState(() => isDevMode(storage));
@@ -190,6 +193,9 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <Setting wrap label="Cortinillas" name="ajustes-cortinillas" value={curtainsOn ? 'si' : 'no'} onChange={value => chooseCurtains(value === 'si')}
               options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
             <p className={s.dim}>La entrada al Gran Premio, el ganador y el campeón: de 5 a 8 s, y siempre se pueden saltar. No salen en la sprint ni en el multijugador.</p>
+            <Segmented wrap label="Toma de los accidentes" name="ajustes-accidentes" value={crashShotsOn ? 'si' : 'no'} onChange={value => chooseCrashShots(value === 'si')}
+              options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
+            <p className={s.dim}>Con la cámara de televisión, unos 5 s de cada accidente, a ×1 y ×2. La carrera sigue mientras tanto y siempre se puede saltar.</p>
           </section>
 
           <section className={s.settingsSection} aria-labelledby="ajustes-controles">

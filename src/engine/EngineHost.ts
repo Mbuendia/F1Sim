@@ -8,6 +8,7 @@
 // partida compartida no hay dueños y todo sigue como en la partida de un jugador.
 import type { RaceSimulation } from '../simulation/RaceSimulation';
 import type { TeamOrderMode } from '../simulation/RaceSimulation';
+import type { CrashKind, CrashNews } from '../simulation/CrashRun';
 import type { TireCompound } from '../types/f1';
 import { createSnapshot, restoreSnapshot } from '../simulation/Snapshot';
 import { fastView, serviceStop, slowView, teamView } from './RaceView';
@@ -60,7 +61,7 @@ export type EngineMessage =
   | { type: 'error'; seq: number | null; reason: string }
   | { type: 'fast'; view: FastView }
   /** [AV5] `arrival`: la clasificación prevista (carId y puesto), desde la última vuelta. */
-  | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][] } & PenaltyPasses }
+  | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][]; crashes?: CrashNews[] } & PenaltyPasses }
   | { type: 'team'; teamId: string; view: TeamView };
 
 export interface EngineHostOptions {
@@ -265,7 +266,7 @@ export class EngineHost {
           out.push({ type: 'team', teamId, view: teamView(this.sim, teamId, { notices }) });
         }
       } else {
-        out.push({ type: 'slow', view: { ...slowView(this.sim, raw.map(notice => notice.text)), ...this.arrival(), ...this.penaltyPasses() } });
+        out.push({ type: 'slow', view: { ...slowView(this.sim, raw.map(notice => notice.text)), ...this.arrival(), ...this.penaltyPasses(), ...this.crashes() } });
         for (const teamId of this.teams) out.push({ type: 'team', teamId, view: this.teamView(teamId) });
       }
       this.dirtyTeams.clear();
@@ -299,6 +300,19 @@ export class EngineHost {
     return penalties.length ? { penalties } : {};
   }
 
+  /** [AV8] Los accidentes, salidas y toques en marcha, para dibujarlos. Solo en la partida propia: a las salas no viaja nada nuevo. */
+  private crashes(): { crashes?: CrashNews[] } {
+    const list: CrashNews[] = [];
+    for (const { id, carId, type, trackT, isCleared, clearTimer, reason = '' } of this.sim.incidents) {
+      if (isCleared || type === 'dnf') continue;
+      const kind: CrashKind = type !== 'spin' ? 'accidente' : reason.includes('TROMPO') ? 'trompo' : 'salida';
+      list.push([id, carId, kind, trackT, clearTimer]);
+      if (reason.includes('TOQUE')) list.push([-id, carId, 'toque', trackT, clearTimer]);
+    }
+    for (const { id, launch } of this.sim.cars) if (launch?.contact === 'roce' && (launch.lossLeftSec ?? 0) > 0) list.push([1e6 + id, id, 'toque', 0, 0]);
+    return list.length ? { crashes: list } : {};
+  }
+
   /** Lo que, al cambiar, merece una vista lenta inmediata: bandera, semáforo, Safety Car, pausa y final. */
   private slowKey(): string {
     const s = this.sim;
@@ -306,7 +320,8 @@ export class EngineHost {
     const countdown = this.guestPause ? Math.ceil(GUEST_PAUSE_SEC - this.guestPause.elapsed) : '';
     return [s.raceFlagState, s.lightState, s.safetyCar.mode, s.isPaused, s.isFinished, s.latestDnf?.id ?? '', s.activeLuckEvent?.id ?? '', s.speedMultiplier, countdown,
       // [RV2] Las paradas empiezan y acaban a su hora: con la vista de cada segundo, la mitad se veía empezada (en una sala, por el gasto, como siempre).
-      this.isShared ? '' : s.cars.filter(car => serviceStop(s, car)).map(car => car.id).join(',')].join('|');
+      this.isShared ? '' : s.cars.filter(car => serviceStop(s, car)).map(car => car.id).join(','),
+      this.isShared ? '' : this.crashes().crashes?.map(([id]) => id).join(',') ?? ''].join('|');
   }
 
   /** [MJ2, 19/11/2026] Lo que todos ven de las pausas: quién ha pausado, cuánto le queda y cuántas le quedan a cada jugador. */

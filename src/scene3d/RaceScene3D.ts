@@ -141,6 +141,8 @@ export interface Frame3D {
   wallLamps?: readonly WallLamp[] | null;
   /** [AV6] La cámara está en la celebración del muro o en los fuegos: los coches lejanos no se marcan con puntos. */
   tvShot?: boolean;
+  /** [AV8] Los coches que han chocado o se han salido: cómo queda cada uno, encima de lo de siempre. */
+  wrecks?: ReadonlyMap<number, (holder: THREE.Object3D, full: THREE.Object3D | null, lod: THREE.Object3D | null) => void> | null;
   /** Segundos desde que cruza el ganador (null: la carrera sigue); para su nombre en la esfera de Las Vegas. */
   fireworksSec?: number | null;
   /** [LU7] Bandera de la carrera ('green', 'yellow', 'double-yellow', 'vsc', 'sc' o 'red'), para la esfera de Las Vegas. */
@@ -741,7 +743,7 @@ export class RaceScene3D {
     this.placeAmbience(frame, night);
     this.look?.ambience(frame.cars, frame.wet ?? null, night);
 
-    this.placeCars(frame.cars, { fovDeg: view.fov, viewportHeightPx: height, pixelRatio: Math.min(pixelRatio, 2), playerTeamId: frame.playerTeamId ?? null, followedCarId: frame.followedCarId ?? null, focusCarId: frame.focusCarId ?? null, marks: !frame.tvShot });
+    this.placeCars(frame.cars, { fovDeg: view.fov, viewportHeightPx: height, pixelRatio: Math.min(pixelRatio, 2), playerTeamId: frame.playerTeamId ?? null, followedCarId: frame.followedCarId ?? null, focusCarId: frame.focusCarId ?? null, marks: !frame.tvShot }, frame.wrecks);
     this.placeSafetyCar(frame.safetyCar);
     if (this.look) { for (const slot of this.cars.values()) { this.look.dress(slot.full); this.look.dress(slot.lod); } this.look.reflect(); void this.warmCars(); }
     // [PF1] Con el contador abierto, la gráfica se cronometra alrededor del pintado.
@@ -807,6 +809,11 @@ export class RaceScene3D {
   /** [AV2] Las gradas del circuito (las del escenario, las de OpenStreetMap y las del kit), para el sonido del público. */
   stands(): readonly Stand[] {
     return this.standList;
+  }
+
+  /** [AV8] Lo que hay pintado fuera de la pista (barreras, grava, hierba), para los choques; null hasta que está. */
+  get painted() {
+    return this.built?.world ?? null;
   }
 
   /** [GP5] Los asientos del público, para las figuras de la previa. */
@@ -1065,7 +1072,7 @@ export class RaceScene3D {
     return Math.atan((r.trackHeight(car.trackT + d) - r.trackHeight(car.trackT - d)) / 8);
   }
 
-  private placeCars(cars: CarState[], view: { fovDeg: number; viewportHeightPx: number; pixelRatio: number; playerTeamId: string | null; followedCarId: number | null; focusCarId: number | null; marks: boolean }): void {
+  private placeCars(cars: CarState[], view: { fovDeg: number; viewportHeightPx: number; pixelRatio: number; playerTeamId: string | null; followedCarId: number | null; focusCarId: number | null; marks: boolean }, wrecks?: Frame3D['wrecks']): void {
     const seen = new Set<number>();
     const cam = this.camera.position;
     // [UX16] Nivel de cada coche por lo que mide en pantalla: completo, ligero o punto (con margen para no parpadear).
@@ -1160,6 +1167,7 @@ export class RaceScene3D {
       holder.position.copy(W(car.worldX, car.worldY, z));
       if (pitPose) holder.position.y += pitPose.jack * PIT_LIFT_M;
       holder.rotation.set(0, -car.worldAngle, this.pitchAt(car), 'YZX');
+      wrecks?.get(car.id)?.(holder, slot.full, slot.lod);
       // En desarrollo, `window.__forceLod = true` enseña el coche ligero de cerca (para revisarlo).
       const forceLod = import.meta.env.DEV && (globalThis as { __forceLod?: boolean }).__forceLod === true;
       const planned = plan?.level ?? 'completo';
