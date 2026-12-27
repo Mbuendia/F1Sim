@@ -114,6 +114,7 @@ function flaws(r: Ride, s: CrashSite, a: CrashStart, way: CrashWay, out: number)
   for (let i = 4; i < r.car.length + 3; i += 4) {
     const k = Math.min(i, r.car.length - 1), p = r.car[k], off = wing && k * STEP >= wing.t; if (p.floor === 'agua') bad += 500;
     for (const [u, q] of [...(off ? CORNERS.slice(2) : CORNERS.slice(0, 5)), [0.5, 1], [0.5, -1], [-0.5, 1], [-0.5, -1], [0, 0]] as const) { const c = onCar(p, u * HALF_L, q * HALF_W); if (s.inside(c.x, c.y, true) > 0.16) bad += 300; }
+    if (s.splits(p, off ? HALF_L * 0.72 : HALF_L, HALF_L, HALF_W)) bad += 300;
     if (i * STEP < 0.7) for (const o of a.others) if (Math.hypot(o.x - p.x, o.y - p.y) < 2.4) bad += 20;
   }
   // Y el centro del coche, sin saltarse ni un palmo: una valla mide 30 cm y a 50 m/s se cruza entre dos pasos.

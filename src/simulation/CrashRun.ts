@@ -54,8 +54,11 @@ export class CrashWatch {
     }
     for (const c of f.cars) {
       if (c.status === 'running') { this.running.add(c.id); this.gone.delete(c.id); continue; }
-      if (c.status !== 'out' || !isCrash(c.reason) || c.inPit || this.gone.has(c.id) || this.events.some(e => e.carId === c.id && e.kind === 'accidente')) continue;
-      const told = news.find(n => n[1] === c.id && n[2] === 'accidente'), late = !this.running.has(c.id);
+      if (c.status !== 'out' || !isCrash(c.reason)) continue;
+      // Ya no rueda: si no se olvida aquí, el aviso de su abandono, que puede seguir abierto, pide su toma otra vez.
+      const late = !this.running.delete(c.id);
+      if (c.inPit || this.gone.has(c.id) || this.events.some(e => e.carId === c.id && e.kind === 'accidente')) continue;
+      const told = news.find(n => n[1] === c.id && n[2] === 'accidente');
       if (late && !told && f.clear(c.trackT)) this.gone.add(c.id); else begin(told ?? [-c.id, c.id, 'accidente', c.trackT, 0], late, Boolean(told));
     }
     return { begun, ended };

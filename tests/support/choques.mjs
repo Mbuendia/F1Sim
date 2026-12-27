@@ -27,6 +27,8 @@ export const edgeDist = (x, y, P) => Math.min(...P.map((a, i) => { const b = P[(
 export const hull = (x, y, a, l = HALF_L, w = HALF_W) => [[l, w], [l, -w], [-l, -w], [-l, w]].map(([u, v]) => ({ x: x + u * Math.cos(a) - v * Math.sin(a), y: y + u * Math.sin(a) + v * Math.cos(a) }));
 /** Dos cajas giradas que se pisan (ejes de separación). */
 export const overlap = (A, B) => [A, B].every(P => P.every((p, i) => { const q = P[(i + 1) % P.length], nx = p.y - q.y, ny = q.x - p.x, on = R => R.map(r => r.x * nx + r.y * ny), a = on(A), b = on(B); return Math.max(...a) > Math.min(...b) && Math.max(...b) > Math.min(...a); }));
+/** Cuánto se mete una caja en otra (m): lo que habría que apartarla para que no se tocaran. Vale también con un muro fino que la parte sin dejar ninguna esquina dentro. */
+export const sunk = (A, B) => { let least = Infinity; for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], l = Math.hypot(q.x - p.x, q.y - p.y); if (l < 1e-6) continue; const nx = (p.y - q.y) / l, ny = (q.x - p.x) / l, on = R => R.map(r => r.x * nx + r.y * ny), a = on(A), b = on(B), d = Math.min(Math.max(...a) - Math.min(...b), Math.max(...b) - Math.min(...a)); if (d <= 0) return 0; least = Math.min(least, d); } return least; };
 
 
 /** `bits`: cuántos trozos lleva cada accidente de `crashes()`; el recorrido del coche es el mismo con pocos. */
@@ -50,7 +52,7 @@ export async function openCrashes({ server, assert, bits = 48 }) {
    * Una carrera sobre la capa de verdad (wallLayer, la que monta RaceCanvas) y una escena que solo apunta: 20 coches en fila cada
    * `gap` metros, a ritmo de carrera (2,2 veces el reloj). `events`: qué le pasa a cada coche (`id`: su puesto) y cuándo (s de reloj).
    */
-  const race = async ({ circuit = 'monza', at = 0.3, gap = 90, events = [], seconds = 12, speed = 1, tv = true, still = false, level = 'alto', audio = null, lap = 10, setting = null, luck = null, pitAt = null, skipAt = null, drop = null, shared = false, clearAt = 11, paused = null, water = 0, group = undefined, watch = null } = {}) => {
+  const race = async ({ notice = false, circuit = 'monza', at = 0.3, gap = 90, events = [], seconds = 12, speed = 1, tv = true, still = false, level = 'alto', audio = null, lap = 10, setting = null, luck = null, pitAt = null, skipAt = null, drop = null, shared = false, clearAt = 11, paused = null, water = 0, group = undefined, watch = null } = {}) => {
     const { sim, track, painted } = world(circuit), L = track.lapLengthMeters, added = [], stage = new THREE.Group(), made = new Set(), freed = new Set(), cuts = [], shows = [], log = [], order = sim.cars.slice(0, 20);
     // Lo que la capa pone en la escena, y lo que libera de ello.
     const put = o => { added.push(o); stage.add(o); if (/^choque-/.test(o.name)) o.traverse(m => { for (const x of [m.geometry, ...[m.material ?? []].flat().filter(() => !m.userData.shared)]) if (x) { made.add(x); x.addEventListener('dispose', () => freed.add(x)); } }); };
@@ -70,7 +72,9 @@ export async function openCrashes({ server, assert, bits = 48 }) {
         return Object.assign(car, calculateCarWorldPosition(car, track), { isInPitLane: inPit });
       });
       const active = events.filter(e => run >= e.at && run < e.at + (e.sec ? e.sec / PACE / speed : clearAt) && !/FALLO|CAJA/.test(e.reason ?? ''));
-      raceStore.setState({ slow: { t: time, lap, totalLaps: LAPS, light: 'racing', flag: active.length ? 'yellow' : 'green', sectorFlags: [active.length ? 'yellow' : 'green', 'green', 'green'], paused: live === 0, finished: false, speed, raceFormat: 'gp', notices: [], weather: { waterMm: water * 1.5 },
+      // `notice`: el aviso del último abandono sigue en la vista, como en el juego, hasta que alguien lo cierra.
+      const told = notice ? events.findLast(e => e.reason && run >= e.at) : null;
+      raceStore.setState({ slow: { dnf: told ? { id: `dnf_${order[told.id - 1].id}_100`, reason: told.reason } : null, t: time, lap, totalLaps: LAPS, light: 'racing', flag: active.length ? 'yellow' : 'green', sectorFlags: [active.length ? 'yellow' : 'green', 'green', 'green'], paused: live === 0, finished: false, speed, raceFormat: 'gp', notices: [], weather: { waterMm: water * 1.5 },
         luck: luck === null || !events.some(e => run >= e.at) ? null : { id: 'd20', luckyCarId: order[luck - 1].id }, cars: [], ...(shared || !active.length ? {} : { crashes: active.map(e => [events.indexOf(e) + 1, order[e.id - 1].id, e.kind ?? 'accidente', (((m0 - (e.id - 1) * gap) / L % 1) + 1) % 1, e.sec ?? 25]) }) } });
       const t0 = performance.now(), r = layer.frame({ cars, dt, raceTimeSec: time, aspect: 16 / 9, tv }), ms = performance.now() - t0; const noted = watch?.(r.wrecks?.get(order[2].id), () => added.find(o => o.name === 'choque-ala' && o.visible) ?? null); if (run > 0) slowest = Math.max(slowest, ms);
       layer.eye = r.view ?? { position: { x: cars[0].worldX, y: cars[0].worldY, z: 40 }, target: { x: cars[0].worldX + 1, y: cars[0].worldY, z: 0 }, fov: 50 };

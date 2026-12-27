@@ -24,6 +24,8 @@ export interface CrashSite {
   near(x: number, y: number, r: number): Wall[];
   /** Metros que se ha metido un punto en algo pintado (0: en nada). `give`: sin contar lo que cede. */
   inside(x: number, y: number, give?: boolean): number;
+  /** Si algo pintado parte una caja puesta ahí (`front`, `back` y `wide`: metros desde su centro), aunque no tenga ninguna esquina dentro: la punta de un muro fino, un poste. */
+  splits(p: { x: number; y: number; a: number }, front: number, back: number, wide: number): boolean;
   /** Hasta dónde llega lo que hay pintado en un punto (altura del mundo; -Infinity: nada). */
   topAt(x: number, y: number): number;
   axis(x: number, y: number): OnAxis;
@@ -48,6 +50,12 @@ function depth(x: number, y: number, P: Kept['points']): number {
     d = Math.min(d, Math.hypot(x - a.x - dx * u, y - a.y - dy * u));
   }
   return on ? d : 0;
+}
+
+/** Si el borde de un polígono pasa por dentro de esa caja, quitándole `give` por cada lado. */
+function through(P: Kept['points'], p: { x: number; y: number; a: number }, front: number, back: number, wide: number, give: number): boolean {
+  const c = Math.cos(p.a), z = Math.sin(p.a), on = P.map(q => [(q.x - p.x) * c + (q.y - p.y) * z, (q.y - p.y) * c - (q.x - p.x) * z]), box = [[-back, front], [-wide, wide]];
+  return on.some((a, i) => { const b = on[(i + 1) % on.length]; let from = 0, to = 1; box.forEach(([low, high], k) => { const d = b[k] - a[k] || 1e-9, u = (low + give - a[k]) / d, w = (high - give - a[k]) / d; from = Math.max(from, Math.min(u, w)); to = Math.min(to, Math.max(u, w)); }); return from < to; });
 }
 
 /** El sitio de un circuito, en pasos cortos. Sin mundo pintado no hay barreras: solo el suelo. */
@@ -103,8 +111,12 @@ export function* crashSiteSteps(track: TrackDefinition, circuitId: string, paint
     return out;
   };
   const inside = (x: number, y: number, give = false) => { let d = 0; for (const b of bodies.get(key(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []) d = Math.max(d, depth(x, y, b.points) - (give ? b.soft : 0)); return d; };
+  const splits: CrashSite['splits'] = (p, front, back, wide) => {
+    for (let i = Math.floor((p.x - 3) / CELL); i <= Math.floor((p.x + 3) / CELL); i++) for (let j = Math.floor((p.y - 3) / CELL); j <= Math.floor((p.y + 3) / CELL); j++) for (const b of bodies.get(key(i, j)) ?? []) if (through(b.points, p, front, back, wide, 0.25 + b.soft)) return true;
+    return false;
+  };
   const topAt = (x: number, y: number) => { let z = -Infinity; for (const b of bodies.get(key(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []) if (b.top > z && depth(x, y, b.points) > 0) z = b.top; return z; };
-  const base: CrashSite = { half, heightAt: ground, floorAt, near: (x, y, r) => around(walls, x, y, r), inside, topAt, axis: (x, y) => axisOf(x, y) };
+  const base: CrashSite = { half, heightAt: ground, floorAt, near: (x, y, r) => around(walls, x, y, r), inside, splits, topAt, axis: (x, y) => axisOf(x, y) };
 
   // Suzuka: por el puente la calzada va en alto, con un pretil a cada lado, y debajo pasa otro tramo.
   const bridge = overpassFor(circuitId); if (!bridge) return { at: () => base };
@@ -118,7 +130,7 @@ export function* crashSiteSteps(track: TrackDefinition, circuitId: string, paint
     half, axis, topAt, floorAt: (x, y) => (on(axis(x, y)) ? 'asfalto' : floorAt(x, y)),
     heightAt: (x, y) => { const a = axis(x, y); return on(a) ? (relief?.trackHeight(a.t) ?? 0) + bridgeRoadHeight(bridge, a.t, lap) : ground(x, y); },
     near: (x, y, r) => [...(on(axis(x, y)) ? [] : around(walls, x, y, r)), ...around(rails, x, y, r)],
-    inside: (x, y, give) => (on(axis(x, y)) ? 0 : inside(x, y, give)),
+    inside: (x, y, give) => (on(axis(x, y)) ? 0 : inside(x, y, give)), splits: (p, ...box) => !on(axis(p.x, p.y)) && splits(p, ...box),
   };
   return { at: t => { const d = away(t); return d > -420 && d < span ? deck : base; } };
 }

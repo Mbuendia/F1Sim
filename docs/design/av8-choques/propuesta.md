@@ -91,6 +91,8 @@ Por lo leído hoy, ningún test acordado necesita cambiar. `fuegos-av6` comprueb
 - **La toma empieza en la pérdida de control.** Mientras se calcula el choque (de 0,1 a 1 s), la carrera ya corre y se perdía el golpe. Ahora la toma cuenta el accidente desde el principio, a velocidad real.
 - **La cámara se queda del lado de la pista,** nunca detrás de una valla, y al final abre el plano hasta los trozos que quedan a menos de 17 m.
 - **Memoria en el móvil.** Cada golpe guardaba una copia entera de la carrocería: en Mónaco, imitando un iPhone, el choque añadía unos 150 MB. Ahora hay una sola copia y se anotan los vértices que mueve cada golpe: añade unos 50 MB y se ve igual. Junto con el arreglo de memoria del iPhone (PR 59), Mónaco con un choque llega a 772 MB; iOS cierra la página hacia los 2.048.
+- **Una toma por accidente, también con el aviso abierto** (27/12/2026). Con el coche ya retirado y su aviso de abandono en pantalla, la toma se volvía a pedir cada 2,5 s: el siguiente accidente se quedaba sin la suya y el aviso parpadeaba. Arreglado, con su comprobación en `choques-av8`.
+- **Ningún muro parte el coche** (27/12/2026). Un muro mide 30 cm de grueso: su punta podía acabar clavada en el coche (hasta 1,2 m en Mónaco), porque solo se miraban las esquinas del coche. Ahora esos recorridos se descartan. Lo comprueba `choques-sitios-av8` en los 23 circuitos y en los tres peores casos de Mónaco. El código de los choques pesa 23,9 KB de los 24.
 - **Las salas.** Al que entra en una sala no le llega nada nuevo: ve los accidentes, pero no las salidas de pista ni los toques.
 
 ## Sin comprobar
