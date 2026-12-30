@@ -748,6 +748,7 @@ export const modules = [
   { "id": "choques-variedad-av8", "tasks": ["AV8"], "sprint": "21", "kind": "contract" },
   { "id": "carga-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "memoria-carrera", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "aviso-abandono", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "previa-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-rv1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-suelo-rv1", "tasks": [], "sprint": null, "kind": "contract" },

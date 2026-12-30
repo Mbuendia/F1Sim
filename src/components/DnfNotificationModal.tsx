@@ -1,4 +1,4 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import styles from './DnfNotificationModal.module.css';
 import { DnfNotification } from '../types/f1';
 import { AlertOctagon, X } from '../icons';
@@ -13,15 +13,21 @@ export const DnfNotificationModal: React.FC<DnfNotificationModalProps> = ({
   notification,
   onDismiss
 }) => {
+  // App se redibuja cada segundo con una función nueva: se lee la última sin reiniciar la cuenta (como en D20LuckModal).
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  });
+
   // [AV7] Sus 7 s no cuentan mientras una cortinilla lo tapa.
   const covered = useSyncExternalStore(curtainStage.subscribe, curtainStage.current, () => null) !== null;
   useEffect(() => {
     if (!notification || covered) return;
     const timer = setTimeout(() => {
-      onDismiss();
+      dismissRef.current();
     }, 7000); // Auto-dismiss after 7 seconds
     return () => clearTimeout(timer);
-  }, [notification?.id, onDismiss, covered]);
+  }, [notification?.id, covered]);
 
   if (!notification) return null;
 
