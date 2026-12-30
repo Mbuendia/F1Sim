@@ -27,7 +27,7 @@ Para añadir un icono: un artboard nuevo de 24×24 en el documento, exportar los
 |---|---|---|
 | Activity | 1 | `components/HomeScreen.tsx` |
 | AlertOctagon | 1 | `components/DnfNotificationModal.tsx` |
-| AlertTriangle | 7 | `components/ComponentsPanel.tsx`, `components/FinancePanel.tsx`, `components/FormationPanel.tsx`, `components/HomeScreen.tsx`, `components/Leaderboard.tsx`, `components/SpyPanel.tsx`, `components/WallPanel.tsx` |
+| AlertTriangle | 8 | `components/ComponentsPanel.tsx`, `components/FinancePanel.tsx`, `components/FormationPanel.tsx`, `components/HomeScreen.tsx`, `components/Leaderboard.tsx`, `components/SpyPanel.tsx`, `components/WallPanel.tsx`, `components/WallPartyScreen.tsx` |
 | ArrowDown | 1 | `components/WallPanel.tsx` |
 | ArrowLeft | 16 | `App.tsx`, `components/ChallengeChronicle.tsx`, `components/ChallengeCollectionScreen.tsx`, `components/ChallengeStartScreen.tsx`, `components/CircuitSheet.tsx`, `components/DriverSheet.tsx`, `components/FirstRunScreen.tsx`, `components/FreeRaceWizard.tsx`, `components/HelmetEditor.tsx`, `components/NewCareerScreen.tsx`, `components/RacePlanScreen.tsx`, `components/RaceWeekendPanel.tsx`, `components/SavesScreen.tsx`, `components/SeasonPresentation.tsx`, `components/SettingsScreen.tsx`, `components/WinterScreen.tsx` |
 | ArrowRight | 11 | `components/ChallengeDecisionScreen.tsx`, `components/ChallengeNewspaperScreen.tsx`, `components/ChallengePressScreen.tsx`, `components/DriverSheet.tsx`, `components/FirstRunScreen.tsx`, `components/FreeRaceWizard.tsx`, `components/HubHome.tsx`, `components/RoundReportScreen.tsx`, `components/SeasonPresentation.tsx`, `components/WeekendFormatDialog.tsx`, `components/WinterScreen.tsx` |
