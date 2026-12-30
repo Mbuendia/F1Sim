@@ -12,6 +12,13 @@
     "carLodTriangles": 10500,
     "raceSimulationLines": 1900
   },
+  "mundo": {
+    "nota": "[24/12/2026] El usuario autoriza 450 llamadas de dibujo por circuito solo en calidad alta («Sí, las dos (Recomendado)») para el mundo propio de cada circuito (MC1–MC7, docs/design/mundo-mc.md); en media y baja siguen siendo 250. sceneryDrawCallsPerCircuit no cambia: vigila el escenario común. Lo vigila tests/modules/mundo-mc1.mjs.",
+    "drawCalls": { "alto": 450, "medio": 250, "bajo": 250 },
+    "triangles": { "alto": 3500000, "medio": 1200000, "bajo": 500000 },
+    "ownKBPerCircuit": 400,
+    "commonKB": 2500
+  },
   "measured": {
     "fecha": "29/10/2026, al acabar PF2 a PF6; paquete inicial tras la mejora del LCP",
     "mainBundleKB": 78,

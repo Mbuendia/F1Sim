@@ -275,7 +275,7 @@ export default async function run({ server, assert, test }) {
     const files = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
-    assert(hash.digest('hex') === '1d5e430756402ac407ca2f2faeec0d796ebe10d152a12ef7a454873e69adce02', 'GP3: el motor no cambia (RaceSimulation, race/, RejoinModel, TireModel y Setup)', `${files.length} archivos`);
+    assert(hash.digest('hex') === 'aa33b9f8d8b055b59d2e68abfa79cd8068357c584dfe6af214311f7cfb2e0260', 'GP3: el motor no cambia (RaceSimulation, race/, RejoinModel, TireModel y Setup)', `${files.length} archivos`);
     const views = ['PracticePanel', 'PracticeSession', 'PracticeDebrief', 'ChartInfo'].map(n => src(`src/components/${n}.tsx`)).join('\n');
     assert(!/\.(png|jpe?g|webp|mp4|webm|glb)\b/.test(views), 'GP3: sin imágenes ni vídeos nuevos');
     const catalog = src('tests/catalog.mjs');

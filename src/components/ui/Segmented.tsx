@@ -28,7 +28,7 @@ export function Segmented<T extends string>({ label, name, value, options, disab
     <fieldset className={`${styles.segmented} ${compact ? styles.compact : ''} ${wrap ? styles.wrap : ''}`} aria-label={label} disabled={disabled}>
       {options.map(option => (
         <label key={option.value} className={styles.segment} data-active={option.value === value ? 'true' : undefined} title={option.title ?? option.label}>
-          <input type="radio" name={name} value={option.value} checked={option.value === value} aria-label={option.label}
+          <input type="radio" name={name} value={option.value} checked={option.value === value} disabled={disabled} aria-label={option.label}
             onChange={() => onChange(option.value)} />
           {option.content ?? option.label}
         </label>

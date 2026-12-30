@@ -99,8 +99,13 @@
   background: var(--panel);
 }
 
-@media (max-width: 1439px) {
+@media (min-width: 768px) and (max-width: 1439px) {
   .label { display: none; }
+}
+/* [Móvil P2] En el móvil, el nombre va debajo del icono. */
+@media (max-width: 767px) {
+  .trigger { flex-direction: column; gap: 3px; padding: 0 5px; font-family: var(--font-datos); }
+  .label { font-size: var(--letra-1); line-height: 1; }
 }
 
 /* [MJ8, 19/11/2026] Explicación del D20, cabecera de la hoja (solo en el móvil) y velo. */
@@ -137,6 +142,7 @@
 .aiStatus { margin: 6px 8px; }
 
 /* [PW1, 10/12/2026] «Reiniciar carrera»: lo último del menú, separado y en rojo; abre una ventana que pide confirmarlo. */
+.withIcon { display: flex; align-items: center; gap: 8px; }
 .danger { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; border: 1px solid var(--negativo); color: var(--negativo);
   font-family: var(--font-datos); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
 .danger:hover { background: color-mix(in srgb, var(--negativo) 12%, transparent); }

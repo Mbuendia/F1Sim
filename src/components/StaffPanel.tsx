@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Clock, UserPlus } from '../icons';
 import { ROLE_EFFECT, ROLE_LABEL, STAFF, STAFF_ROLES, initials, roundStaffSalaries } from '../simulation/Staff';
 import type { StaffMember, StaffRole, StaffState } from '../simulation/Staff';
 import { formatMoney } from '../simulation/Finance';
+import { staffConfirm } from '../utils/confirmText';
+import { ConfirmDialog } from './ConfirmDialog';
 import { Pips } from './Pips';
 import { Chip } from './ui/Tile';
 import m from './Management.module.css';
@@ -22,6 +25,8 @@ export function StaffPanel({ state, teamId, round, drivers, onHire }: {
   drivers: string[];
   onHire: (memberId: string) => void;
 }) {
+  // [Móvil P2] Antes de fichar se pregunta, con lo que cobra y cuándo llega.
+  const [asking, setAsking] = useState<StaffMember | null>(null);
   const team = state.teams[teamId] ?? { members: {}, incoming: [] };
   const pending = (role: StaffRole) => team.incoming.find(entry => entry.member.role === role);
   return (
@@ -53,7 +58,7 @@ export function StaffPanel({ state, teamId, round, drivers, onHire }: {
               <b>{candidate.name}</b>
               <span className={m.muted}>{roleName(candidate.role, drivers)} · {formatMoney(candidate.salary)} por temporada</span>
               <Pips level={candidate.level} />
-              <button type="button" className={m.button} disabled={Boolean(pending(candidate.role))} onClick={() => onHire(candidate.id)}
+              <button type="button" className={m.button} disabled={Boolean(pending(candidate.role))} onClick={() => setAsking(candidate)}
                 title={pending(candidate.role) ? 'Ya hay un fichaje en camino para ese puesto' : `Se incorpora en la ronda ${round + STAFF.NOTICE_ROUNDS}`}>
                 <UserPlus size={15} aria-hidden="true" /> Fichar
               </button>
@@ -61,6 +66,7 @@ export function StaffPanel({ state, teamId, round, drivers, onHire }: {
           </div>
         ))}
       </div>
+      {asking && <ConfirmDialog {...staffConfirm(asking, round + STAFF.NOTICE_ROUNDS)} onCancel={() => setAsking(null)} onConfirm={() => { setAsking(null); onHire(asking.id); }} />}
     </section>
   );
 }

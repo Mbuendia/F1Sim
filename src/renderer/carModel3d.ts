@@ -71,6 +71,12 @@ let playerUpgrades: PlayerCarUpgrades | null = null;
 export function setPlayerCarUpgrades(value: PlayerCarUpgrades | null): void { playerUpgrades = value; }
 export function playerCarUpgrades(): PlayerCarUpgrades | null { return playerUpgrades; }
 
+/** [Móvil P2, 27/12/2026] Cómo va pintado el coche del jugador: lo usan los visores de piezas (null fuera de la carrera profesional). */
+export interface PlayerCarLook { livery: Pick<Livery, 'primary' | 'secondary' | 'sponsors'>; number: number }
+let playerLook: PlayerCarLook | null = null;
+export function setPlayerCarLook(value: PlayerCarLook | null): void { playerLook = value; }
+export function playerCarLook(): PlayerCarLook | null { return playerLook; }
+
 /** Ruta del modelo según la base del despliegue (p. ej. «/F1Sim/»). */
 export function modelUrl(base: string, file: string): string {
   return `${base.endsWith('/') ? base : `${base}/`}${file}`;

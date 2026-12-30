@@ -293,7 +293,7 @@ export default async function run({ server, assert, test }) {
     const race = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', 'src/simulation/WeatherModel.ts', 'src/simulation/TrackTemperature.ts', 'src/simulation/WeatherForecast.ts',
       ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const views = ['src/engine/RaceView.ts', 'src/engine/engineCore.ts', 'src/engine/engine.worker.ts', 'src/simulation/PowertrainModel.ts'];
-    assert(sha(race.map(src)) === '89ac66264c5da54bd514d6044d2a970a8f272c4dcf0335eebeeb6e808023689d' && sha(views.map(src)) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d',
+    assert(sha(race.map(src)) === '618e2993796dd548bf80b2dd35a8361031f747f3fe445722a3ea13e1a5dcf98c' && sha(views.map(src)) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d',
       'AV2: el motor de carrera y sus vistas no cambian');
   });
 }

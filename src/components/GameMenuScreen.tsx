@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { BookOpen, Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from '../icons';
+import { BookOpen, ChevronDown, Flag, FolderOpen, Infinity as InfinityIcon, LogIn, Play, PlusCircle, Settings, Trophy, Users } from '../icons';
 import { TEAMS } from '../data/teams';
 import { menuOptions } from '../simulation/Career';
 import { formatMoney } from '../simulation/Finance';
@@ -201,6 +201,18 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
     if (!hasCurrent) heroRef.current?.querySelector<HTMLButtonElement>('[data-state="active"] [data-main]')?.focus({ preventScroll: true });
   }, [hasCurrent]);
 
+  // [Móvil P2] Si quedan modos por debajo de la pantalla, un botón lo dice y baja hasta ellos.
+  const [menuBox, setMenuBox] = useState<HTMLDivElement | null>(null), [moreModes, setMoreModes] = useState(false);
+  useEffect(() => {
+    if (!menuBox) return;
+    const look = () => setMoreModes(menuBox.scrollHeight - menuBox.clientHeight - menuBox.scrollTop > 40);
+    look();
+    menuBox.addEventListener('scroll', look, { passive: true });
+    const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    watcher?.observe(menuBox); for (const child of Array.from(menuBox.children)) watcher?.observe(child);
+    return () => { menuBox.removeEventListener('scroll', look); watcher?.disconnect(); };
+  }, [menuBox]);
+
   const act = (mode: Mode) => heroRef.current?.querySelector<HTMLButtonElement>(`[data-panel="${mode}"] [data-main]`)?.click();
   const onCardKey = (event: KeyboardEvent<HTMLButtonElement>, mode: Mode) => {
     const index = ids.indexOf(mode);
@@ -237,7 +249,7 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
 
   return (
     <div className={s.screen}>
-      <div className={s.menu} style={{ ['--acento' as string]: accent } as CSSProperties} data-first-time={hasCurrent ? undefined : 'true'}>
+      <div ref={setMenuBox} className={s.menu} style={{ ['--acento' as string]: accent } as CSSProperties} data-first-time={hasCurrent ? undefined : 'true'}>
         <header className={s.menuTop}>
           <div className={s.brand}>F-UNO <em>RACE</em> MANAGER</div>
           {onSettings && <button type="button" className={s.menuTopSettings} onClick={onSettings} aria-label="Ajustes"><Settings size={20} aria-hidden="true" /></button>}
@@ -273,6 +285,11 @@ export function GameMenuScreen({ current = null, slots = [], onContinue, onNew, 
           </div>
         </nav>
       </div>
+      {moreModes && (
+        <button type="button" className={s.moreModes} data-more-modes onClick={() => menuBox?.scrollTo({ top: menuBox.scrollHeight, behavior: 'smooth' })}>
+          <ChevronDown size={18} aria-hidden="true" />Hay más modos debajo
+        </button>
+      )}
     </div>
   );
 }

@@ -6,10 +6,14 @@
   position: absolute; inset: 0; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   padding: 12px; pointer-events: none; transition: opacity var(--t-lento) ease;
+  /* [Móvil P0] Si el coche ya estaba en memoria sale antes de esto: la carga ni se ve. */
+  animation: carLoaderIn var(--t-medio) var(--t-lento) ease backwards;
 }
+@keyframes carLoaderIn { from { opacity: 0; } }
 .inline { position: relative; inset: auto; width: 100%; height: 190px; }
 .loader[data-studio] { gap: 22px; }
-.loader[data-car-loader="fuera"] { opacity: 0; }
+.loader[data-car-loader="fuera"] { opacity: 0; animation: none; }
+.loader[data-mounting] :is(.filled, .bar i) { transition: none; }
 /* El recorte de la captura del coche mide 2330 × 462 (scripts/build-car-portraits.mjs). */
 .silhouette { position: relative; flex-shrink: 0; width: min(250px, 86%); aspect-ratio: 2330 / 462; }
 .loader[data-studio] .silhouette { width: min(760px, 86%); }

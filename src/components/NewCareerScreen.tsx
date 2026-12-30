@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Play } from '../icons';
 import { calendarFor, DEFAULT_SEASON_YEAR, fastestLapPoint, SEASON_YEARS } from '../data/calendar';
 import { driverSheetFor, lineupFor, teamFormFor } from '../data/seasons';
 import { portraitsFor } from '../data/seasonPortraits';
 import { TEAMS } from '../data/teams';
-import { DEFAULT_CAREER_NAME, teamDifficulty } from '../simulation/Career';
+import { teamDifficulty } from '../simulation/Career';
 import { initialLevel } from '../simulation/Facilities';
 import { formatMoney, startBalance } from '../simulation/Finance';
-import { SAVE_NAME_MAX } from '../simulation/SaveGame';
 import { premadePortrait, preloadPortraits } from '../renderer/carPortraitFiles';
 import { preloadLoaderImages } from '../utils/carLoading';
+import { nameProblem, PRINCIPAL_MAX } from '../utils/principal';
 import { supportsWebGL } from './CarShowcase';
 import { F1CarSilhouette } from './F1CarSilhouette';
 import { Pips } from './Pips';
@@ -30,14 +30,23 @@ export function teamCard(teamId: string, year: number): { drivers: string[]; nam
 
 /**
  * [T4.19] Partida nueva: se elige equipo, no piloto. Diez tarjetas con el coche (el modelo 3D con su librea, de
- * perfil), sus dos pilotos, el saldo inicial, el nivel de sus instalaciones y la dificultad; nombre de la partida y
- * «Empezar».
+ * perfil), sus dos pilotos, el saldo inicial, el nivel de sus instalaciones y la dificultad; tu nombre como jefe de
+ * equipo (obligatorio: da nombre a la partida) y «Empezar».
  */
-export function NewCareerScreen({ onStart, onBack }: { onStart: (teamId: string, name: string, startYear: number) => void; onBack: () => void }) {
+export function NewCareerScreen({ onStart, onBack }: { onStart: (teamId: string, principal: string, startYear: number) => void; onBack: () => void }) {
   const [teamId, setTeamId] = useState('astonmartin');
   // [TL1] Año en que empieza la carrera: cada temporada tiene el calendario de su año.
   const [startYear, setStartYear] = useState<number>(DEFAULT_SEASON_YEAR);
-  const [name, setName] = useState(DEFAULT_CAREER_NAME);
+  // [Móvil P2] Tu nombre: vacío no deja empezar, y lo dice al intentarlo.
+  const [name, setName] = useState(''), [tried, setTried] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null), teamsRef = useRef<HTMLDivElement>(null);
+  const problem = tried ? nameProblem(name) : null;
+  const start = () => {
+    if (nameProblem(name)) { setTried(true); nameField.current?.focus(); return; }
+    onStart(teamId, name.trim(), startYear);
+  };
+  // El equipo elegido, a la vista al abrir: en el móvil está en la tercera fila y lo tapaba el pie.
+  useLayoutEffect(() => { teamsRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }); }, []);
   // Retratos de los diez coches; sin retrato, la silueta. [TL3] Cada año, con la librea de ese año.
   // [PW2, 10/12/2026] Los de serie van ya hechos dentro del juego (carPortraitFiles.ts):
   // - salen en el primer pintado y al cambiar de año, sin WebGL ni espera;
@@ -70,7 +79,7 @@ export function NewCareerScreen({ onStart, onBack }: { onStart: (teamId: string,
         <h1>Nueva carrera profesional · elige tu equipo</h1>
       </header>
       <div className={s.body}>
-        <div className={s.teams}>
+        <div className={s.teams} ref={teamsRef}>
           {TEAM_ORDER.map(option => {
             const card = teamCard(option.id, startYear), difficulty = card.difficulty;
             return (
@@ -110,10 +119,13 @@ export function NewCareerScreen({ onStart, onBack }: { onStart: (teamId: string,
         <span className={s.muted}>Diriges a los dos pilotos de <b style={{ color: '#fff' }}>{team.shortName}</b>: {teamCard(teamId, startYear).names.join(' y ')}, desde {startYear}.</span>
         <span className={s.spacer} />
         <label className={`${s.row} ${s.nameRow}`}>
-          <span className={s.label}>Nombre de la partida</span>
-          <input className={s.field} value={name} maxLength={SAVE_NAME_MAX} onChange={event => setName(event.target.value)} />
+          <span className={s.label}>Tu nombre como jefe de equipo</span>
+          <input ref={nameField} className={s.field} value={name} maxLength={PRINCIPAL_MAX} placeholder="Por ejemplo, Alex Serra" autoComplete="off" required
+            aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'nombre-problema' : undefined}
+            onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') start(); }} />
+          {problem && <span id="nombre-problema" className={s.nameProblem} role="alert">{problem}</span>}
         </label>
-        <button type="button" className={s.primary} onClick={() => onStart(teamId, name, startYear)}><Play size={16} fill="#fff" aria-hidden="true" />Empezar</button>
+        <button type="button" className={s.primary} onClick={start}><Play size={16} fill="#fff" aria-hidden="true" />Empezar</button>
       </footer>
     </div>
   );

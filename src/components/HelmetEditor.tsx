@@ -3,7 +3,7 @@
 // (rueda, campo #hex, colores del equipo y últimos usados), los adornos (bandera, estrellas, iniciales) y «Original»,
 // que vuelve al de por defecto. Cada cambio se guarda al momento (onChange); «Equipo» vuelve a la lista.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { HexColorPicker } from 'react-colorful';
+import { ColorPicker } from './ColorPicker';
 import { ArrowLeft, RotateCcw } from '../icons';
 import { DRIVERS } from '../data/drivers';
 import { loadRecent, parseHex, pushRecent, saveRecent, teamSwatches } from '../data/liveryPicker';
@@ -13,6 +13,7 @@ import {
 } from '../data/helmets';
 import { Helmet } from './Helmet';
 import h from './Helmets.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 interface Props {
   driverId: string;
@@ -31,6 +32,7 @@ const ADORNO_MARK: Record<string, string> = { flag: '⚑', stars: '★', initial
 
 export function HelmetEditor({ driverId, teamId, number, name, year, value, onChange, onBack, person }: Props) {
   const [slot, setSlot] = useState<HelmetSlot>('base');
+  useBackStep(true, onBack);
   // Al abrirse, el editor sube a la vista (la lista de Equipo puede estar más abajo).
   const top = useRef<HTMLElement | null>(null);
   useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, []);
@@ -87,7 +89,7 @@ export function HelmetEditor({ driverId, teamId, number, name, year, value, onCh
               ))}
             </div>
             <div className={h.picker}>
-              <HexColorPicker color={current} onChange={setColor} />
+              <ColorPicker color={current} onChange={setColor} />
               <div className={h.hexRow}>
                 <label>
                   <span>#</span>

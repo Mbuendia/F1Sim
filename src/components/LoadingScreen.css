@@ -4,7 +4,7 @@
 .ls-out { opacity: 0; pointer-events: none; }
 .ls-phase { margin: 0; font-size: var(--letra-3); color: var(--text); text-align: center; }
 .ls-bar { position: relative; width: min(320px, 80vw); height: 6px; border-radius: var(--radio-s); background: var(--line); overflow: hidden; }
-.ls-bar span { position: absolute; inset: 0 auto 0 0; background: var(--accion); transition: width var(--t-medio) ease; }
+.ls-bar span { position: absolute; inset: 0 auto 0 0; background: var(--accion); }
 /* Brillo continuo: la barra nunca parece parada. */
 .ls-bar::after { content: ''; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 35%, transparent), transparent); animation: ls-run 1.4s linear infinite; }
@@ -14,4 +14,4 @@
 .ls-list .ok { color: var(--text-2); }
 .ls-list b { display: inline-block; width: 1em; color: var(--accion); }
 .ls-slow { margin: 4px 0 0; max-width: 320px; text-align: center; color: var(--aviso); }
-@media (prefers-reduced-motion: reduce) { .ls-bar::after { animation: none; display: none; } .ls, .ls-bar span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ls-bar::after { animation: none; display: none; } .ls { transition: none; } }

@@ -43,7 +43,7 @@
 .scroll {
   flex: 1 1 auto;
   min-height: 120px;
-  overflow-y: auto;
+  overflow: auto;
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   border-radius: var(--radio-l);
 }
@@ -75,6 +75,7 @@
 }
 
 .dot {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
   display: inline-block;
   width: 8px;
   height: 8px;
@@ -136,5 +137,7 @@
   .overlay { align-items: stretch; padding: 0; }
   .panel { width: 100%; max-width: none; min-height: 100%; border-radius: 0; padding: 16px 12px; }
   .panel table { display: block; overflow-x: auto; }
+  /* [Móvil P0] El tiempo se lee sin desplazar: el equipo queda en el punto de color. */
+  .table [data-col='equipo'] { display: none; }
   .panel button { min-height: var(--toque); }
 }

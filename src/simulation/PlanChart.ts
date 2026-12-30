@@ -13,7 +13,7 @@ import {
   DRY_ORDER, TIE_SEC, compoundName, evaluatePlan, optimizeStrategy, planStints, setAges, stintAges, stintSec, tyreLapSec,
   type DryCompound, type OptimizerInput,
 } from './StrategyOptimizer';
-import { applyStrategy, withStopCount, type CarPlan, type PlannedStop, type StopCount } from '../utils/racePlan';
+import { MAX_PLAN_STOPS, applyStrategy, defaultPlan, withStopCount, type CarPlan, type PlannedStop, type StopCount } from '../utils/racePlan';
 
 /** El plan con sus paradas: neumático de salida y cada parada con su vuelta y su compuesto. */
 export type PlanInput = Pick<OptimizerInput, 'circuitId' | 'totalLaps' | 'inventory' | 'curves' | 'fuelSecPerKg'> & { compound: TireCompound; stops: PlannedStop[] };
@@ -23,6 +23,21 @@ export interface GoodWindow { from: number; to: number; best: number }
 const isDry = (c: TireCompound): c is DryCompound => (DRY_ORDER as string[]).includes(c);
 const dryOf = (c: TireCompound): DryCompound => (isDry(c) ? c : 'medium');
 const curvesOf = (input: Pick<OptimizerInput, 'circuitId' | 'curves'>) => input.curves ?? TYRE_CURVES[input.circuitId]?.compounds;
+
+/**
+ * [Móvil P0, 26/12/2026] El plan con el que se abre la pantalla: la mejor estrategia que llega a la meta con el neumático que
+ * lleva montado y los juegos que quedan (antes, una parada al 45 % sin mirar el desgaste: no llegaba en 64 de 69 casos).
+ * Con neumático de lluvia, o si ninguna llega, la propuesta de siempre.
+ */
+export function startPlan(current: TireCompound, input: OptimizerInput): CarPlan {
+  const plan = defaultPlan(current, input.totalLaps);
+  if (!isDry(current)) return plan;
+  // Con posición de salida, el optimizador no junta las mismas tandas en otro orden: la que empieza con este neumático está.
+  const search = { ...input, gridPosition: input.gridPosition ?? 1 };
+  const from = (extra: Partial<OptimizerInput>) => optimizeStrategy({ ...search, ...extra }).strategies.find(st => st.stints[0].compound === current);
+  const best = from({}) ?? from({ minStops: 4, maxStops: MAX_PLAN_STOPS });
+  return best ? applyStrategy(plan, best) : plan;
+}
 
 /**
  * Con N paradas (0 a 5), la mejor estrategia del optimizador con exactamente N y los juegos que quedan; si no hay ninguna

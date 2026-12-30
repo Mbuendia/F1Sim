@@ -5,6 +5,9 @@ import type { DriverAttributes } from '../simulation/DriverDevelopment';
 import { CarShowcase } from './CarShowcase';
 import { DriverAttributesCard } from './DriverAttributesCard';
 import { FlagIcon } from './FlagIcon';
+import { useBackStep } from '../utils/useBackButton';
+import { useScrollHint } from '../utils/scrollHint';
+import row from './ScrollRow.module.css';
 import s from './FreeRace.module.css';
 
 type Tab = 'ficha' | 'estrategia' | 'rendimiento';
@@ -39,6 +42,8 @@ export function DriverSheet({ driver: d, mate, team: t, onBack, onOther, attribu
   const [tab, setTab] = useState<Tab>('ficha');
   const style = d.raceCraft > 0.85 ? 'Agresivo: busca huecos y frena tarde'
     : d.tireManagement > 0.8 ? 'Conservador: cuida los neumáticos y mantiene el ritmo' : 'Equilibrado: fuerte en ritmo de carrera';
+  const tabsRow = useScrollHint();
+  useBackStep(true, onBack);
   return (
     <div className={s.wizard} data-fullscreen style={{ ['--c' as string]: t.color }}>
       <header className={s.top}>
@@ -48,7 +53,7 @@ export function DriverSheet({ driver: d, mate, team: t, onBack, onOther, attribu
           <span className={s.facts}>#{d.number} · {t.name}</span>
         </div>
       </header>
-      <div className={s.tabs} role="tablist" aria-label="Ficha del piloto">
+      <div ref={tabsRow} className={`${s.tabs} ${row.row}`} role="tablist" aria-label="Ficha del piloto">
         {TABS.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className={s.tab} onClick={() => setTab(x.id)}>{x.label}</button>)}
       </div>
       <main className={s.scroll}>

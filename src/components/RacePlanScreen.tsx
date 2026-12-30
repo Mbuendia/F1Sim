@@ -24,7 +24,7 @@ import { scaleCurves, type PlanSuggestion } from '../simulation/Practice';
 import { bestUndercut, gainText, offsetText, undercutTable } from '../simulation/Undercut';
 import { backupPlansFor } from '../simulation/BackupPlans';
 import type { DryCompound } from '../simulation/StrategyOptimizer';
-import { compoundName, crossoverText, evaluatePlan, optimizeStrategy, riskText, startText, type PlanEvaluation, type Strategy, type StopWindow } from '../simulation/StrategyOptimizer';
+import { compoundName, crossoverText, evaluatePlan, optimizeStrategy, riskText, startText, type OptimizerInput, type PlanEvaluation, type Strategy, type StopWindow } from '../simulation/StrategyOptimizer';
 import { formatDuration } from '../freeRace/freeRace';
 import { PlanCar3D, type PlanCarLook } from './PlanCar3D';
 import s from './RacePlanScreen.module.css';
@@ -35,12 +35,13 @@ import { TYRE_CURVES } from '../data/tyreCurves';
 import { pitLossSecFor } from '../data/pitLoss';
 import { calibrationText, trafficCurves, tyreWearText, withDriverWear, type PlanCalibration } from '../simulation/PlanCalibration';
 import type { CompoundCurve } from '../simulation/TyreCurves';
-import { compoundEffect, compoundOptions, goodWindows, lapTimeLine, planWithStops, stopWindowCost, withStintCompound, type CompoundOption, type GoodWindow, type PlanInput } from '../simulation/PlanChart';
+import { compoundEffect, compoundOptions, goodWindows, lapTimeLine, planWithStops, startPlan, stopWindowCost, withStintCompound, type CompoundOption, type GoodWindow, type PlanInput } from '../simulation/PlanChart';
 import { pitExitEstimate, pitExitText, rivalPlanOf, type PitExit } from '../simulation/PitExitEstimate';
 import { paceEffectText } from '../simulation/PaceEffects';
 import { SESSION_DAY } from '../simulation/Hub';
 import type { TyreGroup } from '../simulation/Weekend';
 import { TyreSetsPanel } from './WeekendSide';
+import { useBackStep } from '../utils/useBackButton';
 
 export interface PlanCar {
   id: number;
@@ -95,6 +96,26 @@ export const raceClock = (sec: number) => {
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** Las curvas y el ritmo de este coche para el optimizador: su calibración, su desgaste y lo que dejaron los libres. */
+function tunedFor(car: PlanCar, circuitId: string | undefined): Partial<OptimizerInput> {
+  const cal = car.calibration ?? null, factors = car.lifeFactors ?? null;
+  const base = cal && circuitId ? withDriverWear({ paceOffsetSec: cal.paceOffsetSec, startLossSec: cal.startLossSec, outLapSec: cal.outLapSec, stopTrafficSec: cal.stopTrafficSec, curves: trafficCurves(circuitId, cal.trafficLife) }, circuitId, cal.tyreWear ?? 1) : {};
+  const curves = (base as { curves?: Record<DryCompound, CompoundCurve> }).curves ?? (circuitId ? TYRE_CURVES[circuitId]?.compounds : undefined);
+  return factors && curves ? { ...base, curves: scaleCurves(curves, factors) } : base;
+}
+
+/** [ES10] Lo que da el plan de un coche, con su inventario, su puesto y sus curvas. */
+function evaluationOf(car: PlanCar, plan: CarPlan, totalLaps: number, circuitId: string | undefined): PlanEvaluation | null {
+  const tuned = car.calibration ? tunedFor(car, circuitId) : {};
+  return circuitId ? evaluatePlan({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, compound: plan.compound, stops: plan.stops, ...tuned }) : null;
+}
+
+/** [Móvil P0] El plan con el que se abre: el del debrief de los libres o, sin él, el mejor que llega a la meta. */
+const openingPlan = (car: PlanCar, totalLaps: number, circuitId: string | undefined): CarPlan => planFromSuggestion(car.suggested, totalLaps, availableCompounds(car.inventory))
+  ?? (circuitId ? startPlan(car.compound, { circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, ...tunedFor(car, circuitId) }) : defaultPlan(car.compound, totalLaps));
+
+const cliffText = (o: NonNullable<PlanEvaluation['overCliff']>) => `El ${compoundName(o.compound)} no llega a la vuelta ${o.lap}: dura unas ${o.life} vueltas.`;
+
 export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuitId, field = [], weather, weekend, preview }: {
   cars: PlanCar[];
   /** [ES7] Previsión del radar, agua en pista y temperatura del asfalto, para el plan de lluvia. */
@@ -114,7 +135,8 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
   /** [GP4] Abierto desde el debrief de los libres: «Guardar el plan» lo guarda para la carrera y «Volver» lo cierra. */
   preview?: { onSave: (plans: Record<number, CarPlan>) => void; onClose: () => void };
 }) {
-  const [plans, setPlans] = useState<Record<number, CarPlan>>(() => Object.fromEntries(cars.map(car => [car.id, planFromSuggestion(car.suggested, totalLaps, availableCompounds(car.inventory)) ?? defaultPlan(car.compound, totalLaps)])));
+  const [plans, setPlans] = useState<Record<number, CarPlan>>(() => Object.fromEntries(cars.map(car => [car.id, openingPlan(car, totalLaps, circuitId)])));
+  useBackStep(Boolean(preview), () => preview?.onClose());
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   // Cambios con función: dos toques seguidos no se pisan (cada uno parte del plan que dejó el anterior).
@@ -124,6 +146,11 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
     try { await onConfirm(plans); setSent(true); } finally { setBusy(false); }
   };
   const guest = role === 'invitado';
+  // [Móvil P0] Los planes que no llegan se avisan junto al botón de salir, también el del coche que no se está mirando. Se puede salir igual.
+  const short = useMemo(() => cars.flatMap(c => {
+    const plan = plans[c.id], over = plan && !plan.delegated ? evaluationOf(c, plan, totalLaps, circuitId)?.overCliff : null;
+    return over ? [`${c.code}: ${cliffText(over).replace(/^E/, 'e')}`] : [];
+  }), [cars, plans, totalLaps, circuitId]);
   const [car3d, setCar3d] = useState(false);
   // [GP4] Hasta que tu coche está con su livery, la pantalla de carga (no el de carbono, que luego cambiaba); con tope.
   const [waiting, setWaiting] = useState(Boolean(look));
@@ -154,7 +181,7 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
         <header className={s.head}>
           <p className={s.brand}>Antes de la salida</p>
           <h1 id="plan-titulo" className={s.title}>Plan de carrera</h1>
-          <p className={s.dim}>{totalLaps} vueltas. Lo puedes cambiar en carrera desde el muro.</p>
+          <p className={s.dim}>{count(totalLaps, 'vuelta', 'vueltas')}. Lo puedes cambiar en carrera desde el muro.</p>
         </header>
         {car && plans[car.id] && (
           <CarCard key={car.id} car={car} cars={cars} plans={plans} plan={plans[car.id]} totalLaps={totalLaps} circuitId={circuitId} field={field}
@@ -162,6 +189,7 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
         )}
         <footer className={s.actions}>
           {car && <p className={s.source} data-plan-source>{sourceText(car)}</p>}
+          {short.length > 0 && <p className={s.shortPlan} role="alert" data-plan-aviso>{`Este plan no llega a la meta. ${short.join(' ')} Cambia una parada o sal así, por tu cuenta.`}</p>}
           <span className={s.spacer} />
           {guest && sent && <p className={s.sent} role="status"><Check size={16} aria-hidden="true" />Plan enviado. Esperando la salida del anfitrión.</p>}
           {preview ? (
@@ -238,11 +266,7 @@ function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather,
   // [GP3] En la carrera profesional, con la vida de cada compuesto que dejaron los libres (lo medido, exacto; lo estimado,
   // con su desvío): sin tanda larga, el plan se puede equivocar de vuelta.
   const factors = car.lifeFactors ?? null;
-  const tuned = useMemo(() => {
-    const base = cal && circuitId ? withDriverWear({ paceOffsetSec: cal.paceOffsetSec, startLossSec: cal.startLossSec, outLapSec: cal.outLapSec, stopTrafficSec: cal.stopTrafficSec, curves: trafficCurves(circuitId, cal.trafficLife) }, circuitId, cal.tyreWear ?? 1) : {};
-    const curves = (base as { curves?: Record<DryCompound, CompoundCurve> }).curves ?? (circuitId ? TYRE_CURVES[circuitId]?.compounds : undefined);
-    return factors && curves ? { ...base, curves: scaleCurves(curves, factors) } : base;
-  }, [cal, circuitId, factors]);
+  const tuned = useMemo(() => tunedFor(car, circuitId), [cal, circuitId, factors]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sin calibración (sin tabla del circuito) ni libres, como antes.
   const optimized = useMemo(() => (!circuitId ? null : cal || factors ? optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid, ...tuned }) : optimizeStrategy({ circuitId, totalLaps, inventory: car.inventory, gridPosition: car.grid })), [circuitId, totalLaps, car.inventory, car.grid, cal, factors, tuned]);
   const start = useMemo(() => (circuitId && car.grid ? startText(circuitId, car.grid) : null), [circuitId, car.grid]);
@@ -278,12 +302,13 @@ function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather,
   const rank = evaluation && Number.isFinite(evaluation.totalSec) ? planRank(evaluation.totalSec, list) : null;
   // [GP4] Dónde sales en la 1.ª parada: tu compañero con su plan y los rivales con la mejor estrategia desde su puesto.
   const exit = useMemo(() => {
-    if (!circuitId || plan.stops.length === 0) return null;
+    // [Móvil P0] Sin plan que llegue no hay puesto que predecir.
+    if (!circuitId || plan.stops.length === 0 || evaluation?.overCliff) return null;
     const of = (c: PlanCar): PlanField => field.find(f => f.code === c.code) ?? { code: c.code, grid: c.grid ?? field.length + 1, paceOffsetSec: c.calibration?.paceOffsetSec, startLossSec: c.calibration?.startLossSec };
     const mates = cars.filter(c => c.id !== car.id && plans[c.id]).map(c => ({ ...of(c), compound: plans[c.id].compound, stops: plans[c.id].stops }));
     const rivals = field.filter(f => !cars.some(c => c.code === f.code)).map(f => ({ ...f, ...rivalPlanOf(circuitId, totalLaps, f.grid) }));
     return pitExitEstimate({ circuitId, totalLaps, own: { ...of(car), compound: plan.compound, stops: plan.stops }, rivals: [...rivals, ...mates] });
-  }, [circuitId, totalLaps, field, cars, car, plans, plan.compound, plan.stops]);
+  }, [circuitId, totalLaps, field, cars, car, plans, plan.compound, plan.stops, evaluation]);
 
   const [tab, setTab] = useState<PlanTab>('estrategias');
   const rivalsField = field.filter(f => !cars.some(c => c.code === f.code));
@@ -313,7 +338,7 @@ function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather,
         ) : (
           <>
             <div className={s.controls}>
-              <StopsSlider value={plan.stops.length} code={car.code} onChange={setStops} />
+              <StopsSlider value={plan.stops.length} code={car.code} onChange={setStops} disabled={totalLaps < 2} />
               <PaceSelector value={plan.pace} circuitId={circuitId} code={car.code} onChange={pace => onChange(p => ({ ...p, pace }))} />
             </div>
             <div className={s.chartBox}>
@@ -385,20 +410,20 @@ function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather,
 type PlanTab = 'estrategias' | 'reserva' | 'rival';
 export const TABS: { id: PlanTab; label: string }[] = [{ id: 'estrategias', label: 'Estrategias' }, { id: 'reserva', label: 'Reserva' }, { id: 'rival', label: 'Rival' }];
 
-/** [GP4] Paradas de 0 a 5 con un deslizador y sus marcas. */
-export function StopsSlider({ value, code, onChange }: { value: number; code: string; onChange: (stops: number) => void }) {
+/** [GP4] Paradas de 0 a 5 con un deslizador y sus marcas. Apagado si en la carrera no cabe ninguna (una sola vuelta). */
+export function StopsSlider({ value, code, onChange, disabled }: { value: number; code: string; onChange: (stops: number) => void; disabled?: boolean }) {
   return (
     <div className={s.stops}>
       <div className={s.stopsHead}>
         <span className={s.label}>Paradas</span>
         <b className={s.stopsValue}>{value}</b>
-        <span className={s.dim}>los neumáticos se reparten solos</span>
+        <span className={s.dim}>{disabled ? 'con una vuelta no cabe ninguna' : 'los neumáticos se reparten solos'}</span>
       </div>
-      <input type="range" className={s.range} min={0} max={MAX_PLAN_STOPS} step={1} value={value} aria-label={`Paradas de ${code}`}
+      <input type="range" className={s.range} min={0} max={MAX_PLAN_STOPS} step={1} value={value} disabled={disabled} aria-label={`Paradas de ${code}`}
         aria-valuetext={count(value, 'parada', 'paradas')} onChange={e => onChange(Number(e.target.value))} data-plan-stops
         style={{ '--fill': `${(100 * value / MAX_PLAN_STOPS).toFixed(1)}%` } as CSSProperties} />
       <div className={s.stopMarks} aria-hidden="true">
-        {Array.from({ length: MAX_PLAN_STOPS + 1 }, (_, n) => <span key={n} data-stop-mark={n} data-on={n === value || undefined} onClick={() => onChange(n)}>{n}</span>)}
+        {Array.from({ length: MAX_PLAN_STOPS + 1 }, (_, n) => <span key={n} data-stop-mark={n} data-on={n === value || undefined} onClick={disabled ? undefined : () => onChange(n)}>{n}</span>)}
       </div>
     </div>
   );
@@ -452,7 +477,7 @@ export function LapChart({ plan, totalLaps, windows, line, costs, code, open, on
     const r = plot.current?.getBoundingClientRect();
     return r && r.width > 0 ? lapAtFraction((clientX - r.left) / r.width, totalLaps) : null;
   };
-  const ticks = [...new Set([1, ...[1, 2, 3, 4, 5].map(k => Math.round(totalLaps * k / 6)), totalLaps])];
+  const ticks = [...new Set([1, ...[1, 2, 3, 4, 5].map(k => Math.round(totalLaps * k / 6)).filter(lap => lap > 0), totalLaps])];
   const laps = [0, ...plan.stops.map(st => st.lap), totalLaps];
   return (
     <div className={s.chart} data-plan-chart>
@@ -485,7 +510,7 @@ export function LapChart({ plan, totalLaps, windows, line, costs, code, open, on
                   <span className={s.long}>{`Fuera de la ventana · ${costText}`}</span><span className={s.short}>{`Fuera · ${costText}`}</span>
                 </span>
               )}
-              {drag === i && !out && <span className={s.dragLaps}>{`Tramo de ${st.lap - laps[i]} vueltas`}</span>}
+              {drag === i && !out && <span className={s.dragLaps}>{`Tramo de ${count(st.lap - laps[i], 'vuelta', 'vueltas')}`}</span>}
             </div>
           );
         })}
@@ -544,7 +569,7 @@ export function StintBar({ plan, totalLaps, windows, code, open = null, onPick }
   const tyres = [plan.compound, ...plan.stops.map(st => st.compound)];
   const pct = (lap: number) => `${(100 * lap / totalLaps).toFixed(3)}%`;
   return (
-    <div className={s.stintBar} role={onPick ? 'group' : 'img'} aria-label={`Tandas de ${code}: ${tyres.map((t, i) => `${compoundStyle(t).name} ${laps[i + 1] - laps[i]} vueltas`).join(', ')}`} data-stint-bar>
+    <div className={s.stintBar} role={onPick ? 'group' : 'img'} aria-label={`Tandas de ${code}: ${tyres.map((t, i) => `${compoundStyle(t).name} ${count(laps[i + 1] - laps[i], 'vuelta', 'vueltas')}`).join(', ')}`} data-stint-bar>
       {tyres.map((t, i) => {
         const st = compoundStyle(t), n = laps[i + 1] - laps[i];
         const inner = <><span className={s.tyreDot} aria-hidden="true">{st.letter}</span><span className={s.stintText}>{`${TYRE_NAME[t]} · ${laps[i] + 1}–${laps[i + 1]}`}</span></>;
@@ -563,8 +588,7 @@ export function StintBar({ plan, totalLaps, windows, code, open = null, onPick }
 /** [ES10] Aviso si una tanda pasa de la vida de su neumático o faltan juegos ([GP4] el tiempo va en el resumen). */
 function PlanTime({ evaluation }: { evaluation: PlanEvaluation }) {
   if (evaluation.overCliff) {
-    const o = evaluation.overCliff;
-    return <p className={s.planWarn} role="status" data-plan-time="over">El {compoundName(o.compound)} no llega a la vuelta {o.lap}: dura unas {o.life} vueltas.</p>;
+    return <p className={s.planWarn} role="status" data-plan-time="over">{cliffText(evaluation.overCliff)}</p>;
   }
   if (evaluation.missingSets) return <p className={s.planWarn} role="status" data-plan-time="sets">No hay juegos para todas las tandas de este plan.</p>;
   return null;
@@ -578,7 +602,7 @@ function PlanSummary({ evaluation, rank, exit }: { evaluation: PlanEvaluation | 
     <div className={s.summary} role="status" data-plan-summary>
       <div><small>Tiempo estimado</small><b>{ok ? raceClock(evaluation.totalSec) : evaluation ? 'No llega' : '—'}</b></div>
       <div><small>Frente a la mejor</small><b>{ok && rank ? `${delta < 0 ? '−' : '+'}${fmtSec(Math.abs(delta))} s · ${rank.rank}.ª de ${rank.of}` : '—'}</b></div>
-      <div><small>Al salir de la 1.ª parada</small><b data-traffic={exit ? String(exit.traffic) : undefined}>{exit ? pitExitText(exit) : 'Sin paradas'}</b></div>
+      <div><small>Al salir de la 1.ª parada</small><b data-traffic={exit ? String(exit.traffic) : undefined}>{exit ? pitExitText(exit) : evaluation?.overCliff ? '—' : 'Sin paradas'}</b></div>
     </div>
   );
 }

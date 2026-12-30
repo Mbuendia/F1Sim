@@ -10,13 +10,14 @@ import s from './Screens.module.css';
  * concepto a concepto con su total, movimiento de la junta con su motivo, objetivos de patrocinio y mejora de los
  * pilotos. Tras un sprint es más corto: solo lo que el sprint mueve.
  */
-export function RoundReportScreen({ report, onContinue }: { report: RoundReport; onContinue: () => void }) {
+export function RoundReportScreen({ report, principal, onContinue }: { report: RoundReport; /** [Móvil P2] Tu nombre como jefe de equipo. */ principal?: string; onContinue: () => void }) {
   const tone = (amount: number) => (amount > 0 ? m.pos : amount < 0 ? m.neg : '');
   return (
     <div className={s.screen}>
       <header className={s.head} style={{ boxShadow: 'inset 0 3px 0 var(--equipo)' }}>
         <h1>Informe · ronda {report.round} de {report.totalRounds ?? SEASON_RACES} · {report.circuitName}{report.format === 'sprint' ? ' · sprint' : ''}</h1>
         <span className={s.spacer} />
+        {principal && <span className={m.chip} data-principal>Jefe de equipo: {principal}</span>}
         <span className={m.chip}>{report.teamName}</span>
       </header>
       <div className={s.body}>

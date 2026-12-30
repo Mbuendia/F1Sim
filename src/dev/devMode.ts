@@ -62,14 +62,14 @@ export function devToolsAllowed({ dev, storage }: { dev: boolean; storage: Stora
   return dev || isDevMode(storage);
 }
 
-/**
- * Tiempo de una carrera libre: con el modo encendido, el elegido; sin él, se sortea con la probabilidad de lluvia del
- * circuito, como en la temporada (el tiempo es una herramienta de prueba).
- */
-export function freeRaceWeather({ devMode, chosen, rainProbabilityPercent, seed }: {
-  devMode: boolean; chosen: WeatherScenarioId | string; rainProbabilityPercent: number; seed: number;
+/** [Móvil P2] En la carrera libre, «según el circuito»: el tiempo se sortea con su probabilidad de lluvia, como en la temporada. */
+export const CIRCUIT_WEATHER = 'circuito';
+
+/** Tiempo de una carrera libre: el elegido o, «según el circuito», el que toque. */
+export function freeRaceWeather({ chosen, rainProbabilityPercent, seed }: {
+  chosen: WeatherScenarioId | string; rainProbabilityPercent: number; seed: number;
 }): WeatherScenarioId | string {
-  return devMode ? chosen : drawWeatherScenario(rainProbabilityPercent, seed);
+  return chosen === CIRCUIT_WEATHER ? drawWeatherScenario(rainProbabilityPercent, seed) : chosen;
 }
 
 export function browserDevStorage(): StorageLike | null {

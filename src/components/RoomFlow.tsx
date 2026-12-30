@@ -1,7 +1,7 @@
 // [N7] El modo compartido antes de la carrera: crear una sala (anfitrión) o unirse a una (invitado), en dos páginas:
 // la sala (quién se conecta y los ajustes) y la elección de equipos, que abre el anfitrión. Conecta las pantallas de
 // RoomScreens con la sala de N4 (Lobby) y el transporte de N5, que ya da el estado del enlace de cada jugador. Firebase se carga aquí, con import(), solo cuando se abre el modo compartido. La carrera compartida es N8.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { RaceSimulation } from '../simulation/RaceSimulation';
 import { Camera } from '../renderer/Camera';
@@ -33,6 +33,8 @@ import { qrSvg } from '../net/roomQr';
 import { GuestWaiting, HostLobby, JoinRoomScreen, TeamSelection } from './RoomScreens';
 import type { LinkLabel, RoomPlayer, RoomStatusView, RoomTeam } from './RoomScreens';
 import s from './RoomScreens.module.css';
+import { useBackStep } from '../utils/useBackButton';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const TEAM_LIST: RoomTeam[] = Object.values(TEAMS).map(t => ({ id: t.id, name: t.name, color: t.color }));
 const TEAM_IDS = TEAM_LIST.map(t => t.id);
@@ -182,6 +184,7 @@ export function RoomFlow({ intent, initialCode, onExit, onHostStart, resume, bac
   const [links, setLinks] = useState<Record<string, LinkLabel>>({});
   const [joinError, setJoinError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askLeave, setAskLeave] = useState(false);
   const hostTransport = useRef<HostTransport | null>(null);
   const guestTransport = useRef<GuestTransport | null>(null);
   const added = useRef(new Set<string>());
@@ -293,6 +296,14 @@ export function RoomFlow({ intent, initialCode, onExit, onHostStart, resume, bac
     }
   };
 
+  // [Móvil P2] «Atrás» sale de la sala; con más gente dentro, antes se pregunta (un gesto sin querer no la cierra).
+  const others = Boolean(code && lobby && !lobby.closed && lobby.members.length > 1);
+  useBackStep(true, () => { if (others) setAskLeave(true); else void exit(); });
+  const asking = (screen: ReactNode) => (
+    <>{screen}{askLeave && <ConfirmDialog title="¿Salir de la sala?" confirm="Salir" lines={[intent === 'create' ? 'La sala se cierra para todos.' : 'Dejas libre tu sitio; puedes volver con el mismo código.']}
+      onCancel={() => setAskLeave(false)} onConfirm={() => { setAskLeave(false); void exit(); }} />}</>
+  );
+
   if (!online && !resume) return <Waiting text={OFFLINE_ROOM} onBack={onExit} />;
   if (failure) return <Waiting text={failure} onBack={onExit} />;
   if (!db) return <Waiting text="Conectando…" onBack={onExit} />;
@@ -325,12 +336,12 @@ export function RoomFlow({ intent, initialCode, onExit, onHostStart, resume, bac
 
   if (intent === 'create') {
     if (!code || !lobby) return <Waiting text="Creando la sala…" onBack={exit} />;
-    if (lobby.phase === 'equipos') return selection(true);
-    return (
+    if (lobby.phase === 'equipos') return asking(selection(true));
+    return asking(
       <HostLobby code={code} link={link} qr={qr} settings={lobby.settings ?? settings} teams={TEAM_LIST} players={playersOf(lobby, links)}
         onSettings={next => { setSettings(next); saveSettings(db, code, next).catch(() => {}); }}
         onOpenTeams={() => { setPhase(db, code, 'equipos').catch(() => {}); }}
-        onClose={exit} />
+        onClose={exit} />,
     );
   }
 
@@ -343,6 +354,6 @@ export function RoomFlow({ intent, initialCode, onExit, onHostStart, resume, bac
   if ((status === 'race' || status === 'closed') && lastRace.current && guestTransport.current) {
     return <GuestRace transport={guestTransport.current} race={lastRace.current} lobby={lobby} myUid={db.uid} linkStore={linkStore} closed={status === 'closed'} onLeave={exit} roomCode={code} />;
   }
-  if (lobby.phase === 'equipos') return selection(false);
-  return <GuestWaiting code={code} players={playersOf(lobby, links)} settings={lobby.settings} status={status} onLeave={exit} />;
+  if (lobby.phase === 'equipos') return asking(selection(false));
+  return asking(<GuestWaiting code={code} players={playersOf(lobby, links)} settings={lobby.settings} status={status} onLeave={exit} />);
 }

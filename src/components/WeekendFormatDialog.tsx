@@ -4,6 +4,7 @@ import { ArrowRight, Flag, Timer, Zap } from '../icons';
 import { FORMAT_CHOICES } from '../simulation/Hub';
 import type { WeekendFormat } from '../simulation/Hub';
 import s from './GpWeekend.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 const ICON = { directo: Flag, clasificacion: Timer, sprint: Zap };
 
@@ -28,6 +29,7 @@ export function WeekendFormatDialog({ round, circuitName, value, sprintAvailable
   const enabled = FORMAT_CHOICES.filter(option => option.id !== 'sprint' || sprintAvailable).map(option => option.id);
 
   useEffect(() => { close.current = onClose; });
+  useBackStep(true, onClose);
   // Al abrir, el foco va a la opción marcada; al cerrar, vuelve a donde estaba.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

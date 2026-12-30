@@ -152,6 +152,14 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     const timer = setTimeout(() => setCloudNotice(false), 8000);
     return () => clearTimeout(timer);
   }, [cloudNotice]);
+  // Aviso si el decorado del circuito no ha llegado: una vez por escena, cuando la carrera ya está a la vista.
+  const [worldMissing, setWorldMissing] = useState(false);
+  const worldToldRef = useRef<object | null>(null);
+  useEffect(() => {
+    if (!worldMissing) return;
+    const timer = setTimeout(() => setWorldMissing(false), 8000);
+    return () => clearTimeout(timer);
+  }, [worldMissing]);
   // [NB1] Semilla del cielo de la carrera: la misma con el mismo circuito y la misma parrilla.
   const cloudSeed = useMemo(() => {
     let h = 2166136261;
@@ -497,6 +505,10 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         const pixelRatioMax = q?.profile.pixelRatioMax ?? 1.5;
         // [AV1] Lo que oye la cámara: en la previa, como la televisión; a ×4 y ×8, en pausa o con la calidad baja, lo decide el sonido.
         const slowView = raceStore.getState().slow;
+        // La escena se monta detrás del plan de carrera, de su carga y de la previa: el aviso espera a que se vea la pista.
+        if (scene3d.worldMissing && scene3dLoadedRef.current && worldToldRef.current !== scene3d && !run && slowView && slowView.light !== 'idle' && ctx.canvas.checkVisibility?.({ visibilityProperty: true }) !== false) {
+          worldToldRef.current = scene3d; setWorldMissing(true);
+        }
         engineSoundRef.current?.frame({ cars: frame.cars, view: shot.view, mode: preView ? 'tv' : director.mode, followId: followRef.current, raceTimeSec: frame.raceTimeSec,
           raceSpeed: slowView?.speed ?? 1, paused: Boolean(slowView?.paused), lowQuality: q?.profile === QUALITY_PROFILES.bajo,
           // [AV2] El ambiente: gradas, lluvia por tramo, agua, semáforo, meta y las paradas de tus coches.
@@ -866,6 +878,12 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
       {cloudNotice && (
         <div className={styles.cloudNotice} role="status" data-cloud-notice>
           <Info size={16} aria-hidden="true" />Las nubes han bajado a «sencillas» para que la carrera siga fluida. Puedes cambiarlo en Ajustes.
+        </div>
+      )}
+
+      {worldMissing && (
+        <div className={`${styles.cloudNotice} ${styles.worldNotice}`} role="status" data-world-notice>
+          <Info size={16} aria-hidden="true" />El decorado de este circuito no ha llegado. La carrera sigue sin él; vuelve a entrar para intentarlo de nuevo.
         </div>
       )}
 

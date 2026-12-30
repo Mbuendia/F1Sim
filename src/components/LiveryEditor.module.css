@@ -14,6 +14,8 @@
   border-radius: var(--radio-m);
   overflow: hidden;
 }
+/* [Móvil P2] «Arrastra para girar», sobre el coche hasta que se gira una vez. */
+.preview > .turnHint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; width: auto; height: auto; padding: 6px 12px; background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--text); font: 700 var(--letra-1) var(--font-datos); white-space: nowrap; pointer-events: none; }
 .controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .group {
   border: 1px solid var(--line);
@@ -132,7 +134,7 @@
 }
 
 /* [PW4, 10/12/2026] Maqueta pw4-color. «Qué pintas»: las casillas de color (la elegida, en azul), la zona con su color, el
-   selector react-colorful con el estilo de la app, «antes / ahora», el campo #hex y las muestras. Sobre el coche, mientras
+   selector de color (ColorPicker), «antes / ahora», el campo #hex y las muestras. Sobre el coche, mientras
    se marca lo que cambia: qué cambias, dónde va y la cuenta de 1,5 s. */
 .paintSlots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .paintSlot { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radio-s); background: var(--panel-2); color: var(--text); text-align: left; cursor: pointer; transition: border-color var(--t-rapido), background var(--t-rapido); }
@@ -149,12 +151,6 @@
 .zoneNote { display: flex; gap: 10px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--nota-linea); background: var(--nota); color: var(--nota-texto); font-size: var(--letra-1); line-height: 1.35; }
 .zoneNote svg { flex-shrink: 0; color: var(--info); }
 .picker { display: grid; gap: 12px; margin-top: 12px; }
-.picker :global(.react-colorful) { width: 100%; height: auto; gap: 12px; }
-.picker :global(.react-colorful__saturation) { height: 180px; flex: none; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent); }
-.picker :global(.react-colorful__hue) { height: 24px; flex: none; border-radius: 0; }
-.picker :global(.react-colorful__pointer) { width: 26px; height: 26px; border: 3px solid var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--negro) 60%, transparent), 0 4px 10px color-mix(in srgb, var(--negro) 50%, transparent); }
-.picker :global(.react-colorful__hue-pointer) { width: 14px; height: 34px; border-radius: 0; }
-.picker :global(.react-colorful__interactive:focus-visible .react-colorful__pointer) { outline: 2px solid var(--foco); outline-offset: 2px; }
 .pickRow { display: flex; gap: 10px; align-items: stretch; }
 .beforeNow { display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0; width: 112px; border: 1px solid var(--line-strong); }
 .beforeNow i { display: grid; place-items: end start; min-height: 48px; padding: 3px 5px; background: var(--c); font: 700 var(--letra-1) var(--font-datos); font-style: normal; }
@@ -177,7 +173,6 @@
 @keyframes markRun { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (max-width: 760px) {
-  .picker :global(.react-colorful__saturation) { height: 170px; }
   .markCap { left: 10px; top: 10px; }
   .markTimer { bottom: 8px; font-size: var(--letra-1); white-space: normal; text-align: center; width: 90%; }
   .markBar { width: 180px; }
