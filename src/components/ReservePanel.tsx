@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { DRIVERS } from '../data/drivers';
 import { ACADEMY, freeJuniors, isReady, reserveOf } from '../simulation/Academy';
 import type { AcademyState, Junior } from '../simulation/Academy';
@@ -5,6 +6,8 @@ import { negotiationOpen, pairOf, rosterOf, seasonSalary, seatsTaken } from '../
 import type { ContractsState } from '../simulation/Contracts';
 import { formatMoney } from '../simulation/Finance';
 import { PenLine } from '../icons';
+import { reserveConfirm } from '../utils/confirmText';
+import { ConfirmDialog } from './ConfirmDialog';
 import { Helmet } from './Helmet';
 import h from './Helmets.module.css';
 import m from './Management.module.css';
@@ -61,6 +64,8 @@ interface Props {
  * por si el director prefiere apoyar a otro. El reserva va a la izquierda y los jóvenes, como fichas, a su derecha.
  */
 export function ReservePanel({ academy, contracts, teamId, season, round, onStandIn, onSignReserve, onPromote, message, onEditHelmet }: Props) {
+  // [Móvil P2] Antes de fichar se pregunta, con lo que cobra.
+  const [asking, setAsking] = useState<Junior | null>(null);
   const reserve = reserveOf(academy, teamId);
   const roster = rosterOf(contracts);
   const seat = academy.standIns[teamId];
@@ -108,11 +113,12 @@ export function ReservePanel({ academy, contracts, teamId, season, round, onStan
             <div key={junior.driver.id} className={m.juniorCard}>
               <span className={m.juniorName}>{junior.driver.firstName} {junior.driver.lastName}</span>
               <Facts junior={junior} />
-              <button type="button" className={m.button} onClick={() => onSignReserve(junior.driver.id)}>Fichar como reserva</button>
+              <button type="button" className={m.button} onClick={() => setAsking(junior)}>Fichar como reserva</button>
             </div>
           ))}
         </div>
       </div>
+      {asking && <ConfirmDialog {...reserveConfirm(asking)} onCancel={() => setAsking(null)} onConfirm={() => { setAsking(null); onSignReserve(asking.driver.id); }} />}
     </section>
   );
 }

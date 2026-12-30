@@ -149,6 +149,12 @@
 .btn:hover:not(:disabled):not(.active) { background: color-mix(in srgb, var(--panel) 30%, var(--panel-2)); color: var(--text); }
 .btn:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
 .pause { min-width: 50px; background: var(--panel-2); color: var(--text); }
+/* [Móvil P2] El nombre bajo el icono, solo en el móvil. */
+.iconName { display: none; }
+@media (max-width: 767px) {
+  .pause { flex-direction: column; gap: 4px; padding: 0 6px; }
+  .iconName { display: block; font-size: var(--letra-1); font-weight: 700; line-height: 1; }
+}
 .step:disabled { opacity: 0.35; cursor: not-allowed; }
 @media (max-width: 1279px) {
   .cycle { min-width: 58px; }

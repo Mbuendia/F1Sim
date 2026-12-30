@@ -22,9 +22,10 @@ export const MAX_PLAN_STOPS = 5;
 
 /**
  * Vueltas de las paradas repartidas a lo largo de la carrera (una: 45 %; dos: 33 % y 66 %; tres: 25 %, 50 % y 75 %;
- * [GP4] cuatro y cinco, a partes iguales), sin repetir vuelta.
+ * [GP4] cuatro y cinco, a partes iguales), sin repetir vuelta. Con una sola vuelta no cabe ninguna.
  */
 export function stopLaps(count: StopCount, totalLaps: number): number[] {
+  if (totalLaps < 2) return [];
   const at = (f: number) => Math.min(totalLaps - 1, Math.max(1, Math.round(totalLaps * f)));
   if (count <= 3) return count === 0 ? [] : count === 1 ? [at(0.45)] : count === 2 ? [at(0.33), at(0.66)] : [at(0.25), at(0.5), at(0.75)];
   const laps = Array.from({ length: count }, (_, i) => at((i + 1) / (count + 1)));

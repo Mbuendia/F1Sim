@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './ResultsTable.module.css';
 import type { RaceResult } from '../simulation/RaceResult';
+import { TEAMS } from '../data/teams';
 
 interface ResultsTableProps {
   result: RaceResult;
@@ -40,15 +41,15 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({ result, onConfirm })
       <div className={styles.scroll}>
         <table className={styles.table}>
           <thead>
-            <tr><th>Pos.</th><th>Piloto</th><th>Equipo</th><th>Vueltas</th><th>Tiempo</th><th>Sanción</th><th>Puntos</th></tr>
+            <tr><th>Pos.</th><th>Piloto</th><th data-col="equipo">Equipo</th><th data-col="vueltas">Vueltas</th><th>Tiempo</th><th>Sanción</th><th>Puntos</th></tr>
           </thead>
           <tbody>
             {result.rows.map(row => (
               <tr key={row.carId} className={row.status === 'clasificado' ? undefined : styles.unclassified}>
                 <td>{row.position ?? row.status}</td>
-                <td>{row.driverCode}</td>
-                <td>{row.teamName}</td>
-                <td>{row.laps}</td>
+                <td><span className={styles.dot} style={{ background: TEAMS[row.teamId]?.color ?? 'transparent' }} aria-hidden="true" />{row.driverCode}</td>
+                <td data-col="equipo">{row.teamName}</td>
+                <td data-col="vueltas">{row.laps}</td>
                 <td>{gap(row)}</td>
                 <td>{row.penaltySec > 0 ? `+${row.penaltySec} s` : ''}</td>
                 <td>{row.points}</td>

@@ -119,14 +119,35 @@ export function circuitCard(c: CircuitSpec): CircuitCard {
   };
 }
 
-/** «1 h 18 min». */
+/** «1 h 18 min», o «24 min» si no llega a la hora. */
 export function formatDuration(sec: number): string {
   const min = Math.round(sec / 60);
-  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
 }
 
 /** «1:15,743». */
 export function formatLap(sec: number): string {
   const m = Math.floor(sec / 60), s = sec - m * 60;
   return `${m}:${s.toFixed(3).padStart(6, '0').replace('.', ',')}`;
+}
+
+/** [Móvil P2] Buscador de circuitos: por nombre o país, sin tildes ni mayúsculas. */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+export function circuitMatches(c: Pick<CircuitSpec, 'name' | 'country' | 'location'>, query: string): boolean {
+  const words = plain(query).split(/\s+/).filter(Boolean), text = plain(`${c.name} ${c.location} ${c.country}`);
+  return words.every(word => text.includes(word));
+}
+
+/** [Móvil P2] Duración de una carrera libre. */
+export type FreeDistance = 'completa' | 'media' | 'corta';
+export const FREE_DISTANCES: FreeDistance[] = ['completa', 'media', 'corta'];
+export const DISTANCE_LABEL: Record<FreeDistance, string> = { completa: 'Completa', media: 'Media', corta: 'Un cuarto' };
+const DISTANCE_SHARE: Record<FreeDistance, number> = { completa: 1, media: 1 / 2, corta: 1 / 4 };
+export const freeLaps = (totalLaps: number, distance: FreeDistance): number => Math.ceil(totalLaps * DISTANCE_SHARE[distance]);
+
+/** Pone las vueltas antes de formar la parrilla: la gasolina de salida se carga para ellas. */
+export function applyFreeLaps(simulation: { totalLaps: number; initRace(): void }, laps: number): void {
+  if (simulation.totalLaps === laps) return;
+  simulation.totalLaps = laps;
+  simulation.initRace();
 }

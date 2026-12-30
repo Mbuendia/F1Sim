@@ -217,7 +217,7 @@ export default function RadioSettings({ store: givenStore, device: givenDevice, 
         )}
         {choice?.reason && <p className={styles.note}>{choice.reason}</p>}
         {outdated && !radioReady && <p className={styles.warn}>Hay una versión nueva del modelo. La que tienes sigue funcionando hasta que descargues la nueva; al terminar, se borra la anterior.</p>}
-        {mobile && !radioReady && <p className={styles.warn}>En el móvil: la descarga gasta {toMB(model.bytes)} MB de datos y la IA gasta batería. Mejor con wifi y el cargador puesto.</p>}
+        {mobile && !radioReady && <p className={styles.warn}>En el móvil solo se descarga la versión ligera: {toMB(model.bytes)} MB. Gasta datos y batería: mejor con wifi y el cargador puesto.</p>}
       </>
     ) : undefined,
   };

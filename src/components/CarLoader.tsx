@@ -24,9 +24,11 @@ export function CarLoader({ progress = null, year = null, studio = false, leavin
   const base = import.meta.env.BASE_URL ?? '/';
   const { percent, fraction, detail } = loadingText(progress, year);
   const fill = { '--lleno': fraction ?? 0 } as CSSProperties;
+  // [Móvil P0] Ya bajado, falta montarlo: lo dice, con la silueta llena y la raya en marcha, en vez de quedarse en el 100 %.
+  const mounting = fraction === 1;
   return (
     <div className={`${styles.loader}${inline ? ` ${styles.inline}` : ''}`} data-car-loader={leaving ? 'fuera' : 'cargando'}
-      data-studio={studio ? '' : undefined} data-unknown={fraction === null ? '' : undefined} role="status" aria-live="polite" style={fill}>
+      data-studio={studio ? '' : undefined} data-unknown={fraction === null || mounting ? '' : undefined} data-mounting={mounting ? '' : undefined} role="status" aria-live="polite" style={fill}>
       <div className={styles.silhouette} aria-hidden="true">
         <img className={styles.lines} src={base + LOADER_LINES} alt="" />
         <div className={styles.filled}>
@@ -37,7 +39,7 @@ export function CarLoader({ progress = null, year = null, studio = false, leavin
       </div>
       <div className={styles.status}>
         {studio && <span className={styles.kicker}>{year ? `Estudio · temporada ${year}` : 'Estudio'}</span>}
-        <span className={styles.title}>Preparando tu coche{percent !== null && <b> {percent} %</b>}</span>
+        <span className={styles.title}>{mounting ? 'Montando tu coche' : <>Preparando tu coche{percent !== null && <b> {percent} %</b>}</>}</span>
         {studio && <span className={styles.bar} aria-hidden="true"><i /></span>}
         {studio && <small className={styles.detail}>{detail}</small>}
       </div>

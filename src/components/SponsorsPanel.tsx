@@ -1,9 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Plus, Sparkles } from '../icons';
 import { formatMoney } from '../simulation/Finance';
 import { SEASON_RACES } from '../simulation/Season';
 import { goalText, offerPlace, rankDeals, SPONSOR_PLACES, SPONSOR_SLOTS } from '../simulation/Sponsors';
-import type { SponsorDeal, SponsorPlace, TeamSponsors } from '../simulation/Sponsors';
+import type { SponsorDeal, SponsorOffer, SponsorPlace, TeamSponsors } from '../simulation/Sponsors';
+import { sponsorConfirm } from '../utils/confirmText';
+import { ConfirmDialog } from './ConfirmDialog';
 import s from './SponsorsPanel.module.css';
 
 /**
@@ -41,17 +43,23 @@ function Terms({ deal, until }: { deal: SponsorDeal; until: string }) {
  * otros, en la tapa motor y el morro), la vitrina con tu coche y la leyenda de los sitios, una tarjeta por contrato con su
  * sitio, el hueco libre y, en cada oferta, dónde iría y quién se movería. Se carga aparte del paquete principal.
  */
-export function SponsorsPanel({ sponsors, onSign, ownLivery = true, car }: {
+export function SponsorsPanel({ sponsors, onSign, ownLivery = true, car, totalRounds = SEASON_RACES }: {
   sponsors: TeamSponsors; onSign: (offerId: string) => void;
   /** Con tu livery (la del editor) los sitios son pontón y placas, tapa motor y morro; con la del equipo, el alerón trasero en vez del morro. */
   ownLivery?: boolean;
   /** Tu coche, para la vitrina. */
   car?: ReactNode;
+  /** Rondas de la temporada en curso (22 en 2023). */
+  totalRounds?: number;
 }) {
+  // [Móvil P2] Firmar no se puede deshacer: antes se pregunta.
+  const [asking, setAsking] = useState<SponsorOffer | null>(null);
   const places = SPONSOR_PLACES[ownLivery ? 'propia' : 'equipo'];
   const deals = rankDeals(sponsors.deals);
   const free = deals.length < SPONSOR_SLOTS;
-  const perSeason = deals.reduce((sum, deal) => sum + deal.perRound, 0) * SEASON_RACES;
+  /** El rótulo «El que más paga» es de quien paga más que los otros: si empatan, no lo lleva nadie. */
+  const topAlone = deals.length < 2 || deals[0].perRound > deals[1].perRound;
+  const perSeason = deals.reduce((sum, deal) => sum + deal.perRound, 0) * totalRounds;
   const colors = brandColors([...sponsors.deals, ...sponsors.offers].map(deal => deal.name));
   const brand = (name: string) => colors.get(name);
   const base = import.meta.env.BASE_URL ?? '/';
@@ -61,7 +69,7 @@ export function SponsorsPanel({ sponsors, onSign, ownLivery = true, car }: {
     const moved = moves.map((m, i) => (i === 0 ? `${m.name} pasa ${places[m.place].to}` : `${m.name}, ${places[m.place].to}`)).join(' y ');
     return (
       <div className={s.iria}>{mini(places[place])}
-        <span>{place === 0 && moves.length ? 'Paga más que todos: ' : 'Si firmas, '}<b>va {places[place].to}</b>{moved ? `; ${moved}` : ''}.</span>
+        <span>{deals.length > 0 && offer.perRound > deals[0].perRound ? 'Paga más que todos: ' : 'Si firmas, '}<b>va {places[place].to}</b>{moved ? `; ${moved}` : ''}.</span>
       </div>
     );
   };
@@ -89,7 +97,7 @@ export function SponsorsPanel({ sponsors, onSign, ownLivery = true, car }: {
           <div className={s.firmados}>
             {deals.map((deal, i) => (
               <article key={deal.name} className={s.sp} data-deal={deal.name} style={{ '--c': brand(deal.name), '--i': i } as CSSProperties}>
-                {i === 0 && <span className={s.badge}>El que más paga</span>}
+                {i === 0 && topAlone && <span className={s.badge}>El que más paga</span>}
                 <span className={s.logo}>{deal.name}</span>
                 <Terms deal={deal} until="Hasta la" />
                 <span className={s.sitio}><i>{i + 1}</i>{places[i].label}</span>
@@ -110,13 +118,14 @@ export function SponsorsPanel({ sponsors, onSign, ownLivery = true, car }: {
               <span className={s.logo} style={{ '--c': brand(offer.name) } as CSSProperties}>{offer.name}</span>
               <Terms deal={offer} until="Hasta la" />
               {where(offer)}
-              <button type="button" className={s.firmar} onClick={() => onSign(offer.id)}>Firmar</button>
+              <button type="button" className={s.firmar} onClick={() => setAsking(offer)}>Firmar</button>
             </article>
           ))}
           {free && sponsors.offers.length === 0 && <p className={s.dim}>Sin ofertas hasta la temporada siguiente.</p>}
           {!free && <p className={s.dim}>Los tres sitios están ocupados: las ofertas llegan cuando vence un contrato.</p>}
         </aside>
       </div>
+      {asking && <ConfirmDialog {...sponsorConfirm(asking)} onCancel={() => setAsking(null)} onConfirm={() => { setAsking(null); onSign(asking.id); }} />}
     </section>
   );
 }

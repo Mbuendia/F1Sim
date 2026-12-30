@@ -58,9 +58,10 @@ export default async function run({ server, assert, test }) {
     const own = FILES.map(src).join('\n');
     assert(!/Math\.random|from '[^']*\/Random'/.test(own) && !/from '[^']*\/RaceSimulation'/.test(own), 'AV8: el choque lleva su propio azar, con semilla: ni el del motor ni el del navegador');
     // Las huellas de GP6 y AV1, las mismas que mira AV6.7.
+    // [Móvil P1, autorizado por el usuario el 27/12/2026 («Sí, actualiza y ábrela»)] La coherencia de datos cambia el motor: huella nueva (antes 89ac6626…).
     const race0 = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', 'src/simulation/WeatherModel.ts', 'src/simulation/TrackTemperature.ts', 'src/simulation/WeatherForecast.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const views = ['src/engine/RaceView.ts', 'src/engine/engineCore.ts', 'src/engine/engine.worker.ts', 'src/simulation/PowertrainModel.ts'], print = list => { const h = createHash('sha256'); for (const f of list) h.update(src(f)); return h.digest('hex'); };
-    assert(print(race0) === '89ac66264c5da54bd514d6044d2a970a8f272c4dcf0335eebeeb6e808023689d' && print(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV8: el motor de carrera y sus vistas no cambian');
+    assert(print(race0) === '618e2993796dd548bf80b2dd35a8361031f747f3fe445722a3ea13e1a5dcf98c' && print(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV8: el motor de carrera y sus vistas no cambian');
     // Lo que añade el anfitrión del motor para dibujarlos no viaja a las salas.
     const news = host => { host.sim.lightState = 'racing'; host.sim.reportIncident(host.sim.cars[3], 'crash'); return host.advance(1 / 60).filter(m => m.type === 'slow').at(-1)?.view; };
     const alone = news(hostOf(5)), room = news(hostOf(5, { shared: { hostUid: 'a', hostTeamId: 'mclaren' } }));

@@ -60,8 +60,8 @@ export function dropWorldCopies(uploaded: (t: THREE.Texture) => boolean): boolea
 export const worldTextures = (): WorldTextures => (textures ??= pixel());
 
 /** Las 32 piezas de una hoja de 8×4 como capas de una textura (así las vecinas no se mezclan al alejarse). */
-async function sheetLayers(url: string, side: number): Promise<THREE.DataArrayTexture> {
-  const image = await createImageBitmap(await (await fetchOk(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+async function sheetLayers(url: string, side: number, again: boolean): Promise<THREE.DataArrayTexture> {
+  const image = await createImageBitmap(await (await fetchOk(url, again)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const cell = image.width / 8, canvas = document.createElement('canvas');
   canvas.width = canvas.height = side;
   const g = canvas.getContext('2d', { willReadFrequently: true })!, out = new Uint8Array(side * side * 4 * PIECES);
@@ -80,12 +80,23 @@ async function sheetLayers(url: string, side: number): Promise<THREE.DataArrayTe
   t.needsUpdate = true;
   return t;
 }
-async function fetchOk(url: string): Promise<Response> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+/** Pide un archivo. Si falta, el servidor contesta con la portada del juego y un 200: tampoco vale. Al repetir, sin lo que guarde el navegador. */
+async function fetchOk(url: string, again: boolean): Promise<Response> {
+  const r = await fetch(url, again ? { cache: 'reload' } : undefined);
+  if (!r.ok || /text\/html/i.test(r.headers.get('content-type') ?? '')) throw new Error(`${url}: ${r.ok ? 'no es el archivo' : r.status}`);
   return r;
 }
-async function atlas(url: string): Promise<THREE.Texture> {
+const TRIES = 3, PAUSE_MS = 700;
+/** Hasta tres intentos por archivo, con una pausa corta entre ellos. */
+async function insist<T>(job: (again: boolean) => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try { return await job(i > 1); } catch (error) { if (i >= TRIES) throw error; }
+    await new Promise(resolve => setTimeout(resolve, PAUSE_MS));
+  }
+}
+async function atlas(url: string, again: boolean): Promise<THREE.Texture> {
+  // Una imagen no puede saltarse lo que guarde el navegador: al repetir, primero se renueva.
+  if (again) await fetchOk(url, true);
   const t = await new THREE.TextureLoader().loadAsync(url);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -93,9 +104,10 @@ async function atlas(url: string): Promise<THREE.Texture> {
 
 /** Descarga lo que hace falta para montar el mundo de un circuito. Lo común se descarga una vez, y más pequeño si la calidad es menor. */
 export async function loadWorld(id: string, base: string, level: QualityLevel): Promise<void> {
-  const data = texts.has(id) ? Promise.resolve() : fetchOk(`${base}world/${id}.json`).then(async r => { texts.set(id, await r.text()); });
+  const data = texts.has(id) ? Promise.resolve() : insist(async again => { texts.set(id, await (await fetchOk(`${base}world/${id}.json`, again)).text()); });
   const side = level === 'alto' ? 512 : level === 'medio' ? 256 : 128;
-  loading ??= Promise.all([...FACADES.map(k => sheetLayers(`${base}world/fachadas-${k}.webp`, k === 'c' ? side / 2 : side)), atlas(`${base}world/plantas.webp`), atlas(`${base}world/personas.webp`)])
+  loading ??= Promise.all([...FACADES.map(k => insist(again => sheetLayers(`${base}world/fachadas-${k}.webp`, k === 'c' ? side / 2 : side, again))),
+    insist(again => atlas(`${base}world/plantas.webp`, again)), insist(again => atlas(`${base}world/personas.webp`, again))])
     .then(([a, b, c, plantas, personas]) => { textures = { fachadas: { a, b, c } as WorldTextures['fachadas'], plantas, personas }; })
     .catch(error => { loading = null; throw error; });
   await Promise.all([data, loading]);

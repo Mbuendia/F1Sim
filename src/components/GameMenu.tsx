@@ -3,9 +3,10 @@ import { ChevronDown, Download, LogOut, Save } from '../icons';
 import { SAVE_NAME_MAX } from '../simulation/SaveGame';
 import s from './Screens.module.css';
 
-/** «hace 12 s», «hace 3 min», «hace 2 h». */
+/** «ahora mismo», «hace 12 s», «hace 3 min», «hace 2 h». */
 export function elapsedText(fromMs: number, nowMs: number): string {
   const seconds = Math.max(0, Math.round((nowMs - fromMs) / 1000));
+  if (seconds < 3) return 'ahora mismo';
   if (seconds < 60) return `hace ${seconds} s`;
   if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
   return `hace ${Math.floor(seconds / 3600)} h`;

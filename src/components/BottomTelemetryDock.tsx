@@ -50,6 +50,8 @@ export const BottomTelemetryDock: React.FC<BottomTelemetryDockProps> = ({
   }
 
   const { driver, team, telemetry, tires, currentPosition, aheadInfo, behindInfo } = car;
+  // Sin vecino no es ni líder ni último: antes de la salida nadie los tiene todavía, y un coche retirado ya no los tiene.
+  const noNeighbour = car.status === 'out' ? 'Fuera de carrera' : 'Sin huecos hasta la salida';
   // [N3] De un rival solo se ve lo que da la tele (velocidad, vueltas por minuto, compuesto y vueltas con él): su
   // desgaste, su modo de motor y su batería solo los ve su equipo.
   const known = typeof tires.health === 'number' && telemetry.batterySoc !== undefined;
@@ -75,10 +77,12 @@ export const BottomTelemetryDock: React.FC<BottomTelemetryDockProps> = ({
             </div>
             <div className={styles.relGap}>+{aheadInfo.gapSec.toFixed(1)}s</div>
           </div>
-        ) : (
+        ) : currentPosition === 1 ? (
           <div className={styles.relativeEmptyLeader}>
             <span><Crown size={14} aria-hidden="true" /> LÍDER DE CARRERA (P1)</span>
           </div>
+        ) : (
+          <div className={styles.relativeEmptyLast}><span>{noNeighbour}</span></div>
         )}
       </div>
 
@@ -184,10 +188,12 @@ export const BottomTelemetryDock: React.FC<BottomTelemetryDockProps> = ({
             </div>
             <div className={styles.relGap}>+{behindInfo.gapSec.toFixed(1)}s</div>
           </div>
-        ) : (
+        ) : aheadInfo ? (
           <div className={styles.relativeEmptyLast}>
             <span><Flag size={14} aria-hidden="true" /> ÚLTIMO COCHE EN PISTA</span>
           </div>
+        ) : (
+          <div className={styles.relativeEmptyLast}><span>{currentPosition === 1 ? 'Nadie detrás' : noNeighbour}</span></div>
         )}
       </div>
     </div>

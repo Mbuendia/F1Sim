@@ -3,8 +3,9 @@ import s from './CarWorkshop.module.css';
 import { Eye } from '../icons';
 import { ATR_PERCENT, MAX_ACTIVE, PROJECTS, activeProjects, legacyOf, projectEffects, projectTimeline, researchRaces, statusAt } from '../simulation/Development';
 import type { DevelopmentProgram, ProjectEffect } from '../simulation/Development';
-import { SEASON_RACES } from '../simulation/Season';
+import { SEASON_RACES, raceNumberAt } from '../simulation/Season';
 import { formatMoney } from '../simulation/Finance';
+import { UNRANKED_POSITION, standingText } from '../utils/standing';
 import { PART_FOR_PROJECT, PART_LABEL } from '../scene3d/partVisuals';
 
 interface DevelopmentPanelProps {
@@ -13,7 +14,11 @@ interface DevelopmentPanelProps {
   drivers: { id: string; code: string }[];
   /** Carreras disputadas (índice de la próxima carrera). */
   raceIndex: number;
-  constructorsPosition: number;
+  /** Puesto en constructores, o null si aún no se ha corrido ninguna carrera. */
+  constructorsPosition: number | null;
+  /** Rondas de la temporada en curso (22 en 2023) y las que se corren, en orden (sin las saltadas). */
+  totalRounds?: number;
+  raceRounds?: readonly number[];
   onStart?: (key: string) => void;
   onInstall?: (projectId: string, driverId: string) => void;
   /** [T4.2] Coste de cada proyecto y cuánto le falta al equipo para pagarlo (0 si le llega). Sin esto, el panel de R18. */
@@ -47,15 +52,16 @@ function Effects({ effects }: { effects: ProjectEffect[] }) {
 }
 
 /** [R18, PW8] Desarrollo del equipo del jugador: proyectos en marcha y catálogo, en tarjetas. */
-export const DevelopmentPanel: React.FC<DevelopmentPanelProps> = ({ program, teamId, drivers, raceIndex, constructorsPosition, onStart, onInstall, costs, onShow, focused }) => {
+export const DevelopmentPanel: React.FC<DevelopmentPanelProps> = ({ program, teamId, drivers, raceIndex, constructorsPosition, totalRounds = SEASON_RACES, raceRounds, onStart, onInstall, costs, onShow, focused }) => {
   const active = activeProjects(program, teamId);
-  const atr = ATR_PERCENT[Math.min(10, Math.max(1, constructorsPosition))] ?? 100;
+  const standing = constructorsPosition ?? UNRANKED_POSITION;
+  const atr = ATR_PERCENT[Math.min(10, Math.max(1, standing))] ?? 100;
   const maxActive = costs?.maxActive ?? MAX_ACTIVE;
   const legacy = legacyOf(program, teamId);
   return (
     <section className={s.dev} aria-label="Desarrollo del coche">
       <p className={s.devHead}>
-        <span>Carrera {raceIndex % SEASON_RACES + 1} de {SEASON_RACES} · túnel de viento {atr} % (P{constructorsPosition} en constructores)</span>
+        <span>Carrera {raceNumberAt(raceIndex, totalRounds, raceRounds)} de {totalRounds} · túnel de viento {atr} % · constructores: {standingText(constructorsPosition)}</span>
         <b>Proyectos · {active.length} de {maxActive} a la vez</b>
       </p>
       {active.length === 0 && <p className={s.empty}>Sin proyectos en marcha: empieza uno del catálogo.</p>}
@@ -79,7 +85,7 @@ export const DevelopmentPanel: React.FC<DevelopmentPanelProps> = ({ program, tea
               {project.delay ? <span title="La fábrica fabrica un paquete cada vez: este espera a que termine el anterior">Con retraso de {project.delay} {project.delay === 1 ? 'carrera' : 'carreras'}</span> : null}
             </p>
             <Effects effects={projectEffects(project.key)} />
-            <p className={s.when}>{status === 'listo' ? 'Lista para montar: elige en qué coche va primero' : `${STATUS_LABEL[status]} · lista en la carrera ${project.readyRace % SEASON_RACES + 1}`}</p>
+            <p className={s.when}>{status === 'listo' ? 'Lista para montar: elige en qué coche va primero' : `${STATUS_LABEL[status]} · lista en la carrera ${raceNumberAt(project.readyRace, totalRounds, raceRounds)}`}</p>
             <div className={s.acts}>
               {status === 'listo' && drivers.map(d => (
                 <button key={d.id} type="button" className={s.primary} onClick={() => onInstall?.(project.id, d.id)}>Montar en {d.code}</button>
@@ -95,7 +101,7 @@ export const DevelopmentPanel: React.FC<DevelopmentPanelProps> = ({ program, tea
           const missing = costs?.shortfallOf(key) ?? 0;
           const running = active.some(p => p.key === key);
           const blocked = active.length >= maxActive || running || missing > 0;
-          const lead = costs?.leadTimeOf ? costs.leadTimeOf(key) : researchRaces(key, constructorsPosition) + spec.productionRaces;
+          const lead = costs?.leadTimeOf ? costs.leadTimeOf(key) : researchRaces(key, standing) + spec.productionRaces;
           return (
             <article key={key} className={`${s.project} ${s.offer} ${focused === key ? s.on : ''}`} data-catalog={key}>
               <span className={s.area}>{running ? 'En marcha' : 'Sin empezar'} · {areaOf(key)}</span>

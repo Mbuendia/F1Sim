@@ -57,7 +57,8 @@ export default async function run({ server, assert, test }) {
 
   await test('UX3: el tiempo, solo en modo desarrollador', async () => {
     const { drawWeatherScenario } = await load('/src/data/weatherScenarios.ts');
-    assert(dev.freeRaceWeather({ devMode: false, chosen: 'tormenta', rainProbabilityPercent: 30, seed: 5 }) === drawWeatherScenario(30, 5), 'UX3: sin el modo, la carrera libre sortea el tiempo según el circuito');
+    // Cambiado el 27/12/2026 con el visto bueno del usuario (Móvil P2): en la carrera libre ya elige el tiempo cualquiera.
+    assert(dev.freeRaceWeather({ chosen: 'circuito', rainProbabilityPercent: 30, seed: 5 }) === drawWeatherScenario(30, 5), 'UX3: «según el circuito», la carrera libre sortea el tiempo');
     assert(dev.freeRaceWeather({ devMode: true, chosen: 'tormenta', rainProbabilityPercent: 30, seed: 5 }) === 'tormenta', 'UX3: con el modo, vale el tiempo elegido');
     const app = readFileSync('src/App.tsx', 'utf8');
     assert(!/weatherTest=\{mode === 'free'\}/.test(app) && /weatherTest=\{[^}]*(devMode|devToolsAllowed)/.test(app), 'UX3: el botón «Probar tiempo» solo sale con el modo encendido');

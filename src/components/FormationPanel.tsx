@@ -6,7 +6,7 @@
  */
 import React, { useState } from 'react';
 import styles from './FormationPanel.module.css';
-import { AlertTriangle, Check, Flag, Flame, Gauge, Play, Shield, Thermometer } from '../icons';
+import { AlertTriangle, Check, Flag, Flame, Gauge, Play, Shield, SkipForward, Thermometer } from '../icons';
 import { START, tyreBand, type StartMode, type WarmMode } from '../simulation/StartDecisions';
 import { bandState, WARM_OPTIONS, warmSummary } from '../simulation/StartRadio';
 import { START_OPTIONS } from '../simulation/StartOptions';
@@ -25,6 +25,8 @@ export interface FormationPanelProps {
   onWarm: (carId: number, warm: WarmMode) => void;
   onMode: (carId: number, mode: StartMode) => void;
   onStart: () => void;
+  /** [Móvil P2] Saltar la vuelta de formación (se da igual, sin esperarla). Sin él, no se ofrece: hay invitados en la sala. */
+  onSkip?: () => Promise<unknown>;
 }
 
 const COMPOUND: Record<string, string> = { soft: 'blando', medium: 'medio', hard: 'duro', intermediate: 'intermedio', wet: 'lluvia' };
@@ -48,8 +50,9 @@ function Scale({ title, value, band, min, max }: { title: string; value: number;
   );
 }
 
-export default function FormationPanel({ cars, phase, onWarm, onMode, onStart }: FormationPanelProps) {
+export default function FormationPanel({ cars, phase, onWarm, onMode, onStart, onSkip }: FormationPanelProps) {
   const [selected, setSelected] = useState(cars[0]?.carId ?? 0);
+  const [skipping, setSkipping] = useState(false);
   const car = cars.find(c => c.carId === selected) ?? cars[0];
   if (!car) return null;
   const moving = phase === 'formation-lap' || phase === 'grid-parking';
@@ -116,9 +119,16 @@ export default function FormationPanel({ cars, phase, onWarm, onMode, onStart }:
         <p className={styles.dim}>
           {cars.map((c, i) => <span key={c.carId}>{i > 0 ? ' ' : ''}{c.name} sale en el puesto {c.grid}, {c.mode}{c.watchCode ? <>, vigilando a <b>{c.watchCode}</b></> : ''}.</span>)}
         </p>
-        <button type="button" className={styles.primary} disabled={!onGrid} onClick={onStart} data-formation-go>
-          <Play size={18} aria-hidden="true" />{onGrid ? 'A la salida' : lights ? 'Semáforo en marcha' : 'En la vuelta de formación'}
-        </button>
+        {moving && onSkip ? (
+          <button type="button" className={styles.primary} disabled={skipping} data-formation-skip
+            onClick={() => { setSkipping(true); void onSkip().finally(() => setSkipping(false)); }}>
+            <SkipForward size={18} aria-hidden="true" />Saltar la vuelta de formación
+          </button>
+        ) : (
+          <button type="button" className={styles.primary} disabled={!onGrid} onClick={onStart} data-formation-go>
+            <Play size={18} aria-hidden="true" />{onGrid ? 'A la salida' : lights ? 'Semáforo en marcha' : 'En la vuelta de formación'}
+          </button>
+        )}
       </article>
     </section>
   );

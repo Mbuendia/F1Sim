@@ -1,5 +1,6 @@
 // [T4.19] Carrera profesional: qué ofrece el menú de partidas, cómo nace una partida nueva (se elige equipo, no
 // piloto) y qué piloto sigue el jugador. La carrera libre es un modo aparte que no toca ninguna partida.
+import { cleanPrincipal } from '../utils/principal';
 import { calendarFor, DEFAULT_SEASON_YEAR } from '../data/calendar';
 import { DRIVERS } from '../data/drivers';
 import { TEAMS } from '../data/teams';
@@ -55,9 +56,9 @@ export function careerDriver(teamId: string, driverId: string, pair: string[] = 
  * Partida nueva con ese equipo: campeonato vacío, saldos iniciales, componentes de la primera carrera y la ronda 1.
  * `seed` es la semilla de lo que la gestión sortea (ofertas, mercado…).
  */
-export function newCareer(teamId: string, name: string, seed: number, startYear: number = DEFAULT_SEASON_YEAR): { name: string; career: CareerData; selection: SaveSelection } {
+export function newCareer(teamId: string, name: string, seed: number, startYear: number = DEFAULT_SEASON_YEAR, principal?: string): { name: string; career: CareerData; selection: SaveSelection } {
   // [TL2] Pilotos, edades, fuerza y motores del año elegido.
-  const management = startManagement(teamId, 1, seed, startYear);
+  const boss = cleanPrincipal(principal), management = { ...startManagement(teamId, 1, seed, startYear), ...(boss ? { principal: boss } : {}) };
   // [TL1] La partida empieza en el año elegido, con su calendario.
   const first = calendarFor(startYear)[0];
   return {

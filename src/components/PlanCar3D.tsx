@@ -68,8 +68,11 @@ export function PlanCar3D({ look, className, onReady }: { look: PlanCarLook; cla
         holder.rotation.y = PLAN_CAR.headingDeg * Math.PI / 180;
         holder.add(gltf.scene);
         scene.add(holder);
+        // Si se cierra el plan mientras compila, se suelta al acabar: three.js sigue mirando los programas y daba un error.
+        cleanup = () => {};
         await renderer.compileAsync(scene, camera).catch(() => undefined);
-        if (disposed) { models.disposeModel(gltf.scene); return; }
+        if (disposed) { models.disposeModel(gltf.scene); free(); return; }
+        cleanup = free;
         renderer.render(scene, camera);
         onReady?.(true);
         cleanup = () => { models.disposeModel(gltf.scene); free(); };

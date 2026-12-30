@@ -1,5 +1,6 @@
 // UX2 — Ajustes fuera de carrera (Sprint 7). Contrato acordado con el usuario el 24/10/2026.
-//  1. La página de Ajustes tiene, en este orden, Radio con IA (arriba y destacada), Sonido, Gráficos y Controles.
+//  1. La página de Ajustes tiene, en este orden, Sonido, Gráficos, Controles y, al final, Radio con IA (cambiado el
+//     27/12/2026 con el visto bueno del usuario, Móvil P2: antes la radio iba la primera).
 //  2. Las descargas de los modelos están en Ajustes; en carrera, la radio solo enseña el estado y enciende o apaga.
 //  3. En carrera no se puede empezar ninguna descarga: sin botón de Descargar y con un aviso que manda a Ajustes.
 //  4. Las preferencias se guardan y se leen al entrar en la carrera siguiente (modo, versión del modelo y voz).
@@ -19,8 +20,8 @@ export default async function run({ server, assert, test }) {
 
   await test('UX2: la página de Ajustes', () => {
     const html = renderToStaticMarkup(createElement(SettingsScreen, { onBack: () => {}, radioProps: { store: fake(), choice, estimate: roomy, initialMode: 'ia', remember: false } }));
-    const order = ['Radio con IA', 'Sonido', 'Gráficos', 'Controles'].map(t => html.indexOf(t));
-    assert(order.every(i => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]), 'UX2: Radio con IA arriba, luego Sonido, Gráficos y Controles', JSON.stringify(order));
+    const order = ['Sonido', 'Gráficos', 'Controles', 'Radio con IA'].map(t => html.indexOf(t));
+    assert(order.every(i => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]), 'UX2: Sonido, Gráficos, Controles y, al final, Radio con IA', JSON.stringify(order));
     assert(/data-radio-settings/.test(html) && />Descargar/.test(html), 'UX2: la radio con sus descargas está en Ajustes');
     assert(/aria-label=["']Volver["']|>Volver</.test(html), 'UX2: se vuelve al menú');
   });

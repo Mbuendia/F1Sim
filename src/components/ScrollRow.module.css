@@ -1,0 +1,9 @@
+/* [Móvil P2, 27/12/2026] Fila que se desplaza: por el lado en que sigue, el borde se funde y sale una flecha (los atributos
+   los pone useScrollHint). La flecha se queda pegada al borde y no tapa el toque. */
+.row { --hueco: 8px; }
+.row[data-more-left]::before, .row[data-more-right]::after {
+  position: sticky; z-index: 2; flex: 0 0 36px; display: grid; align-self: stretch; align-items: center; pointer-events: none;
+  color: var(--text); font: 800 var(--letra-4) / 1 var(--font-datos);
+}
+.row[data-more-left]::before { content: '‹'; left: 0; margin-right: calc(-36px - var(--hueco)); justify-items: start; padding-left: 4px; background: linear-gradient(90deg, var(--panel) 35%, transparent); }
+.row[data-more-right]::after { content: '›'; right: 0; margin-left: calc(-36px - var(--hueco)); justify-items: end; padding-right: 4px; background: linear-gradient(270deg, var(--panel) 35%, transparent); }

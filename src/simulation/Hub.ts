@@ -134,6 +134,11 @@ export function weekendSessions(format: WeekendFormat, sprintDone: boolean, prac
   return [{ name: 'Entrenamientos libres', done: practiceDone, current: practiceNow }, ...sessions];
 }
 
+/** [Móvil P0] El avance de los libres que se enseña: la sesión que está en pista no cuenta como hecha hasta que acaba. */
+export function practiceShown(progress: { done: number; total: number }, onTrack: { session: number; atEnd: boolean } | null | undefined): { done: number; total: number } {
+  return onTrack && !onTrack.atEnd ? { ...progress, done: Math.min(progress.done, onTrack.session - 1) } : progress;
+}
+
 /** [GP1] Día de cada sesión, para la línea del fin de semana. */
 export const SESSION_DAY: Record<string, string> = {
   'Entrenamientos libres': 'viernes', FP1: 'viernes', FP2: 'viernes', FP3: 'sábado', 'Clasificación sprint': 'viernes', Sprint: 'sábado', Clasificación: 'sábado', Carrera: 'domingo',

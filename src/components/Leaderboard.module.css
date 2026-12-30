@@ -37,6 +37,8 @@
   letter-spacing: 1px;
 }
 
+.gapHead { font-family: var(--font-ui); font-size: var(--letra-1); color: var(--text-2); white-space: nowrap; }
+
 .tableList {
   flex: 1;
   overflow-y: auto;

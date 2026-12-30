@@ -227,6 +227,11 @@
 .yearNumber small { font-family: var(--font-datos); font-size: var(--letra-1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
 .yearNote { font-size: var(--letra-1); line-height: 1.35; overflow-wrap: anywhere; }
 .nameRow .field { min-width: 220px; }
+.nameRow .field::placeholder { color: var(--text-3); }
+.nameRow .field[aria-invalid] { border-color: var(--negativo); }
+.nameProblem { color: var(--negativo); font-size: var(--letra-1); }
+/* [Móvil P2] Aviso de que hay más modos por debajo de la pantalla. */
+.moreModes { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; border: 1px solid var(--line-strong); border-radius: var(--radio-pill); background: var(--panel); color: var(--text); font-family: var(--font-ui); font-size: var(--letra-2); font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--negro) 70%, transparent); cursor: pointer; }
 /* Tarjeta de equipo estrecha: las barritas de instalaciones bajan de línea en vez de salirse. */
 .team .kv { flex-wrap: wrap; }
 .team .kv > :last-child { margin-left: auto; }
@@ -237,8 +242,8 @@
   .foot { gap: 10px; padding: 10px 16px; }
   .foot > .muted { flex: 1 1 100%; font-size: var(--letra-1); }
   .foot > .spacer { display: none; }
-  .nameRow { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
-  .nameRow .label { display: none; }
+  .nameRow { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
+  .nameRow + .primary { align-self: flex-end; }
   .nameRow .field { min-width: 0; width: 100%; }
 }
 
@@ -273,6 +278,7 @@
 }
 /* [NB1] Ajuste «Nubes»: tres opciones con su color, su icono y su texto; la píldora se desliza a la elegida. */
 .cloudBox { display: grid; gap: 8px; }
+.setting { display: grid; gap: 6px; min-width: 0; }
 .cloudLabel { font-size: var(--letra-1); color: var(--text-2); font-weight: 700; }
 .cloudPick { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 420px); height: var(--toque); padding: 3px; background: var(--negro); border: 1px solid var(--line-strong); border-radius: var(--radio-pill); isolation: isolate; }
 .cloudPick [data-cloud-option="altas"] { --c: var(--morado); }

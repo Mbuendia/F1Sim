@@ -17,4 +17,11 @@
 .popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; display: flex; flex-direction: column; gap: 6px; width: min(300px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line-strong); border-left: 3px solid var(--tono); border-radius: var(--radio-m); background: var(--panel-2); box-shadow: 0 12px 30px color-mix(in srgb, var(--negro) 50%, transparent); }
 
 /* En el móvil, solo el icono (el color dice el estado): la barra de carrera no tiene sitio para más. */
-@media (max-width: 767px) { .chip { padding: 0; justify-content: center; } .chip span { display: none; } .chip svg { width: 20px; height: 20px; } }
+.iconName { display: none; }
+@media (max-width: 767px) {
+  .chip { flex-direction: column; gap: 3px; padding: 0 4px; justify-content: center; border-radius: var(--radio-s); }
+  .chip span { display: none; }
+  .chip svg { width: 16px; height: 16px; }
+  /* [Móvil P2] Con su nombre debajo. */
+  .iconName { display: block; font: 700 var(--letra-1) / 1 var(--font-datos); }
+}

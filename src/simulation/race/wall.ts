@@ -289,11 +289,12 @@ export function getWallReading(sim: RaceSimulation, carId: number): WallReading 
     : `Aún tiene que usar ${compliance.setsRequired - compliance.setsUsed} juego(s) más`;
   // [T4.15] De cada coche se usa lo que se ve: compuesto y vueltas del juego.
   const tyresOf = (other: CarState) => tyreInfo({ code: other.driver.code, compound: other.tires.compound, laps: other.tires.lapsOnTire }, sim.circuitId);
+  const aheadMate = ahead?.team.id === car.team.id, behindMate = behind?.team.id === car.team.id;
   const rivalTyres = { own: tyresOf(car), ahead: ahead ? tyresOf(ahead) : null, behind: behind ? tyresOf(behind) : null };
   return {
     carId: car.id, code: car.driver.code, position: car.currentPosition,
     gapAheadSec: ahead ? car.gapToCarAheadSec : null, aheadCode: ahead ? ahead.driver.code : null,
-    gapBehindSec: behind ? behind.gapToCarAheadSec : null, behindCode: behind ? behind.driver.code : null,
+    gapBehindSec: behind ? behind.gapToCarAheadSec : null, behindCode: behind ? behind.driver.code : null, aheadMate, behindMate,
     drs: car.drsStatus, drsUses: car.drsUses ?? 0,
     energy: { storedMJ: car.energy?.storedMJ ?? 0, percent: car.telemetry.batterySoc, recoveredLapMJ: car.energy?.recoveredMJ ?? 0, deployedLapMJ: car.energy?.deployedMJ ?? 0 },
     fuel: { kg: car.fuelKg, lapsOfFuel, lapsToGo, reserveLaps: lapsOfFuel - lapsToGo },
@@ -308,7 +309,8 @@ export function getWallReading(sim: RaceSimulation, carId: number): WallReading 
     moves: car.moves ?? emptyMoves(), paceLaps: car.paceLaps ?? { push: 0, balanced: 0, save: 0 },
     pit: car.isInPitLane || car.pitStop.isPitting,
     pitWindow: sim.getPitWindow(car.id), rivalTyres,
-    undercut: undercutRisk({ gapBehindSec: behind ? behind.gapToCarAheadSec : null, own: rivalTyres.own, behind: rivalTyres.behind, behindInPit: Boolean(behind && (behind.isInPitLane || behind.pitStop.isPitting)), circuitId: sim.circuitId, nextCompound: car.pitStop.plannedStops?.[0]?.compound ?? undefined }),
+    // Tu compañero no te hace un undercut: lo decides tú.
+    undercut: behindMate ? null : undercutRisk({ gapBehindSec: behind ? behind.gapToCarAheadSec : null, own: rivalTyres.own, behind: rivalTyres.behind, behindInPit: Boolean(behind && (behind.isInPitLane || behind.pitStop.isPitting)), circuitId: sim.circuitId, nextCompound: car.pitStop.plannedStops?.[0]?.compound ?? undefined }),
   };
 }
 
@@ -515,9 +517,11 @@ export function proposePace(sim: RaceSimulation, car: CarState, fuelShort: boole
   const neutralized = sim.permissionsForCar(car).neutralized;
   const racing = (other: CarState | undefined): other is CarState => Boolean(!neutralized && other && other.status === 'running' && !other.isInPitLane);
   const wanted = paceProposal({
-    fuelShort, batteryPercent: car.energy ? car.energy.storedMJ * 25 : car.telemetry.batterySoc,
+    // La misma batería que enseña el indicador.
+    fuelShort, batteryPercent: car.telemetry.batterySoc,
     gapAheadSec: racing(ahead) ? car.gapToCarAheadSec : null, aheadCode: racing(ahead) ? ahead.driver.code : null,
     gapBehindSec: racing(behind) ? behind.gapToCarAheadSec : null, behindCode: racing(behind) ? behind.driver.code : null,
+    aheadMate: ahead?.team.id === car.team.id, behindMate: behind?.team.id === car.team.id,
     current: car.paceMode ?? 'balanced',
   });
   const pending = car.wallProposals ?? [];
@@ -525,6 +529,8 @@ export function proposePace(sim: RaceSimulation, car: CarState, fuelShort: boole
   if (pending.some(proposal => proposal.kind === 'ritmo' && (proposal.key !== key || proposal.lap !== car.currentLap))) {
     car.wallProposals = pending.filter(proposal => proposal.kind !== 'ritmo' || (proposal.key === key && proposal.lap === car.currentLap));
   }
+  // La propuesta sigue siendo la misma, pero su motivo (batería y hueco) es el de ahora, no el de cuando se hizo.
+  if (wanted) for (const proposal of car.wallProposals ?? []) if (proposal.key === key) proposal.reason = wanted.reason;
   if (!wanted || !key || car.wallPaceLap === car.currentLap) return;
   car.wallPaceLap = car.currentLap;
   sim.addWallProposal(car, { key, kind: 'ritmo', paceMode: wanted.paceMode, reason: wanted.reason });

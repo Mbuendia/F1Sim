@@ -66,7 +66,9 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
   const landing = `${manifest.base}landing/`;
   const hashed = `${manifest.base}assets/`;
 
-  const ok = (r: Response | undefined): r is Response => !!r && r.ok;
+  /** Si falta un archivo, el servidor contesta con la portada del juego y un 200: eso no vale como archivo, ni recién llegado ni guardado de antes. */
+  const ok = (r: Response | undefined, url: string): r is Response => !!r && r.ok
+    && (/(\/|\.html)$/.test(new URL(url).pathname) || !/text\/html/i.test(r.headers.get('content-type') ?? ''));
 
   /** Un archivo con nombre con huella (assets/) no cambia nunca: se reaprovecha de la caché de otra versión. */
   async function fromOtherVersion(url: string): Promise<Response | undefined> {
@@ -74,9 +76,10 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
     for (const name of await caches.keys()) {
       if (!name.startsWith(CORE_PREFIX) || name === coreName) continue;
       const hit = await (await caches.open(name)).match(url);
-      if (ok(hit)) return hit;
+      if (ok(hit, url)) return hit;
     }
-    return (await (await caches.open(AI_CACHE)).match(url)) ?? undefined;
+    const ai = await (await caches.open(AI_CACHE)).match(url);
+    return ok(ai, url) ? ai : undefined;
   }
 
   async function install(): Promise<void> {
@@ -84,8 +87,8 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
     try {
       await inBatches([...coreUrls], async url => {
         const reused = await fromOtherVersion(url);
-        const res = reused ?? await deps.fetch(new Request(url, { cache: 'reload' }));
-        if (!res.ok) throw new Error(`No se ha podido guardar ${url} (${res.status})`);
+        const res: Response = reused ?? await deps.fetch(new Request(url, { cache: 'reload' })), { status } = res;
+        if (!ok(res, url)) throw new Error(`No se ha podido guardar ${url} (${status})`);
         await cache.put(url, res);
       });
     } catch (error) {
@@ -120,7 +123,7 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
       if (stored.has(url)) return;
       try {
         const res = await deps.fetch(new Request(url));
-        if (ok(res)) await cache.put(url, res);
+        if (ok(res, url)) await cache.put(url, res);
       } catch { /* sin red: se intentará la próxima vez */ }
     });
   }
@@ -134,7 +137,7 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
   async function lookup(url: string): Promise<Response | undefined> {
     for (const name of [coreName, AI_CACHE, RUNTIME_CACHE]) {
       const hit = await (await caches.open(name)).match(url);
-      if (ok(hit)) return hit;
+      if (ok(hit, url)) return hit;
     }
     return undefined;
   }
@@ -144,7 +147,7 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
     const hit = await lookup(request.url);
     if (hit) return hit;
     const res = await deps.fetch(request);
-    if (ok(res)) await (await caches.open(store)).put(request.url, res.clone());
+    if (ok(res, request.url)) await (await caches.open(store)).put(request.url, res.clone());
     return res;
   }
 
@@ -153,16 +156,16 @@ export function createOfflineWorker(deps: OfflineWorkerDeps) {
     const cache = await caches.open(RUNTIME_CACHE);
     const hit = await cache.match(request.url);
     const fresh = deps.fetch(request).then(async res => {
-      if (ok(res)) await cache.put(request.url, res.clone());
+      if (ok(res, request.url)) await cache.put(request.url, res.clone());
       return res;
     });
-    if (ok(hit)) { fresh.catch(() => {}); return hit; }
+    if (ok(hit, request.url)) { fresh.catch(() => {}); return hit; }
     return fresh;
   }
 
   async function page(request: Request): Promise<Response> {
     const hit = await (await caches.open(coreName)).match(indexUrl);
-    if (ok(hit)) return hit;
+    if (ok(hit, indexUrl)) return hit;
     return deps.fetch(request);
   }
 

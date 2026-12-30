@@ -11,7 +11,7 @@ import type { DevelopmentProgram } from '../simulation/Development';
 import { COMPONENT_LABEL, COMPONENT_TYPES } from '../simulation/ComponentPool';
 import type { ComponentState, ComponentType } from '../simulation/ComponentPool';
 import { MAX_UPGRADE_LEVEL, UPGRADE_PROJECTS, upgradeLevels } from '../simulation/upgradeParts';
-import { SEASON_RACES } from '../simulation/Season';
+import { raceNumberAt } from '../simulation/Season';
 import { resolveVisual } from '../scene3d/partVisuals';
 
 /** El visor 3D (con three) se descarga aparte y solo con una pestaña que lo enseña abierta. */
@@ -28,7 +28,7 @@ interface CarWorkshopProps {
   accent?: string;
   setup?: { setups: Record<string, Partial<CarSetup> | undefined>; onChange: (driverId: string, setup: CarSetup) => void };
   development?: {
-    program: DevelopmentProgram; raceIndex: number; constructorsPosition: number;
+    program: DevelopmentProgram; raceIndex: number; constructorsPosition: number | null; totalRounds?: number; raceRounds?: readonly number[];
     onStart?: (key: string) => void; onInstall?: (projectId: string, driverId: string) => void;
     costs?: React.ComponentProps<typeof DevelopmentPanel>['costs'];
   };
@@ -71,7 +71,7 @@ export const CarWorkshop: React.FC<CarWorkshopProps> = ({ teamId, drivers, accen
     const project = active.find(p => p.key === focus);
     title = PROJECTS[focus]?.label ?? focus;
     detail = project && development
-      ? (statusAt(project, development.raceIndex) === 'listo' ? 'Lista para montar' : `En marcha · lista en la carrera ${project.readyRace % SEASON_RACES + 1}`)
+      ? (statusAt(project, development.raceIndex) === 'listo' ? 'Lista para montar' : `En marcha · lista en la carrera ${raceNumberAt(project.readyRace, development.totalRounds, development.raceRounds)}`)
       : 'Sin empezar · así quedaría la pieza';
   }
 
@@ -98,11 +98,11 @@ export const CarWorkshop: React.FC<CarWorkshopProps> = ({ teamId, drivers, accen
       <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)?.[1]}>
         {tab === 'reglaje' && setup && <SetupPanel drivers={drivers} setups={setup.setups} onChange={setup.onChange} />}
         {tab === 'desarrollo' && development && (
-          <DevelopmentPanel program={development.program} teamId={teamId} drivers={codes} raceIndex={development.raceIndex} constructorsPosition={development.constructorsPosition}
+          <DevelopmentPanel program={development.program} teamId={teamId} drivers={codes} raceIndex={development.raceIndex} constructorsPosition={development.constructorsPosition} totalRounds={development.totalRounds} raceRounds={development.raceRounds}
             onStart={development.onStart} onInstall={development.onInstall} costs={development.costs} onShow={setChosen} focused={focus} />
         )}
         {tab === 'piezas' && development && (
-          <CarPartsPanel program={development.program} teamId={teamId} drivers={codes} raceIndex={development.raceIndex} onShow={setChosen} focused={focus} />
+          <CarPartsPanel program={development.program} teamId={teamId} drivers={codes} raceIndex={development.raceIndex} totalRounds={development.totalRounds} raceRounds={development.raceRounds} onShow={setChosen} focused={focus} />
         )}
         {tab === 'potencia' && components && (
           <ComponentsPanel state={components.state} drivers={drivers} onFitNew={components.onFitNew} onUndo={components.onUndo} costOf={components.costOf}
