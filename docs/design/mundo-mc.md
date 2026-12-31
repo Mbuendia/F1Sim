@@ -226,7 +226,7 @@ Coche tapado, a siete ritmos: menos del 1,5 % en 21 circuitos; Marina Bay 3,2 % 
 ### Medido al cerrar la tanda 5 (25/12/2026)
 
 - Contrato completo en los 23 circuitos: MC1, MC4, MC5 y MC6 13/0; MC2 y MC3 4/0; MC7 3/0. MC2, MC3 y MC7 se pasaron repartidos en tres grupos de circuitos, con Mónaco en cada uno.
-- `mundo-mc1` entero no cabe en los 120 segundos que el corredor da a cada módulo: se pasa por bloques con `scratch/aaa/mc1-reloj.mjs`. Subir ese límite solo para él queda propuesto.
+- `mundo-mc1` entero no cabía en los 120 segundos que el corredor da a cada módulo. Resuelto el 31/12/2026 con el sí del usuario, sin subir el límite ni cambiar ninguna comprobación: `mundo-mc1` lleva MC1, MC6 y las descargas de MC7, y `mundo-circuitos-1-mc1` a `mundo-circuitos-6-mc1`, el resto, con uno de cada seis circuitos cada uno. Lo común está en `tests/support/mundo.mjs`.
 - Pruebas vecinas: las 13 en verde.
 - Paradas: el coche queda a 0,00–0,01 m de su cajón en los seis, con los diez equipos en su sitio.
 - Televisión a siete ritmos, coche tapado: Shanghái y Spielberg 0,0 %, Baréin 0,4 %, Silverstone 0,0 %, Hungaroring 0,9 %, Lusail 1,1 %.
