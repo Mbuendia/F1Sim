@@ -127,7 +127,7 @@ export class CameraDirector3D {
     // [PF12] En pausa la cámara se queda donde está (salvo que se cambie de modo): nada se mueve en la imagen.
     if (paused && this.smooth && this.mode === this.lastMode && this.mode !== 'libre' && this.touchVersion === this.lastTouchVersion) return { view: clone(this.smooth), shadowRadius: this.lastRadius };
     this.lastTouchVersion = this.touchVersion;
-    const raceDt = Math.min(2, Math.max(dt, timeSec - this.lastRaceSec || 0)); this.lastRaceSec = timeSec; this.realSec += dt;
+    let raceDt = Math.min(2, Math.max(dt, timeSec - this.lastRaceSec || 0)); this.lastRaceSec = timeSec; this.realSec += dt;
     const car = this.focusCar(cars, selectedId);
     this.tvCarId = this.mode === 'tv' ? car?.id ?? null : null;
     const pose: CarPose | null = car ? { x: car.worldX, y: car.worldY, heading: car.worldAngle, t: car.trackT, z: heightOf(car), inBox: Boolean(car.pitStop?.serviceStop), garage: garageOf(this.track, car) } : null;
@@ -158,7 +158,7 @@ export class CameraDirector3D {
         this.tv ??= new TvDirector(this.track, this.circuitId);
         if (!pose) { wanted = overviewView(this.track, aspect); break; }
         const shot = this.tv.view(pose, timeSec, this.realSec);
-        wanted = shot.view; this.flying = shot.flying;
+        wanted = shot.view; this.flying = shot.flying; raceDt = Math.max(raceDt, Math.min(2, this.tv.raceStep));
         if (shot.cameraIndex !== this.lastShot) { cut = true; this.lastShot = shot.cameraIndex; }
         radius = 140;
         break;
