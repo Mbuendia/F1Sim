@@ -1,6 +1,6 @@
 # La tele en la vuelta de formación y el suelo de los garajes
 
-Estado: contrato aprobado por el usuario el 31/12/2026 («Sí, con el agua») y hecho en código, sin subir. Pruebas: `tele-formacion-tf1` y `garajes-suelo-gs1`, `-gs2` y `-gs3` (los 23 circuitos, a tercios).
+Estado: contrato aprobado por el usuario el 31/12/2026 («Sí, con el agua») y hecho en código; va en la PR 63, con AV9. Pruebas: `tele-formacion-tf1` y `garajes-suelo-gs1`, `-gs2` y `-gs3` (los 23 circuitos, a tercios).
 
 Capturas: [la tele en Monza](tele-y-garajes/tele-antes-y-despues.jpg) y [los garajes](tele-y-garajes/garajes-antes-y-despues.jpg).
 

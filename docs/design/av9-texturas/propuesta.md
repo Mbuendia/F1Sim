@@ -120,7 +120,7 @@ Las once texturas están en el juego, en los 23 circuitos, los garajes, los cajo
 
 - El contrato va en dos módulos en vez de uno, para que quepa en los dos minutos del lanzador: `texturas-av9` (28 comprobaciones) y `texturas-circuitos-av9` (10, con los 23 circuitos). Las dos, sin fallos.
 - Los módulos vecinos pasan: podio, calidad, memoria, carga, previa, suelo y choques.
-- **`mundo-mc1`** pasa entero (20 de 20), pero hay que correrlo sin el límite de tiempo: el lanzador lo corta. En `main` ya le pasaba.
+- **`mundo-mc1`** no cabía en el límite de tiempo del lanzador, y en `main` ya le pasaba. Desde el 31/12/2026 va repartido en siete módulos, que sí caben.
 - **`budget-pf8` y `offline-of1`** fallan solo donde compilan el juego: en la carpeta principal falta instalar `react-colorful`. El peso se ha medido aparte.
 
 ## Fuera de esta tarea
