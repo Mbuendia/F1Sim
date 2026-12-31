@@ -14,15 +14,15 @@ export function LoadingScreen({ phase, items, slow, leaving = false }: { phase: 
       <div className="ls-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Progreso de la carga">
         <span style={{ width: `${percent}%` }} />
       </div>
-      <p className="ls-pct">{percent} %</p>
+      <p className="ls-pct">{percent < 100 ? `${percent} %` : 'Casi listo'}</p>
       <ul className="ls-list">
-        {items.map(i => (
+        {items.filter(i => i.label).map(i => (
           <li key={i.id} className={i.done ? 'ok' : undefined}>
             <b aria-label={i.done ? 'listo' : 'bajando'}>{i.done ? '✓' : '·'}</b> {i.label}{i.bytes ? ` · ${formatSize(i.bytes)}` : ''}
           </li>
         ))}
       </ul>
-      {slow && <p className="ls-slow">La conexión va lenta: seguimos bajando, no cierres la página.</p>}
+      {slow && percent < 100 && <p className="ls-slow">La conexión va lenta: seguimos bajando, no cierres la página.</p>}
     </div>
   );
 }

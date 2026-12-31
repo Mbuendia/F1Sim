@@ -12,14 +12,17 @@
 // [PW5, 10/12/2026] Los patrocinadores ya no se eligen aquí: se colocan solos por lo que pagan y se firman en Sede ›
 // Patrocinio; el coche del editor ya los lleva en su sitio.
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { HexColorPicker } from 'react-colorful';
+import { ColorPicker } from './ColorPicker';
+import { useScrollHint } from '../utils/scrollHint';
+import row from './ScrollRow.module.css';
 import Car3DViewer from './Car3DViewer';
-import { Info } from '../icons';
+import { Info, RotateCw } from '../icons';
 import { LIVERY_TEMPLATES, colorDistance, liveryWarnings, playerSeasonLivery, upgradeLivery, zoneStyle, type PlayerLivery } from '../data/playerLivery';
 import { MARK_MS, liveryHighlight, type HighlightTarget } from '../data/liveryHighlight';
 import { loadRecent, parseHex, pushRecent, saveRecent, teamSwatches } from '../data/liveryPicker';
 import { DEFAULT_ZONE, FINISHES, FINISH_HINT, FINISH_LABEL, LIVERY_ZONES, PATTERN_HINT, PATTERN_LABEL, ZONE_LABEL, isOwnColor, ZONE_PATTERNS, type LiveryZone, type ZoneColor, type ZoneStyle } from '../data/liveryZones';
 import styles from './LiveryEditor.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 interface Props {
   teamId: string;
@@ -60,6 +63,8 @@ export default function LiveryEditor({ teamId, year, number, value, onSave, onSk
   // Sale a los 0,5 s: si el coche ya estaba bajado, el aviso no parpadea ni mueve los controles.
   const [carReady, setCarReady] = useState(false);
   const [slowCar, setSlowCar] = useState(false);
+  useBackStep(true, onSkip);
+  const [turned, setTurned] = useState(false), templatesRow = useScrollHint();
   useEffect(() => {
     if (carReady) { setSlowCar(false); return; }
     const timer = setTimeout(() => setSlowCar(true), 500);
@@ -122,9 +127,11 @@ export default function LiveryEditor({ teamId, year, number, value, onSave, onSk
 
   return (
     <section className={styles.editor} aria-label="Editor de tu livery" style={{ '--carbono': `url("${base}estetica/carbono-sarga.webp")` } as CSSProperties}>
-      <div className={styles.preview} style={{ backgroundImage: `url("${base}estetica/estudio-fondo.webp")` }}>
+      <div className={styles.preview} onPointerMove={event => { if (event.buttons) setTurned(true); }} style={{ backgroundImage: `url("${base}estetica/estudio-fondo.webp")` }}>
         <Car3DViewer teamColor={livery.primary} accentColor={livery.secondary} number={number} compound="medium" teamId={teamId}
           livery={livery} year={year} label="Tu coche con la livery elegida" onReadyChange={setCarReady} highlight={highlight} studio />
+        {/* [Móvil P2] El coche se gira arrastrando: se dice hasta que lo haces una vez. */}
+        {carReady && !turned && !highlight && <span className={styles.turnHint} data-turn-hint><RotateCw size={16} aria-hidden="true" />Arrastra para girar</span>}
         {/* [PW4] Mientras se marca: qué cambias y dónde va, y la cuenta de 1,5 s. */}
         {highlight && mark && (
           <div className={styles.markCap} role="status">
@@ -137,7 +144,7 @@ export default function LiveryEditor({ teamId, year, number, value, onSave, onSk
       {/* [PW3] Las plantillas, bajo el coche y a lo ancho; en el móvil, una fila que se desliza (maqueta pw3-plantillas). */}
       <fieldset className={styles.strip}>
         <legend>Plantilla</legend>
-        <div className={styles.templates} role="radiogroup" aria-label="Plantilla">
+        <div ref={templatesRow} className={`${styles.templates} ${row.row}`} role="radiogroup" aria-label="Plantilla">
           {LIVERY_TEMPLATES.map(t => (
             <button key={t.id} type="button" role="radio" aria-checked={draft.template === t.id} className={styles.template}
               title={t.inspiredBy} onClick={() => setDraft(d => ({ ...d, template: t.id }))}>
@@ -170,7 +177,7 @@ export default function LiveryEditor({ teamId, year, number, value, onSave, onSk
           </div>
           {paint === 'zona' && <p className={styles.zoneNote}><Info size={18} aria-hidden="true" />{ZONE_NOTE[zone]}; el dibujo y el acabado se eligen abajo, en «Zonas».</p>}
           <div className={styles.picker}>
-            <HexColorPicker color={current} onChange={setCurrent} />
+            <ColorPicker color={current} onChange={setCurrent} />
             <div className={styles.pickRow}>
               <span className={styles.beforeNow} aria-hidden="true">
                 <i style={{ '--c': before, color: inkOn(before) } as CSSProperties}>antes</i><i style={{ '--c': current, color: inkOn(current) } as CSSProperties}>ahora</i>

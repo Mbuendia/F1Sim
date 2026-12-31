@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react';
-import { ArrowLeft, Battery, Code2, ExternalLink, Gamepad2, HardDrive, Layers, Monitor, Radio, Sparkles, Volume2 } from '../icons';
+import { useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowLeft, Battery, Code2, ExternalLink, Flag, Gamepad2, HardDrive, Layers, Monitor, Radio, Sparkles, Volume2 } from '../icons';
 import { createDevTapCounter, DEV_TOOLS, isDevMode, setDevMode } from '../dev/devMode';
 import { AUDIO_LEVEL_LABEL, AUDIO_STORAGE_KEY, parseAudioLevel } from '../audio/AudioEngine';
 import { ambienceCredits } from '../audio/ambienceClips';
@@ -32,12 +32,17 @@ const toolHref = (query: string) => `${import.meta.env.BASE_URL ?? '/'}${query}`
 
 const SHORTCUTS: [string, string][] = [
   ['Espacio', 'Pausa y reanuda'],
-  ['1 a 6', 'Velocidad: ×1, ×2, ×4, ×8, ×16 y ×32'],
+  ['1 a 4', 'Velocidad: ×1, ×2, ×4 y ×8'],
   ['C', 'Cambia de cámara'],
   ['Esc', 'Deja de seguir al coche elegido'],
   ['R', 'Abre la radio con el piloto que se ve'],
   ['T (mantener)', 'Habla por el micro'],
 ];
+
+/** [Móvil P2] Un selector con su título a la vista (el mismo que oye el lector de pantalla). */
+function Setting<T extends string>(props: ComponentProps<typeof Segmented<T>>) {
+  return <div className={s.setting}><span className={s.cloudLabel} aria-hidden="true" data-group-title>{props.label}</span><Segmented {...props} /></div>;
+}
 
 /** [NB1] Opciones del ajuste «Nubes»: su color (en Screens.module.css), su icono y su texto. */
 const CLOUD_OPTIONS: { value: CloudLevel; label: string; Icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; text: string }[] = [
@@ -76,8 +81,9 @@ function CloudSelector({ value, onChange }: { value: CloudLevel; onChange: (leve
 }
 
 /**
- * [UX2] Ajustes desde la pantalla de juego, fuera de la carrera: la radio con IA arriba y destacada (con las descargas
- * de los modelos: aquí se hacen, antes de correr), sonido, gráficos y controles. Se carga con import().
+ * [UX2] Ajustes desde la pantalla de juego, fuera de la carrera. [Móvil P2, 27/12/2026] Primero lo que más se toca: sonido,
+ * gráficos, lo que sale antes y después de correr, controles y datos; al final, la radio con IA (con las descargas de los
+ * modelos: aquí se hacen, antes de correr). Se carga con import().
  */
 export default function SettingsScreen({ onBack, audio, radioProps, storage = browserSettingsStorage() }: {
   onBack: () => void;
@@ -130,7 +136,7 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
     if (devOn) { setTapNote('El modo desarrollador ya está encendido.'); return; }
     if (taps.tap()) { setDevOn(true); setTapNote('Modo desarrollador encendido.'); return; }
     const left = taps.remaining();
-    setTapNote(left <= 3 ? `A ${left} ${left === 1 ? 'toque' : 'toques'} del modo desarrollador.` : null);
+    setTapNote(left <= 3 ? `A ${left} ${left === 1 ? 'toque' : 'toques'} del modo desarrollador.` : `Tienes la versión ${APP_VERSION} del juego.`);
   };
   const turnOff = () => { setDevMode(storage, false); setDevOn(false); setTapNote('Modo desarrollador apagado.'); };
 
@@ -142,22 +148,13 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
       </header>
       <main className={s.body}>
         <div className={s.settings}>
-          <section className={`${s.settingsSection} ${s.settingsFeatured}`} aria-labelledby="ajustes-radio">
-            <h2 id="ajustes-radio"><Radio size={20} aria-hidden="true" />Radio con IA</h2>
-            <p className={s.dim}>Las descargas del modelo, la voz y el micro se hacen aquí, antes de correr. En carrera solo se enciende o se apaga.</p>
-            {/* [MJ10, 20/11/2026] Para que no haya dudas en multijugador. */}
-            <p className={s.dim} data-guest-note>Nada se descarga solo: cada modelo empieza al pulsar «Descargar». En una sala, la radio es del anfitrión; los invitados no la usan y no descargan nada.</p>
-            <LiveAiStatusBadge />
-            <RadioSettings {...radioProps} />
-          </section>
-
           <section className={s.settingsSection} aria-labelledby="ajustes-sonido">
             <h2 id="ajustes-sonido"><Volume2 size={20} aria-hidden="true" />Sonido</h2>
-            <Segmented wrap label="Volumen del sonido" name="ajustes-volumen" value={String(level)} onChange={value => chooseLevel(Number(value))}
+            <Setting wrap label="Volumen del sonido" name="ajustes-volumen" value={String(level)} onChange={value => chooseLevel(Number(value))}
               options={labels.map((label, i) => ({ value: String(i), label }))} />
-            <p className={s.dim}>Música: en los menús, la previa, el podio y el final de temporada; en carrera, solo el sonido.</p>
-            <Segmented wrap label="Volumen de la música" name="ajustes-musica" value={String(musicLevel)} onChange={value => chooseMusic(Number(value))}
+            <Setting wrap label="Volumen de la música" name="ajustes-musica" disabled={level === 0} value={String(musicLevel)} onChange={value => chooseMusic(Number(value))}
               options={MUSIC_LEVEL_LABEL.map((label, i) => ({ value: String(i), label }))} />
+            <p className={s.dim}>{level === 0 ? 'Enciende el sonido para oír la música: con el sonido apagado no suena nada.' : 'La música suena en los menús, la previa, el podio y el final de temporada; en carrera, solo el sonido.'}</p>
             {audio && audio.credits.length > 0 && (
               <details className={s.settingsCredits}>
                 <summary>Créditos de los sonidos</summary>
@@ -172,23 +169,28 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
 
           <section className={s.settingsSection} aria-labelledby="ajustes-graficos">
             <h2 id="ajustes-graficos"><Monitor size={20} aria-hidden="true" />Gráficos</h2>
-            <Segmented label="Vista de la carrera" name="ajustes-vista" value={view} onChange={chooseView}
+            <Setting label="Vista de la carrera" name="ajustes-vista" value={view} onChange={chooseView}
               options={[{ value: '3d', label: 'Vista 3D' }, { value: '2d', label: 'Vista 2D (más ligera)' }]} />
             <p className={s.dim}>La vista 2D desde arriba gasta menos batería; se aplica en la próxima carrera.</p>
-            <Segmented wrap label="Calidad" name="ajustes-calidad" value={quality} onChange={value => chooseQuality(value as QualitySetting)}
+            <Setting wrap label="Calidad" name="ajustes-calidad" value={quality} onChange={value => chooseQuality(value as QualitySetting)}
               options={(['auto', 'alto', 'medio', 'bajo'] as const).map(v => ({ value: v, label: QUALITY_LABELS[v] }))} />
             <p className={s.dim}>En automática, este dispositivo usa calidad {recommended}, y baja sola si la carrera va a tirones. Se aplica en la próxima carrera.</p>
             <CloudSelector value={effectiveClouds(clouds, browserDevice())} onChange={chooseClouds} />
             <p className={s.dim}>{clouds === 'auto'
               ? `Sin elegir, este dispositivo usa nubes ${deviceClouds}, y pasan solas a «sencillas» si la carrera va a tirones. Se aplica en la próxima carrera.`
               : 'Elegidas a mano: no cambian solas. Se aplica en la próxima carrera.'}</p>
-            <Segmented wrap label="Presentación del circuito" name="ajustes-presentacion" value={presentationOn ? 'si' : 'no'} onChange={value => choosePresentation(value === 'si')}
+          </section>
+
+          {/* [Móvil P2] Lo que sale antes y después de correr, junto y con su título. */}
+          <section className={s.settingsSection} aria-labelledby="ajustes-presentaciones">
+            <h2 id="ajustes-presentaciones"><Flag size={20} aria-hidden="true" />Antes y después de la carrera</h2>
+            <Setting wrap label="Presentación del circuito" name="ajustes-presentacion" value={presentationOn ? 'si' : 'no'} onChange={value => choosePresentation(value === 'si')}
               options={[{ value: 'si', label: 'Al entrar en cada Gran Premio' }, { value: 'no', label: 'No volver a verla' }]} />
             <p className={s.dim}>Sale sola la primera vez que entras al fin de semana de cada Gran Premio; desde el fin de semana se puede ver siempre.</p>
-            <Segmented wrap label="Previa de la carrera" name="ajustes-previa" value={preRaceOn ? 'si' : 'no'} onChange={value => choosePreRace(value === 'si')}
+            <Setting wrap label="Previa de la carrera" name="ajustes-previa" value={preRaceOn ? 'si' : 'no'} onChange={value => choosePreRace(value === 'si')}
               options={[{ value: 'si', label: 'Antes de cada salida' }, { value: 'no', label: 'No volver a verla' }]} />
             <p className={s.dim}>La parrilla y la cuenta atrás antes del semáforo: unos 30 s, 15 s en la sprint, y siempre se puede saltar. No sale en el multijugador.</p>
-            <Segmented wrap label="Cortinillas" name="ajustes-cortinillas" value={curtainsOn ? 'si' : 'no'} onChange={value => chooseCurtains(value === 'si')}
+            <Setting wrap label="Cortinillas" name="ajustes-cortinillas" value={curtainsOn ? 'si' : 'no'} onChange={value => chooseCurtains(value === 'si')}
               options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
             <p className={s.dim}>La entrada al Gran Premio, el ganador y el campeón: de 5 a 8 s, y siempre se pueden saltar. No salen en la sprint ni en el multijugador.</p>
             <Segmented wrap label="Toma de los accidentes" name="ajustes-accidentes" value={crashShotsOn ? 'si' : 'no'} onChange={value => chooseCrashShots(value === 'si')}
@@ -210,10 +212,19 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <BrowserStorageSettings />
           </section>
 
+          <section className={`${s.settingsSection} ${s.settingsFeatured}`} aria-labelledby="ajustes-radio">
+            <h2 id="ajustes-radio"><Radio size={20} aria-hidden="true" />Radio con IA</h2>
+            <p className={s.dim}>Las descargas del modelo, la voz y el micro se hacen aquí, antes de correr. En carrera solo se enciende o se apaga.</p>
+            {/* [MJ10, 20/11/2026] Para que no haya dudas en multijugador. */}
+            <p className={s.dim} data-guest-note>Nada se descarga solo: cada modelo empieza al pulsar «Descargar». En una sala, la radio es del anfitrión; los invitados no la usan y no descargan nada.</p>
+            <LiveAiStatusBadge />
+            <RadioSettings {...radioProps} />
+          </section>
+
           {devOn && (
             <section className={s.settingsSection} aria-labelledby="ajustes-desarrollo" data-dev-tools>
               <h2 id="ajustes-desarrollo"><Code2 size={20} aria-hidden="true" />Modo desarrollador</h2>
-              <p className={s.dim}>Herramientas de revisión y de prueba. En carrera, el menú añade las pruebas de Safety Car y bandera roja, y la carrera libre deja elegir el tiempo.</p>
+              <p className={s.dim}>Herramientas de revisión y de prueba. En carrera, el menú añade las pruebas de Safety Car y bandera roja, y en las salas se puede elegir el tiempo.</p>
               <ul className={s.devTools}>
                 {DEV_TOOLS.map(tool => (
                   <li key={tool.id}><a href={toolHref(tool.query)} target="_blank" rel="noreferrer"><b>{tool.label}</b><span>{tool.description}</span><ExternalLink size={16} aria-hidden="true" /></a></li>

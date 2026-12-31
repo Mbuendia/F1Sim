@@ -3,7 +3,7 @@ import s from './CarWorkshop.module.css';
 import { PROJECTS, legacyOf } from '../simulation/Development';
 import type { DevelopmentProgram } from '../simulation/Development';
 import { MAX_UPGRADE_LEVEL, UPGRADE_PROJECTS, upgradeLevels } from '../simulation/upgradeParts';
-import { SEASON_RACES } from '../simulation/Season';
+import { raceNumberAt } from '../simulation/Season';
 import { PART_FOR_PROJECT, PART_LABEL } from '../scene3d/partVisuals';
 
 interface CarPartsPanelProps {
@@ -12,6 +12,9 @@ interface CarPartsPanelProps {
   drivers: { id: string; code: string }[];
   /** Índice de la próxima carrera. */
   raceIndex: number;
+  /** Rondas de la temporada en curso y las que se corren, en orden (sin las saltadas). */
+  totalRounds?: number;
+  raceRounds?: readonly number[];
   /** Tocar una pieza la resalta en el coche 3D. */
   onShow?: (key: string) => void;
   /** Pieza (proyecto) que se enseña ahora en el coche. */
@@ -24,7 +27,7 @@ const pieceName = (key: string) => (PART_FOR_PROJECT[key] ?? []).map(part => PAR
  * [PW8] Piezas: lo que lleva cada coche. Cada pieza a la vista con su nivel (0 a 3, las veces que se ha montado su mejora
  * esta temporada, upgradeLevels), las mejoras montadas y desde qué carrera, y lo heredado del coche anterior.
  */
-export const CarPartsPanel: React.FC<CarPartsPanelProps> = ({ program, teamId, drivers, raceIndex, onShow, focused }) => {
+export const CarPartsPanel: React.FC<CarPartsPanelProps> = ({ program, teamId, drivers, raceIndex, totalRounds, raceRounds, onShow, focused }) => {
   const installed = program.teams[teamId]?.installed ?? [];
   const legacy = legacyOf(program, teamId);
   const code = (id: string) => drivers.find(d => d.id === id)?.code ?? id;
@@ -65,7 +68,7 @@ export const CarPartsPanel: React.FC<CarPartsPanelProps> = ({ program, teamId, d
           : (
             <ul data-mounted>
               {installed.map((item, i) => (
-                <li key={`${item.key}-${i}`}>{PROJECTS[item.key]?.label ?? item.key}: primero en {code(item.firstDriverId)} desde la carrera {item.fromRace % SEASON_RACES + 1}; en el otro coche, desde la siguiente</li>
+                <li key={`${item.key}-${i}`}>{PROJECTS[item.key]?.label ?? item.key}: primero en {code(item.firstDriverId)} desde la carrera {raceNumberAt(item.fromRace, totalRounds, raceRounds)}; en el otro coche, desde la siguiente</li>
               ))}
             </ul>
           )}

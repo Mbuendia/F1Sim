@@ -750,6 +750,7 @@ export const modules = [
   { "id": "texturas-circuitos-av9", "tasks": ["AV9"], "sprint": "21", "kind": "contract" },
   { "id": "carga-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "memoria-carrera", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "aviso-abandono", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "previa-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-rv1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "repaso-3d-suelo-rv1", "tasks": [], "sprint": null, "kind": "contract" },
@@ -772,5 +773,9 @@ export const modules = [
   { "id": "pit-3d-ca5", "tasks": ["CA5"], "sprint": "9", "kind": "contract" },
   { "id": "chase-camera-ca8", "tasks": ["CA8"], "sprint": "9", "kind": "contract" },
   { "id": "pit-crew-3d-ca7", "tasks": ["CA7"], "sprint": "9", "kind": "contract" },
-  { "id": "viewport-movil", "tasks": [], "sprint": null, "kind": "regression" }
+  { "id": "viewport-movil", "tasks": [], "sprint": null, "kind": "regression" },
+  { "id": "movil-p0", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "movil-p1", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "movil-p2", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "mundo-no-llega", "tasks": [], "sprint": null, "kind": "contract" }
 ];

@@ -18,6 +18,7 @@ import type { RaceScene3D } from '../scene3d/RaceScene3D';
 import type { Sun } from '../renderer/lighting';
 import { CompoundBadge } from './CompoundBadge';
 import s from './CircuitPresentation.module.css';
+import { useBackStep } from '../utils/useBackButton';
 
 export interface CircuitPresentationProps {
   round: number;
@@ -150,6 +151,7 @@ export function CircuitPresentation({ round, location, gpName, circuitId, view, 
   // El foco entra en el diálogo y vuelve adonde estaba al cerrarlo; Escape cierra.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useBackStep(true, onClose);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     rootRef.current?.querySelector<HTMLElement>('[data-skip]')?.focus();

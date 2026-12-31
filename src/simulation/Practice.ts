@@ -42,6 +42,8 @@ export const PRACTICE = {
   /** Sesiones de libres: tres en un fin de semana normal y una en uno sprint. */
   SESSIONS: { normal: 3, sprint: 1 },
   LAPS_PER_SESSION: 22,
+  /** Vueltas de los rivales en la tabla de cada sesión, según su programa: las de en medio y cuánto se apartan. */
+  RIVAL_LAPS: { setup: [22, 5], 'tanda-larga': [27, 5], clasificacion: [18, 4] } as Record<PracticeProgram, [number, number]>,
   /** Candidatos de setup que quedan tras 1, 2 o 3 sesiones buscándolo; el simulador (nivel 1 a 5) quita hasta dos. */
   SETUP_CANDIDATES: { 1: 7, 2: 5, 3: 4 } as Record<number, number>,
   SETUP_MIN_CANDIDATES: 2,
@@ -294,6 +296,12 @@ const compoundPace = (compound: SlickCompound, circuitId?: string) => {
   return curves ? curves[compound].bestLapSec - curves.medium.bestLapSec : PRACTICE.COMPOUND_PACE[compound];
 };
 
+/** Vueltas que da un rival en una sesión: cada uno las suyas, alrededor de las de su programa (solo para la tabla de tiempos: el desgaste de sus piezas va por sesión, como siempre). */
+function rivalLaps(seed: number, round: number, session: number, driverId: string, program: PracticeProgram): number {
+  const [middle, spread] = PRACTICE.RIVAL_LAPS[program];
+  return middle + Math.round((mulberry32(streamSeed(seed, `vueltas-${round}-${session}-${driverId}`))() * 2 - 1) * spread);
+}
+
 /**
  * [GP3] Una sesión de libres: la siguiente a `previous` (o la FP1). Hechas todas, devuelve `previous` tal cual. Los
  * pilotos con programa son del jugador; los demás hacen el de los rivales para esa sesión.
@@ -352,7 +360,7 @@ export function runPracticeSession(input: PracticeInput, previous: PracticeResul
     const before = prev?.tyreUse[id] ?? { soft: 0, medium: 0, hard: 0 };
     tyreUse[id] = { ...before, [compound]: before[compound] + 1 };
     const noise = mulberry32(streamSeed(seed, `vuelta-${input.round}-${session}-${id}`))() * 2 - 1;
-    log.times.push({ driverId: id, code: driver.code, compound, program, laps: PRACTICE.LAPS_PER_SESSION, lapSec: round3(pace[id] + PRACTICE.PROGRAM_PACE[program] + compoundPace(compound, circuitId) + noise * PRACTICE.LAP_NOISE) });
+    log.times.push({ driverId: id, code: driver.code, compound, program, laps: input.programs[id] ? PRACTICE.LAPS_PER_SESSION : rivalLaps(seed, input.round, session, id, program), lapSec: round3(pace[id] + PRACTICE.PROGRAM_PACE[program] + compoundPace(compound, circuitId) + noise * PRACTICE.LAP_NOISE) });
     if (!input.programs[id]) continue;
 
     // Lo que aprende cada piloto del jugador, sumado a lo de las sesiones anteriores.

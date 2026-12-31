@@ -6,12 +6,16 @@ import { TEAMS } from '../data/teams';
 import { OFFICIAL_CIRCUITS } from '../data/circuits';
 import { getRuleSet, DEFAULT_RULE_SET_ID } from '../rules/ruleSets';
 import {
-  FREE_RACE_STEPS, STEP_LABEL, canAdvance, circuitCard, driversOf, formatDuration, freeRaceReducer, initialFreeRace, teamCards,
-  type FreeRaceState,
+  DISTANCE_LABEL, FREE_DISTANCES, FREE_RACE_STEPS, STEP_LABEL, canAdvance, circuitCard, circuitMatches, driversOf, formatDuration, freeLaps, freeRaceReducer,
+  initialFreeRace, teamCards, type FreeDistance, type FreeRaceState,
 } from '../freeRace/freeRace';
 import { RaceFormatSelect, type RaceFormatId } from './RaceFormatSelect';
 import { WeatherScenarioSelect } from './WeatherScenarioSelect';
 import { WeatherOutlook } from './WeatherOutlook';
+import { Segmented } from './ui/Segmented';
+import ui from './ui/ui.module.css';
+import { teamDifficulty } from '../simulation/Career';
+import { useBackStep } from '../utils/useBackButton';
 import { FlagIcon } from './FlagIcon';
 import { DriverSheet } from './DriverSheet';
 import { CircuitSheet } from './CircuitSheet';
@@ -24,9 +28,12 @@ export interface FreeRaceWizardProps {
   raceFormat: RaceFormatId;
   onSelectFormat: (format: RaceFormatId) => void;
   sprintAvailable?: boolean;
-  /** [UX3] Solo con el modo desarrollador se elige el tiempo; sin él, se enseña la previsión. */
+  /** [Móvil P2] El tiempo elegido, o «circuito» (se sortea con su probabilidad de lluvia). Sin `onSelectWeather`, solo la previsión. */
   weatherScenarioId?: string;
   onSelectWeather?: (id: string) => void;
+  /** [Móvil P2] Cuántas vueltas: completa, media o un cuarto (el sprint ya tiene las suyas). */
+  distance?: FreeDistance;
+  onSelectDistance?: (distance: FreeDistance) => void;
   onSelectTeam: (teamId: string) => void;
   onSelectCircuit: (circuitId: string) => void;
   onStart: () => void;
@@ -44,9 +51,14 @@ export function FreeRaceWizard(p: FreeRaceWizardProps) {
   const [state, dispatch] = useReducer(freeRaceReducer, p.initial ?? initialFreeRace());
   const [driverSheet, setDriverSheet] = useState<string | null>(null);
   const [circuitSheet, setCircuitSheet] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const team = state.teamId ? TEAMS[state.teamId] : null;
   const circuit = state.circuitId ? OFFICIAL_CIRCUITS[state.circuitId] : null;
   const at = FREE_RACE_STEPS.indexOf(state.step);
+  // [Móvil P2] «Atrás» del navegador: al paso anterior.
+  useBackStep(at > 0, () => dispatch({ type: 'back' }));
+  const sprint = p.raceFormat === 'sprint' && Boolean(p.sprintAvailable), distance = p.distance ?? 'completa';
+  const found = Object.values(OFFICIAL_CIRCUITS).filter(c => circuitMatches(c, query));
 
   const pickTeam = (teamId: string) => { dispatch({ type: 'team', teamId }); p.onSelectTeam(teamId); };
   const pickCircuit = (circuitId: string) => { dispatch({ type: 'circuit', circuitId }); p.onSelectCircuit(circuitId); };
@@ -93,6 +105,7 @@ export function FreeRaceWizard(p: FreeRaceWizardProps) {
                     <span className={s.cardHead}><span className={s.cardName}>{card.name}</span>{chosen && <Check size={18} aria-label="Elegido" />}</span>
                     <dl className={s.attrs}>
                       {card.attributes.map(a => <div key={a.label}><dt>{a.label}</dt><dd>{a.value}</dd></div>)}
+                      <div><dt>Dificultad</dt><dd>{teamDifficulty(card.id)}</dd></div>
                     </dl>
                   </button>
                   <ul className={s.drivers}>
@@ -115,8 +128,14 @@ export function FreeRaceWizard(p: FreeRaceWizardProps) {
         )}
 
         {state.step === 'circuito' && (
+          <>
+          <label className={s.search}>
+            Buscar circuito
+            <input type="search" value={query} placeholder="Nombre o país" autoComplete="off" enterKeyHint="search" onChange={event => setQuery(event.target.value)} />
+          </label>
+          <p className={s.found} role="status">{found.length ? `${found.length} ${found.length === 1 ? 'circuito' : 'circuitos'}` : `Ningún circuito con «${query.trim()}»`}</p>
           <section className={s.grid} aria-label="Circuitos">
-            {Object.values(OFFICIAL_CIRCUITS).map(c => {
+            {found.map(c => {
               const info = circuitCard(c);
               const chosen = c.id === state.circuitId;
               return (
@@ -131,21 +150,22 @@ export function FreeRaceWizard(p: FreeRaceWizardProps) {
                       <img className={s.trackImg} src={`${import.meta.env.BASE_URL}circuits/minimal/${c.svgFile}`} alt="" loading="lazy" />
                       <dl className={s.attrs}>
                         <div><dt>Carrera</dt><dd>{info.laps} vueltas</dd></div>
-                        <div><dt>Safety Car</dt><dd>{info.safetyCarPercent} % · VSC {info.vscPercent} %</dd></div>
-                        <div><dt>Paso por el pit lane</dt><dd>{info.pitLossSec.toLocaleString('es-ES')} s</dd></div>
-                        <div><dt>Zonas DRS</dt><dd>{info.drsZones}</dd></div>
-                        <div className={s.wide}><dt>Estrategia</dt><dd>{info.strategy}</dd></div>
+                        <div data-extra><dt>Safety Car</dt><dd>{info.safetyCarPercent} % · VSC {info.vscPercent} %</dd></div>
+                        <div data-extra><dt>Paso por el pit lane</dt><dd>{info.pitLossSec.toLocaleString('es-ES')} s</dd></div>
+                        <div data-extra><dt>Zonas DRS</dt><dd>{info.drsZones}</dd></div>
+                        <div className={s.wide} data-extra><dt>Estrategia</dt><dd>{info.strategy}</dd></div>
                         <div className={s.wide}><dt>Previsto</dt><dd>≈ {formatDuration(info.predictedSec)}</dd></div>
                       </dl>
                     </span>
                   </button>
                   <button type="button" className={s.secondary} onClick={() => setCircuitSheet(c.id)} aria-label={`Detalle de ${c.name}`}>
-                    <Info size={16} aria-hidden="true" />Detalle del circuito
+                    <Info size={16} aria-hidden="true" /><span>Detalle<span className={s.long}> del circuito</span></span>
                   </button>
                 </article>
               );
             })}
           </section>
+          </>
         )}
 
         {state.step === 'resumen' && team && circuit && (
@@ -154,17 +174,25 @@ export function FreeRaceWizard(p: FreeRaceWizardProps) {
               <span className={s.kicker}>Equipo</span>
               <strong className={s.summaryMain}>{team.name}</strong>
               <span className={s.facts}>{driversOf(p.roster, team.id).slice(0, 2).map(d => `${d.firstName} ${d.lastName}`).join(' y ')} · {team.engineManufacturer}, {team.horsepower} CV</span>
+              <span className={s.facts}>Dificultad {teamDifficulty(team.id).toLowerCase()}: la marca el coche de tu equipo</span>
             </div>
             <div className={s.summaryCard} style={{ ['--c' as string]: 'var(--accion)' }}>
               <span className={s.kicker}>Circuito</span>
               <strong className={s.summaryMain}><FlagIcon country={circuit.country} emoji={circuit.countryFlag} size={16} /> {circuit.name}</strong>
-              <span className={s.facts}>{circuit.officialGpName} · {circuit.totalLaps} vueltas · ≈ {formatDuration(circuitCard(circuit).predictedSec)}</span>
+              <span className={s.facts}>{circuit.officialGpName}{sprint ? ' · sprint de unos 100 km' : ` · ${freeLaps(circuit.totalLaps, distance)} vueltas · ≈ ${formatDuration(circuitCard(circuit).predictedSec * freeLaps(circuit.totalLaps, distance) / circuit.totalLaps)}`}</span>
               <img className={s.summaryTrack} src={`${import.meta.env.BASE_URL}circuits/minimal/${circuit.svgFile}`} alt={`Trazado de ${circuit.name}`} />
             </div>
             <div className={s.summaryCard}>
               <RaceFormatSelect value={p.raceFormat} onChange={p.onSelectFormat} sprintAvailable={p.sprintAvailable} />
+              {p.onSelectDistance && !sprint && (
+                <div className={ui.field}>
+                  Duración · {freeLaps(circuit.totalLaps, distance)} vueltas
+                  <Segmented label="Duración de la carrera" name="duracion" value={distance} onChange={p.onSelectDistance}
+                    options={FREE_DISTANCES.map(id => ({ value: id, label: DISTANCE_LABEL[id], title: `${freeLaps(circuit.totalLaps, id)} vueltas` }))} />
+                </div>
+              )}
               {p.onSelectWeather
-                ? <WeatherScenarioSelect value={p.weatherScenarioId ?? 'seco'} onChange={p.onSelectWeather} />
+                ? <WeatherScenarioSelect value={p.weatherScenarioId ?? 'circuito'} onChange={p.onSelectWeather} circuitRain={circuit.rainProbabilityPercent} />
                 : <WeatherOutlook rainProbabilityPercent={circuit.rainProbabilityPercent} />}
               <span className={s.facts}>Reglas: {getRuleSet(DEFAULT_RULE_SET_ID).label} · no cuenta para ninguna partida</span>
             </div>

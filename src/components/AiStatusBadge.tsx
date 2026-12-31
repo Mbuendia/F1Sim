@@ -42,7 +42,7 @@ export function AiStatusBadge({ summary, compact = false, open, className }: { s
     <span ref={rootRef} className={`${styles.compact} ${className ?? ''}`}>
       <button type="button" className={styles.chip} data-ai-tone={summary.tone} aria-expanded={isOpen}
         aria-label={`Estado de la radio: ${summary.headline}`} onClick={() => setOwnOpen(v => !v)}>
-        <Icon size={16} aria-hidden="true" /><span>{summary.short}</span>
+        <Icon size={16} aria-hidden="true" /><span>{summary.short}</span><b className={styles.iconName} data-icon-name>Radio</b>
       </button>
       {isOpen && (
         <span className={styles.popover} role="dialog" aria-label="Estado de la IA de la radio">

@@ -51,6 +51,9 @@ export interface WallReading {
   aheadCode: string | null;
   gapBehindSec: number | null;
   behindCode: string | null;
+  /** El de delante o el de detrás es tu otro coche: no es un rival. */
+  aheadMate?: boolean;
+  behindMate?: boolean;
   drs: DrsStatus | undefined;
   drsUses: number;
   energy: { storedMJ: number; percent: number; recoveredLapMJ: number; deployedLapMJ: number };
@@ -146,6 +149,9 @@ export interface PaceInput {
   aheadCode: string | null;
   gapBehindSec: number | null;
   behindCode: string | null;
+  /** Ese coche es tu compañero de equipo: no se le ataca ni se le defiende. */
+  aheadMate?: boolean;
+  behindMate?: boolean;
   current: WallPace;
 }
 
@@ -157,8 +163,8 @@ export function paceProposal(input: PaceInput): { paceMode: WallPace; reason: st
   let wanted: { paceMode: WallPace; reason: string };
   if (input.fuelShort) wanted = { paceMode: 'save', reason: 'Combustible justo para llegar: vuelta de ahorro' };
   else if (input.batteryPercent <= WALL_PACE.RECHARGE_BATTERY) wanted = { paceMode: 'save', reason: `${battery}: vuelta de recarga` };
-  else if (charged && near(input.gapAheadSec)) wanted = { paceMode: 'push', reason: `${battery} y ${input.aheadCode ?? 'rival'} a ${decimal(input.gapAheadSec)} s: ataque esta vuelta` };
-  else if (charged && near(input.gapBehindSec)) wanted = { paceMode: 'push', reason: `${battery} y ${input.behindCode ?? 'rival'} a ${decimal(input.gapBehindSec)} s por detrás: ataque para defender` };
+  else if (charged && !input.aheadMate && near(input.gapAheadSec)) wanted = { paceMode: 'push', reason: `${battery} y ${input.aheadCode ?? 'rival'} a ${decimal(input.gapAheadSec)} s: ataque esta vuelta` };
+  else if (charged && !input.behindMate && near(input.gapBehindSec)) wanted = { paceMode: 'push', reason: `${battery} y ${input.behindCode ?? 'rival'} a ${decimal(input.gapBehindSec)} s por detrás: ataque para defender` };
   else wanted = { paceMode: 'balanced', reason: 'Sin motivo para otro ritmo: vuelta normal' };
   return wanted.paceMode === input.current ? null : wanted;
 }

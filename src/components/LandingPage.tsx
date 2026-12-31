@@ -9,6 +9,9 @@ export interface LandingLoading { label: string; loaded: number; total: number }
 interface LandingPageProps {
   onEnter: () => void;
   loading?: LandingLoading | null;
+  /** [Móvil P0] Lo que hay que tener listo antes de entrar; mientras, `busy`. */
+  prepare?: () => Promise<unknown>;
+  busy?: boolean;
 }
 
 /**
@@ -40,14 +43,16 @@ function Layer({ name, className, priority = false, ...rest }: { name: LayerName
   );
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onEnter, loading = null }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onEnter, loading = null, prepare, busy = false }) => {
   const percent = loading ? Math.min(100, Math.floor((loading.loaded / Math.max(1, loading.total)) * 100)) : 100;
   const waiting = Boolean(loading) && percent < 100;
   const [isTransitioning, setIsTransitioning] = useState(false);
   const sceneRef = useRef<HTMLDivElement>(null);
 
-  const handleEnterSequence = () => {
-    if (isTransitioning || waiting) return;
+  const handleEnterSequence = async () => {
+    if (isTransitioning || waiting || busy) return;
+    // Con algo que preparar, sin fundido: dejaría la pantalla en negro mientras se pinta el juego.
+    if (prepare) { await prepare(); onEnter(); return; }
     setIsTransitioning(true);
     setTimeout(() => {
       onEnter();
@@ -71,12 +76,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter, loading = nul
       const target = e.target as HTMLElement | null;
       if (target && target.closest('button, a, input, select, textarea, [role="button"]')) return;
       e.preventDefault();
-      handleEnterSequence();
+      void handleEnterSequence();
     };
 
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isTransitioning, waiting]);
+  }, [isTransitioning, waiting, busy]);
 
   return (
     <div className={`${styles.landingContainer} ${isTransitioning ? styles.landingTransitionOut : ''}`} onPointerMove={handlePointer}>
@@ -107,11 +112,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter, loading = nul
           Dirige la estrategia de tus dos pilotos: boxes, compuestos y ritmo en 23 circuitos.
         </p>
         <div className={styles.actionRow}>
-          <button className={styles.enterButton} onClick={handleEnterSequence} disabled={waiting}>
-            <Play size={18} fill="#ffffff" aria-hidden="true" />
-            <span>Jugar</span>
+          <button className={styles.enterButton} onClick={handleEnterSequence} disabled={waiting || busy} aria-busy={busy || undefined}>
+            {busy ? <i className={styles.spinner} aria-hidden="true" /> : <Play size={18} fill="#ffffff" aria-hidden="true" />}
+            <span>{busy ? 'Cargando' : 'Jugar'}</span>
           </button>
-          {!waiting && <span className={styles.enterHint}>o pulsa <kbd className={styles.key}>Enter</kbd></span>}
+          {!waiting && !busy && <span className={styles.enterHint}>o pulsa <kbd className={styles.key}>Enter</kbd></span>}
         </div>
         {loading && waiting && (
           <div className={styles.loading}>

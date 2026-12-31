@@ -15,7 +15,8 @@ export function lapStripDots(cars: LapStripCar[], playerTeamId: string | null | 
   return cars
     .filter(c => c.status !== 'out')
     .map(c => {
-      const x = ((c.progress % 1) + 1) % 1;
+      // En la parrilla el avance es un poco negativo (el coche está detrás de la línea): es la salida, no el final de la vuelta.
+      const x = Math.max(0, c.progress) % 1;
       return { id: c.id, code: c.code, x, position: c.position, mine: Boolean(playerTeamId) && c.teamId === playerTeamId, nearLine: x >= NEAR_LINE, inPit: c.inPit, color: c.color };
     })
     .sort((a, b) => Number(a.mine) - Number(b.mine));

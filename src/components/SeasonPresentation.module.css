@@ -40,6 +40,9 @@
 
 /* [PW5] Solo tu coche: el escenario a pantalla casi completa, tu equipo arriba y «Empezar la temporada» abajo. */
 .solo .stage { min-height: max(480px, calc(100vh - 48px)); }
+/* [Móvil P0] La imagen del coche mientras llega el 3D, o en su lugar. */
+.reserve { position: absolute; left: 50%; top: 50%; width: min(720px, 80%); transform: translate(-50%, -50%); pointer-events: none; transition: opacity var(--t-lento) ease; }
+.reserve[data-coche-reserva="fuera"] { opacity: 0; }
 .soloTitle { position: absolute; left: 40px; top: 32px; display: grid; justify-items: start; gap: 10px; pointer-events: none; }
 .kicker { padding: 2px 8px; background: color-mix(in srgb, var(--negro) 60%, transparent); color: var(--text-2); font: 800 var(--letra-1) var(--font-datos); letter-spacing: 0.14em; text-transform: uppercase; }
 .soloTitle h1 { margin: 0; font: 400 calc(var(--letra-8) * 1.15) / 0.95 var(--font-titular); text-transform: uppercase; text-shadow: 0 6px 30px color-mix(in srgb, var(--negro) 60%, transparent); }
@@ -55,8 +58,9 @@
 .soloFoot p b { color: var(--text); }
 
 @media (max-width: 760px) {
-  .solo .stage { min-height: 100vh; display: grid; grid-template-rows: auto 340px auto; }
-  .solo .canvas { grid-row: 2; height: 340px; }
+  .solo .stage { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 340px auto; }
+  .solo .canvas { grid-area: 2 / 1; height: 340px; }
+  .reserve { position: relative; left: 0; top: 0; grid-area: 2 / 1; place-self: center; width: 88%; transform: none; }
   .soloTitle { position: relative; left: 0; top: 0; grid-row: 1; padding: 20px 16px 0; }
   .soloTitle h1 { font-size: var(--letra-8); }
   .soloFoot { position: relative; grid-row: 3; flex-direction: column; align-items: stretch; padding: 16px; background: none; }

@@ -1,6 +1,7 @@
 // [Sprint 4] Gestión del equipo entre carreras: lo que el director decide fuera de la pista. Reúne en un solo estado,
 // que va con la carrera profesional y se guarda con ella, las piezas de cada tarea (T4.1: dinero; T4.4: instalaciones; T4.6: equipo de boxes; T4.9: patrocinio; T4.10: junta; T4.7: contratos de pilotos; T4.8: reserva y cantera; T4.11: edades).
 // Todo son funciones puras: la temporada (Season.ts) las llama al anotar una carrera, un salto de ronda o el cierre.
+import { cleanPrincipal } from '../utils/principal';
 import { isPlayerLivery, upgradeLivery, withSponsors, type PlayerLivery } from '../data/playerLivery';
 import { TEAMS } from '../data/teams';
 import { cleanHelmets, type HelmetConfig } from '../data/helmets';
@@ -28,6 +29,8 @@ export interface ManagementState {
   version: 1;
   /** Equipo que dirige el jugador. */
   playerTeamId: string;
+  /** [Móvil P2] Tu nombre como jefe de equipo (ausente en las partidas anteriores). */
+  principal?: string;
   /** Semilla de la partida para lo que la gestión sortea (ofertas, mercado…). */
   seed: number;
   finance: FinanceState;
@@ -88,7 +91,7 @@ export function isManagement(data: unknown): boolean {
 }
 
 
-const withoutLivery = <T extends { livery?: unknown; helmets?: unknown }>(state: T): Omit<T, 'livery' | 'helmets'> => { const { livery: _drop, helmets: _helmets, ...rest } = state; void _drop; void _helmets; return rest; };
+const withoutLivery = <T extends { livery?: unknown; helmets?: unknown }>(state: T): Omit<T, 'livery' | 'helmets'> => { const { livery: _drop, helmets: _helmets, principal: _principal, ...rest } = state as T & { principal?: unknown }; void _principal; void _drop; void _helmets; return rest as unknown as Omit<T, 'livery' | 'helmets'>; };
 
 /** La gestión de un objeto guardado, con sus piezas ausentes en su estado inicial; null si no es legible. */
 /**
@@ -110,6 +113,7 @@ export function readManagement(data: unknown): ManagementState | null {
     sponsors: state.sponsors ?? startSponsors(state.finance.season, seed), board: state.board ?? startBoard(state.playerTeamId),
     contracts, academy: state.academy ?? startAcademy(seed), ages: state.ages ?? agesFor(contracts),
     staff: isStaff(state.staff) ? state.staff : startStaff(state.finance.season, seed),
+    ...(cleanPrincipal(state.principal) ? { principal: cleanPrincipal(state.principal) } : {}),
     // [TL5] Una librea que no se entiende se descarta (el coche vuelve a la de su equipo).
     // [PW3] Y una con «Geométrico» o «Fibra» se pone al día (Panal; liso con «Carbono visto»).
     ...(isPlayerLivery(state.livery) ? { livery: upgradeLivery(state.livery) } : {}),

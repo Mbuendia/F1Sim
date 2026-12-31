@@ -100,7 +100,8 @@ export default async function run({ server, assert, test }) {
     assert(list.includes('Mi carrera') && list.includes('Prueba lluvia') && list.includes(TEAMS.williams.shortName) && /vuelta 16 de 78/.test(list) && (list.match(/>Cargar</g) ?? []).length === 2 && /Exportar/.test(list) && /Borrar/.test(list) && /Importar/.test(list),
       'T4.19: cada partida es una tarjeta con su equipo, su estado, la carrera en curso y sus acciones', list.slice(0, 200));
     const pick = await render('/src/components/NewCareerScreen.tsx', 'NewCareerScreen', { onStart: noop, onBack: noop });
-    assert(TEAM_IDS.every(teamId => pick.includes(TEAMS[teamId].shortName) && pick.includes(finance.formatMoney(finance.startBalance(teamId)))) && (pick.match(/data-team=/g) ?? []).length === 10 && (pick.match(/aria-pressed="true"/g) ?? []).length === 1 && /Empezar/.test(pick) && /Nombre de la partida/.test(pick),
+    assert(TEAM_IDS.every(teamId => pick.includes(TEAMS[teamId].shortName) && pick.includes(finance.formatMoney(finance.startBalance(teamId)))) && (pick.match(/data-team=/g) ?? []).length === 10 && (pick.match(/aria-pressed="true"/g) ?? []).length === 1 && /Empezar/.test(pick) && /Tu nombre como jefe de equipo/.test(pick), // [Móvil P2, 27/12/2026] antes, «Nombre de la partida»
+     
       'T4.19: «Elegir equipo» enseña los diez equipos con su saldo inicial, uno elegido, el nombre de la partida y «Empezar»');
     assert(TEAM_IDS.every(teamId => pairOf26(teamId).every(id => pick.includes(seasons.driverSheetFor(id, 2026).code))) && /Dificultad/.test(pick), 'T4.19: cada equipo enseña sus dos pilotos y su dificultad');
     const gameMenu = await render('/src/components/GameMenu.tsx', 'GameMenu', { savedAt: Date.now() - 12000, now: Date.now(), defaultOpen: true, onSave: noop, onSaveAs: noop, onExport: noop, onExit: noop });

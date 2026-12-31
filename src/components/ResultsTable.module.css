@@ -39,7 +39,7 @@
 
 .scroll {
   max-height: 190px;
-  overflow-y: auto;
+  overflow: auto;
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   border-radius: var(--radio-l);
 }
@@ -71,6 +71,20 @@
 
 .unclassified td {
   color: var(--text-2);
+}
+
+.dot {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+/* [Móvil P0] Los tiempos se leen sin desplazar: el equipo queda en el punto de color. */
+@media (max-width: 767px) {
+  .table [data-col='equipo'], .table [data-col='vueltas'] { display: none; }
 }
 
 .differences {

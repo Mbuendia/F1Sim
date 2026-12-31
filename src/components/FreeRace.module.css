@@ -39,6 +39,11 @@
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; padding: 16px; }
 
+.search { display: flex; flex-direction: column; gap: 6px; margin: 16px 16px 0; max-width: 420px; font-size: var(--letra-1); font-weight: 700; color: var(--text-2); }
+.search input { min-height: var(--toque, 44px); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radio-m); background: var(--panel); color: var(--text); font: 500 var(--letra-2) var(--font-ui); }
+.search input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.found { margin: 8px 16px 0; font-size: var(--letra-1); color: var(--text-2); }
+
 .teamCard, .circuitCard {
   display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio-l);
   background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line-strong));
@@ -130,6 +135,19 @@
   .footerButtons { margin: 0; }
   .footerButtons > * { flex: 1; }
   .chosen { font-size: var(--letra-1); }
+  /* [Móvil P2] Un circuito, una fila: dibujo, nombre, vueltas y duración. El resto está en «Detalle». */
+  .search { margin: 12px 12px 0; max-width: none; }
+  .found { margin: 8px 12px 0; }
+  .circuitCard { flex-direction: row; align-items: center; padding: 6px 8px; }
+  .circuitCard .pick { flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
+  .circuitCard .cardHead { grid-column: 2; }
+  .circuitCard .circuitBody { display: contents; }
+  .circuitCard .trackImg { grid-column: 1; grid-row: 1 / span 2; width: 48px; height: 48px; }
+  .circuitCard .attrs { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 10px; }
+  .circuitCard .attrs div { border: 0; padding: 0; gap: 4px; }
+  .circuitCard .attrs dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .circuitCard .attrs dd { font-weight: 500; color: var(--text-2); }
+  .circuitCard .attrs [data-extra], .circuitCard .long { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

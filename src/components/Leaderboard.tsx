@@ -105,6 +105,16 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
     );
   };
 
+  // Hueco al líder de cada fila. El motor mide cada coche en su último punto de paso común con el líder, así que dos coches
+  // seguidos se miden en momentos distintos y podían salir al revés unas décimas: en la lista nunca baja de un puesto al siguiente.
+  const leaderGap = new Map<number, number>();
+  let widest = 0;
+  for (const car of sortedCars) {
+    if (car.status === 'out' || (car.lapsBehindLeader ?? 0) >= 1) continue;
+    widest = Math.max(widest, car.gapToLeaderSec);
+    leaderGap.set(car.id, widest);
+  }
+
   const formatGap = (car: CarState, index: number): string => {
     if (car.status === 'out') {
       if (car.dnfReason?.includes('MOTOR')) return 'DNF MOTOR';
@@ -122,12 +132,13 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
     const lapsBehind = car.lapsBehindLeader ?? 0;
     if (lapsBehind >= 1) return lapsBehind === 1 ? '+1 VUELTA' : `+${lapsBehind} VUELTAS`;
 
-    if (car.gapToLeaderSec >= 60) {
-      const mins = Math.floor(car.gapToLeaderSec / 60);
-      const secs = car.gapToLeaderSec % 60;
+    const gap = leaderGap.get(car.id) ?? car.gapToLeaderSec;
+    if (gap >= 60) {
+      const mins = Math.floor(gap / 60);
+      const secs = gap % 60;
       return `+${mins}:${secs < 10 ? '0' : ''}${secs.toFixed(1)}`;
     }
-    return `+${car.gapToLeaderSec.toFixed(1)}s`;
+    return `+${gap.toFixed(1)}s`;
   };
 
   return (
@@ -135,6 +146,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
       <div className={styles.header}>
         <div className={styles.f1Brand}>F-UNO TIMING</div>
         <span className={styles.headerTitle}>POSICIONES</span>
+        <span className={styles.gapHead}>Hueco al líder</span>
       </div>
 
       <div className={styles.tableList}>

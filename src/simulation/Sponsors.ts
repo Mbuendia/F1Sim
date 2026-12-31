@@ -23,6 +23,8 @@ export const SPONSORS = {
   GOAL_BONUS: 1.2,
   /** Ofertas por temporada para un equipo con algún hueco libre. */
   OFFERS: 3,
+  /** Partida nueva: lo que pagan los dos contratos de salida y la oferta segura, sobre `sponsorValue` (entre los tres suman tres pagos). */
+  START_SHARES: [1.2, 0.9, 0.9],
 };
 
 export type GoalKind = 'ambos-puntos' | 'podio' | 'delante-de';
@@ -71,8 +73,13 @@ export function goalMet(goal: SponsorGoal, teamId: string, rows: ResultLine[]): 
   return own.length > 0 && (rival.length === 0 || best(own) < best(rival));
 }
 
-/** Ofertas de la temporada para un equipo: una de pago seguro y el resto con objetivo. Misma semilla, mismas ofertas. */
-export function sponsorOffers(teamId: string, season: number, seed: number, taken: string[]): SponsorOffer[] {
+const share = (value: number, part: number) => Math.round(value * part / 10) * 10;
+
+/**
+ * Ofertas de la temporada para un equipo: una de pago seguro y el resto con objetivo. Misma semilla, mismas ofertas.
+ * `safeShare` es lo que paga la segura sobre `sponsorValue` (en una partida nueva, menos que el contrato principal).
+ */
+export function sponsorOffers(teamId: string, season: number, seed: number, taken: string[], safeShare = 1): SponsorOffer[] {
   const rng = mulberry32(streamSeed(seed, `patrocinio-${teamId}-${season}`));
   const names = SPONSOR_POOL.filter(name => !taken.includes(name));
   const pick = () => names.splice(Math.floor(rng() * names.length), 1)[0];
@@ -86,21 +93,22 @@ export function sponsorOffers(teamId: string, season: number, seed: number, take
     const goal = i === 0 ? null : order[(i - 1) % order.length];
     offers.push({
       id: `${teamId}-${season}-${i + 1}`, name: pick(),
-      perRound: goal ? Math.round(value * SPONSORS.GOAL_FIXED / 10) * 10 : value,
-      goal, bonus: goal ? Math.round(value * SPONSORS.GOAL_BONUS / 10) * 10 : 0,
+      perRound: goal ? share(value, SPONSORS.GOAL_FIXED) : share(value, safeShare),
+      goal, bonus: goal ? share(value, SPONSORS.GOAL_BONUS) : 0,
       untilSeason: season + Math.floor(rng() * 2),
     });
   }
   return offers;
 }
 
-/** Patrocinio de una partida nueva: dos contratos seguros (los dos primeros rótulos del coche) y ofertas para el tercero. */
+/** Patrocinio de una partida nueva: dos contratos seguros (los dos primeros rótulos del coche; el primero es el que más paga) y ofertas para el tercero. */
 export function startSponsors(season = 1, seed = 0, teamIds: string[] = Object.keys(TEAMS)): SponsorsState {
   const teams: Record<string, TeamSponsors> = {};
+  const [first, second, safe] = SPONSORS.START_SHARES;
   for (const teamId of teamIds) {
     const names = (LIVERIES[teamId]?.sponsors ?? []).slice(0, SPONSOR_SLOTS - 1);
-    const deals = names.map((name, i): SponsorDeal => ({ name, perRound: sponsorValue(teamId), goal: null, bonus: 0, untilSeason: season + i }));
-    teams[teamId] = { deals, offers: sponsorOffers(teamId, season, seed, names) };
+    const deals = names.map((name, i): SponsorDeal => ({ name, perRound: share(sponsorValue(teamId), i === 0 ? first : second), goal: null, bonus: 0, untilSeason: season + i }));
+    teams[teamId] = { deals, offers: sponsorOffers(teamId, season, seed, names, safe) };
   }
   return { version: 1, teams };
 }

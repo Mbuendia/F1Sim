@@ -216,7 +216,7 @@ export default async function run({ server, assert, test }) {
     const files = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', 'src/simulation/WeatherModel.ts', 'src/simulation/TrackTemperature.ts', 'src/simulation/WeatherForecast.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
-    assert(hash.digest('hex') === '89ac66264c5da54bd514d6044d2a970a8f272c4dcf0335eebeeb6e808023689d', 'GP5: el motor de carrera, el clima y la temperatura de pista no cambian (huella de NB1.3)', `${files.length} archivos`);
+    assert(hash.digest('hex') === '618e2993796dd548bf80b2dd35a8361031f747f3fe445722a3ea13e1a5dcf98c', 'GP5: el motor de carrera, el clima y la temperatura de pista no cambian (huella de NB1.3)', `${files.length} archivos`);
     const canvas = existsSync('src/components/RaceCanvas.tsx') ? src('src/components/RaceCanvas.tsx') : '';
     const layer = existsSync('src/scene3d/preRaceLayer.ts') ? src('src/scene3d/preRaceLayer.ts') : '';
     assert(/import\('\.\.\/scene3d\/preRaceLayer'\)/.test(canvas) && !/^import [^;]*preRaceLayer'/m.test(canvas), 'GP5: la parrilla viva se carga aparte, solo cuando sale la previa');

@@ -7,6 +7,8 @@ interface SpeedControlsProps {
   currentSpeed: number;
   isPaused: boolean;
   onSpeedChange: (speed: number) => void;
+  /** Elegir velocidad sin tocar la pausa (si no se pasa, lo de siempre). */
+  onSpeedPick?: (speed: number) => void;
   raceTimeFormatted: string;
   leaderLap: number;
   totalLaps: number;
@@ -18,6 +20,7 @@ export const SpeedControls: React.FC<SpeedControlsProps> = ({
   currentSpeed,
   isPaused,
   onSpeedChange,
+  onSpeedPick = onSpeedChange,
   raceTimeFormatted,
   leaderLap,
   totalLaps,
@@ -42,12 +45,13 @@ export const SpeedControls: React.FC<SpeedControlsProps> = ({
           aria-label={isPaused ? 'Reanudar (Espacio)' : 'Pausar (Espacio)'}
         >
           {isPaused ? <Play size={14} /> : <Pause size={14} />}
+          <span className={styles.iconName} data-icon-name>{isPaused ? 'Seguir' : 'Pausa'}</span>
         </button>
 
         {/* [V2] En móvil, un solo botón que recorre las velocidades. [PW1] Solo ×1, ×2, ×4 y ×8 (con invitados, hasta ×4). */}
         <button type="button" className={`${styles.btn} ${styles.cycle} ${!isPaused ? styles.active : ''}`} title="Cambiar la velocidad"
           aria-label={`Velocidad ×${currentSpeed}; pulsar para cambiar`}
-          onClick={() => onSpeedChange(nextSpeed(currentSpeed, maxSpeed))}>
+          onClick={() => onSpeedPick(nextSpeed(currentSpeed, maxSpeed))}>
           ×{currentSpeed}
         </button>
         {/* [PW1, 10/12/2026] De ×1 a ×8, con las teclas 1 a 4. Con invitados, ×8 sale desactivado: el motor no pasa de ×4. */}
@@ -63,7 +67,7 @@ export const SpeedControls: React.FC<SpeedControlsProps> = ({
               aria-pressed={on}
               disabled={locked}
               title={locked ? `Con invitados en la sala, la carrera va como mucho a ×${maxSpeed}` : `×${s} (tecla ${i + 1})`}
-              onClick={() => onSpeedChange(s)}
+              onClick={() => onSpeedPick(s)}
             >
               ×{s}
             </button>
