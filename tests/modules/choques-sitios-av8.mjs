@@ -1,10 +1,11 @@
 // AV8 — El punto 2 del contrato de choques-av8.mjs, que recorre los 23 circuitos (aparte, por lo que tarda).
+// Va en tres partes, cada una con un tercio de los circuitos: esta, choques-sitios-2-av8 y choques-sitios-3-av8.
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { src, wrap, inside, crosses, edgeDist, hull, overlap, sunk as sunkIn, openCrashes } from '../support/choques.mjs';
 
-export default async function run({ server, assert, test }) {
-  const { load, exists, missing, calculateCarWorldPosition, carHeightAt, kitPlacementFor, loadCarModel, finish, P, D, ids, alarm, world, race, shownCar, CRASH, crashes, close } = await openCrashes({ server, assert, bits: 4 });
+export async function checkSites({ server, assert, test }, group) {
+  const { load, exists, missing, calculateCarWorldPosition, carHeightAt, kitPlacementFor, loadCarModel, finish, P, D, ids, alarm, world, race, shownCar, CRASH, crashes, close } = await openCrashes({ server, assert, bits: 4, group });
 
   await test('AV8.2: se va a lo que hay de verdad, en los 23 circuitos', async () => {
     if (!exists) return missing();
@@ -41,14 +42,16 @@ export default async function run({ server, assert, test }) {
       }
     }
     // Tres de Mónaco que acababan con un muro clavado: el sitio, la línea, la velocidad y el dado.
-    const { track: street, ground: floorOf, sites: corners, painted: city } = world('monaco'), kerbs = barriers(city, floorOf);
+    if (group === 1) { const { track: street, ground: floorOf, sites: corners, painted: city } = world('monaco'), kerbs = barriers(city, floorOf);
     for (const [t, lateralOffset, speed, seed] of [[0.30786, -0.481, 78.1, 643965], [0.335, -0.309, 46, 950171], [0.34167, 0.365, 53.3, 946277]]) {
       const car = calculateCarWorldPosition({ progress: t, lateralOffset, isInPitLane: false }, street), cut = pinned(finish(P.planCrashSteps({ x: car.worldX, y: car.worldY, angle: car.worldAngle, speed, t, seed, reason: CRASH.reason, others: [] }, corners, street, 0)), kerbs); if (cut > 0.3) split.push(`monaco ${t} ${cut.toFixed(2)} m`);
-    }
-    assert(crashes().length === 277 && !through.length, 'AV8: en 12 puntos de cada circuito, el coche no atraviesa ninguna barrera pintada', `${through.length}: ${alarm(through)}`);
+    } }
+    // Los accidentes de cada parte, 277 entre las tres: doce por circuito y el del puente de Suzuka. Con golpe, más de 160 de cada 277.
+    const n = [96, 97, 84][group];
+    assert(crashes().length === n && !through.length, 'AV8: en 12 puntos de cada circuito, el coche no atraviesa ninguna barrera pintada', `${through.length}: ${alarm(through)}`);
     assert(!split.length, 'AV8: acaba sin que ningún muro, ni su punta, lo parta', `${split.length}: ${alarm(split)}`);
     assert(!sunk.length, 'AV8: va por el suelo del circuito, sin hundirse ni flotar', alarm(sunk));
-    assert(!fake.length && crashes().filter(c => c.plan.hits.length).length > 160, 'AV8: cada golpe es contra una barrera que se ve, y hay golpe en la mayoría', `${crashes().filter(c => c.plan.hits.length).length} de 277 · ${alarm(fake)}`);
+    assert(!fake.length && crashes().filter(c => c.plan.hits.length).length > n * 160 / 277, 'AV8: cada golpe es contra una barrera que se ve, y hay golpe en la mayoría', `${crashes().filter(c => c.plan.hits.length).length} de ${n} · ${alarm(fake)}`);
     assert(!floor.length, 'AV8: frena en la grava, la hierba o el asfalto que hay pintados', alarm(floor));
     assert(!moving.length, 'AV8: acaba parado antes de que termine el cálculo', alarm(moving));
     assert(!pierced.length, 'AV8: acaba fuera de la trazada: los demás pasan por cualquier línea sin tocarlo, sin salirse y sin saltos', `${pierced.length}: ${alarm(pierced)}`);
@@ -56,3 +59,4 @@ export default async function run({ server, assert, test }) {
 
   close();
 }
+export default context => checkSites(context, 0);

@@ -20,6 +20,8 @@ function bareGlb(file) {
 }
 export const FILES = ['src/simulation/CrashRun.ts', 'src/scene3d/crashSite.ts', 'src/scene3d/crashPath.ts', 'src/scene3d/crashWays.ts', 'src/scene3d/crashDodge.ts', 'src/scene3d/crashDraw.ts', 'src/scene3d/crashLayer.ts', 'src/audio/crashSound.ts', 'src/settings/crashShots.ts'];
 export const DT = 1 / 30, PACE = 2.2, LAPS = 50, HALF_L = 2.7, HALF_W = 0.98;
+/** En cuántas partes van los módulos que recorren los 23 circuitos y no caben enteros en el límite del lanzador. */
+export const GROUPS = 3;
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const inside = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > y) !== (P[j].y > y) && x < (P[j].x - P[i].x) * (y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; };
 export const crosses = (a, b, P) => P.some((p, i) => { const q = P[(i + 1) % P.length], d = (b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x); if (Math.abs(d) < 1e-12) return false; const u = ((p.x - a.x) * (q.y - p.y) - (p.y - a.y) * (q.x - p.x)) / d, v = ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / d; return u >= 0 && u <= 1 && v >= 0 && v <= 1; });
@@ -31,8 +33,8 @@ export const overlap = (A, B) => [A, B].every(P => P.every((p, i) => { const q =
 export const sunk = (A, B) => { let least = Infinity; for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], l = Math.hypot(q.x - p.x, q.y - p.y); if (l < 1e-6) continue; const nx = (p.y - q.y) / l, ny = (q.x - p.x) / l, on = R => R.map(r => r.x * nx + r.y * ny), a = on(A), b = on(B), d = Math.min(Math.max(...a) - Math.min(...b), Math.max(...b) - Math.min(...a)); if (d <= 0) return 0; least = Math.min(least, d); } return least; };
 
 
-/** `bits`: cuántos trozos lleva cada accidente de `crashes()`; el recorrido del coche es el mismo con pocos. */
-export async function openCrashes({ server, assert, bits = 48 }) {
+/** `bits`: cuántos trozos lleva cada accidente de `crashes()`; el recorrido del coche es el mismo con pocos. `group` (0 a `GROUPS` − 1): solo esa parte de los circuitos; sin él, los 23. */
+export async function openCrashes({ server, assert, bits = 48, group = null }) {
   const load = path => server.ssrLoadModule(path);
   const exists = FILES.every(f => existsSync(f));
   const missing = () => assert(false, 'AV8: existen cuándo hay choque y su toma (CrashRun.ts), el sitio (crashSite.ts), el cálculo (crashPath.ts), el paso de los demás (crashDodge.ts), el dibujo (crashDraw.ts), la capa (crashLayer.ts), el sonido (crashSound.ts) y el ajuste (crashShots.ts)', FILES.filter(f => !existsSync(f)).join(', '));
@@ -40,7 +42,7 @@ export async function openCrashes({ server, assert, bits = 48 }) {
   const { raceStore } = await load('/src/state/raceStore.ts'), { mountWall } = await load('/src/scene3d/wallLayer.ts'), { reliefFor, carHeightAt } = await load('/src/scene3d/relief.ts'), { kitPlacementFor } = await load('/src/scene3d/kitPlacement.ts');
   const { default: WallPartyScreen } = await load('/src/components/WallPartyScreen.tsx'), { loadCarModel } = await load('/src/renderer/modelScene.ts'), { finish } = await load('/src/utils/breath.ts'), { worldPlan } = await load('/src/scene3d/world/plan.ts');
   const S = exists ? await load('/src/scene3d/crashSite.ts') : null, P = exists ? await load('/src/scene3d/crashPath.ts') : null, D = exists ? await load('/src/scene3d/crashDodge.ts') : null;
-  const ids = Object.keys(OFFICIAL_CIRCUITS), worlds = new Map(), alarm = list => list.slice(0, 6).join(' · ') + (list.length > 6 ? ` · y ${list.length - 6} más` : '');
+  const ids = Object.keys(OFFICIAL_CIRCUITS).filter((_, i) => group === null || i % GROUPS === group), worlds = new Map(), alarm = list => list.slice(0, 6).join(' · ') + (list.length > 6 ? ` · y ${list.length - 6} más` : '');
   const world = id => { if (!worlds.has(id)) { const sim = new RaceSimulation(id), track = sim.activeTrack, relief = reliefFor(id); worlds.set(id, { sim, track, half: (track.trackWidthMeters || 12) / 2, ground: (x, y) => relief?.groundHeight(x, y) ?? 0, painted: worldPlan(track, id, 'bajo') }); if (exists) worlds.get(id).sites = finish(S.crashSiteSteps(track, id, worlds.get(id).painted)); } return worlds.get(id); };
 
   // Los modelos, sin sus imágenes; lo demás que se pida por la red queda apuntado.

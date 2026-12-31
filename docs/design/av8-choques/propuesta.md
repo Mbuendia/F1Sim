@@ -74,6 +74,8 @@ Fuentes: [Wall of Champions, Formula1.com](https://www.formula1.com/en/latest/ar
 
 Van en cuatro módulos, por lo que tarda levantar los 23 circuitos: `choques-av8` (1, 4, 5, 6 y 7), `choques-sitios-av8` (2), `choques-trozos-av8` (3) y `choques-variedad-av8` (8).
 
+Desde el 31/12/2026, el 2 y el 3 van en tres partes, cada una con un tercio de los circuitos, para caber en el límite del lanzador: `choques-sitios-av8`, `-2-` y `-3-`, y `choques-trozos-av8`, `-2-` y `-3-`. Se comprueba lo mismo; los mínimos de todo el conjunto (277 accidentes, 160 con golpe y 3.000 trozos) se reparten en proporción.
+
 1. **La carrera no cambia.** Con la misma semilla, una carrera con choques dibujados y otra sin ellos dan el mismo resultado, los mismos tiempos y las mismas banderas. El cálculo no usa el azar del motor ni escribe en él. Las partidas guardadas y las salas no cambian.
 2. **Se va a lo que hay de verdad.** En los 23 circuitos, y en puntos de toda la vuelta, el coche choca con la barrera pintada o frena en la grava, la hierba o el asfalto pintados. Nunca atraviesa una barrera ni se hunde, y acaba parado fuera de la trazada: ningún coche lo atraviesa.
 3. **Los trozos.** Salen del golpe y del lado de la pista, no atraviesan el suelo ni el muro, y acaban quietos a menos de 60 m. El alerón que se suelta es el del coche y deja de verse en él. La rueda doblada no se separa. Mismo accidente, misma imagen.
