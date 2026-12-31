@@ -72,6 +72,8 @@ import { circuitCharacter } from './world/character';
 import { dropWorldCopies, hasWorld, loadWorld } from './world/data';
 import { TV_POST_M, TV_SHELTER_M, clearOfTv, crossesTv, inFrontOfTv, keptItems, keptKit } from './world/replaced';
 import { pitFloor } from './world/pitFloor';
+import { SURFACE_SIDE } from './world/surfaceBake';
+import { Surfaces } from './world/surfaceMaps';
 import { worldUniforms } from './world/uniforms';
 import { WorldLook } from './world/worldLook';
 
@@ -338,6 +340,8 @@ export class RaceScene3D {
   /** Cómo montarla de nuevo; sin esto no se suelta nada. */
   onRebuild: (() => void) | null = null;
   private swept = { textures: 0, frames: 0 };
+  /** [AV9] Las texturas del suelo y los boxes: se calculan una vez y sirven para todos los circuitos de esta escena. */
+  private surfaces: Surfaces | null = null;
   private readonly liveries: LiveryStore = { textures: new Map(), half: false };
 
   private constructor(renderer: THREE.WebGLRenderer) {
@@ -616,9 +620,12 @@ export class RaceScene3D {
   /** [MC] Monta el mundo del circuito y su luz. Si sus datos no llegan, se queda lo que ya hay y la carrera sigue. */
   private async addWorld(track: TrackDefinition, circuitId: string, base: string, level: QualityLevel, ground: THREE.Object3D): Promise<void> {
     try {
+      // [AV9] Las texturas se calculan en otro hilo mientras se monta el circuito, y se espera a tenerlas antes de enseñarlo.
+      if (level !== 'bajo') this.surfaces ??= new Surfaces(this.renderer);
+      const textures = level === 'bajo' ? null : this.surfaces?.want(SURFACE_SIDE[level]);
       await loadWorld(circuitId, base, level);
       if (this.disposed || this.track !== track) return;
-      const uniforms = worldUniforms(level !== 'bajo');
+      const uniforms = worldUniforms(level !== 'bajo' && this.surfaces ? this.surfaces.texture : false);
       if (!(await this.breathe(track))) return;
       const look = this.look = new WorldLook({
         renderer: this.renderer, scene: this.scene, camera: this.camera, world: this.world, sun: this.sunLight, hemi: this.hemi,
@@ -628,6 +635,7 @@ export class RaceScene3D {
       if (crossing) floors.push(...look.ground(crossing));
       for (const o of this.world.children) if (o !== ground) look.concrete(o);
       const gone = () => this.disposed || this.track !== track, built = await buildWorldSlowly({ id: circuitId, level, track }, uniforms, gone);
+      await textures;
       if (!built || gone()) { built?.dispose(); return; }
       this.built = built;
       for (const m of floors) built.world?.ground(m);
@@ -885,6 +893,7 @@ export class RaceScene3D {
     const waiting = new Set([...all].filter(t => !this.uploaded(t)).map(t => t.source));
     for (const t of all) if (!waiting.has(t.source)) this.dropCopy(t);
     if (dropWorldCopies(t => this.uploaded(t))) this.slim = true;
+    if (this.surfaces?.release()) this.slim = true;
   }
   private uploaded(t: THREE.Texture): boolean { return t.version > 0 && (this.renderer.properties.get(t) as { __version?: number }).__version === t.version; }
   private dropCopy(t: THREE.Texture): void {
@@ -1283,6 +1292,8 @@ export class RaceScene3D {
   destroy(): void {
     this.disposed = true;
     this.veil?.clear();
+    this.look?.dispose(); this.look = null;
+    this.surfaces?.dispose(); this.surfaces = null;
     this.finish?.dispose(); this.finish = null;
     this.nightLights?.dispose();
     this.nightLights = null;

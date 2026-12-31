@@ -335,7 +335,7 @@ export function* constructSteps(track: TrackDefinition, id: string, level: Quali
   yield;
   const gr = grandes({ sol, ficha, garajes: garages, tribunas: stands, asientos: seats, camisetas: shirts, track, id, ground, sc, items, u, ed, carteles: signs, nivel: waterLevel });
   const parts: { grupo: THREE.Group; luz?(night: boolean): void }[] = [ed, en, pz, gr, bx];
-  if (!turned) bx.grupo.add(cajonesDe(pit, track.points as never, height));
+  if (!turned) bx.grupo.add(cajonesDe(pit, track.points as never, height, u.uRelieve));
   if (lg) parts.push(lg);
   if (mouths.length) parts.push({ grupo: underpasses(mouths, sol, height, u as never, cameras) });
   if (mouth) pz.grupo.add(morros(sol, mouth.morro, ground));

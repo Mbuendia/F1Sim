@@ -746,6 +746,8 @@ export const modules = [
   { "id": "choques-sitios-av8", "tasks": ["AV8"], "sprint": "21", "kind": "contract" },
   { "id": "choques-trozos-av8", "tasks": ["AV8"], "sprint": "21", "kind": "contract" },
   { "id": "choques-variedad-av8", "tasks": ["AV8"], "sprint": "21", "kind": "contract" },
+  { "id": "texturas-av9", "tasks": ["AV9"], "sprint": "21", "kind": "contract" },
+  { "id": "texturas-circuitos-av9", "tasks": ["AV9"], "sprint": "21", "kind": "contract" },
   { "id": "carga-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "memoria-carrera", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "previa-sin-parones", "tasks": [], "sprint": null, "kind": "contract" },

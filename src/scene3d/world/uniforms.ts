@@ -4,14 +4,14 @@
  */
 import * as THREE from 'three';
 import { noiseTexture } from './noise';
-import { surfaceMaps } from './surfaceMaps';
+import { plainSurfaces } from './surfaceMaps';
 
 export type Uniforms = Record<string, { value: any }>;
 export const HEADLIGHTS = 14;
-/** `relief`: con los mapas de relieve y rugosidad (en calidad baja no se usan). */
-export function worldUniforms(relief = true): Uniforms {
+/** `relief`: los mapas de relieve y rugosidad de la vista (en calidad baja no se usan; `true`, los lisos). */
+export function worldUniforms(relief: boolean | THREE.Texture = true): Uniforms {
   return {
-    ...(relief ? { uRelieve: { value: surfaceMaps() } } : {}),
+    ...(relief ? { uRelieve: { value: relief === true ? plainSurfaces() : relief } } : {}),
     uNoche: { value: 0 }, uMojado: { value: 0 }, uTiempo: { value: 0 }, uRuido: { value: noiseTexture() },
     uSol: { value: new THREE.Vector3(0, 1, 0) }, uSolColor: { value: new THREE.Color() }, uCielo: { value: new THREE.Color() }, uHorizonte: { value: new THREE.Color() },
     uNubes: { value: 0 }, uDeriva: { value: new THREE.Vector2() },

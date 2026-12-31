@@ -1513,7 +1513,7 @@ export function* lugares(e: {
   piscina(O, alto(264, 912), G, u);
   O.solido(sol, 'trampolines', -32.4, -24.2, -6.8, 3.4, 0, 12.5);
   paseo(O, e.boxes, alto);
-  cajones(e.boxes, eje, alto, G);
+  cajones(e.boxes, eje, alto, G, undefined, false, u.uRelieve);
   {
     const z = Math.max(nivel + 0.8, alto(746, 608));
     yachtClub(O, z);

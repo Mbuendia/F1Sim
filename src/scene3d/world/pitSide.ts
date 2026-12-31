@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { pistaCerca } from './monaco';
 import { Obra, tapiz } from './monacoPlaces';
+import { boxFloor } from './surfaceDress';
 type Q = {
   x: number;
   y: number;
@@ -100,7 +101,7 @@ export type Girados = ReturnType<typeof giraBoxes>;
 export function cajones(b: EjeBoxes, eje: Q[], alto: (x: number, y: number) => number, G: THREE.Group, tramos: [
   number,
   number
-][] = [[62, 134], [134, 208], [208, 300]], noche = false) {
+][] = [[62, 134], [134, 208], [208, 300]], noche = false, map?: THREE.IUniform) {
   const T0 = tramos[0][0];
   const T1 = tramos[tramos.length - 1][1];
   for (const [s0, s1] of tramos) {
@@ -110,7 +111,7 @@ export function cajones(b: EjeBoxes, eje: Q[], alto: (x: number, y: number) => n
         l.push(b.en(s, b.R * d));
     const X = l.map(q => q.x);
     const Y = l.map(q => q.y);
-    tapiz(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), g => {
+    const floor = tapiz(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), g => {
       const franja = (d0: number, d1: number, a: number, z: number, col: string) => {
         g.fillStyle = col;
         g.beginPath();
@@ -202,10 +203,11 @@ export function cajones(b: EjeBoxes, eje: Q[], alto: (x: number, y: number) => n
         g.restore();
       }
     }, eje, 9, alto, G, 'cajones-' + s0, 0.03, 0.2);
+    boxFloor(floor.material as THREE.Material, map);
   }
 }
 /** Los cajones de un circuito cuyo edificio de boxes ya está bien puesto. */
-export function cajonesDe(pit: any, eje: Q[], alto: (x: number, y: number) => number) {
+export function cajonesDe(pit: any, eje: Q[], alto: (x: number, y: number) => number, map?: THREE.IUniform) {
   const G = new THREE.Group();
   const b = ejeBoxes(pit);
   const s = pit.boxes.map((x: any) => b.pos(x.center.x, x.center.y).s);
@@ -216,7 +218,7 @@ export function cajonesDe(pit: any, eje: Q[], alto: (x: number, y: number) => nu
   cajones(b, eje, alto, G, Array.from({ length: n }, (_, i) => [a + (z - a) * i / n, a + (z - a) * (i + 1) / n] as [
     number,
     number
-  ]), true);
+  ]), true, map);
   return G;
 }
 /** Lado del puerto: muro de boxes, paseo con barandilla y el muro de contención que baja al muelle. */

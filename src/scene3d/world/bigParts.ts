@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Tira, barras, lienzo } from './pieces';
 import { dentroP } from './monaco';
-import { carve, type LAYER } from './surfaceMaps';
+import { garage } from './surfaceDress';
+import { carve } from './surfaceMaps';
+import type { Layer } from './surfaceRecipes';
 import type { Solids } from './solids';
 import type { CircuitCharacter, PitLook } from './character';
 import { restyled } from './replaced';
@@ -22,7 +24,7 @@ export const rgb = (h: string) => {
   return [c.r, c.g, c.b];
 };
 /** Luz propia de las piezas iluminadas: `n` de noche y `d` de día (interiores). */
-export function propia<T extends THREE.Material>(m: T, u: U, n: number, d = 0, layer?: keyof typeof LAYER): T {
+export function propia<T extends THREE.Material>(m: T, u: U, n: number, d = 0, layer?: Layer): T {
   m.onBeforeCompile = sh => {
     sh.uniforms.uNoche = u.uNoche;
     sh.fragmentShader = 'uniform float uNoche;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.86) * mix(${d.toFixed(3)}, ${n.toFixed(3)}, uNoche);`);
@@ -516,7 +518,7 @@ function boxes(look: PitLook, pb: any, ground: (x: number, y: number) => number,
   const st = { vertexColors: true, side: THREE.DoubleSide };
   const lz = luzMat(1.4, 1.9);
   const ld = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(3, 3, 3) });
-  G.add(new THREE.Mesh(T.geo(), propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.55 }), u, 0.10)), new THREE.Mesh(I.geo(), propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.5 }), u, 0.30, 0.42)), new THREE.Mesh(luz.geo(), lz), new THREE.Mesh(led.geo(), ld), M.malla(matMuro), new THREE.Mesh(vid.geo(), new THREE.MeshStandardMaterial({ color: '#a9c4c9', transparent: true, opacity: 0.28, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false })), ...remates);
+  G.add(new THREE.Mesh(T.geo(), garage(propia(new THREE.MeshStandardMaterial({ ...st, roughness: u.uRelieve ? 0.70 : 0.55 }), u, 0.10), u.uRelieve, false)), new THREE.Mesh(I.geo(), garage(propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.5 }), u, 0.30, 0.42), u.uRelieve, true)), new THREE.Mesh(luz.geo(), lz), new THREE.Mesh(led.geo(), ld), M.malla(matMuro), new THREE.Mesh(vid.geo(), new THREE.MeshStandardMaterial({ color: '#a9c4c9', transparent: true, opacity: 0.28, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false })), ...remates);
   return { G, luces: [lz], n: N };
 }
 /** Túnel: paredes de panel esmaltado, techo claro y dos líneas de luz seguidas. */

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV9 · Texturas, antes y después (muestra)</title>
+<!-- [AV9, muestra del 27/12/2026] Fotos de la escena del juego, con las texturas de hoy y con las nuevas. Se construye con scratch/av9/pagina.mjs: un solo archivo. -->
+<style>
+/*FUENTES*/
+:root { --bg: #050505; --panel: #101010; --panel-2: #1a1a1a; --line: #2a2a2a; --line-strong: #3d3d3d; --text: #fff; --text-2: #b5b5b5; --text-3: #8f8f8f; --accion: #e10600; --datos: 'Barlow Condensed', 'Arial Narrow', sans-serif; --titular: 'F-Uno Titular', 'Barlow Condensed', sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; } [hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 'Barlow', system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; } :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 18px; } .wrap > * { min-width: 0; }
+.kicker { font: 700 14px var(--datos); letter-spacing: .18em; text-transform: uppercase; color: #ff5a55; }
+h1 { font: italic 800 52px/.95 var(--titular); text-transform: uppercase; margin: 6px 0 10px; } h2 { font: 700 16px var(--datos); letter-spacing: .16em; text-transform: uppercase; }
+.muted { color: var(--text-2); max-width: 74ch; }
+.barra { display: flex; flex-wrap: wrap; gap: 10px; }
+.seg { display: flex; border: 1px solid var(--line-strong); } .seg button { flex: 1 1 0; min-height: 44px; padding: 0 16px; font: 700 15px var(--datos); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); border-right: 1px solid var(--line-strong); white-space: nowrap; }
+.seg button:last-child { border-right: 0; } .seg button[aria-pressed="true"] { background: #fff; color: #050505; }
+.sitios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line-strong); border: 1px solid var(--line-strong); }
+.sitios button { min-height: 44px; padding: 0 10px; background: var(--panel); font: 700 15px var(--datos); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); } .sitios button[aria-pressed="true"] { background: var(--accion); color: #fff; } .sitios button:focus-visible { position: relative; z-index: 1; } .sitios.seis { grid-template-columns: repeat(6, 1fr); }
+.marco { position: relative; overflow: hidden; background: #14181f; border: 1px solid var(--line); touch-action: pan-y; } .marco.movil { max-width: 874px; width: 100%; margin: 0 auto; } .marco.alto { max-width: 480px; }
+.marco img { display: block; width: 100%; height: auto; transform-origin: 50% 88%; } .marco.lupa img { transform: scale(2); } .marco.alto.lupa img { transform-origin: 50% 80%; }
+.nueva { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--corte)); }
+.linea { position: absolute; top: 0; bottom: 0; left: var(--corte); width: 3px; margin-left: -1.5px; background: #fff; pointer-events: none; } .linea::after { content: '◂ ▸'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 48px; height: 32px; display: grid; place-items: center; background: #fff; color: #050505; font: 700 15px var(--datos); }
+.marco input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; } .marco:has(input:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.chip { position: absolute; top: 12px; font: 700 14px var(--datos); letter-spacing: .1em; text-transform: uppercase; background: rgba(5,5,5,.8); padding: 4px 10px; pointer-events: none; } .chip.a { left: 12px; } .chip.b { right: 12px; background: var(--accion); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accion); padding: 16px; display: grid; gap: 12px; }
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; } .datos div { background: var(--panel-2); padding: 12px 14px; } .datos b { display: block; font: 800 30px/1.1 var(--datos); } .datos span { color: var(--text-2); font-size: 15px; }
+.capas { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; } .capas figure { display: grid; gap: 4px; } .capas img { width: 100%; height: auto; display: block; } .capas figcaption { font: 700 14px var(--datos); letter-spacing: .06em; color: var(--text-2); }
+@media (max-width: 700px) { .wrap { padding: 16px 12px 40px; } h1 { font-size: 40px; } .seg { flex: 1 1 100%; } .sitios, .sitios.seis { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">AV9 · Muestra de las texturas</p>
+    <h1>Que el suelo parezca suelo</h1>
+    <p class="muted">Desliza la línea: a la izquierda, el juego de hoy; a la derecha, las texturas nuevas. Son fotos de la escena 3D del juego, con la misma cámara, la misma hora y los mismos coches. En el juego todavía no hay nada cambiado.</p>
+  </header>
+  <div class="barra">
+    <div class="seg" role="group" aria-label="Aparato"><button data-ap="pc">Ordenador</button><button data-ap="movil">Móvil</button></div>
+    <div class="seg" role="group" aria-label="Qué se ve"><button data-corte="100">Hoy</button><button data-corte="50">Mitad y mitad</button><button data-corte="0">Nuevas</button></div>
+    <div class="seg"><button id="lupa" aria-pressed="false">Acercar ×2</button></div>
+  </div>
+  <div class="sitios" role="group" aria-label="Sitio"></div>
+  <div class="marco" style="--corte:50%"><img class="hoy" alt=""><div class="nueva"><img class="nue" alt=""></div><div class="linea"></div><span class="chip a">Hoy</span><span class="chip b">Nuevas</span><input type="range" min="0" max="100" step="0.5" value="50" aria-label="Mover la línea entre hoy y las texturas nuevas"></div>
+  <p class="muted" id="texto" aria-live="polite"></p>
+  <section class="panel" aria-label="Medidas"><h2>Lo que cuesta</h2><div class="datos">/*DATOS*/</div></section>
+  <section class="panel" aria-label="Las texturas"><h2>Las once texturas</h2><p class="muted">Las calcula el propio juego al cargar: no se descarga ninguna imagen. Aquí se ve su relieve; el color lo pone cada circuito.</p><div class="capas">/*CAPAS*/</div></section>
+</main>
+<script>
+const SITIOS = /*SITIOS*/[];
+const $ = s => document.querySelector(s), marco = $('.marco'), barra = marco.querySelector('input'), caja = $('.sitios');
+let ap = matchMedia('(max-width: 700px)').matches ? 'movil' : 'pc', sitio = SITIOS[0].id;
+const corta = v => { marco.style.setProperty('--corte', v + '%'); barra.value = v; $('.chip.a').hidden = v < 12; $('.chip.b').hidden = v > 88; document.querySelectorAll('[data-corte]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.corte === +v))); };
+function pinta() {
+  let s = SITIOS.find(x => x.id === sitio); if (!s[ap]) { s = SITIOS[0]; sitio = s.id; }
+  caja.replaceChildren(...SITIOS.filter(x => x[ap]).map(x => { const b = document.createElement('button'); b.textContent = x.nombre; b.setAttribute('aria-pressed', String(x.id === sitio)); b.onclick = () => { sitio = x.id; pinta(); caja.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); }; return b; }));
+  caja.classList.toggle('seis', ap === 'movil'); marco.classList.toggle('movil', ap === 'movil'); marco.classList.toggle('alto', ap === 'movil' && s.id === 'podio');
+  $('.hoy').src = s[ap][0]; $('.nue').src = s[ap][1]; $('.hoy').alt = s.nombre + ', como está hoy'; $('.nue').alt = s.nombre + ', con las texturas nuevas';
+  $('#texto').textContent = s.texto; document.querySelectorAll('[data-ap]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ap === ap)));
+}
+document.querySelectorAll('[data-ap]').forEach(b => (b.onclick = () => { ap = b.dataset.ap; pinta(); }));
+document.querySelectorAll('[data-corte]').forEach(b => (b.onclick = () => corta(+b.dataset.corte)));
+barra.oninput = () => corta(+barra.value);
+$('#lupa').onclick = e => { const on = marco.classList.toggle('lupa'); e.currentTarget.setAttribute('aria-pressed', String(on)); };
+corta(50); pinta(); window.HOJA = 1;
+</script>
+</body>
+</html>

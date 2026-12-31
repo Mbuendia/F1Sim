@@ -17,6 +17,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { loadModel } from '../renderer/modelScene';
 import { modelUrl } from '../renderer/carModel3d';
 import { createPodiumDriver, posePodiumDriver, type PodiumDriver } from './podiumPose';
+import { PODIUM_LAYERS, podiumStage, suit } from './world/surfaceDress';
+import { Surfaces } from './world/surfaceMaps';
 import { PODIUM_FILES, PODIUM_STILL_T, PODIUM_TIMES, podiumPhase, type PodiumEntry, type PodiumQuality } from '../simulation/Podium';
 
 export interface PodiumSceneInput {
@@ -142,12 +144,18 @@ const STEM = [0.6, 0.48, 0.44].map(h => 0.135 * h / 0.55);
 
 export async function createPodiumScene(canvas: HTMLCanvasElement, input: PodiumSceneInput): Promise<PodiumScene> {
   const load = input.load ?? loadModel;
-  const [driverG, stageG] = await Promise.all([load(modelUrl(input.base, PODIUM_FILES.driver)), load(modelUrl(input.base, PODIUM_FILES.stage))]);
   const q = input.quality, small = !q.dof;
+  // [AV9] Las texturas del suelo, el metal, la lona y los monos se calculan en otro hilo mientras llegan los modelos.
+  const surfaces = new Surfaces(null, PODIUM_LAYERS), relief = { value: surfaces.texture }, textures3d = surfaces.want(small ? 256 : 512);
+  const [driverG, stageG] = await Promise.all([load(modelUrl(input.base, PODIUM_FILES.driver)), load(modelUrl(input.base, PODIUM_FILES.stage)), textures3d]).catch(error => { surfaces.dispose(); throw error; });
   // Las letras del cartel, con las fuentes del juego (si no llegan, las de repuesto).
   await Promise.all(['italic 800 150px "F-Uno Titular"', '700 64px "Barlow Condensed"'].map(f => document.fonts?.load(f).catch(() => null)));
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.antialias, powerPreference: 'high-performance' });
+  // Una vez en la tarjeta, la copia sobra; si el navegador se la quita, se calculan de nuevo.
+  renderer.initTexture(surfaces.texture); surfaces.release();
+  const restored = () => void surfaces.again();
+  canvas.addEventListener('webglcontextrestored', restored);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -181,6 +189,7 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
     const map = backdrop(input.gpName, input.circuitName, input.year, small);
     sign.material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, roughness: 0.7, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.22 });
   }
+  podiumStage(stage, relief);
   scene.add(stage);
   const props = ['trofeo-1', 'trofeo-2', 'trofeo-3', 'botella'].map(n => { const o = stage.getObjectByName(n); o?.removeFromParent(); return o ?? new THREE.Object3D(); });
 
@@ -210,7 +219,7 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
     root.traverse(o => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       m.castShadow = true; m.frustumCulled = false;
-      const swap = (mat: THREE.Material) => (teamMask && mat.name === 'ropa' ? teamWear(mat, teamMask, entry.primary, entry.secondary) : mat);
+      const swap = (mat: THREE.Material) => (teamMask && mat.name === 'ropa' ? suit(teamWear(mat, teamMask, entry.primary, entry.secondary), relief) : mat);
       m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
     });
     const spot = stage.getObjectByName(`sitio-${place}`);
@@ -320,6 +329,7 @@ export async function createPodiumScene(canvas: HTMLCanvasElement, input: Podium
         }
       });
       textures.forEach(x => x.dispose());
+      canvas.removeEventListener('webglcontextrestored', restored); surfaces.dispose();
       composer?.dispose(); bokeh?.dispose();
       pmrem.dispose();
       renderer.dispose();
