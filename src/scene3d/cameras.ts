@@ -47,6 +47,9 @@ const TV_LOST_REAL_SEC = 1.6;
 const TV_MIN_FOV = 4;
 /** [MC] Segundos de carrera por segundo real a ×1, ×2, ×4 y ×8. */
 const TV_PACES = [TV_BASE_PACE, 5, 10, 20];
+const nearestPace = (pace: number): number => TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / pace)) < Math.abs(Math.log(a / pace)) ? b : a));
+/** Vueltas por segundo de carrera a las que ruedan los coches con el reloj parado (la vuelta de formación). */
+const TV_ROLL_LAPS = 0.0078;
 
 /** Altura de las cenitales a zoom 1 (m). */
 export const CENITAL_HEIGHT = 120;
@@ -164,6 +167,11 @@ export class TvDirector {
   private current = -1;
   private since = -Infinity;
   private sinceReal = -Infinity;
+  /** Segundos de carrera que cuenta la realización: los del reloj o, si está parado y el coche rueda, los que le corresponden a lo que avanza. */
+  private clock = 0;
+  /** Los del último fotograma. */
+  raceStep = 0;
+  private rolling = TV_BASE_PACE;
   private lastRace = NaN;
   private lastReal = NaN;
   private lastAt: { x: number; y: number } | null = null;
@@ -188,7 +196,7 @@ export class TvDirector {
 
   /** El guion al ritmo del juego (×1, ×2, ×4 y ×8 tienen cada uno el suyo). */
   private plan(): TvShot[] {
-    const pace = TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / this.pace)) < Math.abs(Math.log(a / this.pace)) ? b : a));
+    const pace = nearestPace(this.pace);
     let plan = this.plans.get(pace);
     if (!plan) { plan = planTv({ track: this.track, cams: this.cams, firstInTunnel: this.firstInTunnel, inTunnel: this.inTunnel, blind: this.blindAt, pace }); this.plans.set(pace, plan); }
     return plan;
@@ -197,8 +205,13 @@ export class TvDirector {
   /** `realSec`: el reloj de quien mira (s); sin él, el de la carrera a ×1. */
   view(car: CarPose, timeSec: number, realSec = timeSec / TV_BASE_PACE): { cameraIndex: number; view: CameraView; flying: boolean } {
     // A qué ritmo corre la carrera para quien mira (se mide: la pausa y la cámara lenta no cuentan).
-    const dRace = timeSec - this.lastRace, dReal = realSec - this.lastReal; this.lastRace = timeSec; this.lastReal = realSec;
-    if (dRace > 0 && dReal > 1e-4 && dReal < 0.5) this.pace += (Math.min(24, Math.max(TV_BASE_PACE / 2, dRace / dReal)) - this.pace) * (1 - Math.exp(-dReal * 4));
+    // En la vuelta de formación y al seguir de largo tras la meta el reloj de carrera está parado y los coches no: el tiempo lo marca lo que avanza el coche.
+    const moved = this.lastAt ? Math.hypot(car.x - this.lastAt.x, car.y - this.lastAt.y) : 0, ran = timeSec - this.lastRace, stopped = !(ran > 0);
+    const dRace = this.raceStep = !stopped ? ran : moved > 150 ? 0 : moved / (this.lap * TV_ROLL_LAPS), dReal = realSec - this.lastReal; this.lastRace = timeSec; this.lastReal = realSec; this.clock += dRace;
+    if (dRace > 0 && dReal > 1e-4 && dReal < 0.5) {
+      const k = 1 - Math.exp(-dReal * 4), rate = Math.min(24, Math.max(TV_BASE_PACE / 2, dRace / dReal)); this.rolling = stopped ? this.rolling + (rate - this.rolling) * k : rate;
+      this.pace += ((stopped ? nearestPace(this.rolling) : rate) - this.pace) * k;
+    }
     const m = (((car.t % 1) + 1) % 1) * this.lap, covered = this.inTunnel(car.x, car.y), plan = this.plan();
     const shot = plan.find(s => (m >= s.from && m < s.to) || (m + this.lap >= s.from && m + this.lap < s.to)) ?? plan[0], want = shot.cam;
     // Otro coche, o el mismo que ha saltado de sitio: se elige de nuevo.
@@ -206,9 +219,9 @@ export class TvDirector {
     const cur = this.current, heli = cur >= this.fixed;
     // La de antes ya no sirve: dentro y fuera del túnel no se ven, algo tapa el coche o se ha quedado lejos.
     const lost = cur >= 0 && (heli ? covered : (cur >= this.firstInTunnel) !== covered || this.blindAt(cur, m) >= TV_HIDDEN_M || Math.hypot(this.cams[cur].x - car.x, this.cams[cur].y - car.y) > tvReach(car.x - this.cams[cur].x, car.y - this.cams[cur].y, this.way.c, this.way.s));
-    if (cur < 0 || jump || (want !== cur && timeSec - this.since >= TV_MIN_SHOT_SEC && (lost ? realSec - this.sinceReal >= TV_LOST_REAL_SEC : realSec - this.sinceReal >= TV_MIN_REAL_SEC - 0.4))
-      || (cur >= 0 && lost && want !== cur && (cur >= this.firstInTunnel && cur < this.fixed) !== covered && timeSec - this.since >= TV_BLIND_CUT_SEC)) {
-      this.current = want; this.since = timeSec; this.sinceReal = realSec;
+    if (cur < 0 || jump || (want !== cur && this.clock - this.since >= TV_MIN_SHOT_SEC && (lost ? realSec - this.sinceReal >= TV_LOST_REAL_SEC : realSec - this.sinceReal >= TV_MIN_REAL_SEC - 0.4))
+      || (cur >= 0 && lost && want !== cur && (cur >= this.firstInTunnel && cur < this.fixed) !== covered && this.clock - this.since >= TV_BLIND_CUT_SEC)) {
+      this.current = want; this.since = this.clock; this.sinceReal = realSec;
     }
     const target = { x: car.x, y: car.y, z: (car.z ?? 0) + 0.6 };
     if (this.current >= this.fixed) {

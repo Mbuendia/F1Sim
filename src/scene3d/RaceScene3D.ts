@@ -71,7 +71,8 @@ import { buildWorldSlowly, type BuiltWorld } from './world/build';
 import { circuitCharacter } from './world/character';
 import { dropWorldCopies, hasWorld, loadWorld } from './world/data';
 import { TV_POST_M, TV_SHELTER_M, clearOfTv, crossesTv, inFrontOfTv, keptItems, keptKit } from './world/replaced';
-import { pitFloor } from './world/pitFloor';
+import { apron, pitFloor } from './world/pitFloor';
+import { liftCamera } from './freeFrame';
 import { SURFACE_SIDE } from './world/surfaceBake';
 import { Surfaces } from './world/surfaceMaps';
 import { worldUniforms } from './world/uniforms';
@@ -163,6 +164,8 @@ export interface Frame3D {
   /** [NB1] Viento de la carrera (km/h y de dónde sopla), que mueve las nubes, y semilla del cielo de la carrera. */
   wind?: { speedKmh: number; direction: string } | null;
   cloudSeed?: number;
+  /** [TF1] Lo que sube el encuadre (parte del alto) mientras los paneles tapan la imagen por abajo. */
+  lift?: number;
 }
 
 /** [VS2] Ropa del público: los colores de los equipos y unos cuantos neutros. */
@@ -681,6 +684,7 @@ export class RaceScene3D {
     // [MC] Con su mundo, el horizonte (mar, sierras, rascacielos) está más allá de lo que se pintaba antes.
     if (this.look) this.camera.far = Math.max(reach, 9000);
     this.camera.updateProjectionMatrix();
+    liftCamera(this.camera, width, height, frame.lift ?? 0);
 
     // Cielo, luz y sombras del sol (o de los focos de noche).
     const night = sun.mode === 'focos';
@@ -1485,7 +1489,7 @@ export function* groundSteps(track: TrackDefinition, circuitId: string, infield:
     const group = new THREE.Group();
     // [CR4] Mónaco: piedra clara de ciudad en vez de la ladera oscura (revisión del usuario, 04/11/2026); su suelo, en groundLook.ts.
     const monaco = circuitId === 'monaco';
-    const terrain = yield* terrainSteps({ track, relief, painted: pits ? flat.positions.concat(pitFloor(pits, relief.groundHeight)) : flat.positions, lakes: wet, infield, harbour: monaco ? water : [], standing: items.filter(it => STANDING.has(it.kind)).map(it => ({ x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, z: itemBaseHeight(circuitId, it, water) - (it.sunk ?? 0), dig: it.kind === 'grandstand' })), wallSlope: WALL_SLOPE, colors: { outside, inside, wall: monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', plinth: monaco ? '#b3a993' : '#a19d93', glow: monaco ? '#3a362f' : undefined } });
+    const terrain = yield* terrainSteps({ track, relief, painted: pits ? flat.positions.concat(pitFloor(pits, relief.groundHeight, apron(pitGeo, track))) : flat.positions, lakes: wet, infield, harbour: monaco ? water : [], standing: items.filter(it => STANDING.has(it.kind)).map(it => ({ x: it.x, y: it.y, heading: it.heading, length: it.length, width: it.width, z: itemBaseHeight(circuitId, it, water) - (it.sunk ?? 0), dig: it.kind === 'grandstand' })), wallSlope: WALL_SLOPE, colors: { outside, inside, wall: monaco ? '#b3a993' : street ? '#8b8a85' : '#7a7062', plinth: monaco ? '#b3a993' : '#a19d93', glow: monaco ? '#3a362f' : undefined } });
     terrain.renderOrder = -11;
     const decals = flat.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     decals.renderOrder = -10;

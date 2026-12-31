@@ -65,7 +65,7 @@ export default function FormationPanel({ cars, phase, onWarm, onMode, onStart, o
   const tyreState = bandState(tyreC, band);
   const cold = tyreState === 'frio';
   return (
-    <section className={styles.panel} aria-label="Vuelta de formación" data-formation-panel={phase}>
+    <section className={styles.panel} aria-label="Vuelta de formación" data-formation-panel={phase} data-covers-view>
       <article className={styles.temps}>
         <p className={styles.label}><Thermometer size={16} aria-hidden="true" />{moving ? 'Vuelta de formación' : 'En la parrilla'}
           {cars.length > 1 && (
