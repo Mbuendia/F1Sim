@@ -181,7 +181,9 @@ function build(track: TrackDefinition, circuitId: string): Scenery {
   pbPts = pitBuilding?.points ?? [];
   // [CR6] Agua real de OpenStreetMap justo después del edificio de boxes (que sigue donde estaba): nada más se coloca
   // encima. Shanghái y Abu Dabi ponen la suya (CR5).
-  if (kit && circuitId !== 'yas-marina') for (const w of osmWater(circuitId)) if (circuitId !== 'shanghai' || !SH_LAKES.includes(w.osm)) water.push(w.points);
+  // La balsa que queda entera bajo el edificio y su solera (Zandvoort) no se pone: salía agua dentro de los garajes.
+  const underPits = (w: Poly) => pitBuilding !== null && w.every(q => distanceTo(pbPts, pbPts, q, 40) < pitBuilding!.depth / 2 + 12);
+  if (kit && circuitId !== 'yas-marina') for (const w of osmWater(circuitId)) if ((circuitId !== 'shanghai' || !SH_LAKES.includes(w.osm)) && !underPits(w.points)) water.push(w.points);
 
   // ── Iconos que van antes que el kit (ocupan su sitio). ──
   // [CR5] Shanghái: tribuna en U con sus alas y los pabellones de los equipos sobre el lago real.

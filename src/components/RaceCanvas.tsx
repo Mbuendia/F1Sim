@@ -40,6 +40,7 @@ import { ViewInterpolator } from '../engine/ViewInterpolator';
 import { BoxPull } from '../scene3d/boxPull';
 import { CarSpread } from '../scene3d/carSpread';
 import { HeadingEase } from '../scene3d/headingEase';
+import { FrameLift } from '../scene3d/freeFrame';
 import { engineSoundLoader, type EngineSoundLoader } from '../audio/engineSoundLoader';
 import type { EngineHost } from '../audio/EngineSound';
 
@@ -370,6 +371,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     const interpolator = new ViewInterpolator();
     // [RV1] El morro gira según avanza el coche; el rumbo del motor cambia de golpe al elegir otra línea.
     const headings = new HeadingEase();
+    // [TF1] Con los paneles de la vuelta de formación encima, el encuadre sube y el coche queda a la vista.
+    const frameLift = new FrameLift();
     // [RV2] Los que el motor lleva uno dentro de otro, cada uno en su sitio.
     const spread = new CarSpread();
     // [RV2] El que para, dentro de su cajón y no en mitad del carril.
@@ -515,7 +518,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           scene: { stands: scene3d.stands(), rain: frame.rain, depthAt: frame.depthAt, points: track.points, lights: slowView?.light ?? '', finished, team: playerTeamId, base: import.meta.env.BASE_URL },
           // [AV5] La celebración se oye desde su cámara, también si ibas a bordo.
           ...(cut ? { mode: 'tv' as const } : null) });
-        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, tvShot: Boolean(cut), fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
+        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, lift: frameLift.next(canvas, dtRaw, reducedMotion), tvShot: Boolean(cut), fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
           // [VS2] Nubosidad para el cielo y agua para el asfalto mojado y la estela de los coches.
           cloudCover: frame.cloudCover, wet: frame.layers ? { rainMmH: frame.layers.rain, waterMm: frame.layers.water, depthAt: frame.depthAt } : null,
           // [NB1] El viento del clima mueve las nubes; la semilla da el cielo de esta carrera.

@@ -1,9 +1,10 @@
 // AV8 — El punto 3 del contrato de choques-av8.mjs, en los 23 circuitos (aparte, por lo que tardan).
+// Va en tres partes, cada una con un tercio de los circuitos: esta, que además mira el coche de verdad, choques-trozos-2-av8 y choques-trozos-3-av8.
 import { createHash } from 'node:crypto';
 import { crosses, openCrashes } from '../support/choques.mjs';
 
-export default async function run({ server, assert, test }) {
-  const { load, exists, missing, carHeightAt, finish, P, alarm, world, race, shownCar, CRASH, crashes, close } = await openCrashes({ server, assert });
+export async function checkDebris({ server, assert, test }, group) {
+  const { load, exists, missing, carHeightAt, finish, P, alarm, world, race, shownCar, CRASH, crashes, close } = await openCrashes({ server, assert, group });
 
   await test('AV8.3: los trozos', async () => {
     if (!exists) return missing();
@@ -18,11 +19,13 @@ export default async function run({ server, assert, test }) {
         if (Math.abs((bridge && Math.abs(site.axis(end.x, end.y).side) < site.half + SIDE_M + 0.4 ? carHeightAt(id, world(id).track, { trackT: site.axis(end.x, end.y).t }) : ground(end.x, end.y)) - site.heightAt(end.x, end.y)) > 0.5) under.push(`${tag} #${k}`);
       });
     }
-    assert(total > 3000 && !born.length, 'AV8: los trozos salen del golpe y del lado de la pista', `${total} trozos · ${born.length}: ${alarm(born)}`);
+    // Más de 3.000 trozos en los 277 accidentes de los 23 circuitos.
+    assert(total > crashes().length * 3000 / 277 && !born.length, 'AV8: los trozos salen del golpe y del lado de la pista', `${total} trozos · ${born.length}: ${alarm(born)}`);
     assert(!under.length && !wall.length, 'AV8: no atraviesan el suelo ni las barreras', `${under.length} y ${wall.length}: ${alarm([...under, ...wall])}`);
     assert(!restless.length && !far.length, 'AV8: acaban quietos y a menos de 60 m del golpe', `${restless.length} y ${far.length}: ${alarm([...restless, ...far])}`);
     const [one] = crashes(), again = finish(P.planCrashSteps(one.start, world(one.id).sites, world(one.id).track, 48)), key = p => createHash('sha256').update(JSON.stringify([p.car, p.hits, p.wingAt, p.debris.map(d => [d.kind, d.half, [...d.pos], [...d.rot]])])).digest('hex');
     assert(key(one.plan) === key(again), 'AV8: el mismo accidente da la misma imagen');
+    if (group) return;
     // El coche de verdad: el alerón que vuela es el suyo y la rueda doblada sigue en su sitio.
     const { root, hubs, was, show } = await shownCar();
     const area = o => { let n = 0; o.traverseVisible(m => { if (m.isMesh && m.geometry.index) n += m.geometry.index.count / 3; }); return n; }, full = area(root);
@@ -36,3 +39,4 @@ export default async function run({ server, assert, test }) {
   });
   close();
 }
+export default context => checkDebris(context, 0);

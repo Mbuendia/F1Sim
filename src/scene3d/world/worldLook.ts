@@ -10,10 +10,11 @@ import type { CarState } from '../../types/f1';
 import { GROUND_LIGHT } from '../lampGround';
 import type { LampLight } from '../lampSpecs';
 import type { CircuitCharacter } from './character';
-import { COLOR, KIND, kindOf, NORMAL, RELIEF, RELIEF_HEAD, ROUGH, SHINE, U, VERT, VERT_HEAD } from './groundShader';
+import { groundColor, KIND, kindOf, NORMAL, RELIEF, RELIEF_HEAD, ROUGH, SHINE, U, VERT, VERT_HEAD } from './groundShader';
+import { marksTexture, roadMarks } from './roadMarks';
 import { carve } from './surfaceMaps';
 import { ACES_GAIN } from '../develop';
-import { distanceMap, lineTexture, type TP } from './trackMaps';
+import { distanceMap, lineData, lineTexture, type TP } from './trackMaps';
 import { HEADLIGHTS, type Uniforms } from './uniforms';
 
 /** Lo que el aspecto necesita de la escena. Los que cambian van como función. */
@@ -60,12 +61,14 @@ export class WorldLook {
   complete = false;
 
   constructor(private readonly host: LookHost, track: TrackDefinition, private readonly card: CircuitCharacter, private readonly shared: Uniforms) {
-    const points = track.points as unknown as TP[], lap = this.lap = track.lapLengthMeters, half = (track.trackWidthMeters || 12) / 2, near = distanceMap(points);
+    const points = track.points as unknown as TP[], lap = this.lap = track.lapLengthMeters, half = (track.trackWidthMeters || 12) / 2, near = distanceMap(points), line = lineData(points, lap, 14);
     const tone = linear(card.asphalt.tone), lum = brightness(tone), tint = tone.clone().divideScalar(lum).lerp(new THREE.Vector3(1, 1, 1), 0.6).multiplyScalar(Math.min(1.8, Math.max(0.55, lum / REFERENCE)));
     const grass = card.ground.base !== 'losa' && card.ground.base !== 'roca';
     this.own = {
       ...shared,
-      uEspejo: { value: 0 }, uGoma: { value: card.asphalt.rubber }, uMedia: { value: half }, uVuelta: { value: lap }, uSeco: { value: card.ground.dry }, uCesped: { value: card.ground.turf ?? 0 }, uLinea: { value: lineTexture(points, lap, 14) }, uDist: { value: near.texture }, uCaja: { value: near.box },
+      // [AV9] Las marcas de frenada y de salida de este circuito.
+      ...(shared.uRelieve ? { uMarcas: { value: marksTexture(roadMarks(line, lap, half), lap) } } : {}),
+      uEspejo: { value: 0 }, uGoma: { value: card.asphalt.rubber }, uMedia: { value: half }, uVuelta: { value: lap }, uSeco: { value: card.ground.dry }, uCesped: { value: card.ground.turf ?? 0 }, uLinea: { value: lineTexture(line) }, uDist: { value: near.texture }, uCaja: { value: near.box },
       uReflejo: { value: null }, uReflejoM: { value: new THREE.Matrix4() }, uPantalla: { value: new THREE.Vector2(1, 1) },
       uAsfalto: { value: tint }, uAsfMod: { value: new THREE.Vector2(card.asphalt.patches / 0.7, card.asphalt.seams / 0.9) },
       uHierbaA: { value: grass ? linear(card.ground.tones[1]) : new THREE.Vector3(0.038, 0.076, 0.020) }, uHierbaB: { value: grass ? linear(card.ground.tones[0]) : new THREE.Vector3(0.096, 0.158, 0.046) },
@@ -86,7 +89,7 @@ export class WorldLook {
       const kit = /^kit-suelo:/.test(mesh.name);
       if (!mesh.geometry.attributes.aRoad) this.surfaces(mesh, kit ? (/grava/.test(mesh.name) ? KIND.grava : KIND.pintura) : undefined);
       this.grounds.push(mesh);
-      for (const m of [mesh.material].flat()) { patch(m, 'mundoSuelo0', sh => { Object.assign(sh.uniforms, this.own); sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT); const map = this.shared.uRelieve; if (map) sh.uniforms.uRelieve = map; sh.fragmentShader = U + (map ? RELIEF_HEAD : '') + sh.fragmentShader.replace('#include <color_fragment>', COLOR.replace('//RELIEVE', RELIEF)).replace('#include <normal_fragment_maps>', NORMAL).replace('#include <roughnessmap_fragment>', ROUGH).replace('#include <opaque_fragment>', SHINE); }); if (!kit) out.push(m); }
+      for (const m of [mesh.material].flat()) { patch(m, 'mundoSuelo0', sh => { Object.assign(sh.uniforms, this.own); sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT); const map = this.shared.uRelieve; if (map) sh.uniforms.uRelieve = map; sh.fragmentShader = U + (map ? RELIEF_HEAD : '') + sh.fragmentShader.replace('#include <color_fragment>', groundColor(!!map).replace('//RELIEVE', RELIEF)).replace('#include <normal_fragment_maps>', NORMAL).replace('#include <roughnessmap_fragment>', ROUGH).replace('#include <opaque_fragment>', SHINE); }); if (!kit) out.push(m); }
     });
     return out;
   }
@@ -135,7 +138,7 @@ export class WorldLook {
    { vec3 N = abs(normalize(vAspN)); vec2 q = N.y > 0.6 ? vAspP.xz : vec2(dot(vAspP.xz, normalize(vec2(vAspN.z, -vAspN.x) + 1e-4)), vAspP.y); float d = length(vAspP - cameraPosition), man = texture2D(uRuido, q * 0.019).g, chorro = texture2D(uRuido, vec2(q.x * 0.33, q.y * 0.018)).a;
     float junta = N.y > 0.6 ? smoothstep(0.46, 0.485, abs(fract(q.x / 3.0) - 0.5)) + smoothstep(0.485, 0.497, abs(fract(q.y / 12.0) - 0.5)) : smoothstep(0.475, 0.492, abs(fract(q.x / 5.0) - 0.5)) + smoothstep(0.47, 0.49, abs(fract(q.y / 3.2) - 0.5));
     diffuseColor.rgb *= (N.y > 0.6 ? 0.52 : 0.74) * (0.74 + 0.52 * man) * (N.y > 0.6 ? 1.0 : 0.84 + 0.32 * chorro) * (1.0 - 0.32 * min(1.0, junta) * smoothstep(420.0, 60.0, d)); }`);
-      carve(sh, this.shared.uRelieve, 'hormigon', 0.45);
+      carve(sh, this.shared.uRelieve, 'hormigon', 0.75);
         });
       }
     });
@@ -350,7 +353,7 @@ export class WorldLook {
     renderer.toneMappingExposure = 1;
     if (sky) sky.aNube.value = 1;
     this.mirror?.dispose(); this.mirror = null;
-    this.own.uLinea.value.dispose(); this.own.uDist.value.dispose();
+    this.own.uLinea.value.dispose(); this.own.uDist.value.dispose(); this.own.uMarcas?.value.dispose();
     for (const m of [this.contact, this.rainLights]) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); }
   }
 }

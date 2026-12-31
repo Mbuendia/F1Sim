@@ -9,8 +9,8 @@ export interface TP {
   speedLimitFactor?: number;
   rubberGrip?: number;
 }
-/** Lo que cambia a lo largo de la vuelta: R trazada (−1 a 1), G frenada, B goma, A aceleración. Sale del motor. */
-export function lineTexture(points: readonly TP[], lap: number, laps = 12): THREE.DataTexture {
+/** Lo que cambia a lo largo de la vuelta, en 2.048 tramos: R trazada (−1 a 1), G frenada, B goma, A aceleración. Sale del motor. */
+export function lineData(points: readonly TP[], lap: number, laps = 12): Float32Array {
   const N = 2048;
   const d = new Float32Array(N * 4);
   const n = points.length;
@@ -62,6 +62,11 @@ export function lineTexture(points: readonly TP[], lap: number, laps = 12): THRE
   smooth(1, Math.round(12 / step));
   smooth(3, Math.round(15 / step));
   smooth(0, 2);
+  return d;
+}
+/** Lo mismo, como textura. */
+export function lineTexture(d: Float32Array): THREE.DataTexture {
+  const N = d.length / 4;
   const half = new Uint16Array(N * 4);
   for (let i = 0; i < half.length; i++)
     half[i] = THREE.DataUtils.toHalfFloat(d[i]);

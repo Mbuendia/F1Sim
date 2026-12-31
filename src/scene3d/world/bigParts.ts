@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Tira, barras, lienzo } from './pieces';
 import { dentroP } from './monaco';
-import { carve, type LAYER } from './surfaceMaps';
+import { garage } from './surfaceDress';
+import { carve } from './surfaceMaps';
+import type { Layer } from './surfaceRecipes';
 import type { Solids } from './solids';
 import type { CircuitCharacter, PitLook } from './character';
 import { restyled } from './replaced';
@@ -13,6 +15,7 @@ import { STAND_STEPS, STAND_TILT } from '../standSteps';
 import { roadTunnelFor } from '../roadTunnel';
 import { reliefFor } from '../relief';
 import { getPitLaneGeometry } from '../../utils/pitLaneGeometry';
+import { APRON_FREE_M, apron } from './pitFloor';
 type V3 = number[];
 type U = Record<string, {
   value: any;
@@ -22,7 +25,7 @@ export const rgb = (h: string) => {
   return [c.r, c.g, c.b];
 };
 /** Luz propia de las piezas iluminadas: `n` de noche y `d` de día (interiores). */
-export function propia<T extends THREE.Material>(m: T, u: U, n: number, d = 0, layer?: keyof typeof LAYER): T {
+export function propia<T extends THREE.Material>(m: T, u: U, n: number, d = 0, layer?: Layer): T {
   m.onBeforeCompile = sh => {
     sh.uniforms.uNoche = u.uNoche;
     sh.fragmentShader = 'uniform float uNoche;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.86) * mix(${d.toFixed(3)}, ${n.toFixed(3)}, uNoche);`);
@@ -272,32 +275,8 @@ function boxes(look: PitLook, pb: any, ground: (x: number, y: number) => number,
   team: {
     color: string;
   };
-}[], sol: Solids, garajes: Garaje[], pit: ReturnType<typeof getPitLaneGeometry>) {
-  const servicio = pit.serviceArea.map(q => [q.x, q.y] as [number, number]);
+}[], sol: Solids, garajes: Garaje[], llega: ReturnType<typeof apron>) {
   /** Metros que hay delante de un garaje hasta la zona de trabajo o el carril: ahí también va solera, no hierba. */
-  const hueco = (a: V3, dx: number, dy: number) => {
-    const cerca = pit.fastLane.filter(q => Math.hypot(q.x - a[0], q.y - a[2]) < 24);
-    const llega = (x: number, y: number) => dentroP(servicio, x, y) || cerca.some((q, i) => {
-      if (!i) return false;
-      const o = cerca[i - 1], ux = q.x - o.x, uy = q.y - o.y, t = Math.max(0, Math.min(1, ((x - o.x) * ux + (y - o.y) * uy) / (ux * ux + uy * uy || 1)));
-      return Math.hypot(o.x + ux * t - x, o.y + uy * t - y) < pit.fastLaneWidth / 2 - 0.05;
-    });
-    for (let d = 0; d < 10; d += 0.1) if (llega(a[0] + dx * d, a[2] + dy * d)) return d;
-    return 0;
-  };
-  /** Cada garaje, del equipo que para justo delante; los que no tienen cajón cerca, en gris. */
-  const suyo = (q: V3) => {
-    let D = 17;
-    let c = '#8a9096';
-    for (const b of cajas) {
-      const l = Math.hypot(b.center.x - q[0], b.center.y - q[2]);
-      if (l < D) {
-        D = l;
-        c = b.team.color;
-      }
-    }
-    return rgb(c);
-  };
   const p = pb.points as {
     x: number;
     y: number;
@@ -349,11 +328,16 @@ function boxes(look: PitLook, pb: any, ground: (x: number, y: number) => number,
   const D = half - fo;
   const Y1 = 4.3;
   const Y2 = 5.6;
+  /** Cada garaje, del equipo que para justo delante; los que no tienen cajón cerca, en gris. Y ningún equipo sin el suyo. */
+  const suyos = Array.from({ length: N }, (_, k) => { const q = at((k + 0.5) * w, half + 3.5, 0); let D = 17, team = -1; cajas.forEach((b, i) => { const l = Math.hypot(b.center.x - q[0], b.center.y - q[2]); if (l < D) { D = l; team = i; } }); return { q, team }; });
+  cajas.forEach((b, i) => { if (suyos.some(g => g.team === i)) return; const l = (g: { q: V3 }) => Math.hypot(b.center.x - g.q[0], b.center.y - g.q[2]), free = suyos.filter(g => g.team < 0); if (free.length) free.reduce((a, g) => (l(g) < l(a) ? g : a)).team = i; });
+  /** ¿Hay cuesta delante? Lo mismo para todo el edificio: si cambiaba de un garaje al siguiente, entre los dos quedaba una rendija. */
+  const cuesta = Array.from({ length: N + 1 }, (_, k) => k * w).some(s => [half, half + 1.5, half + 3].some(d => { const q = at(s, d, 0); return Math.abs(ground(q[0], q[2]) - q[1]) > 0.01; }));
   for (let k = 0; k < N; k++) {
     const s0 = k * w;
     const s1 = s0 + w;
     const m = (s0 + s1) / 2;
-    const eq = suyo(at(m, half + 3.5, 0));
+    const eq = rgb(suyos[k].team < 0 ? '#8a9096' : cajas[suyos[k].team].team.color);
     const o = at(m, 0, 0);
     const q = at(m, 1, 0);
     const F = [q[0] - o[0], 0, q[2] - o[2]];
@@ -376,21 +360,20 @@ function boxes(look: PitLook, pb: any, ground: (x: number, y: number) => number,
     cubo(T, P, a1, w / 2, half - 0.7, half, 0, Y1, BL);
     /** Delante del garaje, en cuesta, la solera sigue el terreno; dentro es llana (el terreno se baja debajo: pitFloor.ts). */
     const sube = (a: number, b: number) => { const q = P(a, b, 0); return ground(q[0], q[2]) - q[1]; };
-    const cuesta = [a0, 0, a1].some(a => [half, half + 1.5, half + 3].some(b => Math.abs(sube(a, b)) > 0.01));
     const piso = (a: number, b: number) => P(a, b, cuesta ? Math.max(0.03, sube(a, b) + 0.09) : 0.03);
-    const losa = (a: number, b: number, d0: number, d1: (x: number) => number, color: string) => {
-      const na = cuesta ? 3 : 1, nb = cuesta ? 4 : 1;
-      for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
-        const x0 = a + (b - a) * i / na, x1 = a + (b - a) * (i + 1) / na, y = (x: number, k: number) => d0 + (d1(x) - d0) * k / nb;
-        I.quad(piso(x0, y(x0, j)), piso(x1, y(x1, j)), piso(x1, y(x1, j + 1)), piso(x0, y(x0, j + 1)), [0, 1, 0], undefined, rgb(color));
-      }
-    };
-    for (const [a, b] of [[-w / 2, 0], [0, w / 2]]) {
-      const ga = hueco(P(a, half, 0), F[0], F[2]), gb = hueco(P(b, half, 0), F[0], F[2]);
-      if (ga || gb) losa(a, b, half - 0.02, x => half + ga + (gb - ga) * (x - a) / (b - a) + 0.12, '#7f8286');
+    /** Solera y suelo van a tiras con los mismos cortes: donde la fachada dobla, con una sola pieza (o cortes distintos) quedaba hierba entre los dos. */
+    const u0 = P(-w / 2, half, 0), v0 = P(w / 2, half, 0), dobla = [0.25, 0.5, 0.75].some(t => { const q = P(-w / 2 + w * t, half, 0); return Math.hypot(q[0] - u0[0] - (v0[0] - u0[0]) * t, q[2] - u0[2] - (v0[2] - u0[2]) * t) > 0.01; });
+    const tiras = dobla ? 8 : cuesta ? 4 : 2, filas = cuesta ? 8 : 1;
+    const cortes = [-w / 2, ...Array.from({ length: tiras + 1 }, (_, i) => a0 + (a1 - a0) * i / tiras), w / 2];
+    const fondo = cortes.map(x => { const a = P(x, half, 0), b = P(x, half + 1, 0), d = llega(a[0], a[2], b[0] - a[0], b[2] - a[2]); return { x, d: (d ?? APRON_FREE_M) + 0.12 }; });
+    for (let i = 0; i + 1 < fondo.length; i++) for (let j = 0; j < filas; j++) {
+      const u = fondo[i], v = fondo[i + 1], y = (d: number, k: number) => half - 0.02 + (d + 0.02) * k / filas;
+      I.quad(piso(u.x, y(u.d, j)), piso(v.x, y(v.d, j)), piso(v.x, y(v.d, j + 1)), piso(u.x, y(u.d, j + 1)), [0, 1, 0], undefined, rgb('#7f8286'));
+      // El canto de dentro: en cuesta la solera va más alta que el suelo del garaje, y por ese escalón abierto se veía la hierba.
+      if (!j) { const p = piso(u.x, y(u.d, 0)), q = piso(v.x, y(v.d, 0)); I.quad([p[0], p[1] - 0.2, p[2]], [q[0], q[1] - 0.2, q[2]], q, p, neg(F), undefined, rgb('#7f8286')); }
     }
     // Interior: suelo de resina, paredes con franja del equipo, fondo con pantallas y luces de techo.
-    I.quad(P(a0, D, 0.03), P(a1, D, 0.03), P(a1, half, 0.03), P(a0, half, 0.03), [0, 1, 0], undefined, rgb('#9a9da0'));
+    for (let i = 1; i <= tiras; i++) { const x0 = cortes[i], x1 = cortes[i + 1]; I.quad(P(x0, D, 0.03), P(x1, D, 0.03), P(x1, half, 0.03), P(x0, half, 0.03), [0, 1, 0], undefined, rgb('#9a9da0')); }
     I.quad(P(a0, D, Y1), P(a1, D, Y1), P(a1, half - 0.7, Y1), P(a0, half - 0.7, Y1), [0, -1, 0], undefined, rgb('#3a3d41'));
     for (const [a, v] of [[a0, S], [a1, neg(S)]] as [
       number,
@@ -516,7 +499,7 @@ function boxes(look: PitLook, pb: any, ground: (x: number, y: number) => number,
   const st = { vertexColors: true, side: THREE.DoubleSide };
   const lz = luzMat(1.4, 1.9);
   const ld = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(3, 3, 3) });
-  G.add(new THREE.Mesh(T.geo(), propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.55 }), u, 0.10)), new THREE.Mesh(I.geo(), propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.5 }), u, 0.30, 0.42)), new THREE.Mesh(luz.geo(), lz), new THREE.Mesh(led.geo(), ld), M.malla(matMuro), new THREE.Mesh(vid.geo(), new THREE.MeshStandardMaterial({ color: '#a9c4c9', transparent: true, opacity: 0.28, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false })), ...remates);
+  G.add(new THREE.Mesh(T.geo(), garage(propia(new THREE.MeshStandardMaterial({ ...st, roughness: u.uRelieve ? 0.70 : 0.55 }), u, 0.10), u.uRelieve, false)), new THREE.Mesh(I.geo(), garage(propia(new THREE.MeshStandardMaterial({ ...st, roughness: 0.5 }), u, 0.30, 0.42), u.uRelieve, true)), new THREE.Mesh(luz.geo(), lz), new THREE.Mesh(led.geo(), ld), M.malla(matMuro), new THREE.Mesh(vid.geo(), new THREE.MeshStandardMaterial({ color: '#a9c4c9', transparent: true, opacity: 0.28, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false })), ...remates);
   return { G, luces: [lz], n: N };
 }
 /** Túnel: paredes de panel esmaltado, techo claro y dos líneas de luz seguidas. */
@@ -781,7 +764,7 @@ export function grandes(e: {
   luces.push(...g.luces);
   info.gradas = g.n;
   if (sc.pitBuilding) {
-    const b = boxes(e.ficha.pit, sc.pitBuilding, e.ground, u, e.ed.materiales.matMuelle, getPitLaneGeometry(e.track).boxes as never, sol, e.garajes, getPitLaneGeometry(e.track));
+    const b = boxes(e.ficha.pit, sc.pitBuilding, e.ground, u, e.ed.materiales.matMuelle, getPitLaneGeometry(e.track).boxes as never, sol, e.garajes, apron(getPitLaneGeometry(e.track), e.track));
     mete(b.G, 'boxes');
     luces.push(...b.luces);
     info.garajes = b.n;

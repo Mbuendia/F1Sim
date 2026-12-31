@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { QualityLevel } from '../../settings/quality';
 import type { TrackDefinition } from '../../data/barcelonaTrack';
+import { pitLine } from './pitFloor';
 import { getPitLaneGeometry } from '../../utils/pitLaneGeometry';
 import { crowdSeats, stadiumSeats, standsOf } from '../ambience';
 import { tvCamerasFor, tvSight } from '../cameras';
@@ -210,6 +211,7 @@ export function* constructSteps(track: TrackDefinition, id: string, level: Quali
   const sc = own5 ? { ...base, water: [...basins(base.water), ...open] } : mouth ? { ...base, pitBuilding: turned!.edificio, barriers: [...mouth.barreras, ...mouth.lados.map(points => ({ kind: 'armco', points, width: 0.6, color: '#9aa' }))] } : base;
   // Shanghái trae la fila de boxes aparte, para el modelo de la escena: aquí lleva los garajes de todos.
   if (own5 && !sc.pitBuilding && base.pitRow) sc.pitBuilding = base.pitRow;
+  if (sc.pitBuilding && !mc) sc.pitBuilding = pitLine(sc.pitBuilding);
   if (sc.pitBuilding && SHORT_PITS[id]) sc.pitBuilding = shortened(sc.pitBuilding, pit.serviceArea ?? [], SHORT_PITS[id]);
   const kit = mc ? null : kitPlacementFor(track, id, { quality: level });
   yield;
@@ -335,7 +337,7 @@ export function* constructSteps(track: TrackDefinition, id: string, level: Quali
   yield;
   const gr = grandes({ sol, ficha, garajes: garages, tribunas: stands, asientos: seats, camisetas: shirts, track, id, ground, sc, items, u, ed, carteles: signs, nivel: waterLevel });
   const parts: { grupo: THREE.Group; luz?(night: boolean): void }[] = [ed, en, pz, gr, bx];
-  if (!turned) bx.grupo.add(cajonesDe(pit, track.points as never, height));
+  if (!turned) bx.grupo.add(cajonesDe(pit, track.points as never, height, u.uRelieve));
   if (lg) parts.push(lg);
   if (mouths.length) parts.push({ grupo: underpasses(mouths, sol, height, u as never, cameras) });
   if (mouth) pz.grupo.add(morros(sol, mouth.morro, ground));
