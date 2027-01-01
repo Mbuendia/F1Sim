@@ -39,8 +39,8 @@
 .info .tag { color: var(--text-2); }
 .ok { border-color: var(--positivo); }
 .ok .tag { color: var(--positivo); }
-.warning { border-color: var(--aviso); background: color-mix(in srgb, var(--aviso) 94%, transparent); }
-.warning .tag { color: var(--aviso); }
+.warning { border-color: var(--aviso); background: color-mix(in srgb, var(--aviso) 94%, transparent); color: var(--negro); }
+.warning .tag { color: var(--negro); }
 .danger { border-color: var(--accion-oscuro); background: color-mix(in srgb, var(--accion-oscuro) 94%, transparent); }
 .danger .tag { color: var(--negativo); }
 
