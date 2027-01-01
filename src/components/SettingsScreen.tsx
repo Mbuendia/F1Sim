@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react';
-import { ArrowLeft, Battery, Code2, ExternalLink, Flag, Gamepad2, HardDrive, Layers, Monitor, Radio, Sparkles, Volume2 } from '../icons';
+import { AlertTriangle, ArrowLeft, Battery, Code2, ExternalLink, Flag, Gamepad2, HardDrive, Layers, Monitor, Radio, Sparkles, Volume2 } from '../icons';
 import { createDevTapCounter, DEV_TOOLS, isDevMode, setDevMode } from '../dev/devMode';
 import { AUDIO_LEVEL_LABEL, AUDIO_STORAGE_KEY, parseAudioLevel } from '../audio/AudioEngine';
 import { ambienceCredits } from '../audio/ambienceClips';
@@ -9,9 +9,11 @@ import { browserSettingsStorage, readRaceView, writeRaceView, type RaceView } fr
 import { QUALITY_LABELS, browserDevice, readQuality, recommendedQuality, writeQuality, type QualitySetting } from '../settings/quality';
 import { readPresentationOn, writePresentationOn } from '../settings/presentation';
 import { readPreRaceOn, writePreRaceOn } from '../settings/preRace';
+import { readAccidentLevel, writeAccidentLevel } from '../settings/accidents';
 import { readCrashShotsOn, writeCrashShotsOn } from '../settings/crashShots';
 import { readCurtainsOn, writeCurtainsOn } from '../settings/curtains';
 import { defaultClouds, effectiveClouds, readClouds, writeClouds, type CloudLevel, type CloudSetting } from '../settings/clouds';
+import { AccidentSelector } from './AccidentSelector';
 import RadioSettings, { type RadioSettingsProps } from './RadioSettings';
 import { LiveAiStatusBadge } from './AiStatusBadge';
 import { BrowserStorageSettings } from './StorageSettings';
@@ -125,6 +127,8 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
   // [AV7] Las cortinillas: la entrada al Gran Premio, el ganador y el campeón.
   const [curtainsOn, setCurtainsOn] = useState(() => readCurtainsOn(storage));
   const chooseCurtains = (on: boolean) => { setCurtainsOn(on); writeCurtainsOn(storage, on); };
+  const [accidents, setAccidents] = useState(() => readAccidentLevel(storage));
+  const chooseAccidents = (level: typeof accidents) => { setAccidents(level); writeAccidentLevel(storage, level); };
   const [crashShotsOn, setCrashShotsOn] = useState(() => readCrashShotsOn(storage));
   const chooseCrashShots = (on: boolean) => { setCrashShotsOn(on); writeCrashShotsOn(storage, on); };
   const recommended = useMemo(() => QUALITY_LABELS[recommendedQuality(browserDevice())].toLowerCase(), []);
@@ -193,9 +197,14 @@ export default function SettingsScreen({ onBack, audio, radioProps, storage = br
             <Setting wrap label="Cortinillas" name="ajustes-cortinillas" value={curtainsOn ? 'si' : 'no'} onChange={value => chooseCurtains(value === 'si')}
               options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
             <p className={s.dim}>La entrada al Gran Premio, el ganador y el campeón: de 5 a 8 s, y siempre se pueden saltar. No salen en la sprint ni en el multijugador.</p>
-            <Segmented wrap label="Toma de los accidentes" name="ajustes-accidentes" value={crashShotsOn ? 'si' : 'no'} onChange={value => chooseCrashShots(value === 'si')}
+          </section>
+
+          <section className={s.settingsSection} aria-labelledby="ajustes-incidentes">
+            <h2 id="ajustes-incidentes"><AlertTriangle size={20} aria-hidden="true" />Accidentes y repeticiones</h2>
+            <AccidentSelector value={accidents} onChange={chooseAccidents} />
+            <Setting wrap label="Repeticiones" name="ajustes-repeticiones" value={crashShotsOn ? 'si' : 'no'} onChange={value => chooseCrashShots(value === 'si')}
               options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
-            <p className={s.dim}>Con la cámara de televisión, unos 5 s de cada accidente, a ×1 y ×2. La carrera sigue mientras tanto y siempre se puede saltar.</p>
+            <p className={s.dim}>Los accidentes, las salidas y las averías de los rivales, en una ventana abajo a la derecha, sin parar la carrera. Si le pasa a uno de tus coches, la carrera se pausa y lo ves en grande. Solo en la vista 3D.</p>
           </section>
 
           <section className={s.settingsSection} aria-labelledby="ajustes-controles">

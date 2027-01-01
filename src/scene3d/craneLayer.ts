@@ -25,6 +25,7 @@ export interface RescueShot { view: CameraView; lift: number }
 export interface CraneLayer {
   /** `chased`: el coche al que sigues desde detrás, a bordo o en la tele. Mientras lo recogen, `rescue` es el plano que enseña la maniobra entera. */
   frame(f: { cars: CarState[]; wrecks: ReadonlyMap<number, WreckPose>; timeSec: number; sites: CrashSites | null; chased?: number | null; dt?: number; aspect?: number; eye?: CameraView | null }): { cars: CarState[]; wrecks: ReadonlyMap<number, WreckPose>; rescue?: RescueShot | null };
+  /** [DC6] Las esconde mientras se pinta la repetición: entonces aún no habían llegado. */ veil(on: boolean): void;
   dispose(): void;
 }
 /** Grúas a la vez: si hay más coches parados, los demás se retiran sin ella. */
@@ -43,7 +44,7 @@ const mix = (a: CameraView['position'], b: CameraView['position'], k: number) =>
 const turnTo = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export function mountCranes(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; still: boolean; shadows: boolean; heightAt(x: number, y: number): number }): CraneLayer {
-  const { track } = o, n = track.points.length, tunnel = roadTunnelFor(o.circuitId), pool: CraneMesh[] = [], jobs: Job[] = [];
+  const { track } = o, n = track.points.length, tunnel = roadTunnelFor(o.circuitId), pool: CraneMesh[] = []; let seen: boolean[] = []; const jobs: Job[] = [];
   let shape: CraneShape | null = null, dead = false, warm = 0, lane: { x: number; y: number }[] | null = null;
   void loadModel(modelUrl(o.base, 'models/kit/grua.glb')).then(gltf => {
     if (dead) return; let mesh: THREE.Mesh | null = null; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(x => { if ((x as THREE.Mesh).isMesh) mesh ??= x as THREE.Mesh; });
@@ -126,6 +127,7 @@ export function mountCranes(o: { scene: RaceScene3D; track: TrackDefinition; cir
       }
       return { cars: moved.size ? f.cars.map(c => moved.get(c.id) ?? c) : f.cars, wrecks, rescue: watch(f) };
     },
+    veil(on) { if (on) { seen = pool.map(c => c.group.visible); pool.forEach(c => { c.group.visible = false; }); } else { pool.forEach((c, i) => { c.group.visible = seen[i] ?? false; }); } },
     dispose() { dead = true; jobs.length = 0; pool.forEach(c => c.dispose()); },
   };
 }

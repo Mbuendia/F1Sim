@@ -77,8 +77,8 @@ export function createDust(room: number, much: number) {
   const data = new THREE.InterleavedBuffer(new Float32Array(room * WIDE).fill(0), WIDE), g = new THREE.BufferGeometry(); data.setUsage(THREE.DynamicDrawUsage);
   let at = 0; for (const [name, size] of FIELDS) { g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, size, at)); at += size; }
   const u = { uT: { value: 0 }, uPx: { value: 800 }, uLight: { value: 1 } }, m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  const points = new THREE.Points(g, m), size = new THREE.Vector2(); points.name = 'choque-polvo'; points.frustumCulled = false; points.renderOrder = 5; g.userData.used = 0;
-  points.onBeforeRender = (renderer, _scene, camera) => { u.uPx.value = renderer.getDrawingBufferSize(size).y / 2 * (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5]; };
+  const points = new THREE.Points(g, m), size = new THREE.Vector4(); points.name = 'choque-polvo'; points.frustumCulled = false; points.renderOrder = 5; g.userData.used = 0;
+  points.onBeforeRender = (renderer, _scene, camera) => { u.uPx.value = renderer.getCurrentViewport(size).w / 2 * (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5]; };
   let next = 0, from = -1, until = -1, now = 0;
   const add = (x: number, z: number, y: number, vx: number, vz: number, vy: number, life: number, fall: number, big: number, grows: number, drag: number, kind: number, seed: number, c: readonly number[], k = 1) => {
     if (from < 0) from = next; data.array.set([x, z, y, vx, vz, vy, now, life, seed, fall, big, grows, drag, kind, c[0] * k, c[1] * k, c[2] * k], next * WIDE); next = (next + 1) % room; g.userData.used++; until = Math.max(until, now + life);

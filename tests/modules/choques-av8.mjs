@@ -31,10 +31,11 @@ import { gzipSync } from 'node:zlib';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { src, walk, wait, FILES, wrap, LAPS, openCrashes } from '../support/choques.mjs';
+import { src, walk, wait, FILES, wrap, openCrashes } from '../support/choques.mjs';
 
 export default async function run({ server, assert, test }) {
-  const { load, exists, missing, RaceSimulation, WallPartyScreen, raceStore, mountWall, S, P, world, asked, race, shownCar, CRASH, close } = await openCrashes({ server, assert });
+  const { default: ReplayScreen } = await server.ssrLoadModule('/src/components/ReplayScreen.tsx');
+  const { load, exists, missing, RaceSimulation, raceStore, mountWall, S, P, world, asked, race, shownCar, CRASH, close } = await openCrashes({ server, assert });
 
   await test('AV8.1: la carrera no cambia', async () => {
     if (!exists) return missing();
@@ -62,7 +63,8 @@ export default async function run({ server, assert, test }) {
     const race0 = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', 'src/simulation/WeatherModel.ts', 'src/simulation/TrackTemperature.ts', 'src/simulation/WeatherForecast.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const views = ['src/engine/RaceView.ts', 'src/engine/engineCore.ts', 'src/engine/engine.worker.ts', 'src/simulation/PowertrainModel.ts'], print = list => { const h = createHash('sha256'); for (const f of list) h.update(src(f)); return h.digest('hex'); };
     // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
-    assert(print(race0) === '2ce4e374f1223bb083253e64c6e4e8316e26f11a73b60adcea70b051ee6e4d2d' && print(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV8: el motor de carrera y sus vistas no cambian');
+    // [DC5, 01/01/2027] Y otra, con el visto bueno del usuario («Sí, apruébalas»): los errores de pilotaje pasan a las curvas y se puede elegir cuántos hay (antes 2ce4e374…).
+    assert(print(race0) === '8bfe53c6a704aebaccc6ed6eaf11adc7b0cc12179793a4e278f62ca8ca7371c6' && print(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV8: el motor de carrera y sus vistas no cambian');
     // Lo que añade el anfitrión del motor para dibujarlos no viaja a las salas.
     const news = host => { host.sim.lightState = 'racing'; host.sim.reportIncident(host.sim.cars[3], 'crash'); return host.advance(1 / 60).filter(m => m.type === 'slow').at(-1)?.view; };
     const alone = news(hostOf(5)), room = news(hostOf(5, { shared: { hostUid: 'a', hostTeamId: 'mclaren' } }));
@@ -84,32 +86,33 @@ export default async function run({ server, assert, test }) {
     assert(before.every(x => shown(x) && x.pieces.length > 0) && left.every(x => !shown(x) && x.pieces.length === 0 && !x.wing), 'AV8: el coche y los trozos siguen ahí hasta que se retira la bandera de ese accidente', JSON.stringify([before.length, left.filter(shown).length]));
   });
 
-  await test('AV8.5: la toma', async () => {
+  // [DC6, 01/01/2027] La toma a pantalla completa pasa a ser la ventana de la repetición (permiso del usuario: «Sí, apruébalas»); lo demás de la ventana, en repeticion-dc6.mjs.
+  await test('AV8.5: la repetición', async () => {
     if (!exists) return missing();
-    const E = [{ id: 3, at: 0.5, ...CRASH }], one = await race({ events: E, seconds: 14 }), two = await race({ events: E, speed: 2, seconds: 12 }), pair = await race({ events: [...E, { id: 9, at: 0.9, ...CRASH }], seconds: 14 });
-    assert(one.shots === 1 && one.long >= 3.5 && one.long <= 6 && two.shots === 1 && two.long <= 6 && one.log.filter(x => x.view).every(x => x.carId === one.id(3)), 'AV8: la toma sale una vez por accidente, a ×1 y a ×2, y dura 6 s como mucho', JSON.stringify([one.shots, one.long, two.shots, two.long]));
+    const E = [{ id: 3, at: 3, ...CRASH }], long = r => r.log.filter(x => x.replay).length / 30, one = await race({ events: E, seconds: 15 }), two = await race({ events: E, speed: 2, seconds: 15 }), pair = await race({ events: [...E, { id: 9, at: 3.4, ...CRASH }], seconds: 25 });
+    assert(one.played.length === 1 && long(one) >= 3.5 && long(one) <= 8.1 && two.played.length === 1 && long(two) <= 8.1 && one.played[0].carId === one.id(3), 'AV8: la repetición sale una vez por accidente, a ×1 y a ×2, y dura 8 s como mucho', JSON.stringify([one.played.length, long(one), two.played.length, long(two)]));
     const most = r => Math.max(...r.log.map(x => x.pieces.length));
-    assert(pair.shots === 1 && most(pair) > most(one) + 3, 'AV8: con dos accidentes a la vez, sale una, y los dos sueltan sus trozos', JSON.stringify([pair.shots, most(one), most(pair)]));
+    assert(pair.played.length === 2 && most(pair) > most(one) + 3, 'AV8: con dos accidentes a la vez, sale una y después la otra, y los dos sueltan sus trozos', JSON.stringify([pair.played.length, most(one), most(pair)]));
     // Retirado el primero, su aviso puede seguir abierto: ni pide otra toma, ni le quita la suya al siguiente, ni esconde los avisos.
-    const later = await race({ events: [...E, { id: 9, at: 11, ...CRASH }], clearAt: 7, notice: true, seconds: 17 }), quiet = later.log.filter(x => x.run > 7 && x.run < 10.9);
-    assert(later.shots === 2 && quiet.every(x => !x.cut && !x.view), 'AV8: retirado el coche, su aviso no vuelve a pedir la toma, y el siguiente accidente tiene la suya', JSON.stringify([later.shots, quiet.filter(x => x.cut).length]));
-    const none = {}; for (const [name, o] of [['×4', { speed: 4 }], ['otra cámara', { tv: false }], ['ajuste apagado', { setting: 'no' }], ['última vuelta', { lap: LAPS }], ['salida de pista', { circuit: 'interlagos', at: 0.09, events: [{ id: 3, at: 0.5, kind: 'salida', sec: 11 }] }], ['toque', { circuit: 'interlagos', at: 0.09, gap: 7, events: [{ id: 3, at: 0.5, kind: 'toque', sec: 6 }] }]]) { const r = await race({ events: E, seconds: 5, ...o }); none[name] = [r.shots, r.cuts.filter(Boolean).length]; }
-    assert(Object.values(none).every(([shots, cuts]) => shots === 0 && cuts === 0), 'AV8: no sale a ×4, con otra cámara, con el ajuste apagado, en la última vuelta del líder, en una salida ni en un toque, y entonces los avisos no esperan', JSON.stringify(none));
+    const later = await race({ events: [...E, { id: 9, at: 18, ...CRASH }], clearAt: 13, notice: true, seconds: 24 }), quiet = later.log.filter(x => x.run > 13 && x.run < 17.9);
+    assert(later.played.length === 2 && quiet.every(x => !x.cut && !x.replay), 'AV8: retirado el coche, su aviso no vuelve a pedir la repetición, y el siguiente accidente tiene la suya', JSON.stringify([later.played.length, quiet.filter(x => x.cut).length]));
+    const none = {}; for (const [name, o] of [['×8', { speed: 8 }], ['ajuste apagado', { setting: 'no' }], ['toque', { circuit: 'interlagos', at: 0.09, gap: 7, events: [{ id: 3, at: 0.5, kind: 'toque', sec: 6 }] }]]) { const r = await race({ events: E, seconds: 5, ...o }); none[name] = [r.shots, r.cuts.filter(Boolean).length]; }
+    assert(Object.values(none).every(([shots, cuts]) => shots === 0 && cuts === 0), 'AV8: no sale a ×8, con el ajuste apagado ni en un toque, y entonces los avisos no esperan', JSON.stringify(none));
     // En el plano se ve el coche, de cerca y sin nada en medio que sea la propia pista.
-    const framed = one.log.filter(x => x.view && x.run > 1.2).map(x => { const c = one.of(x, 3), v = x.view, cam = new THREE.PerspectiveCamera(v.fov, 16 / 9, 0.1, 5000); cam.position.set(v.position.x, v.position.z, v.position.y); cam.lookAt(v.target.x, v.target.z, v.target.y); cam.updateMatrixWorld(); const p = new THREE.Vector3(c.worldX, world('monza').ground(c.worldX, c.worldY) + 0.5, c.worldY).project(cam); return [p.x, p.y]; });
-    assert(framed.length > 60 && framed.every(([x, y]) => Math.abs(x) < 0.7 && Math.abs(y) < 0.8), 'AV8: el coche está siempre en el plano', JSON.stringify(framed.find(([x, y]) => !(Math.abs(x) < 0.7 && Math.abs(y) < 0.8)) ?? []));
-    // Los avisos: esperan desde que se sabe del accidente (si no, se verían un instante) hasta que acaba la toma.
-    const known = one.log.findIndex(x => x.run >= 0.5), ends = one.log.findLastIndex(x => x.view), app = src('src/App.tsx');
-    assert(one.log.slice(known, ends + 1).every(x => x.cut) && one.log.slice(ends + 2).every(x => !x.cut) && /\{!partyCut && <DnfNotificationModal/.test(app) && /ownLuckEvent && activeLuckEvent && !partyCut && \(/.test(app), 'AV8: el aviso de abandono y el dado esperan desde el accidente hasta que acaba la toma');
-    const lucky = await race({ events: E, luck: 7, pitAt: 2.5, seconds: 8 }), calm = await race({ events: E, luck: 7, seconds: 8 });
-    assert(lucky.shots === 1 && lucky.log.filter(x => x.run > 2.6).every(x => !x.view && !x.cut) && calm.long > 3.5, 'AV8: si el coche premiado entra en boxes, la toma se corta y sale el dado', JSON.stringify([lucky.long, calm.long]));
-    const skipped = await race({ events: E, skipAt: 2, seconds: 8 }); assert(skipped.shots === 1 && skipped.log.filter(x => x.run >= 2.05).every(x => !x.view && !x.cut), 'AV8: «Saltar» la corta', String(skipped.long));
-    // El rótulo y «Saltar», desde el primer fotograma del corte.
-    const first = one.log.find(x => x.view), html = renderToStaticMarkup(createElement(WallPartyScreen, { show: first.show, onSkip() {} })), css = src('src/components/WallPartyScreen.module.css'), screen = src('src/components/WallPartyScreen.tsx'), touch = /--toque:\s*(\d+)px/.exec(walk('src').filter(f => f.endsWith('.css')).map(src).join('\n'));
-    const last = one.log.findLast(x => x.view), named = renderToStaticMarkup(createElement(WallPartyScreen, { show: { ...last.show, caption: true }, onSkip() {} })), who = one.order[2];
-    assert(/data-skip/.test(html) && /Saltar/.test(html) && /\.skip \{[^}]*min-height: var\(--toque\)/.test(css) && Number(touch?.[1]) >= 44 && /key === 'Escape'/.test(screen) && /\.screen \{[^}]*pointer-events: none/.test(css), 'AV8: «Saltar» se ve desde el principio, mide 44 px o más, funciona con Escape y no tapa el muro');
-    assert(named.includes('Accidente') && named.includes(who.driver.lastName) && named.includes(who.team.name) && !/P0|P\d+</.test(named), 'AV8: el rótulo dice qué ha pasado, a quién y de qué equipo', named.replace(/<[^>]+>/g, ' '));
-    const settings = src('src/components/SettingsScreen.tsx'); assert(/label="Toma de los accidentes"/.test(settings) && /writeCrashShotsOn/.test(settings), 'AV8: «Toma de los accidentes: Sí / No» está en Ajustes');
+    const framed = one.log.filter(x => x.inset).map(x => { const c = x.inset.cars.find(q => q.id === one.id(3)), v = x.inset.view, cam = new THREE.PerspectiveCamera(v.fov, 16 / 9, 0.1, 5000); cam.position.set(v.position.x, v.position.z, v.position.y); cam.lookAt(v.target.x, v.target.z, v.target.y); cam.updateMatrixWorld(); const p = new THREE.Vector3(c.worldX, world('monza').ground(c.worldX, c.worldY) + 0.5, c.worldY).project(cam); return [p.x, p.y]; });
+    assert(framed.length > 60 && framed.every(([x, y]) => Math.abs(x) < 0.7 && Math.abs(y) < 0.8), 'AV8: el coche está siempre en el plano', JSON.stringify(framed.find(([x, y]) => !(Math.abs(x) < 0.7 && Math.abs(y) < 0.8)) ?? [framed.length]));
+    // Los avisos: esperan desde que se sabe del accidente (si no, se verían un instante) hasta que acaba la repetición.
+    const known = one.log.findIndex(x => x.run >= 3.04), ends = one.log.findLastIndex(x => x.replay), app = src('src/App.tsx');
+    assert(one.log.slice(known, ends + 1).every(x => x.cut) && one.log.slice(ends + 2).every(x => !x.cut) && /\{!partyCut && <DnfNotificationModal/.test(app) && /ownLuckEvent && activeLuckEvent && !partyCut && \(/.test(app), 'AV8: el aviso de abandono y el dado esperan desde el accidente hasta que acaba la repetición');
+    const lucky = await race({ events: E, luck: 7, pitAt: 6.5, seconds: 12 }), calm = await race({ events: E, luck: 7, seconds: 12 });
+    assert(lucky.played.length === 1 && lucky.log.filter(x => x.run > 6.6).every(x => !x.replay && !x.cut) && long(calm) > 3.5, 'AV8: si el coche premiado entra en boxes, la repetición se corta y sale el dado', JSON.stringify([long(lucky), long(calm)]));
+    const skipped = await race({ events: E, closeAt: 6, seconds: 12 }); assert(skipped.played.length === 1 && skipped.log.filter(x => x.run >= 6.05).every(x => !x.replay && !x.cut), 'AV8: el botón de cerrar la corta', String(long(skipped)));
+    // El rótulo y el botón de cerrar, desde el primer fotograma.
+    const html = renderToStaticMarkup(createElement(ReplayScreen, { show: one.played[0], onClose() {}, onAgain() {} })), css = src('src/components/ReplayScreen.module.css'), screen = src('src/components/ReplayScreen.tsx'), touch = /--toque:\s*(\d+)px/.exec(walk('src').filter(f => f.endsWith('.css')).map(src).join('\n'));
+    const who = one.order[2];
+    assert(/data-replay-close/.test(html) && /\.close \{[^}]*width: var\(--toque\); height: var\(--toque\)/.test(css) && Number(touch?.[1]) >= 44 && /key === 'Escape'/.test(screen), 'AV8: el botón de cerrar se ve desde el principio, mide 44 px o más y funciona con Escape');
+    assert(html.includes('Accidente') && html.includes(who.driver.code) && !/P0|P\d+</.test(html), 'AV8: el rótulo dice qué ha pasado y a quién', html.replace(/<[^>]+>/g, ' '));
+    const settings = src('src/components/SettingsScreen.tsx'); assert(/label="Repeticiones"/.test(settings) && /writeCrashShotsOn/.test(settings), 'AV8: «Repeticiones: Sí / No» está en Ajustes');
   });
 
   await test('AV8.6: equipos modestos, movimiento reducido y sonido', async () => {
@@ -118,7 +121,7 @@ export default async function run({ server, assert, test }) {
     const high = await race({ events: E, seconds: 6 }), low = await race({ events: E, seconds: 6, level: 'bajo' });
     assert(most(low) > 3 && most(low) < most(high) * 0.7 && dust(high) > 100 && dust(low) === 0, 'AV8: en calidad baja, menos trozos y nada de polvo', JSON.stringify([most(high), most(low), dust(high), dust(low)]));
     const still = await race({ events: E, seconds: 6, still: true }), fixed = still.log.filter(x => x.run > 2.5), spot = x => { const c = still.of(x, 3); return [[c.worldX, c.worldY, c.worldAngle, c.currentSpeedKmh].map(v => v.toFixed(6)), x.pieces]; };
-    assert(still.shots === 0 && !still.cuts.some(Boolean) && fixed.length > 100 && new Set(fixed.map(x => JSON.stringify(spot(x)))).size === 1 && fixed[0].pieces.length > 5 && dust(still) === 0, 'AV8: con «reducir movimiento» no hay toma: el coche y los trozos aparecen ya parados', JSON.stringify([still.shots, fixed[0]?.pieces.length]));
+    assert(still.shots === 0 && fixed.length > 100 && new Set(fixed.map(x => JSON.stringify(spot(x)))).size === 1 && fixed[0].pieces.length > 5 && dust(still) === 0, 'AV8: con «reducir movimiento» la cámara no cambia: el coche y los trozos aparecen ya parados', JSON.stringify([still.shots, fixed[0]?.pieces.length]));
     const sources = walk('src').filter(f => /\.(ts|tsx)$/.test(f)), importers = sources.filter(f => /import\('[^']*\/crashLayer'\)/.test(src(f)));
     assert(importers.join() === 'src/scene3d/wallLayer.ts', 'AV8: la capa solo va con la escena 3D: en 2D todo sigue como hoy', importers.join());
 
@@ -131,8 +134,8 @@ export default async function run({ server, assert, test }) {
     };
     const A = await load('/src/audio/crashSound.ts'), waves = A.CRASH_SOUNDS.map(id => { const s = A.crashSamples(id, 24000, 1), peak = s.reduce((a, v) => Math.max(a, Math.abs(v)), 0); return [id, s.length / 24000, peak]; }), net = asked.length;
     assert(waves.length >= 3 && waves.every(([, sec, peak]) => sec > 0.4 && peak > 0.3 && peak <= 1), 'AV8: el golpe, el arrastre y la grava se generan muestra a muestra, sin pasarse', JSON.stringify(waves));
-    const loud = fake(), heard = await race({ events: E, seconds: 9, audio: loud.host }), off = fake({ ready: false, level: 0 }); await race({ events: E, seconds: 4, audio: off.host });
-    assert(loud.sources.length > 0 && loud.sources.filter(s => s.loop).every(s => s.stopped) && !asked.slice(net).some(u => /\.(m4a|mp3|ogg|wav|webm)/.test(u)) && heard.shots === 1, 'AV8: con el sonido encendido se oye, sin pedir ningún archivo, y calla al pararse el coche', String(loud.sources.length));
+    const loud = fake(), heard = await race({ events: [{ ...E[0], at: 3 }], seconds: 12, audio: loud.host }), off = fake({ ready: false, level: 0 }); await race({ events: E, seconds: 4, audio: off.host });
+    assert(loud.sources.length > 0 && loud.sources.filter(s => s.loop).every(s => s.stopped) && !asked.slice(net).some(u => /\.(m4a|mp3|ogg|wav|webm)/.test(u)) && heard.played.length === 1, 'AV8: con el sonido encendido se oye, sin pedir ningún archivo, y calla al pararse el coche', String(loud.sources.length));
     assert(off.host.calls === 0 && off.sources.length === 0, 'AV8: con el sonido apagado no se crea ningún audio', String(off.host.calls));
     const frozen = await race({ events: E, seconds: 7, paused: run => run > 1.4 && run < 3.4 }), held = frozen.log.filter(x => x.run > 1.45 && x.run < 3.35).map(x => { const c = frozen.of(x, 3); return JSON.stringify([c.worldX, c.worldY, x.pieces]); }); assert(new Set(held).size === 1, 'AV8: en pausa no se mueve nada', String(new Set(held).size));
 

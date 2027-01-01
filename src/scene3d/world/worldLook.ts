@@ -196,14 +196,22 @@ export class WorldLook {
     }
     renderer.toneMappingExposure = (night ? Math.min(1.2, c.exposure) : c.exposure) * ACES_GAIN;
     u.uSolColor.value.copy(sun.color).multiplyScalar(sun.intensity);
-    const fog = scene.fog as THREE.Fog | null, q = 1 - THREE.MathUtils.smoothstep(Math.max(0, camera.position.y), 250, 700);
-    if (fog) { fog.near = THREE.MathUtils.lerp(fog.near, c.haze[0], q); fog.far = THREE.MathUtils.lerp(fog.far, c.haze[1], q); }
+    const fog = scene.fog as THREE.Fog | null;
     this.lampGloss.value = night ? 1 : 0;
     if (sky) sky.aNube.value = night ? 0.035 : 1;
     u.uFaroFuerza.value = 0;
     u.uFaroColor.value.copy(GROUND_LIGHT.lampColor.value);
+    this.from(fog, night);
+  }
+  /** Lo que depende de dónde esté la cámara: la niebla y los focos que brillan en el asfalto. */
+  from(fog: THREE.Fog | null, night: boolean): void {
+    const { haze } = this.card.light, q = 1 - THREE.MathUtils.smoothstep(Math.max(0, this.host.camera.position.y), 250, 700);
+    if (fog) { fog.near = THREE.MathUtils.lerp(fog.near, haze[0], q); fog.far = THREE.MathUtils.lerp(fog.far, haze[1], q); }
     if (night) this.nearLamps();
   }
+  /** [DC6] Apaga el reflejo de la pista mojada, que es el de la cámara de la carrera, y lo devuelve (`on`). */
+  mirrored(on: boolean): boolean { if (!on) { this.dimmed = this.own.uEspejo.value as number; this.own.uEspejo.value = 0; return true; } this.own.uEspejo.value = this.dimmed; return true; }
+  private dimmed = 0;
   /** Los catorce focos que más se ven, para sus brillos en el asfalto mojado y en los coches. El último se apaga poco a poco: sin saltos. */
   private nearLamps(): void {
     const lamps = this.host.lamps(), u = this.shared, c = this.host.camera.position;
@@ -220,12 +228,15 @@ export class WorldLook {
     let mm = 0, raining = false;
     if (wet) { for (let i = 0; i < wet.waterMm.length; i++) { mm += wet.waterMm[i] / wet.waterMm.length; raining ||= wet.rainMmH[i] > 0; } }
     this.shared.uMojado.value = Math.min(1, mm / 0.9 + (raining ? 0.25 : 0));
+    this.contacts(cars, wet !== null && this.shared.uMojado.value > 0.02 && Math.floor(nowMs / 125) % 2 === 0);
+  }
+  /** La sombra de contacto de cada coche y, con `on`, su luz roja de lluvia. */
+  contacts(cars: readonly CarState[], on = false): void {
     const place = (mesh: THREE.InstancedMesh, k: number, car: CarState, back: number, up: number) => {
       this.at.position.set(car.worldX - Math.cos(car.worldAngle) * back, this.host.carHeight(car) + up, car.worldY - Math.sin(car.worldAngle) * back);
       this.at.rotation.set(0, -car.worldAngle, 0); this.at.updateMatrix(); mesh.setMatrixAt(k, this.at.matrix);
     };
     let shadows = 0, reds = 0;
-    const on = wet !== null && this.shared.uMojado.value > 0.02 && Math.floor(nowMs / 125) % 2 === 0;
     for (const car of cars) {
       if (car.status !== 'finished' && shadows < 26) place(this.contact, shadows++, car, 0, 0.03);
       if (on && car.status === 'running' && reds < 26) place(this.rainLights, reds++, car, 2.62, 0.36);

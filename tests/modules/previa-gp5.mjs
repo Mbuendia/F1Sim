@@ -217,7 +217,8 @@ export default async function run({ server, assert, test }) {
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
     // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
-    assert(hash.digest('hex') === '2ce4e374f1223bb083253e64c6e4e8316e26f11a73b60adcea70b051ee6e4d2d', 'GP5: el motor de carrera, el clima y la temperatura de pista no cambian (huella de NB1.3)', `${files.length} archivos`);
+    // [DC5, 01/01/2027] Y otra, con el visto bueno del usuario («Sí, apruébalas»): los errores de pilotaje pasan a las curvas y se puede elegir cuántos hay (antes 2ce4e374…).
+    assert(hash.digest('hex') === '8bfe53c6a704aebaccc6ed6eaf11adc7b0cc12179793a4e278f62ca8ca7371c6', 'GP5: el motor de carrera, el clima y la temperatura de pista no cambian (huella de NB1.3)', `${files.length} archivos`);
     const canvas = existsSync('src/components/RaceCanvas.tsx') ? src('src/components/RaceCanvas.tsx') : '';
     const layer = existsSync('src/scene3d/preRaceLayer.ts') ? src('src/scene3d/preRaceLayer.ts') : '';
     assert(/import\('\.\.\/scene3d\/preRaceLayer'\)/.test(canvas) && !/^import [^;]*preRaceLayer'/m.test(canvas), 'GP5: la parrilla viva se carga aparte, solo cuando sale la previa');

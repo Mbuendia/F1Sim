@@ -172,6 +172,7 @@ export function prepareRace(sim: RaceSimulation) {
   sim.overallBestS2 = null;
   sim.overallBestS3 = null;
   sim.podiumCars = [];
+  sim.pendingErrors = []; if (sim.accidentsFor) sim.accidentLevel = sim.accidentsFor(); // [DC5]
   sim.greenLapsLed = 0; sim.endReason = null; sim.lapNeutralized = false; sim.lastLeaderLap = null;
   sim.redFlagSignalLap = null; sim.suspendedRefLap = null; sim.provisionalResult = null; sim.finalResult = null;
 

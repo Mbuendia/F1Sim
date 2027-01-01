@@ -668,22 +668,11 @@ export class RaceScene3D {
     if (this.contextLost) return canvas;
     if (canvas.width !== w || canvas.height !== h) this.renderer.setSize(w, h, false);
 
-    const { view, sun } = frame;
+    const { view, sun } = frame; this.last = frame;
     this.crewDt = Math.min(0.1, Math.max(0, (frame.raceTimeSec ?? this.raceTimeSec) - this.raceTimeSec));
     this.raceTimeSec = frame.raceTimeSec ?? this.raceTimeSec;
-    this.camera.fov = view.fov;
-    this.camera.aspect = width / height;
-    this.camera.position.copy(W(view.position.x, view.position.y, view.position.z));
     this.nightLights?.onAir(view.position.x, view.position.y);
-    if (view.up) this.camera.up.set(view.up.x, view.up.z, view.up.y); else this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(W(view.target.x, view.target.y, view.target.z));
-    const height0 = Math.max(10, view.position.z);
-    this.camera.near = Math.max(0.2, height0 / 400);
-    this.camera.far = Math.max(3000, height0 * 40);
-    const reach = this.camera.far;
-    // [MC] Con su mundo, el horizonte (mar, sierras, rascacielos) está más allá de lo que se pintaba antes.
-    if (this.look) this.camera.far = Math.max(reach, 9000);
-    this.camera.updateProjectionMatrix();
+    const reach = this.aimCamera(view, width / height);
     liftCamera(this.camera, width, height, frame.lift ?? 0);
 
     // Cielo, luz y sombras del sol (o de los focos de noche).
@@ -693,7 +682,8 @@ export class RaceScene3D {
     const skyNow = skyLook(sun, frame.cloudCover ?? 0);
     const sky = new THREE.Color(skyNow.horizon.r, skyNow.horizon.g, skyNow.horizon.b);
     this.scene.background = sky;
-    this.scene.fog = new THREE.Fog(sky, reach * 0.35, reach * 0.95);
+    // [DC6] Siempre la misma: con una nueva por fotograma, three revisaba todos los materiales de la escena cada vez.
+    const fog = (this.scene.fog ??= new THREE.Fog(sky)) as THREE.Fog; fog.color.copy(sky); fog.near = reach * 0.35; fog.far = reach * 0.95;
     const v = sunLightVector(sun);
     if (!this.sky) { this.sky = createSky(); this.scene.add(this.sky); }
     updateSky(this.sky, skyNow, new THREE.Vector3(v.x, v.z, v.y), this.camera, frame.raceTimeSec ?? 0);
@@ -711,24 +701,7 @@ export class RaceScene3D {
     this.hemi.color.set(0xcfe3ff);
     if (glow) this.hemi.color.lerp(new THREE.Color(glow.r, glow.g, glow.b), 0.6 * glow.amount);
     this.hemi.groundColor.set(night ? '#101418' : '#40503a');
-    // De noche se encienden luces de verdad en las ocho farolas (o torres) más cercanas a lo que mira la cámara, en su
-    // cabeza. [LU5] Focos hacia su charco de luz (una luz puntual pegada a la cabeza quemaba la propia farola y el
-    // resplandor de calidad alta la volvía una bola blanca) y más fuerza cuanto más alta la cabeza: la urbana a 10,6 m,
-    // la torre a 18,4 m (la vieja, a 4 m y 450).
-    const lit = look.floodlights ? [...(frame.wallLamps ?? []), ...nearestFloodlights(this.floodlights, view.target.x, view.target.y, 8)].slice(0, 8) : [];
-    const lamp = LAMP_LIGHT[this.lampStyle ?? 'escenario'];
-    while (this.lampLights.length < lit.length) {
-      const light = new THREE.SpotLight(lamp.color, 0, lamp.distance, lamp.angle, lamp.penumbra, 2);
-      this.lampLights.push(light);
-      this.scene.add(light, light.target);
-    }
-    this.lampLights.forEach((light, i) => {
-      const f = lit[i];
-      light.intensity = f ? (f as Partial<WallLamp>).intensity ?? lamp.intensity : 0;
-      light.color.set(lamp.color);
-      light.distance = lamp.distance; light.angle = lamp.angle; light.penumbra = lamp.penumbra;
-      if (f) { light.position.copy(W(f.x, f.y, f.z)); light.target.position.copy(W(f.aim.x, f.aim.y, f.aim.z)); }
-    });
+    if (look.floodlights) this.lightLamps(view, frame.wallLamps); else for (const light of this.lampLights) light.intensity = 0;
     this.prepareQuality(night);
     if (this.look) { this.look.light(night); this.built?.world?.light(night); this.built?.world?.frame(this.camera.position); }
     // [MC] El revelado ACES, en todos los circuitos. El cielo, el fondo y la niebla ya traen su color final: entran en la escena deshaciéndolo.
@@ -737,9 +710,7 @@ export class RaceScene3D {
     const exposure = this.renderer.toneMappingExposure, dome = (this.sky.material as THREE.ShaderMaterial).uniforms;
     dome.aLineal.value = this.finishOn ? 1 : 0; dome.aExposicion.value = exposure;
     undevelop(sky.convertSRGBToLinear(), exposure); this.scene.fog.color.copy(sky);
-    const sc = this.sunLight.shadow.camera;
-    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + 600;
-    sc.updateProjectionMatrix();
+    this.shadowReach(r);
 
     // Luces del hotel (de rojo a azul, con el reloj de verdad para que vaya suave a cualquier velocidad de carrera) y
     // cabezales de las torres de luz, encendidos de noche.
@@ -808,9 +779,91 @@ export class RaceScene3D {
     perfStats.geometries = this.renderer.info.memory.geometries; perfStats.textures = this.renderer.info.memory.textures;
     perfStats.gl = this.renderer.getContext();
     // Cuando ha subido algo nuevo a la tarjeta, y como mucho una vez por segundo.
-    if (this.onRebuild && ++this.swept.frames > 60 && perfStats.textures !== this.swept.textures) { this.swept = { textures: perfStats.textures, frames: 0 }; this.dropCopies(); }
+    if (this.onRebuild && ++this.swept.frames > 60 && perfStats.textures !== this.swept.textures) { this.swept = { textures: perfStats.textures, frames: 0 }; this.sweeping ??= this.dropCopies(); }
+    if (this.sweeping?.next().done) this.sweeping = null;
     return canvas;
   }
+
+  /** El último fotograma: la ventana de la repetición se pinta con su misma luz. */
+  private last: Frame3D | null = null;
+  /** [DC6] El acabado de la ventana, con su propio lienzo intermedio: cambiar el tamaño del grande en cada fotograma pararía la imagen. */
+  private insetFinish: Finish | null = null;
+
+  /** Coloca la cámara; devuelve hasta dónde llega la niebla. */
+  private aimCamera(view: CameraView, aspect: number): number {
+    const { camera } = this; camera.fov = view.fov; camera.aspect = aspect;
+    camera.position.copy(W(view.position.x, view.position.y, view.position.z));
+    if (view.up) camera.up.set(view.up.x, view.up.z, view.up.y); else camera.up.set(0, 1, 0);
+    camera.lookAt(W(view.target.x, view.target.y, view.target.z));
+    const height = Math.max(10, view.position.z), reach = Math.max(3000, height * 40);
+    camera.near = Math.max(0.2, height / 400);
+    // [MC] Con su mundo, el horizonte (mar, sierras, rascacielos) está más allá de lo que se pintaba antes.
+    camera.far = this.look ? Math.max(reach, 9000) : reach;
+    camera.updateProjectionMatrix();
+    return reach;
+  }
+  /**
+   * De noche se encienden luces de verdad en las ocho farolas (o torres) más cercanas a lo que mira la cámara, en su cabeza. [LU5] Focos
+   * hacia su charco de luz (una luz puntual pegada a la cabeza quemaba la propia farola y el resplandor de calidad alta la volvía una bola
+   * blanca) y más fuerza cuanto más alta la cabeza: la urbana a 10,6 m, la torre a 18,4 m (la vieja, a 4 m y 450).
+   */
+  private lightLamps(view: CameraView, wallLamps?: readonly WallLamp[] | null): void {
+    const lit = [...(wallLamps ?? []), ...nearestFloodlights(this.floodlights, view.target.x, view.target.y, 8)].slice(0, 8);
+    const lamp = LAMP_LIGHT[this.lampStyle ?? 'escenario'];
+    while (this.lampLights.length < lit.length) {
+      const light = new THREE.SpotLight(lamp.color, 0, lamp.distance, lamp.angle, lamp.penumbra, 2);
+      this.lampLights.push(light);
+      this.scene.add(light, light.target);
+    }
+    this.lampLights.forEach((light, i) => {
+      const f = lit[i];
+      light.intensity = f ? (f as Partial<WallLamp>).intensity ?? lamp.intensity : 0;
+      light.color.set(lamp.color);
+      light.distance = lamp.distance; light.angle = lamp.angle; light.penumbra = lamp.penumbra;
+      if (f) { light.position.copy(W(f.x, f.y, f.z)); light.target.position.copy(W(f.aim.x, f.aim.y, f.aim.z)); }
+    });
+  }
+  private shadowReach(r: number): void {
+    const sc = this.sunLight.shadow.camera;
+    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + 600;
+    sc.updateProjectionMatrix();
+  }
+
+  /**
+   * [DC6] Después de `render`: la misma escena con los coches donde estaban y desde otra cámara, en un lienzo pequeño. La luz, el cielo y los
+   * materiales son los del fotograma que se acaba de pintar; el siguiente vuelve a colocarlo todo. `scale`: píxeles por píxel de la página.
+   */
+  inset(f: Pick<Frame3D, 'cars' | 'wrecks' | 'safetyCar' | 'view'> & { timeSec: number }, out: HTMLCanvasElement): void {
+    const { renderer, last, camera, scene } = this, dom = renderer.domElement, ctx = out.getContext('2d');
+    if (!last || !ctx || this.contextLost || this.change || !out.clientWidth || !out.clientHeight) return;
+    const scale = Math.min(this.quality.pixelRatioMax, window.devicePixelRatio || 1), w = Math.min(dom.width, Math.round(out.clientWidth * scale)), h = Math.min(dom.height, Math.round(out.clientHeight * scale)), R = 45;
+    if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
+    const night = last.sun.mode === 'focos', { view } = f, reach = this.aimCamera(view, w / h), fog = scene.fog as THREE.Fog; liftCamera(camera, w, h, 0); camera.updateMatrixWorld();
+    fog.near = reach * 0.35; fog.far = reach * 0.95; this.look?.from(fog, night);
+    const sky = this.sky!.material as THREE.ShaderMaterial, cloudy = sky.uniforms.cloudOn.value as number; sky.uniforms.cloudOn.value = 0; this.sky!.position.copy(camera.position); this.sky!.scale.setScalar(camera.far * 0.9);
+    const v = sunLightVector(last.sun), target = W(view.target.x, view.target.y, reliefFor(this.circuitId)?.groundHeight(view.target.x, view.target.y) ?? 0);
+    this.sunLight.target.position.copy(target); this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(R * 2 + 200)); this.shadowReach(R);
+    if (night) this.lightLamps(view);
+    this.built?.world?.frame(camera.position); this.nightLights?.setViewport(h); if (this.crowd) setPointLook(this.crowd, h / (2 * Math.tan((camera.fov * Math.PI) / 360)), night ? 0.4 : 1);
+    const trails = [this.sprayFx, this.sparkFx].filter(fx => fx?.visible); for (const fx of trails) fx!.visible = false;
+    this.placeCars(f.cars, { fovDeg: view.fov, viewportHeightPx: h / scale, pixelRatio: scale, playerTeamId: null, followedCarId: null, focusCarId: null, marks: false }, f.wrecks, true);
+    this.placeSafetyCar(f.safetyCar); this.look?.contacts(f.cars);
+    renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
+    const mirror = this.look?.mirrored(false);
+    if (this.finishOn) {
+      const glow = bloomEnabled(this.level, night);
+      (this.insetFinish ??= new Finish(renderer)).render(scene, camera, w, h, {
+        night, exposure: renderer.toneMappingExposure, sun: this.sunLight, sunDir: new THREE.Vector3(v.x, v.z, v.y).normalize(), sunColor: this.sunLight.color.clone().multiplyScalar(this.sunLight.intensity),
+        target, reach: R * 1.3, lamps: this.lampLights, glow: glow ? 0.3 : 0.16, threshold: glow ? 1 : 1.25, air: last.wet ? 1.7 : 1,
+      });
+    } else renderer.render(scene, camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, dom.width, dom.height);
+    ctx.drawImage(dom, 0, dom.height - h, w, h, 0, 0, w, h);
+    if (mirror) this.look!.mirrored(true); sky.uniforms.cloudOn.value = cloudy; this.nightLights?.setViewport(dom.height);
+    for (const fx of trails) fx!.visible = true;
+  }
+  /** La ventana se ha cerrado. */
+  insetOff(): void { this.insetFinish?.dispose(); this.insetFinish = null; }
 
   /** Punto de pantalla (en píxeles CSS) de un punto del mundo; `visible` si queda delante de la cámara. */
   project(x: number, y: number, z: number, width: number, height: number): { x: number; y: number; visible: boolean } {
@@ -862,6 +915,8 @@ export class RaceScene3D {
       renderer.setRenderTarget(this.canvasFor(this.level));
       renderer.compile(root, this.camera, this.scene);
       renderer.setRenderTarget(null);
+      // [DC6] Ya están revisados: sin apuntarlo, three los vuelve a revisar la primera vez que se pintan, y con los veinte coches son 800.
+      root.traverse(o => { const { material } = o as THREE.Mesh; for (const m of Array.isArray(material) ? material : material ? [material] : []) { const p = renderer.properties.get(m) as { currentProgram?: unknown; __version?: number }; if (p.currentProgram) p.__version ??= m.version; } });
       yield;
     }
     // [AV6] La primera vez que se usa un programa hay que esperar a la tarjeta: se estrenan según están listos.
@@ -870,13 +925,7 @@ export class RaceScene3D {
     // [AV6] Las liveries y la ropa de la gente, de una en una: desde la vista general los coches son puntos y al verlos de cerca
     // subían todas juntas (unos 100 MB).
     const skins = new Set<THREE.Texture>();
-    this.world.traverse(o => {
-      const { material } = o as THREE.Mesh, person = (o as THREE.SkinnedMesh).isSkinnedMesh;
-      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
-        for (const u of Object.values((renderer.properties.get(m) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? {})) if (u.value?.isCanvasTexture) skins.add(u.value);
-        if (person) for (const v of Object.values(m)) if (v?.isTexture && v.version > 0 && v.image?.width) skins.add(v);
-      }
-    });
+    yield* this.textures((v, person, own) => { if (own ? person && v.version > 0 && (v.image as { width?: number } | null)?.width : (v as THREE.CanvasTexture).isCanvasTexture) skins.add(v); });
     for (const skin of skins) {
       if ((renderer.properties.get(skin) as { __version?: number }).__version === skin.version) continue;
       renderer.initTexture(skin); if (this.onRebuild) this.dropCopy(skin); yield; yield; yield;
@@ -887,20 +936,27 @@ export class RaceScene3D {
    * Lo pintado en un lienzo y ya subido a la tarjeta no hace falta dos veces. En el iPhone una página no puede pasar de 2 GB,
    * contando también lo de la tarjeta, y al entrar en carrera se pasaba: el sistema la cerraba.
    */
-  private dropCopies(): void {
-    const all = new Set<THREE.Texture>();
-    this.world.traverse(o => {
-      const { material } = o as THREE.Mesh;
-      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
-        const uniforms = (this.renderer.properties.get(m) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? {};
-        for (const v of [...Object.values(m), ...Object.values(uniforms).map(u => u.value)]) if (v?.isTexture) all.add(v);
-      }
-    });
+  private *dropCopies(): Generator<void, void> {
+    const all = new Set<THREE.Texture>(); yield* this.textures(v => all.add(v));
     // Dos texturas pueden compartir lienzo (una copia con otra repetición): se suelta cuando están las dos.
     const waiting = new Set([...all].filter(t => !this.uploaded(t)).map(t => t.source));
     for (const t of all) if (!waiting.has(t.source)) this.dropCopy(t);
     if (dropWorldCopies(t => this.uploaded(t))) this.slim = true;
     if (this.surfaces?.release()) this.slim = true;
+  }
+  private sweeping: Generator<void, void> | null = null;
+  /** [DC6] Todas las texturas de la escena, un poco por fotograma: repasarla entera de una vez paraba la imagen 50 ms. `own`: la lleva el material, no su programa. */
+  private *textures(visit: (t: THREE.Texture, person: boolean, own: boolean) => void): Generator<void, void> {
+    const done = new Set<THREE.Material>(), todo: THREE.Object3D[] = [this.world]; let from = performance.now();
+    for (let o = todo.pop(); o; o = todo.pop()) {
+      const { material } = o as THREE.Mesh, person = (o as THREE.SkinnedMesh).isSkinnedMesh === true; for (const c of o.children) todo.push(c);
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        if (done.has(m)) continue; done.add(m);
+        for (const v of Object.values(m)) if (v?.isTexture) visit(v, person, true);
+        for (const u of Object.values((this.renderer.properties.get(m) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? {})) if (u.value?.isTexture) visit(u.value, person, false);
+      }
+      if (performance.now() - from > 2) { yield; from = performance.now(); }
+    }
   }
   private uploaded(t: THREE.Texture): boolean { return t.version > 0 && (this.renderer.properties.get(t) as { __version?: number }).__version === t.version; }
   private dropCopy(t: THREE.Texture): void {
@@ -1085,7 +1141,7 @@ export class RaceScene3D {
     return Math.atan((r.trackHeight(car.trackT + d) - r.trackHeight(car.trackT - d)) / 8);
   }
 
-  private placeCars(cars: CarState[], view: { fovDeg: number; viewportHeightPx: number; pixelRatio: number; playerTeamId: string | null; followedCarId: number | null; focusCarId: number | null; marks: boolean }, wrecks?: Frame3D['wrecks']): void {
+  private placeCars(cars: CarState[], view: { fovDeg: number; viewportHeightPx: number; pixelRatio: number; playerTeamId: string | null; followedCarId: number | null; focusCarId: number | null; marks: boolean }, wrecks?: Frame3D['wrecks'], /** [DC6] Los de la repetición: no tocan lo que se recuerda de los de ahora. */ past = false): void {
     const seen = new Set<number>();
     const cam = this.camera.position;
     // [UX16] Nivel de cada coche por lo que mide en pantalla: completo, ligero o punto (con margen para no parpadear).
@@ -1093,7 +1149,7 @@ export class RaceScene3D {
     const posOf = (car: CarState) => W(car.worldX, car.worldY, this.carHeight(car));
     const plans = new Map(planCars(visibleCars.map(car => ({
       id: car.id, teamId: car.team.id, color: car.team.color, status: car.status, isRetiredVisible: car.isRetiredVisible, distanceM: cam.distanceTo(posOf(car)), x: car.worldX, y: car.worldY,
-    })), { ...view, fullCarPx: this.quality.fullCarPx, focusRadiusM: this.quality.focusRadiusM }, this.carLevels).map(p => [p.id, p]));
+    })), { ...view, fullCarPx: this.quality.fullCarPx, focusRadiusM: this.quality.focusRadiusM }, past ? new Map() : this.carLevels).map(p => [p.id, p]));
     if (!this.dots) { this.dots = createCarDots(); this.world.add(this.dots); }
     const dotPos = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute;
     const dotColor = this.dots.geometry.getAttribute('color') as THREE.BufferAttribute;
@@ -1168,14 +1224,14 @@ export class RaceScene3D {
       if (slot.full) applyNosePose(slot.full, stop, this.raceTimeSec);
       if (slot.lod) applyNosePose(slot.lod, stop, this.raceTimeSec);
       // [TL4] Ruedas que ruedan y delanteras que giran (parado en el box, quietas).
-      const last = (holder.userData as { lastAngle?: number }).lastAngle ?? car.worldAngle;
+      const angles = holder.userData as { lastAngle?: number; pastAngle?: number }, key = past ? 'pastAngle' : 'lastAngle', last = angles[key] ?? car.worldAngle;
       const turn = Math.atan2(Math.sin(last - car.worldAngle), Math.cos(last - car.worldAngle));
-      (holder.userData as { lastAngle?: number }).lastAngle = car.worldAngle;
+      angles[key] = car.worldAngle;
       const advance = pitPose ? 0 : Math.max(0, car.currentSpeedKmh) / 3.6 * this.crewDt;
       if (slot.full && slot.full.visible) rollWheels(slot.full, advance, turn);
       if (slot.lod && slot.lod.visible) rollWheels(slot.lod, advance, turn);
       // [CA7] Los mecánicos de su box: salen al entrar el coche en el pit lane, hacen la parada y vuelven al garaje.
-      this.updateCrew(car, stop);
+      if (!past) this.updateCrew(car, stop);
       const z = this.carHeight(car);
       holder.position.copy(W(car.worldX, car.worldY, z));
       if (pitPose) holder.position.y += pitPose.jack * PIT_LIFT_M;

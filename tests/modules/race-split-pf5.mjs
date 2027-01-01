@@ -33,9 +33,11 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // monza-seco, monaco-lluvia-sc, spa-vsc-roja-ordenes (antes 76a4b567…, 18e41fab…, 57742608…).
 // [DC1, autorizado por el usuario el 01/01/2027 («Sí, apruébalas»)] La grúa retira el coche parado y el Safety Car se va cuando acaba: cambian las dos
 // carreras con incidentes, Mónaco y Spa (antes 3349f53e… y e80d3dbb…). Monza, sin ninguno, sigue idéntica.
+// [DC5, autorizado por el usuario el 01/01/2027 («Sí, apruébalas»)] Los errores de pilotaje pasan a la curva que toca: cambia Mónaco, que tiene dos (antes cdbe8d0e…).
+// La carrera es idéntica hasta el primero, en el segundo 1.984 (comprobado con el motor de antes). Monza y Spa, sin errores de ese tipo, siguen iguales.
 const BEFORE = {
   'monza-seco': 'd4794617246b80077316ef633a38dcb489ee73ecfb19968fa9d05737a778740e',
-  'monaco-lluvia-sc': 'cdbe8d0edb6c5016e3ec5c3320bb49f948daaa28d9b724659ed2270cb458054e',
+  'monaco-lluvia-sc': 'd4cd1fee1f41df027993fbf31542410b7131ea7b6f66c16fc20194657cd6b24d',
   'spa-vsc-roja-ordenes': '475ffd354e49fa6288f287673c450412f635f246ba29dcd18031cec4511f9ebc',
 };
 const MODULES = ['carStep', 'neutralization', 'weather', 'teamOrders', 'wall', 'startAndResult'];

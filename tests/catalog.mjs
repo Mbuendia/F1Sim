@@ -794,5 +794,17 @@ export const modules = [
   { "id": "garajes-suelo-gs3", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "grua-dc1", "tasks": ["DC1"], "sprint": "22", "kind": "contract" },
   { "id": "grua-sc-dc1", "tasks": ["DC1"], "sprint": "22", "kind": "contract" },
-  { "id": "directo-dc2", "tasks": ["DC2", "DC3", "DC4"], "sprint": "22", "kind": "contract" }
+  { "id": "directo-dc2", "tasks": ["DC2", "DC3", "DC4"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-formas-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-formas-2-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-formas-3-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-trompo-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "humo-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "repeticion-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
+  { "id": "repeticion-planos-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
+  { "id": "repeticion-planos-2-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
+  { "id": "repeticion-planos-3-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-carrera-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "accidentes-muchos-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" }
 ];
