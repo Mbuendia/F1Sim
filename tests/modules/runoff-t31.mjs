@@ -1,10 +1,11 @@
 // T3.1 — Escapatorias y muros (contrato aprobado por el usuario el 08/10/2026).
 //  1. La superficie del punto del accidente sale de los tramos del circuito; a cada lado de un límite sale la suya; en
 //     un urbano, muro.
-//  2. Duración del Safety Car en el perfil personalizado: muro en urbano 10-12 vueltas, muro en no urbano 4-6, grava o
-//     hierba 2-3, con el azar del motor (misma semilla, misma duración).
+//  2. [DC1, aprobado el 01/01/2027: «Lo que tarde la grúa»] La superficie ya no pide vueltas de Safety Car: se va cuando la
+//     grúa ha retirado el coche y la fila está formada, con una vuelta entera como poco. Antes: muro en urbano 10-12 vueltas,
+//     muro en no urbano 4-6, grava o hierba 2-3.
 //  3. Escapatoria de asfalto: un accidente normal no retira el coche; pierde 4-8 s y sigue, con amarilla local.
-//  4. Con dos incidentes manda el que pide más vueltas y uno posterior nunca acorta el Safety Car.
+//  4. Con dos incidentes espera a la grúa de los dos y uno posterior nunca acorta el Safety Car.
 //  5. La bandera roja sigue saliendo igual.
 //  6. El perfil FIA 2025 sigue sin mínimo de vueltas.
 //  7. Queda registrado por qué se eligió esa duración.
@@ -64,14 +65,14 @@ export default async function run({ server, assert, test }) {
 
   await test('T3.1: duración del Safety Car según la superficie', () => {
     const streetWall = scLaps('monaco', 0.3);
-    assert(within(streetWall, 10, 12) && new Set(streetWall).size > 1, 'T3.1: muro en urbano, de 10 a 12 vueltas', streetWall.join(','));
+    assert(within(streetWall, 1, 1), 'T3.1: muro en urbano, sin vueltas de más (manda la grúa)', streetWall.join(','));
     const gravel = scLaps('barcelona', 0.2);
-    assert(within(gravel, 2, 3) && new Set(gravel).size > 1, 'T3.1: grava, 2 o 3 vueltas', gravel.join(','));
-    assert(within(scLaps('silverstone', 0.5), 2, 3), 'T3.1: hierba, 2 o 3 vueltas');
+    assert(within(gravel, 1, 1), 'T3.1: grava, igual', gravel.join(','));
+    assert(within(scLaps('silverstone', 0.5), 1, 1), 'T3.1: hierba, igual');
     const wall = scLaps('barcelona', 0.2, { zones: [zone(0.18, 0.22, 'wall')] });
-    assert(within(wall, 4, 6) && new Set(wall).size > 1, 'T3.1: muro en un circuito no urbano, de 4 a 6 vueltas', wall.join(','));
-    assert(within(scLaps('monaco', 0.3, { zones: [zone(0.25, 0.35, 'asphalt')] }), 2, 3), 'T3.1: asfalto en un urbano, 2 o 3 vueltas (manda la superficie del punto)');
-    assert(within(scLaps('monaco', 0.3, { zones: [zone(0.25, 0.35, 'gravel')] }), 2, 3), 'T3.1: grava en un urbano, 2 o 3 vueltas');
+    assert(within(wall, 1, 1), 'T3.1: muro en un circuito no urbano, igual', wall.join(','));
+    assert(within(scLaps('monaco', 0.3, { zones: [zone(0.25, 0.35, 'asphalt')] }), 1, 1), 'T3.1: asfalto en un urbano, igual');
+    assert(within(scLaps('monaco', 0.3, { zones: [zone(0.25, 0.35, 'gravel')] }), 1, 1), 'T3.1: grava en un urbano, igual');
     assert(JSON.stringify(streetWall) === JSON.stringify(scLaps('monaco', 0.3)) && JSON.stringify(gravel) === JSON.stringify(scLaps('barcelona', 0.2))
       && JSON.stringify(wall) === JSON.stringify(scLaps('barcelona', 0.2, { zones: [zone(0.18, 0.22, 'wall')] })), 'T3.1: misma semilla, misma duración');
   });
@@ -140,8 +141,8 @@ export default async function run({ server, assert, test }) {
     run(short, 1);
     short.reportIncident(short.cars[3], 'crash');
     const sc = short.safetyCar;
-    assert(short.raceFlagState === 'sc' && first >= 2 && first <= 3 && sc.targetLaps >= sc.lapCount + 10 && sc.targetLaps <= sc.lapCount + 12,
-      'T3.1: un muro posterior alarga el Safety Car hasta lo que pide', `${first} → ${sc.targetLaps} (vuelta ${sc.lapCount} del SC)`);
+    assert(short.raceFlagState === 'sc' && first === 1 && sc.targetLaps === sc.lapCount + 1,
+      'T3.1: un incidente posterior pide otra vuelta entera desde donde va el Safety Car', `${first} → ${sc.targetLaps} (vuelta ${sc.lapCount} del SC)`);
     assert(sc.durationLog.length === 2 && sc.durationLog[0].surface === 'gravel' && sc.durationLog[1].surface === 'wall', 'T3.1: los dos incidentes quedan registrados');
 
     const long = race('monaco', positions, { zones });
@@ -149,9 +150,9 @@ export default async function run({ server, assert, test }) {
     const before = long.safetyCar.targetLaps;
     run(long, 1);
     long.reportIncident(long.cars[4], 'crash');
-    assert(long.raceFlagState === 'sc' && before >= 10 && long.safetyCar.targetLaps === before && long.safetyCar.durationLog.length === 2, 'T3.1: un incidente posterior que pide menos no acorta el Safety Car', `${before} → ${long.safetyCar.targetLaps}`);
+    assert(long.raceFlagState === 'sc' && before === 1 && long.safetyCar.targetLaps >= before && long.safetyCar.durationLog.length === 2, 'T3.1: un incidente posterior no acorta el Safety Car', `${before} → ${long.safetyCar.targetLaps}`);
 
-    // Hasta el final: el Safety Car no se retira antes de cumplir lo que pidió el segundo incidente.
+    // Hasta el final: el Safety Car no se retira antes de que la grúa se lleve los dos coches.
     const full = race('barcelona', positions, { zones: [zone(0.45, 0.55, 'wall')] });
     full.reportIncident(full.cars[4], 'crash');
     run(full, 1);
@@ -162,7 +163,8 @@ export default async function run({ server, assert, test }) {
       full.update(1 / 60);
       if (full.safetyCar.phase === 'retirada' || !full.safetyCar.isDeployed) leftAtLap = full.safetyCar.lapCount;
     }
-    assert(target >= 4 && leftAtLap !== null && leftAtLap >= target, 'T3.1: el Safety Car cumple las vueltas del incidente que más pide', `pedía ${target}, se retira en la ${leftAtLap}`);
+    assert(leftAtLap !== null && leftAtLap >= target && full.incidents.every(i => i.isCleared) && [3, 4].every(i => full.cars[i].retireTimer <= 0), 'T3.1: el Safety Car se retira con los dos coches ya recogidos',
+      JSON.stringify({ target, leftAtLap, despejados: full.incidents.map(i => i.isCleared), grua: [3, 4].map(i => full.cars[i].retireTimer) }));
   });
 
   await test('T3.1: bandera roja y perfil FIA', () => {
@@ -191,8 +193,8 @@ export default async function run({ server, assert, test }) {
     const sim = race('monaco', [0.9, 0.8, 0.3]);
     sim.reportIncident(sim.cars[2], 'crash');
     const sc = sim.safetyCar, entry = sc.durationLog?.[0];
-    assert(entry && entry.surface === 'wall' && entry.laps >= 10 && entry.laps <= 12 && entry.targetLaps === sc.targetLaps && entry.incidentId === sim.incidents[0].id
-      && /muro/i.test(entry.text) && /urbano/i.test(entry.text) && entry.text.includes(String(entry.laps)), 'T3.1: queda registrado por qué se eligió esa duración', JSON.stringify(entry ?? null));
+    assert(entry && entry.surface === 'wall' && entry.laps === 1 && entry.targetLaps === sc.targetLaps && entry.incidentId === sim.incidents[0].id
+      && /muro/i.test(entry.text) && /grúa/i.test(entry.text), 'T3.1: queda registrado por qué se eligió esa duración', JSON.stringify(entry ?? null));
     assert(sc.triggerReason.includes(entry.text) && (sc.phaseLog ?? []).some(p => p.message.includes(entry.text)), 'T3.1: el motivo se ve en el aviso del Safety Car', sc.triggerReason);
     const gravel = race('barcelona', [0.9, 0.8, 0.2]);
     gravel.reportIncident(gravel.cars[2], 'crash');

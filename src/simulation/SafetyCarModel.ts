@@ -113,7 +113,8 @@ export class SafetyCarModel {
     sc.trackT = ((sc.progress % 1) + 1) % 1;
     sc.currentSpeedKmh = 0;
     sc.lapCount = 0;
-    sc.targetLaps = trackType === 'street' ? 10 : 2 + Math.floor(random() * 2); // 2-3 vueltas
+    // Sin un coche que retirar (despliegue manual, de pruebas): 2-3 vueltas, o 10 en ciudad. Con un incidente manda applySafetyCarMinimum.
+    sc.targetLaps = trackType === 'street' ? 10 : 2 + Math.floor(random() * 2);
     sc.triggerReason = reason;
     sc.deployedAtRaceTime = raceTimeSec;
     // [T3.1] Cada despliegue empieza su propio registro de duración.
@@ -213,8 +214,9 @@ export class SafetyCarModel {
       const lastLeadLapCar = leadLapCars[leadLapCars.length - 1];
       const fieldSpread = lastLeadLapCar ? (leader.progress - lastLeadLapCar.progress) : 0;
 
-      // [FIX C1] Timeout forzoso: si lleva +3 vueltas más de las target, se va sí o sí
-      const hardTimeout = sc.lapCount >= sc.targetLaps + 3;
+      // [FIX C1] Timeout forzoso: si lleva 3 vueltas más de las previstas, se va. [DC1] Pero nunca con un coche esperando a la grúa, que acaba siempre.
+      const waiting = cars.some(c => c.isRetiredVisible && c.retireTimer > 0);
+      const hardTimeout = sc.lapCount >= sc.targetLaps + 3 && !waiting;
       if ((allCleared && sc.lapCount >= sc.targetLaps && fieldSpread < 0.20) || hardTimeout) {
         sc.mode = 'returning';
       }

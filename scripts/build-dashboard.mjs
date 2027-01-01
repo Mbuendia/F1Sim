@@ -13,6 +13,7 @@ const detail = new Map([...markdown.matchAll(/^\* \*\*(\S+) — (.+?):\*\* `\[([
 const sprintOf = id => {
   if (/^V\d/.test(id)) return 'Sprint 3.7';
   if (/^AV\d/.test(id)) return 'Sprint 21';
+  if (/^DC\d/.test(id)) return 'Sprint 22';
   if (/^N\d/.test(id)) return 'Sprint 5';
   if (/^IA\d/.test(id)) return 'Sprint 6';
   // Sprints 7 a 14 (planificados el 24/10/2026).

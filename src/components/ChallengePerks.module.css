@@ -1,5 +1,5 @@
 /* [MD5, 27/11/2026] Eventos de temporada y colección de ventajas del Desafío (maqueta docs/design/md-maquetas/ventajas.html). */
-.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: clip; }
 .stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 40% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 95%, transparent) 0, color-mix(in srgb, var(--negro) 55%, transparent) 50%, color-mix(in srgb, var(--negro) 25%, transparent) 75%), linear-gradient(90deg, color-mix(in srgb, var(--negro) 75%, transparent), transparent 55%); }
 .collectionStage::after { background: linear-gradient(90deg, transparent 40%, color-mix(in srgb, var(--negro) 92%, transparent) 66%), linear-gradient(0deg, color-mix(in srgb, var(--negro) 85%, transparent), transparent 30%); }
@@ -35,7 +35,7 @@
 .perk b small { margin-left: 8px; color: var(--c); font-size: var(--letra-1); letter-spacing: .08em; text-transform: uppercase; }
 .perk span { color: var(--text-2); font-size: var(--letra-1); }
 .money { font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); color: var(--positivo); }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions { composes: foot from './StickyFoot.module.css'; display: flex; flex-wrap: wrap; gap: 10px; }
 .primary, .ghost { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .primary { background: var(--accion); color: var(--text); border: 0; }
 .primary:hover:not(:disabled) { background: var(--accion-hover); }

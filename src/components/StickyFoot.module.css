@@ -1,0 +1,6 @@
+/* [DC4, 01/01/2027] El botón principal de las pantallas a pantalla completa de antes y después de la carrera: fijo abajo mientras
+   el contenido se desplaza por detrás, y por encima de la barra del iPhone. `--pie`: el color de la hoja en la que va; `--pie-baja`: lo que hay que bajarlo si la hoja que se desplaza tiene relleno. */
+.foot {
+  position: sticky; bottom: var(--pie-baja, 0); z-index: 4; padding-top: 14px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, var(--pie, var(--negro)) calc(100% - 14px), transparent);
+}

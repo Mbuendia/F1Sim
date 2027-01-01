@@ -4,8 +4,8 @@
 //     en el anfitrión y en el invitado.
 //  2. Marcador flotante: chevrón ▼ con «CÓDIGO · Pn» en el color de su equipo, con un pulso suave (quieto con «reducir
 //     movimiento»), en la vista 2D, en la 3D y sobre el punto de lejos, por encima de coches y etiquetas.
-//  3. Seleccionar no mueve la cámara: la mueve «Seguir»; «Dejar de seguir» vuelve a la vista general; tocar fuera o la ×
-//     quita la selección.
+//  3. [DC3, aprobado el 01/01/2027: «cuando tú selecciones un piloto, cambie directamente a la cámara»] Seleccionar lleva la
+//     cámara con el piloto; sobra el botón «Seguir». Tocar fuera o la × quita la selección y vuelve a la vista general.
 //  4. Si el piloto abandona, el marcador sigue sobre su coche, en gris.
 //  5. Capturas del marcador en 2D, 3D y de lejos, en escritorio y móvil.
 import { readFileSync, existsSync } from 'node:fs';
@@ -14,6 +14,7 @@ const src = f => readFileSync(f, 'utf8');
 
 export default async function run({ server, assert, test }) {
   const M = await server.ssrLoadModule('/src/renderer/selectionMarker.ts');
+  const M3 = await server.ssrLoadModule('/src/scene3d/cameras.ts');
 
   await test('MJ6.1: se selecciona desde la pista, los tiempos y la ficha del muro', () => {
     const box = src('src/components/BoxControls.tsx');
@@ -42,16 +43,16 @@ export default async function run({ server, assert, test }) {
       JSON.stringify({ label, pulse, both, after3d, after2d, noDouble, reduced }));
   });
 
-  await test('MJ6.3: «Seguir» mueve la cámara; seleccionar no', () => {
-    const canvas = src('src/components/RaceCanvas.tsx'), app = src('src/App.tsx');
+  await test('MJ6.3: seleccionar lleva la cámara (DC3)', () => {
+    const canvas = src('src/components/RaceCanvas.tsx');
     const followOnly = canvas.includes('if (followId !== null) {\n      camera.followCar(followId);') || /if \(followId !== null\) \{\r?\n\s*camera\.followCar\(followId\);/.test(canvas);
-    const noSelectFollow = !/onSelectCar\(clickedCarId\);\s*camera\.followCar/.test(canvas) && !/setSelectedCarId\(carId\);[\s\S]{0,200}camera\.followCar\(carId\)/.test(app);
-    const button = canvas.includes("{followId !== null ? 'Dejar de seguir' : 'Seguir'}") && canvas.includes('aria-label="Quitar la selección"');
-    const back = /else if \(director\.mode === 'persecucion' \|\| director\.mode === 'a-bordo'\) director\.mode = 'vista';/.test(canvas) && canvas.includes('camera.resetToFullTrack(track);');
+    const followsChosen = canvas.includes('const followId = selectedCarId;') && canvas.includes('director.mode = cameraOnSelect(director.mode, selectedCarId);');
+    const button = !canvas.includes("'Dejar de seguir' : 'Seguir'") && canvas.includes('aria-label="Quitar la selección"');
+    const back = M3.cameraOnSelect('persecucion', null) === 'vista' && M3.cameraOnSelect('a-bordo', null) === 'vista' && canvas.includes('camera.resetToFullTrack(track);');
     const outside = canvas.includes('else if (selectedCarId !== null) onSelectCar(null);');
     const startView = canvas.includes("d.mode = initialCameraMode ?? 'vista';");
-    assert(followOnly && noSelectFollow && button && back && outside && startView, 'MJ6: la cámara solo sigue con «Seguir»; «Dejar de seguir» vuelve a la vista general; tocar fuera o la × quita la selección',
-      JSON.stringify({ followOnly, noSelectFollow, button, back, outside, startView }));
+    assert(followOnly && followsChosen && button && back && outside && startView, 'MJ6: seleccionar lleva la cámara con el piloto, sin botón «Seguir»; tocar fuera o la × quita la selección y vuelve a la vista general',
+      JSON.stringify({ followOnly, followsChosen, button, back, outside, startView }));
   });
 
   await test('MJ6.4: si abandona, el marcador en gris', () => {

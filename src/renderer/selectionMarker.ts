@@ -33,9 +33,13 @@ export function drawSelectionMarker(ctx: CanvasRenderingContext2D, x: number, y:
   ctx.closePath();
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 1.5;
+  // [DC2, 01/01/2027] El reborde rojo del elegido, como en la torre y el muro; el filo claro lo separa de un equipo rojo.
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#e10600';
+  ctx.strokeRect(x - w / 2 - 1.5, boxY - 1.5, w + 3, h + 3);
+  ctx.lineWidth = 1;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.strokeRect(x - w / 2 + 0.75, boxY + 0.75, w - 1.5, h - 1.5);
+  ctx.strokeRect(x - w / 2 + 0.5, boxY + 0.5, w - 1, h - 1);
   ctx.fillStyle = luminance(label.color) > 0.6 ? '#101418' : '#ffffff';
   ctx.fillText(label.text, x, boxY + h / 2 + 0.5);
   ctx.restore();

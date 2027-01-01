@@ -51,7 +51,7 @@ export function ChallengePressScreen({ year, after, moment, team, questions, onF
               {summary.morale.map(m => <li key={m.name} data-tone={m.delta > 0 ? 'up' : 'down'}>Ánimo de {m.name} {signed(m.delta)}</li>)}
               {summary.pique && <li data-tone="risk">Pique con {summary.pique}: se decide en el próximo Gran Premio</li>}
             </ul>
-            <button type="button" className={s.go} onClick={onDone}>Volver a la sede<ArrowRight size={16} aria-hidden="true" /></button>
+            <div className={s.foot}><button type="button" className={s.go} onClick={onDone}>Volver a la sede<ArrowRight size={16} aria-hidden="true" /></button></div>
           </section>
         ) : (
           <>

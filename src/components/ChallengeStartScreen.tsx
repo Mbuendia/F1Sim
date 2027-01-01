@@ -171,9 +171,11 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed, unlocked = 
             </div>
             <small className={s.seedNote}>{valid ? 'La misma semilla y las mismas decisiones cuentan la misma historia.' : 'Letras y números, de 3 a 24, con guiones si quieres.'}</small>
           </div>
-          <button type="button" className={s.go} disabled={!valid} data-sign onClick={() => { setIdentity(null); setStep('identidad'); }}>
-            <PenLine size={18} aria-hidden="true" />Firmar · Empezar {YEAR}
-          </button>
+          <div className={s.foot}>
+            <button type="button" className={s.go} disabled={!valid} data-sign onClick={() => { setIdentity(null); setStep('identidad'); }}>
+              <PenLine size={18} aria-hidden="true" />Firmar · Empezar {YEAR}
+            </button>
+          </div>
         </aside>
         </> : <>
         <section className={s.pick} aria-labelledby="desafio-identidad" data-identity-preview>
@@ -208,12 +210,14 @@ export function ChallengeStartScreen({ onStart, onBack, initialSeed, unlocked = 
             ))}
           </fieldset>
           {problems.length > 0 && <ul className={s.identityProblems} role="alert">{problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
-          <button type="button" className={s.go} disabled={problems.length > 0} data-identity-go onClick={() => onStart(teamId, normalizeSeed(seed), choice, identity ?? undefined)}>
-            <PenLine size={18} aria-hidden="true" />Empezar con este nombre
-          </button>
-          <button type="button" className={s.identitySkip} data-identity-skip onClick={() => onStart(teamId, normalizeSeed(seed), choice)}>
-            <SkipForward size={16} aria-hidden="true" />Saltar · seguir como {team.shortName}
-          </button>
+          <div className={s.foot}>
+            <button type="button" className={s.go} disabled={problems.length > 0} data-identity-go onClick={() => onStart(teamId, normalizeSeed(seed), choice, identity ?? undefined)}>
+              <PenLine size={18} aria-hidden="true" />Empezar con este nombre
+            </button>
+            <button type="button" className={s.identitySkip} data-identity-skip onClick={() => onStart(teamId, normalizeSeed(seed), choice)}>
+              <SkipForward size={16} aria-hidden="true" />Saltar · seguir como {team.shortName}
+            </button>
+          </div>
         </aside>
         </>}
       </div>

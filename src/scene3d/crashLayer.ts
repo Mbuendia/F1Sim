@@ -38,6 +38,8 @@ export interface CrashLayer {
   /** Acaba de llegar una vista del motor: si trae un accidente que tendrá toma, los avisos esperan desde ya. */
   notice(news: readonly CrashNews[] | undefined, dnf: { id?: string; reason?: string } | null): boolean;
   skip(): void;
+  /** [DC1] Lo que hay pintado alrededor de la pista, si ya está calculado: la grúa se pone donde cabe. */
+  sites(): CrashSites | null;
   dispose(): void;
 }
 
@@ -227,6 +229,7 @@ export function mountCrashes(o: { scene: RaceScene3D & { painted?: (Painted & { 
       return shot.carId !== null;
     },
     skip() { shot.skip(); },
+    sites: () => sites,
     dispose() { dead = true; sound?.stop(); for (const l of [...lives]) finish(l); shards.dispose(); dust?.dispose(); dust = null; },
   };
   return layer;

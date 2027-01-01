@@ -31,10 +31,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // [GP6, autorizado por el usuario el 18/12/2026 («Sí, empieza»)] Arranque con reacción y tracción, carrera en paralelo hasta la
 // curva 1, toques, vuelta de formación que calienta y salida de cada rival con la semilla: cambian las huellas de
 // monza-seco, monaco-lluvia-sc, spa-vsc-roja-ordenes (antes 76a4b567…, 18e41fab…, 57742608…).
+// [DC1, autorizado por el usuario el 01/01/2027 («Sí, apruébalas»)] La grúa retira el coche parado y el Safety Car se va cuando acaba: cambian las dos
+// carreras con incidentes, Mónaco y Spa (antes 3349f53e… y e80d3dbb…). Monza, sin ninguno, sigue idéntica.
 const BEFORE = {
   'monza-seco': 'd4794617246b80077316ef633a38dcb489ee73ecfb19968fa9d05737a778740e',
-  'monaco-lluvia-sc': '3349f53e0fb26ae919c48a247cc9a9f2da077223b1e5cbe450f0ff8b451a6ca0',
-  'spa-vsc-roja-ordenes': 'e80d3dbb80694251f7f78553cf6e550fbd0b2cec1367a73f4b64ec6e0c894c62',
+  'monaco-lluvia-sc': 'cdbe8d0edb6c5016e3ec5c3320bb49f948daaa28d9b724659ed2270cb458054e',
+  'spa-vsc-roja-ordenes': '475ffd354e49fa6288f287673c450412f635f246ba29dcd18031cec4511f9ebc',
 };
 const MODULES = ['carStep', 'neutralization', 'weather', 'teamOrders', 'wall', 'startAndResult'];
 

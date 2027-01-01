@@ -254,6 +254,8 @@
   box-shadow: 0 8px 25px color-mix(in srgb, var(--accion) 50%, transparent);
 }
 
+.actions { composes: foot from './StickyFoot.module.css'; --pie: var(--panel); --pie-baja: -32px; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+
 .restartBtn:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 32px color-mix(in srgb, var(--accion) 70%, transparent);
@@ -266,4 +268,6 @@
   .overlay { align-items: stretch; padding: 0; }
   .podiumContainer { width: 100%; max-width: none; min-height: 100%; border-radius: 0; padding: 16px 12px; }
   .podiumContainer button { min-height: var(--toque); }
+  .actions { --pie-baja: -16px; gap: 8px; }
+  .actions .restartBtn { flex: 1 1 130px; justify-content: center; padding: 8px 10px; letter-spacing: 0.04em; }
 }

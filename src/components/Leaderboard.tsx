@@ -18,7 +18,7 @@ interface LeaderboardProps {
   leaderLap: number;
   // [Q13] Estimación de reincorporación del piloto objetivo (motor), o motivo por el que no hay.
   rejoin?: RejoinEstimate | null;
-  /** [MD23] Tus coches: sus filas van marcadas («Tuyo», franja y tinte de tu equipo) y salen en la cabecera «Tus pilotos». */
+  /** [MD23] Tus coches: sus filas van marcadas (un casco, franja y tinte de tu equipo) y salen en la cabecera «Tus pilotos». */
   ownCarIds?: number[];
 }
 
@@ -166,7 +166,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
             <React.Fragment key={car.id}>
             <div
               className={`${styles.row} ${isSelected ? styles.selected : ''} ${isLeader ? styles.leaderRow : ''} ${isOut ? styles.outRow : ''} ${isOwn ? styles.ownRow : ''}`}
-              data-own={isOwn ? 'true' : undefined}
+              data-own={isOwn ? 'true' : undefined} data-chosen={isSelected ? 'true' : undefined}
               onClick={() => onSelectCar(isSelected ? null : car.id)}
               data-flag-drs={!isOut && flags.drs ? flags.drs : undefined} data-flag-pit={!isOut && flags.inPit ? 'true' : undefined}
               data-flag-penalty={!isOut && flags.penalty ? flags.penalty : undefined}

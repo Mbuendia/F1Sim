@@ -99,8 +99,8 @@ export default function StartRadioScreen({ model, teamColor, onDone }: StartRadi
             </div>
           </aside>
         </div>
+        <p className={styles.dim}>El ingeniero lo recordará por radio en la primera vuelta. Puedes cambiarlo hasta que se apaguen los semáforos.</p>
         <footer className={styles.foot}>
-          <span className={styles.dim}>El ingeniero lo recordará por radio en la primera vuelta. Puedes cambiarlo hasta que se apaguen los semáforos.</span>
           <span className={styles.spacer} />
           <button type="button" className={styles.primary} data-radio-go onClick={() => onDone(Object.values(choices))}>
             <Flag size={18} aria-hidden="true" />A la vuelta de formación

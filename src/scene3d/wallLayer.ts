@@ -20,6 +20,7 @@ import { raceStore } from '../state/raceStore';
 import type { CarState } from '../types/f1';
 import { calculateCarWorldPosition } from '../utils/carPosition';
 import type { CameraView } from './cameras';
+import type { CraneLayer, RescueShot } from './craneLayer';
 import type { CrashLayer, WreckPose } from './crashLayer';
 import type { Fireworks } from './fireworksLayer';
 import { CREW_MODEL } from './pitCrew3d';
@@ -68,7 +69,7 @@ export function createCoast(track: TrackDefinition) {
 
 export interface WallLayer {
   /** Un fotograma: los coches (con los que siguen de largo) y, si hay corte, la cámara de la celebración o de los fuegos y a quién enfoca. */
-  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [AV8] Con la cámara de televisión. */ tv?: boolean }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose> };
+  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [AV8] Con la cámara de televisión. */ tv?: boolean; /** [DC1] El coche al que sigues desde detrás, a bordo o en la tele. */ chased?: number | null }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose>; /** [DC1] El plano de la grúa recogiendo el coche que sigues, en lugar del de siempre. */ rescue?: RescueShot | null };
   /** Focos que alumbran el muro de noche mientras se celebra (ninguno en la toma de los fuegos: quemaban el pórtico de la meta). */
   lamps: WallLamp[];
   /** La cámara con la que se ha pintado el último fotograma. */
@@ -116,6 +117,9 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
 
   // [AV8] Los choques, en su propio trozo. Los avisos esperan desde que llega la noticia, sin aguardar al siguiente fotograma.
   let crash: CrashLayer | null = null;
+  // [DC1] Y la grúa que retira los coches parados, sobre cómo los dejan los choques.
+  let cranes: CraneLayer | null = null;
+  import('./craneLayer').then(m => { if (!dead) cranes = m.mountCranes({ scene: o.scene, track, circuitId, base: o.base, still: o.still, shadows: o.shadows, heightAt }); }).catch(error => console.warn('Carrera sin grúa', error));
   import('./crashLayer').then(m => { if (!dead) crash = m.mountCrashes({ scene: o.scene, track, circuitId, roster: o.roster, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin choques dibujados', error));
   type Slow = NonNullable<ReturnType<typeof raceStore.getState>['slow']> & { crashes?: CrashNews[] };
   const quiet = raceStore.subscribe((now, was) => { const slow = now.slow as Slow | null; if (slow !== was.slow && crash?.notice(slow?.crashes, slow?.dnf as { id?: string; reason?: string } | null ?? null)) { crashed = true; setCut(true); } });
@@ -131,10 +135,11 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
       const c = crash.frame({ cars: base.cars, dt: paused ? 0 : f.dt, timeSec: f.raceTimeSec, speed: slow.speed ?? 1, paused, aspect: f.aspect, tv: f.tv === true, busy: base.view !== null || run.hold, lastLap: lap >= totalLaps || Boolean(slow.finished),
         clouds: slow.weatherScene?.cloudCover ?? 0, wet: Math.min(1, (weather?.waterMm ?? 0) / 1.5), news: slow.crashes, luckyId: (slow.luck as { luckyCarId?: number } | null)?.luckyCarId ?? null, clear: t => (sectorFlags?.[t < track.sector1EndT ? 0 : t < track.sector2EndT ? 1 : 2] ?? 'green') === 'green', eye: layer.eye });
       crashed = c.cut; setShow(wanted ?? c.show);
-      return { cars: c.cars, view: base.view ?? c.view, carId: base.view ? base.carId : c.carId, wrecks: c.wrecks };
+      const picked = cranes?.frame({ cars: c.cars, wrecks: c.wrecks, timeSec: f.raceTimeSec, sites: crash.sites(), chased: f.chased, dt: paused ? 0 : f.dt, aspect: f.aspect, eye: layer.eye });
+      return { cars: (picked ?? c).cars, view: base.view ?? c.view, carId: base.view ? base.carId : c.carId, wrecks: (picked ?? c).wrecks, rescue: picked?.rescue };
     },
     skip() { if (crashed && !wanted) { crash?.skip(); crashed = false; setShow(null); return; } if (run.cut || !sky) run.skip(); sky?.skip(); setHold(false); setShow(null); },
-    dispose() { dead = true; quiet(); crashed = false; setHold(false); setShow(null); crash?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
+    dispose() { dead = true; quiet(); crashed = false; setHold(false); setShow(null); crash?.dispose(); cranes?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
   };
   /** La celebración del muro y los fuegos. */
   function party(f: Parameters<WallLayer['frame']>[0]): Shot {

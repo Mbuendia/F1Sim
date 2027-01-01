@@ -44,7 +44,8 @@ import { SafetyCarModel } from '../SafetyCarModel';
 import { getScenario } from '../../data/scenarioRegistry';
 import type { RunoffSurface, RunoffZone } from '../../data/scenarioTypes';
 import { aquaplaningReason, aquaplaningRiskPerSec } from '../Aquaplaning';
-import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarLaps, surfaceAt } from '../Runoff';
+import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from '../Runoff';
+import { removalSec } from '../Recovery';
 import { RejoinModel } from '../RejoinModel';
 import { IncidentModel } from '../IncidentModel';
 import { calculateCarWorldPosition, lapsToPitEntry, limitLateralChange, GRID_SLOT_M } from '../../utils/carPosition';
@@ -174,7 +175,7 @@ export function reportIncident(sim: RaceSimulation, car: CarState, type: 'dnf' |
   delete car.offTrack;
   car.dnfReason ??= type === 'dnf' ? 'AVERÍA' : type === 'crash' ? crashReason(sim.runoffSurfaceAt(car.trackT)) : '💥 ACCIDENTE GRAVE';
   car.isRetiredVisible = true;
-  car.retireTimer = 20;
+  car.retireTimer = removalSec(car);
   const leader = [...sim.cars].filter(c => c.status !== 'out').sort(RaceSimulation.aheadFirst)[0];
   sim.respondToIncident(car, type, leader ? leader.progress : 0);
 }
@@ -205,18 +206,15 @@ export function runWide(sim: RaceSimulation, car: CarState, reason = '↩️ SAL
 }
 
 /**
-* [T3.1] Vueltas mínimas de Safety Car que pide un incidente según dónde quedó el coche (perfil personalizado), con
-* su registro. Cuentan desde que ocurre; un incidente posterior que pide menos no acorta lo ya fijado. El perfil FIA
-* no tiene mínimo: el Safety Car se retira por condiciones seguras.
+* [T3.1, DC1] Apunta por qué sigue el Safety Car. Se va cuando la grúa ha retirado el coche y la fila está formada, con una vuelta al
+* frente como poco desde el último incidente; el perfil FIA no pide ni esa vuelta.
 */
 export function applySafetyCarMinimum(sim: RaceSimulation, incident: TrackIncident, extend: boolean): string {
   const sc = sim.safetyCar, surface = incident.surface ?? sim.runoffSurfaceAt(incident.trackT);
-  const street = (OFFICIAL_CIRCUITS[sim.circuitId] || OFFICIAL_CIRCUITS.barcelona).trackType === 'street';
-  const fia = sim.rules.id === 'fia-2025';
-  const need = safetyCarLaps(surface, street, sim.stream('safety-car') ?? random);
-  const text = fia ? noMinimumText(surface) : need.text;
-  sc.targetLaps = fia ? 0 : Math.max(extend ? sc.targetLaps : 0, sc.lapCount + need.laps);
-  (sc.durationLog ??= []).push({ time: sim.raceTimeSec, incidentId: incident.id, surface, laps: fia ? 0 : need.laps, targetLaps: sc.targetLaps, text });
+  const fia = sim.rules.id === 'fia-2025', laps = fia ? 0 : RUNOFF.SC_MIN_LAPS;
+  const text = fia ? noMinimumText(surface) : safetyCarText(surface);
+  sc.targetLaps = fia ? 0 : Math.max(extend ? sc.targetLaps : 0, sc.lapCount + laps);
+  (sc.durationLog ??= []).push({ time: sim.raceTimeSec, incidentId: incident.id, surface, laps, targetLaps: sc.targetLaps, text });
   return text;
 }
 
@@ -259,7 +257,7 @@ export function respondToIncident(sim: RaceSimulation, car: CarState, incidentTy
     sim.applySafetyCarMinimum(incident, true);
   } else if (response === 'sc' && sim.raceFlagState !== 'red') {
     SafetyCarModel.deploy(sc, `Abandono de ${car.driver.code}`, leaderProgress, sim.raceTimeSec, (OFFICIAL_CIRCUITS[sim.circuitId] || OFFICIAL_CIRCUITS.barcelona).trackType, sim.activeTrack);
-    // [T3.1] La duración sale de la superficie del punto del incidente y se dice por qué.
+    // [T3.1] Se dice dónde quedó el coche y hasta cuándo sigue.
     const reason = `Abandono de ${car.driver.code} · ${sim.applySafetyCarMinimum(incident, false)}`;
     sc.triggerReason = reason;
     sim.afterSafetyCarDeploy(reason);
@@ -270,7 +268,7 @@ export function respondToIncident(sim: RaceSimulation, car: CarState, incidentTy
     sim.startVirtualSafetyCar(incident.clearTimer + 5, true);
     sim.triggerD20LuckRoll('vsc');
   } else if (response === 'none' && sc.isDeployed) {
-    // [T3.1] Con el Safety Car ya en pista, el nuevo incidente puede alargarlo, nunca acortarlo.
+    // [T3.1] Con el Safety Car ya en pista, el nuevo incidente lo alarga hasta que se retire también ese coche.
     sim.applySafetyCarMinimum(incident, true);
   }
 }

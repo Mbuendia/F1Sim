@@ -14,6 +14,7 @@ import { createSnapshot, restoreSnapshot } from '../simulation/Snapshot';
 import { fastView, serviceStop, slowView, teamView } from './RaceView';
 import { projectedFinish } from './finishOrder';
 import { WEATHER_TESTS } from '../data/weatherScenarios';
+import { RECOVERY_SEC } from '../simulation/Recovery';
 import type { FastView, SlowView, TeamView } from './RaceView';
 
 export type EngineOrder =
@@ -524,7 +525,7 @@ export class EngineHost {
           crashed.dnfReason = typeof o.reason === 'string' ? o.reason : '💥 ACCIDENTE GRAVE';
           crashed.isRetiredVisible = true;
           crashed.smokeOpacity = 1.0;
-          crashed.retireTimer = 60;
+          crashed.retireTimer = RECOVERY_SEC;
         }
         sim.startRedFlag('PRUEBA MANUAL (DEV)');
         sim.triggerD20LuckRoll('red');

@@ -21,7 +21,8 @@ export default async function run({server,assert,test}){
   await test('Q18 SC urbano por incidente real',async()=>{
     IncidentModel.reset();const sim=make('monaco');const created=await incident(sim);
     assert(Boolean(created)&&sim.safetyCar.isDeployed,'Q18: incidente normal despliega SC urbano');
-    assert(sim.safetyCar.targetLaps>=10,'Q18: política personalizada urbana exige al menos 10 vueltas');
+    // [DC1, aprobado el 01/01/2027: «Lo que tarde la grúa»] Antes pedía 10 vueltas como poco.
+    assert(sim.safetyCar.targetLaps===1,'Q18: en un urbano el Safety Car ya no pide un mínimo de vueltas: se va con la grúa',String(sim.safetyCar.targetLaps));
   });
   await fixedRandom(.99,async()=>{
     await test('Q18 evento/reset',()=>{

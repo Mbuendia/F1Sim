@@ -20,6 +20,15 @@ import { HELI_SIDES, TV_BASE_PACE, TV_MIN_REAL_SEC, heliReach, planTv, tvReach, 
 export const CAMERA_MODES = ['vista', 'cenital', 'cenital-giro', 'persecucion', 'tv', 'helicoptero', 'a-bordo', 'libre'] as const;
 export type CameraMode3D = typeof CAMERA_MODES[number];
 
+/**
+ * [DC3, 01/01/2027] La cámara al elegir a un piloto (en la torre, el muro o la pista): desde la vista general o la libre, detrás de
+ * él; las demás ya van con el elegido y se quedan. Al quitar la selección (`null`), las que van pegadas a un coche vuelven a la general.
+ */
+export function cameraOnSelect(mode: CameraMode3D, carId: number | null): CameraMode3D {
+  if (carId !== null) return mode === 'vista' || mode === 'libre' ? 'persecucion' : mode;
+  return mode === 'persecucion' || mode === 'a-bordo' || mode === 'helicoptero' ? 'vista' : mode;
+}
+
 export const CAMERA_LABELS: Record<CameraMode3D, string> = {
   vista: 'Vista general', cenital: 'Cenital', 'cenital-giro': 'Cenital que gira', persecucion: 'Persecución', tv: 'TV', helicoptero: 'Helicóptero', 'a-bordo': 'A bordo', libre: 'Libre',
 };

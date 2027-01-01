@@ -1,6 +1,7 @@
 import { random } from './Random';
 import { TrackIncident, CarState, RaceFlagState } from '../types/f1';
 import { marshalSectorOf } from './RaceControl';
+import { RECOVERY_SEC } from './Recovery';
 
 export class IncidentModel {
   private static nextId = 1;
@@ -33,17 +34,8 @@ export class IncidentModel {
     if (car.trackT >= s1End && car.trackT < s2End) sector = 2;
     else if (car.trackT >= s2End) sector = 3;
 
-    // Configurar clearTimer según el tipo
-    let clearTimer = 0;
-    if (type === 'dnf') {
-      clearTimer = 12 + random() * 8; // 12-20s
-    } else if (type === 'crash') {
-      clearTimer = 25 + random() * 15; // 25-40s
-    } else if (type === 'major_crash') {
-      clearTimer = 45 + random() * 35; // 45-80s (Bandera roja garantizada)
-    } else if (type === 'spin') {
-      clearTimer = 8 + random() * 4; // 8-12s
-    }
+    // [DC1] Un coche parado deja la pista limpia cuando la grúa se lo ha llevado; un trompo del que se sale, en 8-12 s.
+    const clearTimer = type === 'spin' ? 8 + random() * 4 : RECOVERY_SEC;
 
     const incident: TrackIncident = {
       id: this.nextId++,

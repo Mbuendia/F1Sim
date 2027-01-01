@@ -272,7 +272,8 @@ export default async function run({ server, assert, test }) {
       ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const views = ['src/engine/RaceView.ts', 'src/engine/engineCore.ts', 'src/engine/engine.worker.ts', 'src/simulation/PowertrainModel.ts'];
     const sha = list => { const h = createHash('sha256'); for (const f of list) h.update(src(f)); return h.digest('hex'); };
-    assert(sha(race) === '618e2993796dd548bf80b2dd35a8361031f747f3fe445722a3ea13e1a5dcf98c' && sha(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV5: el motor de carrera y sus vistas no cambian (las huellas de GP6 y AV1)');
+    // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
+    assert(sha(race) === '2ce4e374f1223bb083253e64c6e4e8316e26f11a73b60adcea70b051ee6e4d2d' && sha(views) === '0fb75e76182efd4bbf2afb5dbf4366ea7bc184cb9d33080c9257772c3dc7771d', 'AV5: el motor de carrera y sus vistas no cambian (las huellas de GP6 y AV1)');
     const people = ['mecanico', 'ingeniero', 'piloto', 'canoso'].map(n => JSON.stringify(glbJson(`public/previa/${n}.glb`).asset?.extras ?? {})), credits = src('public/models/ATTRIBUTION.md');
     const section = credits.slice(credits.indexOf('Personajes de la previa'));
     assert(people.every(x => /Rocketbox/.test(x) && /MIT/.test(x)) && credits.includes('Personajes de la previa') && /Rocketbox/.test(section) && /MIT/.test(section) && /muro/.test(section), 'AV5: los créditos llevan los personajes del muro (Microsoft Rocketbox, MIT), en sus archivos y en la lista de modelos');

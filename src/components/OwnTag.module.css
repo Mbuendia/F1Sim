@@ -5,4 +5,8 @@
 .tag b { font-weight: 800; color: var(--text); }
 .tag[data-ownership='rival'] { border-left-color: var(--line-strong); color: var(--text-3); background: transparent; border: 1px solid var(--line); border-left-width: 4px; }
 .tag[data-ownership='rival'] b { color: var(--text-2); }
-.compact { padding: 0 6px 0 4px; border-left-width: 3px; letter-spacing: .06em; }
+/* [DC2, 01/01/2027] En la torre y el muro, un casco del color de tu equipo (aclarado: se ve con cualquiera sobre el panel oscuro). */
+.helmet { display: inline-flex; flex: none; align-items: center; }
+.helmet svg { width: 18px; height: 18px; }
+.shell { fill: color-mix(in srgb, var(--c) 78%, var(--text)); }
+.visor { fill: var(--text); }

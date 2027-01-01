@@ -1,7 +1,7 @@
 /* [MD21, 30/11/2026] El Pit Diario (maqueta docs/design/md-maquetas/periodico-final.webp): la portada en papel sobre fondo
    oscuro; entra girando (3D o plano) y se queda de frente para leerla. */
 .screen { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 16px;
-  padding: 24px 16px 32px; background: radial-gradient(ellipse at 50% 30%, var(--panel-2), var(--negro) 70%); color: var(--tinta); overflow-x: hidden; }
+  padding: 24px 16px 8px; background: radial-gradient(ellipse at 50% 30%, var(--panel-2), var(--negro) 70%); color: var(--tinta); overflow-x: clip; }
 .spin { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .spin canvas { width: 100% !important; height: 100% !important; }
 
@@ -34,7 +34,8 @@
 .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 8px; border-top: 2px solid var(--tinta);
   font-family: var(--font-datos); font-weight: 600; font-size: var(--letra-1); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
 
-.actions { width: min(760px, 100%); display: flex; justify-content: flex-end; }
+/* [DC4, 01/01/2027] El botón, fijo abajo: se ve sin desplazar el periódico, por encima de la barra del iPhone. */
+.actions { position: sticky; bottom: 0; z-index: 3; width: min(760px, 100%); display: flex; justify-content: flex-end; padding: 14px 0 max(10px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(0deg, var(--negro) 30%, transparent); }
 .go { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; background: var(--accion); color: var(--text); border: 0;
   font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .go:hover { background: var(--accion-hover); }
