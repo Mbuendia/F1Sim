@@ -53,7 +53,9 @@ export function carViews({ roster, fast, slow, teams, drsChangedAt = {}, circuit
       currentSpeedKmh: pose?.speedKmh ?? 0, speed: pose?.speedKmh ?? 0,
       drsActive: pose?.drsActive ?? false, drsChangedAt: drsChangedAt[entry.id] ?? 0, isBlueFlagged: pose?.isBlueFlagged ?? false,
       telemetry,
-      retireTimer: pub?.retireTimer ?? 0, smokeOpacity: pub?.smokeOpacity ?? 0, isRetiredVisible: status === 'out',
+      retireTimer: pub?.retireTimer ?? 0, smokeOpacity: pub?.smokeOpacity ?? 0,
+      // [DC1] El coche deja de verse cuando la grúa se lo ha llevado (antes, los averiados se quedaban en la pista toda la carrera).
+      isRetiredVisible: status === 'out' && !(pub?.status === 'out' && pub.retireTimer <= 0),
       lateralOffset: ownState.lateralOffset ?? 0,
       tires: own
         ? { ...(ownState.tires ?? {}), ...own.tyres }

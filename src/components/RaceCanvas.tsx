@@ -25,7 +25,7 @@ import { calculateCarWorldPosition, GRID_LATERAL_OFFSET } from '../utils/carPosi
 import { LoadingScreen } from './LoadingScreen';
 import { SLOW_LOADING_MS, type LoadItem } from '../utils/loadingProgress';
 import { CameraDirector3D, drawLabels3D } from '../scene3d/director3d';
-import type { CameraMode3D } from '../scene3d/cameras';
+import { cameraOnSelect, type CameraMode3D } from '../scene3d/cameras';
 import { WEATHER_TESTS } from '../data/weatherScenarios';
 import { browserSettingsStorage, readRaceView } from '../settings/graphics';
 import { raceGuard } from '../settings/raceGuard';
@@ -196,8 +196,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     w.__sphere3d = { force: (scene: Parameters<RaceScene3D['forceSphere']>[0]) => scene3dRef.current?.forceSphere(scene), at: () => scene3dRef.current?.sphereAt() ?? null };
     return () => { delete w.__camera3d; delete w.__sphere3d; };
   });
-  // [MJ6, 19/11/2026] Seleccionar solo remarca al piloto; la cámara lo sigue si se pulsa «Seguir» (y vuelve a la vista general al dejarlo).
-  const [followId, setFollowId] = useState<number | null>(null);
+  // [DC3, 01/01/2027] Elegir a un piloto lleva la cámara a él, venga de la torre, del muro o de la pista (antes hacía falta «Seguir», MJ6).
+  const followId = selectedCarId;
   const followRef = useRef<number | null>(null);
   followRef.current = followId;
   // [AV1] Sonido de los motores de esta carrera; al salir se paran las voces.
@@ -207,15 +207,15 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     engineSoundRef.current = sound;
     return () => { sound?.dispose(); engineSoundRef.current = null; };
   }, [audio]);
+  const chosenRef = useRef<{ director: CameraDirector3D; id: number | null } | null>(null);
   useEffect(() => {
-    // Quitar la selección deja de seguir; elegir otro piloto mientras se sigue pasa a seguirlo a él.
-    setFollowId(prev => (prev === null ? null : selectedCarId));
-  }, [selectedCarId]);
-  useEffect(() => {
-    if (followId !== null) {
-      if (director.mode === 'vista' || director.mode === 'libre') director.mode = 'persecucion';
-    } else if (director.mode === 'persecucion' || director.mode === 'a-bordo') director.mode = 'vista';
-  }, [followId, director]);
+    const was = chosenRef.current;
+    if (was && was.director === director && was.id === selectedCarId) return;
+    chosenRef.current = { director, id: selectedCarId };
+    // Quien abre la pista con una cámara concreta (los bancos de pruebas) la conserva.
+    if (!was && initialCameraMode) return;
+    director.mode = cameraOnSelect(director.mode, selectedCarId);
+  }, [selectedCarId, director, initialCameraMode]);
   // Las fotos de los coches y la pista en WebGL son de la vista 2D: con la 3D no se cargan (salvo que falle).
   const [flat, setFlat] = useState(() => { const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : ''); return !supportsWebGL() || params.has('2d') || params.has('canvas') || readRaceView(browserSettingsStorage()) === '2d' || (browserDevice().mobile && readQuality(browserSettingsStorage()) === 'auto' && raceGuard(browserSettingsStorage()).fallback() === '2d'); });
   /** Veces que la escena 3D se ha montado de nuevo porque el navegador le quitó la tarjeta gráfica. */
@@ -280,7 +280,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
     };
   }, [track, circuitId, camera, rebuilt]);
 
-  // [MJ6, 19/11/2026] La cámara sigue al piloto solo con «Seguir».
+  // La cámara 2D también va con el elegido.
   useEffect(() => {
     if (followId !== null) {
       camera.followCar(followId);
@@ -479,12 +479,13 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         // [AV6] La meta es de quien la cruza primero: ahí empiezan los fuegos, su nombre en la esfera y la ovación.
         const finished = Boolean(raceStore.getState().slow?.finished) || frame.cars.some(car => car.status === 'finished');
         // [AV5] Los coches que ya han acabado siguen de largo y, si tu equipo lo celebra, la cámara se va al muro.
-        const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h, tv: director.mode === 'tv' && !preView });
+        const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h, tv: director.mode === 'tv' && !preView,
+          chased: !preView && (director.mode === 'persecucion' || director.mode === 'a-bordo' || director.mode === 'tv') ? followRef.current : null });
         if (wall) frame.cars = wall.cars;
         const cut = preView ? null : wall?.view, clean = !preLayer && !cut;
         // [PF12] En pausa la cámara tampoco se mueve (la de persecución seguía acercándose y el coche parecía ir hacia atrás).
         const usual = preView ? { view: preView, shadowRadius: 45 } : director.view(frame.cars, followRef.current, frame.raceTimeSec, dtRaw, w / h, car => scene3d.carHeight(car), Boolean(raceStore.getState().slow?.paused));
-        const shot = cut ? { view: cut, shadowRadius: 40 } : usual;
+        const shot = cut ? { view: cut, shadowRadius: 40 } : wall?.rescue ? { view: wall.rescue.view, shadowRadius: 40 } : usual;
         if (wallRef.current) wallRef.current.eye = shot.view;
         if (finished && finishedAt === null) finishedAt = performance.now();
         if (!finished) finishedAt = null;
@@ -518,7 +519,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           scene: { stands: scene3d.stands(), rain: frame.rain, depthAt: frame.depthAt, points: track.points, lights: slowView?.light ?? '', finished, team: playerTeamId, base: import.meta.env.BASE_URL },
           // [AV5] La celebración se oye desde su cámara, también si ibas a bordo.
           ...(cut ? { mode: 'tv' as const } : null) });
-        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, lift: frameLift.next(canvas, dtRaw, reducedMotion), tvShot: Boolean(cut), fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
+        const image = scene3d.render({ cars: preLayer ? preLayer.placeCars(frame.cars) : frame.cars, safetyCar: frame.safetyCar, raceTimeSec: frame.raceTimeSec, view: shot.view, sun: sun3, shadowRadius: shot.shadowRadius, lift: (cut ? null : wall?.rescue)?.lift ?? frameLift.next(canvas, dtRaw, reducedMotion), tvShot: Boolean(cut), fireworksSec, flag: raceStore.getState().slow?.flag ?? null, playerTeamId, followedCarId: selectedCarId,
           // [VS2] Nubosidad para el cielo y agua para el asfalto mojado y la estela de los coches.
           cloudCover: frame.cloudCover, wet: frame.layers ? { rainMmH: frame.layers.rain, waterMm: frame.layers.water, depthAt: frame.depthAt } : null,
           // [NB1] El viento del clima mueve las nubes; la semilla da el cielo de esta carrera.
@@ -914,15 +915,11 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         </div>
       )}
 
-      {/* [MJ6, 19/11/2026] Con un piloto seleccionado: «Seguir» (la cámara va con él) o «Dejar de seguir», y quitar la selección. */}
+      {/* [MJ6, 19/11/2026] El piloto seleccionado, y quitar la selección (la cámara ya va con él, DC3). */}
       {selectedEntry && !partyShow && (
         <div className={styles.selection} data-selection>
           <span className={styles.selectionName} style={{ borderLeftColor: selectedEntry.team.color }}>{selectedEntry.driver.code}</span>
-          <button type="button" className={styles.selectionFollow} aria-pressed={followId !== null}
-            onClick={() => setFollowId(id => (id === null ? selectedEntry.id : null))}>
-            {followId !== null ? 'Dejar de seguir' : 'Seguir'}
-          </button>
-          <button type="button" className={styles.selectionClose} aria-label="Quitar la selección" onClick={() => { setFollowId(null); onSelectCar(null); }}>×</button>
+          <button type="button" className={styles.selectionClose} aria-label="Quitar la selección" onClick={() => onSelectCar(null)}>×</button>
         </div>
       )}
 

@@ -51,7 +51,7 @@ export function ChallengeDecisionScreen({ dilemma, names, year, after, drivers, 
           <section className={s.outcome} role="status" aria-live="polite">
             <h2>{chosen.label}</h2>
             <p>{chosen.text}{chosen.hit.length > 0 ? ` Ha salido mal: ${chosen.hit.join(', ').toLowerCase()}.` : ''}</p>
-            <button type="button" className={s.go} onClick={onDone}>Volver a la sede<ArrowRight size={16} aria-hidden="true" /></button>
+            <div className={s.foot}><button type="button" className={s.go} onClick={onDone}>Volver a la sede<ArrowRight size={16} aria-hidden="true" /></button></div>
           </section>
         ) : (
           <div className={`${s.options} ${voices ? '' : s.optionsAlone}`} style={{ ['--n' as string]: dilemma.options.length } as CSSProperties} role="group" aria-label="Qué haces">

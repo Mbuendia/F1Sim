@@ -791,5 +791,8 @@ export const modules = [
   { "id": "tele-formacion-tf1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "garajes-suelo-gs1", "tasks": [], "sprint": null, "kind": "contract" },
   { "id": "garajes-suelo-gs2", "tasks": [], "sprint": null, "kind": "contract" },
-  { "id": "garajes-suelo-gs3", "tasks": [], "sprint": null, "kind": "contract" }
+  { "id": "garajes-suelo-gs3", "tasks": [], "sprint": null, "kind": "contract" },
+  { "id": "grua-dc1", "tasks": ["DC1"], "sprint": "22", "kind": "contract" },
+  { "id": "grua-sc-dc1", "tasks": ["DC1"], "sprint": "22", "kind": "contract" },
+  { "id": "directo-dc2", "tasks": ["DC2", "DC3", "DC4"], "sprint": "22", "kind": "contract" }
 ];

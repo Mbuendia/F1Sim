@@ -187,8 +187,8 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
           <CarCard key={car.id} car={car} cars={cars} plans={plans} plan={plans[car.id]} totalLaps={totalLaps} circuitId={circuitId} field={field}
             weather={weather ?? null} onDriver={setActive} onChange={change => update(car.id, change)} />
         )}
+        {car && <p className={s.source} data-plan-source>{sourceText(car)}</p>}
         <footer className={s.actions}>
-          {car && <p className={s.source} data-plan-source>{sourceText(car)}</p>}
           {short.length > 0 && <p className={s.shortPlan} role="alert" data-plan-aviso>{`Este plan no llega a la meta. ${short.join(' ')} Cambia una parada o sal así, por tu cuenta.`}</p>}
           <span className={s.spacer} />
           {guest && sent && <p className={s.sent} role="status"><Check size={16} aria-hidden="true" />Plan enviado. Esperando la salida del anfitrión.</p>}

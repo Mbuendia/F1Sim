@@ -25,10 +25,12 @@ import { raceFingerprints } from '../support/race-fingerprint.mjs';
 // tres, forzando 38,5 °C (antes 1ea13f0e…, 594b8b56… y 46b63941…).
 // [MD30 y GP6, autorizado por el usuario el 26/12/2026 («Si», a «actualizar las tres referencias del test del motor»)] Se quedaron sin
 // poner al día con dos cambios ya aprobados, MD30 (07/12/2026) y GP6 (18/12/2026): cambian las tres, forzando 38,5 °C (antes 786a0ca2…, c6b4e74c… y 46ad34aa…).
+// [DC1, autorizado por el usuario el 01/01/2027 («Sí, apruébalas»)] La grúa retira el coche parado y el Safety Car se va cuando acaba: cambian, forzando 38,5 °C, las dos
+// carreras con incidentes, Mónaco y Spa (antes 092d8fd7… y 043a7c87…). Monza, sin ninguno, sigue idéntica.
 const BEFORE_VS3 = {
   'monza-seco': '0f748cc708e9168f5d3b5e90688286c28e0fc00f550b63fed109eadc7554c5cc',
-  'monaco-lluvia-sc': '092d8fd7b8541b72d4f41f5219216ac97d5e78578bbc04f72666d29f11d91819',
-  'spa-vsc-roja-ordenes': '043a7c875d8b300badb0bf929d86e51f32d6f0a801387cb0d66441d797f90d50',
+  'monaco-lluvia-sc': '509b7e1ac654e6a314b3db9a9fb1f1e80829825047dd897b53e0a2ce6c2a685e',
+  'spa-vsc-roja-ordenes': 'a188b40009cf8f593019f5037dc36e3073104125975c75aa8f43dd22192dfe6b',
 };
 const LAP_S = 90, DT = 0.25;
 

@@ -1,5 +1,5 @@
 /* [MD1, 26/11/2026] Inicio del Desafío en la sala de juntas (maqueta docs/design/md-maquetas/inicio-desafio.html). */
-.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: clip; }
 .stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 70% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--negro) 96%, transparent) 0, color-mix(in srgb, var(--negro) 84%, transparent) 46%, color-mix(in srgb, var(--negro) 30%, transparent) 100%); }
 @keyframes acerca { from { transform: scale(1.12); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
@@ -78,6 +78,7 @@
 .go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 4px; background: var(--accion); color: var(--text); border: 0; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); font-family: var(--font-titular); font-size: var(--letra-5); text-transform: uppercase; cursor: pointer; }
 .go:hover:not(:disabled) { background: var(--accion-hover); }
 .go:disabled { opacity: .5; cursor: not-allowed; }
+.foot { composes: foot from './StickyFoot.module.css'; --pie: var(--text); display: flex; flex-direction: column; gap: 8px; }
 
 /* [MD17, 29/11/2026] Paso «Identidad»: nombre y colores de tu equipo, con el coche pintado con ellos. */
 .identityShow { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 18px; background: color-mix(in srgb, var(--negro) 70%, transparent); border-left: 8px solid var(--c1); max-width: 720px; }
@@ -111,9 +112,15 @@
 @media (max-width: 1180px) { .teams { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1023px) {
   .screen { overflow: visible; }
-  .ui { grid-template-columns: 1fr; align-items: start; }
+  .ui { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .dossier { transform: none; animation-name: dosierPlano; }
-  @keyframes dosierPlano { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  /* [DC4] Solo aparece, sin moverse: con una transformación, el pie fijo se colocaría respecto al contrato y no a la pantalla. */
+  @keyframes dosierPlano { from { opacity: 0; } to { opacity: 1; } }
+  /* En una columna el contrato empieza más abajo: el botón va fijo a la pantalla. */
+  .dossier .foot { position: fixed; left: 0; right: 0; padding: 10px 16px max(10px, env(safe-area-inset-bottom, 0px)); background: var(--text); }
+  .ui { padding-bottom: 96px !important; }
+  .dossier .foot { flex-direction: row; }
+  .dossier .foot > * { flex: 1 1 0; margin: 0; padding: 4px 12px; font-size: var(--letra-2); letter-spacing: .02em; line-height: 1.1; }
 }
 @media (max-width: 767px) {
   .identityCar { min-height: 120px; }

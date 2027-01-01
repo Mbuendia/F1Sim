@@ -1,12 +1,12 @@
 // [T3.1] Escapatorias y muros: qué hay fuera de la pista en el punto de un incidente y qué pide a Dirección de Carrera.
 // La superficie sale de los tramos que ya describen cada circuito (los mismos que se pintan); fuera de un tramo vale la
-// superficie general del circuito. Vueltas de Safety Car y tiempo perdido: perfil personalizado pedido por el usuario
-// («muro en urbano, mínimo 10 vueltas; con escapatoria, 2 o 3»), no una duración reglamentaria.
+// superficie general del circuito. [DC1, 01/01/2027] La superficie ya no pide vueltas de Safety Car: se va cuando la grúa ha
+// retirado el coche y la fila está formada (decisión del usuario; antes, de 10 a 12 vueltas contra un muro en ciudad).
 import type { RunoffSurface, RunoffZone } from '../data/scenarioTypes';
 
 export const RUNOFF = {
-  /** Vueltas mínimas de Safety Car (de … a …) según dónde quedó el coche. */
-  SC_LAPS: { streetWall: [10, 12], wall: [4, 6], runoff: [2, 3] },
+  /** Vueltas que da el Safety Car al frente de la fila como poco, en cualquier circuito. */
+  SC_MIN_LAPS: 1,
   /** Salida a una escapatoria de asfalto: tiempo que se pierde (s). */
   ASPHALT_LOSS_SEC: [4, 8],
   /** Mientras está fuera rueda a esta fracción de la velocidad normal del tramo. */
@@ -42,13 +42,9 @@ export function crashReason(surface: RunoffSurface): string {
   return '💥 ACCIDENTE EN LA ESCAPATORIA';
 }
 
-/** Vueltas mínimas de Safety Car que pide un coche parado en esa superficie, con su explicación. */
-export function safetyCarLaps(surface: RunoffSurface, street: boolean, rng: () => number): { laps: number; text: string } {
-  const wall = isWall(surface);
-  const [low, high] = wall ? (street ? RUNOFF.SC_LAPS.streetWall : RUNOFF.SC_LAPS.wall) : RUNOFF.SC_LAPS.runoff;
-  const laps = low + Math.floor(rng() * (high - low + 1));
-  const where = wall && street ? `${SURFACE_TEXT[surface]} en circuito urbano` : SURFACE_TEXT[surface];
-  return { laps, text: `${where}: mínimo ${laps} vueltas` };
+/** Hasta cuándo sigue el Safety Car por un coche parado en esa superficie. */
+export function safetyCarText(surface: RunoffSurface): string {
+  return `${SURFACE_TEXT[surface]}: hasta que la grúa retire el coche`;
 }
 
 /** Texto del registro cuando el perfil de reglas no fija un mínimo de vueltas. */

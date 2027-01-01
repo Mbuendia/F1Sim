@@ -8,6 +8,8 @@
 .pilotCard { display:grid; grid-template-columns:minmax(0, auto) minmax(0, 1fr); grid-template-rows:30px 46px 28px 52px; column-gap:12px; row-gap:6px; align-items:center; padding:8px 12px; border:1px solid var(--line); border-radius:var(--radio-l); background:var(--panel-2); min-width:0; }
 /* Referencia de posición del interruptor del estratega cuando pasa a la fila del ritmo (WallProposals). */
 .pilotCard { position:relative; }
+/* [DC2, 01/01/2027] La tarjeta del piloto elegido, con el mismo reborde rojo que en la torre y en la pista. */
+.pilotCard[data-chosen="true"] { border-color:var(--accion); box-shadow:inset 0 0 0 1px var(--accion); }
 /* [IA1] Botón de radio en la fila del piloto: cabe en su alto fijo, así el muro no cambia de tamaño. */
 .radioButton { display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 8px; border-radius:var(--radio-m); cursor:pointer;
   border:1px solid color-mix(in srgb, var(--info) 45%, transparent); background:transparent; color:var(--info); font:700 var(--letra-1) var(--font-ui, inherit); }
@@ -278,6 +280,6 @@
   .radioButton > * { display:inline-flex; align-items:center; height:100%; }
 }
 /* Móvil de 320 px y columna del invitado: el nombre y el puesto, también en letra condensada. En lo más justo, con una
-   etiqueta puesta sobra «Tuyo»: en el muro todos los coches son tuyos. */
+   etiqueta puesta sobra el casco: en el muro todos los coches son tuyos. */
 @container (max-width:320px) { .pilotIdentity { gap:4px; } .pilotCode,.pilotPos { font-family:var(--font-datos); } }
 @container (max-width:270px) { .pilotIdentity:has(.badge) > [data-ownership] { display:none; } }

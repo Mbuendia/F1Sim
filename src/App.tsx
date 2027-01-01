@@ -794,10 +794,11 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   const handleSelectCar = useCallback((carId: number | null) => {
     setSelectedCarId(carId);
-    // [MJ6, 19/11/2026] Seleccionar solo remarca y abre el detalle: la cámara sigue al piloto si se pulsa «Seguir» (RaceCanvas).
+    // Seleccionar remarca al piloto, abre el detalle y lleva la cámara a él (DC3, RaceCanvas). En el móvil, desde los tiempos se
+    // pasa a la pista para verlo; sus datos quedan en «Detalle». En el muro no se cambia de pestaña: se está dando órdenes.
     if (carId !== null) {
       setDetailOpen(true);
-      setRaceTab(tab => (tab === 'tiempos' ? 'detalle' : tab));
+      setRaceTab(tab => (tab === 'tiempos' ? 'pista' : tab));
     } else {
       setDetailOpen(false);
     }

@@ -1,5 +1,5 @@
 /* [MD4, 27/11/2026] Decisión entre carreras en el garaje de Blender (maqueta docs/design/md-maquetas/decision.html). */
-.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: hidden; }
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; background: var(--negro); color: var(--text); overflow: clip; }
 .stage { position: fixed; inset: 0; background: var(--negro) var(--escena) 55% 50% / cover no-repeat; animation: acerca 16s ease-out both; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--negro) 96%, transparent) 0, color-mix(in srgb, var(--negro) 60%, transparent) 45%, color-mix(in srgb, var(--negro) 20%, transparent) 70%), linear-gradient(90deg, color-mix(in srgb, var(--negro) 70%, transparent), transparent 50%); }
 @keyframes acerca { from { transform: scale(1.12); filter: brightness(.5); } to { transform: scale(1.02); filter: none; } }
@@ -44,6 +44,14 @@
 .outcome p { margin: 0 0 10px; color: var(--text-2); }
 .go { display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 0 18px; background: var(--accion); color: var(--text); border: 0; font-family: var(--font-datos); font-weight: 800; font-size: var(--letra-2); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .go:hover { background: var(--accion-hover); }
+.foot { composes: foot from './StickyFoot.module.css'; --pie: var(--panel); }
+/* [DC4] En el móvil, con las dos fichas encima, el resultado empieza más abajo: el botón va fijo a la pantalla. */
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 767px), (max-height: 500px) {
+  .outcome { animation-name: aparece; margin-bottom: 64px; }
+  .outcome .foot { position: fixed; left: 0; right: 0; padding: 10px 16px max(10px, env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line-strong); }
+  .outcome .go { width: 100%; justify-content: center; }
+}
 .go:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .stage, .side, .option, .outcome { animation: none; } }

@@ -1,5 +1,6 @@
 // MD23 — Tus pilotos, bien marcados (Sprint 17). Contrato aprobado por el usuario el 30/11/2026 («Sí, adelante», opción A):
-//  1. En la torre tus dos pilotos marcados (franja, tinte y «Tuyo») y ningún otro, en la carrera profesional, la libre y
+//  [DC2, aprobado el 01/01/2027: «No quiero que ponga tuyo»] En los marcadores, el casco de tu equipo en lugar de «Tuyo».
+//  1. En la torre tus dos pilotos marcados (franja, tinte y casco) y ningún otro, en la carrera profesional, la libre y
 //     el multijugador (cada uno los suyos), en el anfitrión y en el invitado.
 //  2. La cabecera «Tus pilotos» con los dos y su posición, que se actualiza y selecciona al pulsar.
 //  3. La telemetría, el panel de velocidad y datos y el muro dicen «Tu piloto» o «Rival», igual en el anfitrión y en el invitado.
@@ -41,7 +42,7 @@ export default async function run({ server, assert, test }) {
     const css = src('src/components/Leaderboard.module.css');
     // La franja y el tinte, con el color de tu equipo aclarado (se ve con cualquier equipo sobre el fondo oscuro).
     const look = /\.ownRow \{ --cb: color-mix\(in srgb, var\(--c\) 60%, var\(--text\)\); border-left-width: 6px !important; border-left-color: var\(--cb\) !important; background: color-mix\(in srgb, var\(--cb\) 14%, var\(--panel\)\); \}/.test(css);
-    assert(rows === 2 && tagged === 2 && onlyMine && none && wired && look, 'MD23: en la torre tus dos pilotos salen marcados (franja ancha, tinte de tu equipo y «Tuyo») y ningún otro; en el anfitrión con los coches de tu muro y en el invitado con los de tu equipo',
+    assert(rows === 2 && tagged === 2 && onlyMine && none && wired && look, 'MD23: en la torre tus dos pilotos salen marcados (franja ancha, tinte de tu equipo y casco) y ningún otro; en el anfitrión con los coches de tu muro y en el invitado con los de tu equipo',
       JSON.stringify({ rows, tagged, onlyMine, none, wired, look }));
   });
 
@@ -81,7 +82,7 @@ export default async function run({ server, assert, test }) {
 
   await test('MD23.4: se entiende sin color y se lee bien', () => {
     const tag = own => renderToStaticMarkup(createElement(OwnTag, { own, code: 'VER', color: '#ffffff' }));
-    const text = /Tu piloto<b>VER<\/b>/.test(tag(true)) && /Rival<b>VER<\/b>/.test(tag(false)) && /Tuyo/.test(renderToStaticMarkup(createElement(OwnTag, { own: true, compact: true })));
+    const text = /Tu piloto<b>VER<\/b>/.test(tag(true)) && /Rival<b>VER<\/b>/.test(tag(false)) && /<svg[^>]*role="img"[^>]*aria-label="Tu piloto"/.test(renderToStaticMarkup(createElement(OwnTag, { own: true, compact: true })));
     // El texto va en claro sobre el fondo del panel (no sobre el color del equipo): contraste con las variables del sistema.
     const tokens = Object.fromEntries([...src('src/index.css').matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-f]{6});/gi)].map(m => [m[1], m[2]]));
     const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -92,7 +93,7 @@ export default async function run({ server, assert, test }) {
     // En el móvil: la cabecera se parte en líneas y sus botones miden lo que un dedo.
     const lb = src('src/components/Leaderboard.module.css');
     const mobile = /\.ownBar \{[^}]*flex-wrap: wrap;/.test(lb) && /@media \(pointer: coarse\) \{ \.ownChip \{ min-height: var\(--toque\); \} \}/.test(lb);
-    assert(text && own >= 4.5 && rivalC >= 4.5 && panelBg && mobile, 'MD23: la marca lleva siempre texto («Tu piloto», «Tuyo» o «Rival»), se lee con buen contraste y en el móvil la cabecera se parte y sus botones miden lo que un dedo',
+    assert(text && own >= 4.5 && rivalC >= 4.5 && panelBg && mobile, 'MD23: la marca lleva siempre texto («Tu piloto» o «Rival») o, en los marcadores, el dibujo del casco con su nombre para el lector de pantalla, se lee con buen contraste y en el móvil la cabecera se parte y sus botones miden lo que un dedo',
       JSON.stringify({ text, own: +own.toFixed(2), rival: +rivalC.toFixed(2), panelBg, mobile }));
   });
 

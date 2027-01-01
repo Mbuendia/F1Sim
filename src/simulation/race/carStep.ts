@@ -43,7 +43,8 @@ import { SafetyCarModel } from '../SafetyCarModel';
 import { getScenario } from '../../data/scenarioRegistry';
 import type { RunoffSurface, RunoffZone } from '../../data/scenarioTypes';
 import { aquaplaningReason, aquaplaningRiskPerSec } from '../Aquaplaning';
-import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarLaps, surfaceAt } from '../Runoff';
+import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from '../Runoff';
+import { RECOVERY_SEC, removalSec } from '../Recovery';
 import { RejoinModel } from '../RejoinModel';
 import { IncidentModel } from '../IncidentModel';
 import { calculateCarWorldPosition, lapsToPitEntry, limitLateralChange, GRID_SLOT_M } from '../../utils/carPosition';
@@ -142,7 +143,7 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
     car.dnfReason = 'SIN COMBUSTIBLE';
     car.currentSpeedKmh = 0;
     car.isRetiredVisible = true;
-    car.retireTimer = 20;
+    car.retireTimer = RECOVERY_SEC;
     return false;
   }
 
@@ -173,7 +174,7 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
       // ── Activar efectos visuales de retirada ──
       car.isRetiredVisible = true;
       car.smokeOpacity = incidentType === 'dnf' ? 1.0 : 0.4; // Menos humo en choques puros
-      car.retireTimer = 15 + random() * 10; // 15-25s hasta que la grúa se lo lleve
+      car.retireTimer = removalSec(car); // [DC1] hasta que la grúa se lo lleve
       // ── Registrar incidente y evaluar respuesta ──
       sim.respondToIncident(car, incidentType, leaderCar ? leaderCar.progress : 0);
       return false;
@@ -400,7 +401,7 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
       car.dnfReason = aquaplaningReason(sim.runoffSurfaceAt(car.trackT));
       car.isRetiredVisible = true;
       car.smokeOpacity = 0.4;
-      car.retireTimer = 15 + random() * 10;
+      car.retireTimer = RECOVERY_SEC;
       sim.respondToIncident(car, 'crash', leaderCar ? leaderCar.progress : 0);
       return false;
     }
@@ -556,8 +557,9 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   }
   // [Q14] Aproximación al SC con curva de frenada: el coche que lo alcanza reduce a tiempo para quedarse detrás
   // (v² = v_SC² + 2·a·d, a = 12 m/s², a CATCH_DISTANCE_M/2 del SC), en vez de un frenazo instantáneo al llegar.
+  // [DC1] También mientras vuelve a boxes: antes el líder lo alcanzaba lanzado y perdía 30 km/h de golpe.
   const sc = sim.safetyCar;
-  if (sc.isDeployed && !sc.isInPitLane && (sc.mode === 'deploying' || sc.mode === 'leading')) {
+  if (sc.isDeployed && !sc.isInPitLane && (sc.mode === 'deploying' || sc.mode === 'leading' || sc.mode === 'returning')) {
     const gapM = (sc.progress - car.progress) * lapDistanceMeters;
     if (gapM >= 0 && gapM < 0.08 * lapDistanceMeters) {
       // Detenerse antes del margen mínimo que impone el límite de seguridad de abajo (0,005 vueltas).

@@ -243,7 +243,7 @@ export function BoxControls({ car, teamCars, team, race, send, slow, focusId, on
           const health = Math.round(p.tires.health);
 
           return (
-            <div key={p.id} className={styles.pilotCard} data-shown={p.id === shown ? 'true' : undefined}>
+            <div key={p.id} className={styles.pilotCard} data-shown={p.id === shown ? 'true' : undefined} data-chosen={p.id === focusId ? 'true' : undefined}>
               <div className={styles.pilotIdentity}>
                 <span className={styles.pilotCode} {...(onSelectCar ? { role: 'button', tabIndex: 0, 'data-select-car': p.id, title: `Remarcar a ${p.driver.code} en la pista`,
                   onClick: () => onSelectCar(p.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectCar(p.id); } } } : {})}>{p.driver.code} #{p.driver.number}</span>

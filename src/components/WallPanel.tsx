@@ -13,7 +13,7 @@ import { OwnTag } from './OwnTag';
 
 interface WallPanelProps {
   reading: WallReading | null;
-  /** [MD23] Color de tu equipo, para la marca «Tuyo» del muro de tus pilotos. */
+  /** [MD23] Color de tu equipo, para el casco del muro de tus pilotos. */
   ownColor?: string;
   /** [MD23] Si el coche que ves es de un rival: el muro lo dice (solo lee tus coches). */
   rival?: { code: string } | null;

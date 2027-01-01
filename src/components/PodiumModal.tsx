@@ -254,7 +254,7 @@ export const PodiumModal: React.FC<PodiumModalProps> = ({ podiumCars, result, on
 
         {result && <ResultsTable result={result} onConfirm={onConfirmResult} />}
 
-        <div style={{ display: 'flex', gap: '14px' }}>
+        <div className={styles.actions}>
           <button className={styles.restartBtn} onClick={onRestart}>
             <RotateCcw size={18} />
             <span>REPETIR CARRERA</span>

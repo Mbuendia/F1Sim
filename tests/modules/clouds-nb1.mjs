@@ -79,7 +79,8 @@ export default async function run({ server, assert, test }) {
     const files = ['src/simulation/RaceSimulation.ts', 'src/simulation/RejoinModel.ts', 'src/simulation/TireModel.ts', 'src/simulation/Setup.ts', 'src/simulation/WeatherModel.ts', 'src/simulation/TrackTemperature.ts', 'src/simulation/WeatherForecast.ts', ...readdirSync('src/simulation/race').filter(f => f.endsWith('.ts')).sort().map(f => `src/simulation/race/${f}`)];
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
-    assert(hash.digest('hex') === '618e2993796dd548bf80b2dd35a8361031f747f3fe445722a3ea13e1a5dcf98c', 'NB1: el motor de carrera, el clima y la temperatura de pista no cambian', `${files.length} archivos`);
+    // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
+    assert(hash.digest('hex') === '2ce4e374f1223bb083253e64c6e4e8316e26f11a73b60adcea70b051ee6e4d2d', 'NB1: el motor de carrera, el clima y la temperatura de pista no cambian', `${files.length} archivos`);
     const noise = C.makeCloudNoise();
     const sun = { x: -0.5, y: 0.7, z: 0.5 };
     const state = (cover, rain) => ({ cover, rain, offset: { x: 0, y: 0 }, seed: 3 });

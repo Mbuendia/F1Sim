@@ -39,7 +39,7 @@ import { SafetyCarModel } from './SafetyCarModel';
 import { getScenario } from '../data/scenarioRegistry';
 import type { RunoffSurface, RunoffZone } from '../data/scenarioTypes';
 import { aquaplaningReason, aquaplaningRiskPerSec } from './Aquaplaning';
-import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarLaps, surfaceAt } from './Runoff';
+import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from './Runoff';
 import { RejoinModel } from './RejoinModel';
 import { IncidentModel } from './IncidentModel';
 import { calculateCarWorldPosition, lapsToPitEntry, limitLateralChange, GRID_SLOT_M } from '../utils/carPosition';
