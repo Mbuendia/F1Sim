@@ -80,7 +80,8 @@ export default async function run({ server, assert, test }) {
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
     // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
-    assert(hash.digest('hex') === '2ce4e374f1223bb083253e64c6e4e8316e26f11a73b60adcea70b051ee6e4d2d', 'NB1: el motor de carrera, el clima y la temperatura de pista no cambian', `${files.length} archivos`);
+    // [DC5, 01/01/2027] Y otra, con el visto bueno del usuario («Sí, apruébalas»): los errores de pilotaje pasan a las curvas y se puede elegir cuántos hay (antes 2ce4e374…).
+    assert(hash.digest('hex') === '8bfe53c6a704aebaccc6ed6eaf11adc7b0cc12179793a4e278f62ca8ca7371c6', 'NB1: el motor de carrera, el clima y la temperatura de pista no cambian', `${files.length} archivos`);
     const noise = C.makeCloudNoise();
     const sun = { x: -0.5, y: 0.7, z: 0.5 };
     const state = (cover, rain) => ({ cover, rain, offset: { x: 0, y: 0 }, seed: 3 });

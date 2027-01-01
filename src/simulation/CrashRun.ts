@@ -1,6 +1,5 @@
 /**
- * [AV8] Cuándo hay un choque, una salida o un toque que dibujar, y cuándo la televisión le dedica una toma a un accidente. Solo
- * mira la carrera: no cambia nada del motor ni sabe nada de la escena.
+ * [AV8] Cuándo hay un choque, una salida o un toque que dibujar. Solo mira la carrera: no cambia nada del motor ni sabe nada de la escena.
  */
 export type CrashKind = 'accidente' | 'salida' | 'trompo' | 'toque';
 /** Lo que cuenta el motor de cada uno mientras dura: número, coche, qué es, fracción de vuelta y segundos de carrera que le quedan. */
@@ -55,7 +54,7 @@ export class CrashWatch {
     for (const c of f.cars) {
       if (c.status === 'running') { this.running.add(c.id); this.gone.delete(c.id); continue; }
       if (c.status !== 'out' || !isCrash(c.reason)) continue;
-      // Ya no rueda: si no se olvida aquí, el aviso de su abandono, que puede seguir abierto, pide su toma otra vez.
+      // Ya no rueda: si no se olvida aquí, el aviso de su abandono, que puede seguir abierto, lo daría por nuevo.
       const late = !this.running.delete(c.id);
       if (c.inPit || this.gone.has(c.id) || this.events.some(e => e.carId === c.id && e.kind === 'accidente')) continue;
       const told = news.find(n => n[1] === c.id && n[2] === 'accidente');
@@ -63,24 +62,4 @@ export class CrashWatch {
     }
     return { begun, ended };
   }
-}
-
-/** La toma: lo que dura, lo que se espera a tener el choque calculado (s) y hasta qué velocidad del juego sale. */
-export const CRASH_SHOT = { seconds: 5, wait: 2.5, maxSpeed: 2 };
-export class CrashShot {
-  /** El coche de la toma (null: no hay) y los segundos que lleva en pantalla (null: aún se está calculando). */
-  carId: number | null = null;
-  t: number | null = null;
-  private waited = 0;
-
-  /** Una cada vez: si ya hay una, la segunda no sale. */
-  call(carId: number): void { if (this.carId === null) { this.carId = carId; this.t = null; this.waited = 0; } }
-  /** `ready`: ya se sabe por dónde va el coche. `may`: se dan las condiciones para la toma. */
-  step(dt: number, ready: boolean, may: boolean): void {
-    if (this.carId === null) return;
-    if (!may) { this.skip(); return; }
-    if (this.t !== null) this.t += dt; else if (ready) this.t = 0; else this.waited += dt;
-    if ((this.t ?? 0) >= CRASH_SHOT.seconds || this.waited > CRASH_SHOT.wait) this.skip();
-  }
-  skip(): void { this.carId = null; this.t = null; }
 }

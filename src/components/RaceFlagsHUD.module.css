@@ -185,3 +185,10 @@
 .endRace:focus-visible {
   background: color-mix(in srgb, var(--accion) 95%, transparent);
 }
+
+/* [DC6] Con la ventana de la repetición abierta se recoge arriba, sin el texto ni el coche; con la de tu coche, no sale. */
+:global([data-repeticion]) .flagsContainer { top: 12px; bottom: auto; }
+:global([data-repeticion]) .flagsContainer > :not(.flagBanner, .endRace) { display: none !important; /* el coche lleva el suyo en línea */ }
+:global([data-repeticion]) .flagBanner { min-width: 0; }
+/* En el móvil ya lo dice la barra de arriba, y ahí están el contador de vueltas y los avisos. */
+@media (max-width: 700px) { :global([data-repeticion]) .flagBanner { display: none; } }

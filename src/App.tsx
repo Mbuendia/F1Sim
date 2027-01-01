@@ -4,6 +4,7 @@ import { planOrders, type CarPlan } from './utils/racePlan';
 import { isFirstRunDone } from './settings/firstRun';
 import { browserSettingsStorage, readRaceView } from './settings/graphics';
 import { markPresented, presentationKey, readPresentationOn, shouldPresent, wasPresented, writePresentationOn } from './settings/presentation';
+import { readAccidentLevel } from './settings/accidents';
 import { readPreRaceOn } from './settings/preRace';
 import { readCurtainsOn } from './settings/curtains';
 import { carLivery } from './data/liveries';
@@ -319,7 +320,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
   // [R02] Paso fijo de 20 ms simulados: mismo resultado sea cual sea el FPS o la velocidad.
   // [T4.12] Con agua en la salida, cada coche elige su neumático (los del jugador reciben la propuesta en la parrilla).
-  const simulation = useMemo(() => { const sim = new RaceSimulation(selectedCircuitId); sim.setFixedStep(RACE_STEP_SEC); sim.autoStartTyres = true; sim.seededPreparation = true; sim.autoTeamOrders = true; return sim; }, []);
+  const simulation = useMemo(() => { const sim = new RaceSimulation(selectedCircuitId); sim.setFixedStep(RACE_STEP_SEC); sim.autoStartTyres = true; sim.seededPreparation = true; sim.autoTeamOrders = true; sim.accidentsFor = () => readAccidentLevel(browserSettingsStorage()); return sim; }, []);
   const camera = useMemo(() => new Camera(), []);
 
   // Vista actual: 'landing', 'home' o 'race'
@@ -647,6 +648,8 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   const [partyHold, setPartyHold] = useState(false);
   // [AV6] Con la cámara en el muro o en los fuegos, los avisos que tapan la pantalla esperan a que acabe.
   const [partyCut, setPartyCut] = useState(false);
+  // [DC6] La repetición que se está viendo; la de tu coche para la carrera.
+  const [replay, setReplay] = useState<{ carId: number; own: boolean } | null>(null);
   useEffect(() => {
     if (!isFinished || !partyHold) return;
     const timer = setTimeout(() => setPartyHold(false), 15000);
@@ -2206,6 +2209,9 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
     restartEngine();
   }, [simulation, camera, clearNotices, restartEngine]);
 
+  /** Cierra el aviso de abandono: con su botón, a los 7 s o porque lo cuenta la repetición (DC6). */
+  const dismissDnf = () => { dismissedDnf.current = activeDnf?.id ?? null; void sendOrder({ kind: 'dnfClear' }); setActiveDnf(null); };
+
   // [MJ9, 20/11/2026] Salir de una carrera en curso pide confirmación (con lo que se pierde); «atrás» del móvil y recargar o cerrar la
   // pestaña también. Con la carrera terminada se sale sin preguntar.
   const [leaveAsk, setLeaveAsk] = useState(false);
@@ -2213,7 +2219,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
   useLeaveGuard(leaveGuarded, () => setLeaveAsk(true));
   // [Móvil P2] Mientras se simula no se puede salir: «atrás» no abre el aviso.
   useEffect(() => { if (!leaveGuarded || autoRace) setLeaveAsk(false); }, [leaveGuarded, leaveAsk, autoRace]);
-  const covered = currentView === 'race' && (raceMenuOpen || leaveAsk);
+  const covered = currentView === 'race' && (raceMenuOpen || leaveAsk || Boolean(replay?.own));
   const pausedNow = useRef(isPaused);
   pausedNow.current = isPaused;
   useEffect(() => {
@@ -2544,7 +2550,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
           )}
           {/* [GP4] «Ver el plan de carrera» desde el debrief: el plan con la parrilla probable de los libres; se guarda para la carrera. */}
           {planPreview && practiceNow && hubCircuit && (
-            <RacePlanScreen role="solo" totalLaps={hubCircuit.totalLaps} circuitId={hubRound.circuitId} onConfirm={() => {}} weekend={planWeekendOf(false)}
+            <RacePlanScreen accidentLevel={readAccidentLevel(settingsStore)} role="solo" totalLaps={hubCircuit.totalLaps} circuitId={hubRound.circuitId} onConfirm={() => {}} weekend={planWeekendOf(false)}
               look={teamDrivers[0] && planTeam ? { team: planTeam, number: teamDrivers[0].number, compound: 'medium' } : undefined}
               preview={{ onSave: plans => handleSavePlans(Object.fromEntries(teamDrivers.filter((_, i) => plans[i + 1]).map((driver, i) => [driver.id, { compound: plans[i + 1].compound, stops: plans[i + 1].stops.map(st => ({ lap: st.lap, compound: st.compound })) }]))), onClose: () => setPlanPreview(false) }}
               cars={teamDrivers.map((driver, i) => ({ id: i + 1, code: driver.code, name: `${driver.firstName} ${driver.lastName}`, number: driver.number, color: planTeam?.color ?? hubTeam?.color ?? 'currentColor', compound: 'medium' as const,
@@ -3160,7 +3166,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
       {planOpen && !autoRace && (
         <Suspense fallback={null}>
         {/* [GP4] Cada coche de la parrilla con su ritmo y su salida (MD24), para el puesto al salir de la 1.ª parada. */}
-        <RacePlanScreen role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} onConfirm={handlePlanConfirm}
+        <RacePlanScreen accidentLevel={simulation.accidentLevel} role={sharedRef.current ? 'anfitrion' : 'solo'} totalLaps={simulation.totalLaps} circuitId={simulation.circuitId} onConfirm={handlePlanConfirm}
           field={simulation.cars.map(c => {
             const cal = planCalibration(simulation.circuitId, planCarOf(c, simulation.circuitId), c.currentPosition || 1, simulation.cars.length);
             return { code: c.driver.code, grid: c.currentPosition, paceOffsetSec: cal?.paceOffsetSec, startLossSec: cal?.startLossSec };
@@ -3203,7 +3209,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
         {/* ── 2. CIRCUITO LIBRE + MURO EN SU FRANJA ── */}
         <main className={styles.centerArea}>
-          <div className={styles.canvasArea} data-formation={lightState === 'formation-lap' ? 'true' : undefined} data-previa={preRace ? 'true' : undefined}>
+          <div className={styles.canvasArea} data-formation={lightState === 'formation-lap' ? 'true' : undefined} data-previa={preRace ? 'true' : undefined} data-repeticion={replay ? (replay.own ? 'tuya' : 'ventana') : undefined}>
             {/* [MJ4] Las vueltas, a la vista: el mismo contador que el invitado. */}
             <LapCounter lap={leaderLap} total={simulation.totalLaps} light={lightState} finished={isFinished} />
             <RaceCanvas
@@ -3218,7 +3224,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
               onWeatherTest={index => { void sendOrder({ kind: 'weatherTest', index }); }}
               preRace={preRace?.run ?? null}
               audio={audio}
-              party={{ onHold: setPartyHold, onCut: setPartyCut, finale: mode === 'career' && raceCounts && isSeasonFinale(championship, season), objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
+              party={{ onHold: setPartyHold, onCut: setPartyCut, quiet: autoRace !== null, own: sharedRef.current?.players.some(p => p.uid !== sharedRef.current?.hostUid) ? [] : teamCars.map(c => c.id), onReplay: next => { setReplay(next); if (next?.own) setRaceTab('pista'); if (next && activeDnf?.id.startsWith(`dnf_${next.carId}_`)) dismissDnf(); }, finale: mode === 'career' && raceCounts && isSeasonFinale(championship, season), objective: (mode === 'career' && raceCounts && management && simulation.raceFormat !== 'sprint' && roundObjective(management, season, nextRound(championship, season)?.round)) || null }}
             />
             {/* [GP5] La previa en la parrilla, encima del lienzo (que pasa a pantalla completa mientras dura). */}
             {preRace && !entryCurtain && (
@@ -3337,11 +3343,7 @@ export const App: React.FC<{ startAt?: 'menu' }> = ({ startAt }) => {
 
             {!partyCut && <DnfNotificationModal
               notification={winnerDue ? null : activeDnf}
-              onDismiss={() => {
-                dismissedDnf.current = activeDnf?.id ?? null;
-                void sendOrder({ kind: 'dnfClear' });
-                setActiveDnf(null);
-              }}
+              onDismiss={dismissDnf}
             />}
 
             {/* ── MODAL DE SUERTE CON DADO D20 (SAFETY CAR & BANDERA ROJA) ── */}

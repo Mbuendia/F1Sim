@@ -27,6 +27,7 @@ import type { DryCompound } from '../simulation/StrategyOptimizer';
 import { compoundName, crossoverText, evaluatePlan, optimizeStrategy, riskText, startText, type OptimizerInput, type PlanEvaluation, type Strategy, type StopWindow } from '../simulation/StrategyOptimizer';
 import { formatDuration } from '../freeRace/freeRace';
 import { PlanCar3D, type PlanCarLook } from './PlanCar3D';
+import type { AccidentLevel } from '../simulation/Accidents';
 import s from './RacePlanScreen.module.css';
 import w from './GpWeekend.module.css';
 import { rainPlan, rainPlanText } from '../simulation/RainPlan';
@@ -116,7 +117,7 @@ const openingPlan = (car: PlanCar, totalLaps: number, circuitId: string | undefi
 
 const cliffText = (o: NonNullable<PlanEvaluation['overCliff']>) => `El ${compoundName(o.compound)} no llega a la vuelta ${o.lap}: dura unas ${o.life} vueltas.`;
 
-export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuitId, field = [], weather, weekend, preview }: {
+export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuitId, field = [], weather, weekend, preview, accidentLevel }: {
   cars: PlanCar[];
   /** [ES7] Previsión del radar, agua en pista y temperatura del asfalto, para el plan de lluvia. */
   weather?: { forecast: RainForecast; waterMm: number; trackTempC: number } | null;
@@ -134,6 +135,8 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
   weekend?: PlanWeekend;
   /** [GP4] Abierto desde el debrief de los libres: «Guardar el plan» lo guarda para la carrera y «Volver» lo cierra. */
   preview?: { onSave: (plans: Record<number, CarPlan>) => void; onClose: () => void };
+  /** [DC5] Cuántos accidentes se han elegido en Ajustes: el plan se calcula con los del circuito y avisa si habrá más. */
+  accidentLevel?: AccidentLevel;
 }) {
   const [plans, setPlans] = useState<Record<number, CarPlan>>(() => Object.fromEntries(cars.map(car => [car.id, openingPlan(car, totalLaps, circuitId)])));
   useBackStep(Boolean(preview), () => preview?.onClose());
@@ -184,7 +187,7 @@ export function RacePlanScreen({ cars, totalLaps, role, onConfirm, look, circuit
           <p className={s.dim}>{count(totalLaps, 'vuelta', 'vueltas')}. Lo puedes cambiar en carrera desde el muro.</p>
         </header>
         {car && plans[car.id] && (
-          <CarCard key={car.id} car={car} cars={cars} plans={plans} plan={plans[car.id]} totalLaps={totalLaps} circuitId={circuitId} field={field}
+          <CarCard accidentLevel={accidentLevel} key={car.id} car={car} cars={cars} plans={plans} plan={plans[car.id]} totalLaps={totalLaps} circuitId={circuitId} field={field}
             weather={weather ?? null} onDriver={setActive} onChange={change => update(car.id, change)} />
         )}
         {car && <p className={s.source} data-plan-source>{sourceText(car)}</p>}
@@ -255,7 +258,8 @@ function tyreGroups(inventory: PlanCar['inventory']): TyreGroup[] | null {
   });
 }
 
-function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather, onDriver, onChange }: {
+function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather, onDriver, onChange, accidentLevel }: {
+  accidentLevel?: AccidentLevel;
   car: PlanCar; cars: PlanCar[]; plans: Record<number, CarPlan>; plan: CarPlan; totalLaps: number; circuitId?: string; field: PlanField[];
   weather: { forecast: RainForecast; waterMm: number; trackTempC: number } | null; onDriver: (id: number) => void; onChange: (change: (plan: CarPlan) => CarPlan) => void;
 }) {
@@ -370,6 +374,7 @@ function CarCard({ car, cars, plans, plan, totalLaps, circuitId, field, weather,
             {tab === 'estrategias' && (
               <>
                 {optimized && optimized.strategies.length > 0 && <Strategies result={optimized} plan={plan} code={car.code} onUse={st => onChange(p => applyStrategy(p, st))} />}
+                {accidentLevel && accidentLevel !== 'realistas' && <p className={s.dim} data-plan-accidents>Accidentes en «{accidentLevel === 'mas' ? 'Más' : 'Muchos'}»: habrá más Safety Car del que cuentan estas estrategias.</p>}
                 {start && <p className={s.dim} data-plan-start>{start}</p>}
                 {cal && <p className={s.dim} data-plan-calibration>{calibrationText(cal)}</p>}
                 {cal && <p className={s.dim} data-plan-wear>{tyreWearText(cal)}</p>}

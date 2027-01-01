@@ -483,7 +483,7 @@ export interface CarState {
   strategy?: import('../simulation/Strategist').StrategyState;
   paceByPlayer?: boolean;
   /** [T3.1] Fuera de pista en una escapatoria de asfalto: tiempo que va a perder, el que lleva perdido y hacia qué lado. */
-  offTrack?: { lossSec: number; lostSec: number; side: 1 | -1 };
+  offTrack?: { lossSec: number; lostSec: number; side: 1 | -1; /** [DC5] En un trompo, lo que le queda hasta arrancar otra vez (s). */ spinSec?: number };
   /** [GP6] Decisiones de la previa: salida, cómo calienta en la vuelta de formación y el rival que vigila. */
   startChoice?: import('../simulation/StartDecisions').StartChoice;
   /** [GP6] Arranque al apagarse el semáforo: reacción, tracción hasta lanzarse y si ya pasó la curva 1 en la vuelta 1. */

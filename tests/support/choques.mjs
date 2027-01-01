@@ -54,18 +54,18 @@ export async function openCrashes({ server, assert, bits = 48, group = null }) {
    * Una carrera sobre la capa de verdad (wallLayer, la que monta RaceCanvas) y una escena que solo apunta: 20 coches en fila cada
    * `gap` metros, a ritmo de carrera (2,2 veces el reloj). `events`: qué le pasa a cada coche (`id`: su puesto) y cuándo (s de reloj).
    */
-  const race = async ({ notice = false, circuit = 'monza', at = 0.3, gap = 90, events = [], seconds = 12, speed = 1, tv = true, still = false, level = 'alto', audio = null, lap = 10, setting = null, luck = null, pitAt = null, skipAt = null, drop = null, shared = false, clearAt = 11, paused = null, water = 0, group = undefined, watch = null } = {}) => {
-    const { sim, track, painted } = world(circuit), L = track.lapLengthMeters, added = [], stage = new THREE.Group(), made = new Set(), freed = new Set(), cuts = [], shows = [], log = [], order = sim.cars.slice(0, 20);
+  const race = async ({ notice = false, circuit = 'monza', at = 0.3, gap = 90, events = [], seconds = 12, speed = 1, tv = true, still = false, level = 'alto', audio = null, lap = 10, setting = null, luck = null, pitAt = null, skipAt = null, drop = null, shared = false, clearAt = 11, paused = null, water = 0, group = undefined, watch = null, own = false, busy = false, closeAt = null, againAt = null, drag = 1 } = {}) => {
+    const { sim, track, painted } = world(circuit), L = track.lapLengthMeters, added = [], stage = new THREE.Group(), made = new Set(), freed = new Set(), cuts = [], shows = [], replays = [], links = [], insets = [], log = [], order = sim.cars.slice(0, 20);
     // Lo que la capa pone en la escena, y lo que libera de ello.
-    const put = o => { added.push(o); stage.add(o); if (/^choque-/.test(o.name)) o.traverse(m => { for (const x of [m.geometry, ...[m.material ?? []].flat().filter(() => !m.userData.shared)]) if (x) { made.add(x); x.addEventListener('dispose', () => freed.add(x)); } }); };
-    const roster = order.map(c => ({ id: c.id, driver: c.driver, team: c.team })), scene = { level, renderer: { domElement: { width: 1600, height: 900 } }, addPreRace: put, warmUp: () => true, stands: () => [], painted: { solids: painted.solids, surfaceAt: (x, y) => painted.surfaceAt(x, y), group } };
+    const put = o => { added.push(o); stage.add(o); if (/^(choque|repeticion)-/.test(o.name)) o.traverse(m => { for (const x of [m.geometry, ...[m.material ?? []].flat().filter(() => !m.userData.shared)]) if (x) { made.add(x); x.addEventListener('dispose', () => freed.add(x)); } }); };
+    const roster = order.map(c => ({ id: c.id, driver: c.driver, team: c.team })), scene = { level, renderer: { domElement: { width: 1600, height: 900 } }, addPreRace: put, warmUp: () => true, stands: () => [], painted: { solids: painted.solids, surfaceAt: (x, y) => painted.surfaceAt(x, y), group }, inset: f => insets.push(f), insetOff() {} };
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => (setting !== null && k === 'f1sim.toma-accidentes' ? setting : null), setItem() {} } });
     raceStore.setState({ slow: null });
-    const layer = mountWall({ scene, track, circuitId: circuit, base: `http://prueba.test/sin-gente/${races++}/`, roster: () => roster, teamId: order[0].team.id, still, shadows: false, audio, link: () => ({ objective: null, onHold() {}, onCut: c => cuts.push(c) }), onShow: s => shows.push(s) });
+    const layer = mountWall({ scene, track, circuitId: circuit, base: `http://prueba.test/sin-gente/${races++}/`, roster: () => roster, teamId: order[0].team.id, still, shadows: false, audio, link: () => ({ objective: null, onHold() {}, onCut: c => cuts.push(c), own: own ? order.slice(0, 2).map(c => c.id) : [], quiet: busy, onReplay: r => links.push(r) }), onShow: s => shows.push(s), onReplay: s => { if (s) s.canvas = { clientWidth: 384, clientHeight: 216 }; replays.push(s); } });
     const m0 = at * L, state = order.map((_, i) => ({ m: m0 - i * gap, v: 70, lat: (i % 3 - 1) * 0.35 })), named = n => added.find(o => o.name === n) ?? null;
-    let time = 100, slowest = 0;
+    let time = 100, slowest = 0, halted = false;
     const frame = (run, dt) => {
-      const live = paused?.(run) ? 0 : dt, race = live * PACE * speed; time += race;
+      const live = paused?.(run) || halted ? 0 : dt, race = live * PACE * speed; time += race;
       const cars = order.map((c, i) => {
         const s = state[i], e = events.find(x => x.id === i + 1 && run >= x.at), out = e?.reason !== undefined, wide = e && !out && e.kind !== 'toque' && run < e.at + e.sec / PACE / speed;
         if (out) { s.v = Math.max(0, s.v - 12.5 * race); s.lat += (0.85 - s.lat) * Math.min(1, race * 2); }
@@ -78,16 +78,18 @@ export async function openCrashes({ server, assert, bits = 48, group = null }) {
       const told = notice ? events.findLast(e => e.reason && run >= e.at) : null;
       raceStore.setState({ slow: { dnf: told ? { id: `dnf_${order[told.id - 1].id}_100`, reason: told.reason } : null, t: time, lap, totalLaps: LAPS, light: 'racing', flag: active.length ? 'yellow' : 'green', sectorFlags: [active.length ? 'yellow' : 'green', 'green', 'green'], paused: live === 0, finished: false, speed, raceFormat: 'gp', notices: [], weather: { waterMm: water * 1.5 },
         luck: luck === null || !events.some(e => run >= e.at) ? null : { id: 'd20', luckyCarId: order[luck - 1].id }, cars: [], ...(shared || !active.length ? {} : { crashes: active.map(e => [events.indexOf(e) + 1, order[e.id - 1].id, e.kind ?? 'accidente', (((m0 - (e.id - 1) * gap) / L % 1) + 1) % 1, e.sec ?? 25]) }) } });
-      const t0 = performance.now(), r = layer.frame({ cars, dt, raceTimeSec: time, aspect: 16 / 9, tv }), ms = performance.now() - t0; const noted = watch?.(r.wrecks?.get(order[2].id), () => added.find(o => o.name === 'choque-ala' && o.visible) ?? null); if (run > 0) slowest = Math.max(slowest, ms);
+      const t0 = performance.now(), r = layer.frame({ cars, dt, raceTimeSec: time, aspect: 16 / 9, tv, safetyCar: null }), painted0 = insets.length; layer.after(); const ms = performance.now() - t0, inset = insets.length > painted0 ? insets.at(-1) : null, showing = replays.at(-1) ?? null;
+      // Como la aplicación: la repetición de tu coche para la carrera hasta que la cierras.
+      halted = Boolean(showing?.own); const noted = watch?.(r.wrecks?.get(order[2].id), () => added.find(o => o.name === 'choque-ala' && o.visible) ?? null); if (run > 0) slowest = Math.max(slowest, ms);
       layer.eye = r.view ?? { position: { x: cars[0].worldX, y: cars[0].worldY, z: 40 }, target: { x: cars[0].worldX + 1, y: cars[0].worldY, z: 0 }, fov: 50 };
       const mesh = named('choque-trozos'), M = new THREE.Matrix4(), pieces = []; if (mesh) for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, M); if (Math.hypot(...M.elements.slice(0, 3)) < 1e-4) continue; const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); M.decompose(p, q, s); pieces.push({ x: p.x, y: p.z, z: p.y, i }); }
       const wing = added.find(o => o.name === 'choque-ala' && o.visible) ?? null;
-      return { run, noted, engine: cars, cars: r.cars, view: r.view, carId: r.carId, wrecks: r.wrecks, cut: cuts.at(-1) ?? false, show: shows.at(-1) ?? null, pieces, wing: wing && { x: wing.position.x, y: wing.position.z, z: wing.position.y } };
+      return { run, time, noted, inset, replay: showing, k: showing?.run.k ?? null, hold: cuts.at(-1) ?? false, engine: cars, cars: r.cars, view: r.view, carId: r.carId, wrecks: r.wrecks, cut: cuts.at(-1) ?? false, show: shows.at(-1) ?? null, pieces, wing: wing && { x: wing.position.x, y: wing.position.z, z: wing.position.y } };
     };
     for (let i = 0; i < 400 && !(named('choque-trozos') && i > 12); i++) { frame(-1, 0); await wait(i < 12 ? 0 : 5); }
-    for (let k = 0; k * DT < seconds; k++) { const run = k * DT; if (skipAt !== null && run >= skipAt) { layer.skip(); skipAt = null; } if (drop && run >= drop.at) { scene.level = drop.to; drop = null; } if (audio?.tick) audio.tick(DT); log.push(frame(run, DT)); if (k % 6 === 0) await new Promise(resolve => setImmediate(resolve)); }
+    for (let k = 0; k * DT < seconds; k++) { const run = k * DT; if (skipAt !== null && run >= skipAt) { layer.skip(); skipAt = null; } if (closeAt !== null && run >= closeAt) { layer.closeReplay(); closeAt = null; } if (againAt !== null && run >= againAt) { layer.againReplay(); againAt = null; } if (drop && run >= drop.at) { scene.level = drop.to; drop = null; } if (audio?.tick) audio.tick(DT); log.push(frame(run, log.at(-1)?.inset ? DT * drag : DT)); if (k % 6 === 0) await new Promise(resolve => setImmediate(resolve)); }
     const id = i => order[i - 1].id, of = (x, i) => x.cars.find(c => c.id === id(i)), motor = (x, i) => x.engine.find(c => c.id === id(i));
-    return { log, added, stage, made, freed, cuts, shows, scene, layer, order, id, of, motor, named, slowest, shots: log.filter((x, i) => x.view && !log[i - 1]?.view).length, long: log.filter(x => x.view).length * DT };
+    const played = replays.filter(Boolean); return { log, added, stage, made, freed, cuts, shows, replays, played, links, insets, scene, layer, order, id, of, motor, named, slowest, shots: log.filter((x, i) => x.view && !log[i - 1]?.view).length, long: log.filter(x => x.view).length * DT };
   };
   /** Un coche de verdad en la escena, que es lo que se abolla y pierde el alerón: cada fotograma, las ruedas en su sitio y luego lo que diga el choque. */
   const shownCar = async () => {

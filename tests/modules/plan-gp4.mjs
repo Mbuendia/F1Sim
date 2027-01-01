@@ -275,7 +275,8 @@ export default async function run({ server, assert, test }) {
     const hash = createHash('sha256');
     for (const f of files) hash.update(src(f));
     // [DC1, 01/01/2027] Huella nueva, con el visto bueno del usuario: la grúa retira el coche y el Safety Car se va con ella.
-    assert(hash.digest('hex') === '3e9c239a186b51f0b3c3a153ddd64aaa924a5112f889007e331aa7222c56ff0c' && src('src/engine/EngineHost.ts').includes('stops.length > 5'),
+    // [DC5, 01/01/2027] Y otra, con el visto bueno del usuario («Sí, apruébalas»): los errores de pilotaje pasan a las curvas y se puede elegir cuántos hay (antes 3e9c239a…).
+    assert(hash.digest('hex') === '9aa44b7aba71c716d1438c79d2526a801807d61cf7574b917e8be979628262bc' && src('src/engine/EngineHost.ts').includes('stops.length > 5'),
       'GP4: el motor de carrera no cambia; solo el validador de órdenes admite hasta cinco paradas', `${files.length} archivos`);
     assert(!/\.(png|jpe?g|mp4|webm|glb)\b/.test(screen), 'GP4: sin imágenes ni vídeos nuevos');
     const catalog = src('tests/catalog.mjs');

@@ -42,6 +42,7 @@ import { aquaplaningReason, aquaplaningRiskPerSec } from './Aquaplaning';
 import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from './Runoff';
 import { RejoinModel } from './RejoinModel';
 import { IncidentModel } from './IncidentModel';
+import { isAccidentLevel, stepErrors, type AccidentLevel, type PendingError } from './Accidents';
 import { calculateCarWorldPosition, lapsToPitEntry, limitLateralChange, GRID_SLOT_M } from '../utils/carPosition';
 import { lineCrossings, TimingLine, TimingService } from './Timing';
 import { brakeDecelFactor, brakeTempStep, engineTempStep, gearFor, gearTopsFor, rpmFor, telemetryGear } from './PowertrainModel';
@@ -628,6 +629,8 @@ export class RaceSimulation {
         vscProfile: this.vscProfile
           ? { lapTime: this.vscProfile.lapTime, throttleSec: this.vscProfile.throttleSec, times: Array.from(this.vscProfile.times) } : null,
         redFlag: this.redFlag, pitEntryClosed: this.pitEntryClosed, weatherVsc: this.weatherVsc,
+        // [DC5] Solo si los hay: errores a la espera de su curva, y el nivel si no es el de siempre.
+        ...(this.pendingErrors.length ? { errors: this.pendingErrors } : {}), ...(this.accidentLevel !== 'realistas' ? { accidents: this.accidentLevel } : {}),
       },
       stewards: this.stewards.serialize(),
       weatherModel: { ...this.weatherModel.serialize(), displayTick: this.weatherDisplayTick, forecastCache: this.forecastCache },
@@ -717,6 +720,8 @@ export class RaceSimulation {
     this.vscProfile = procedures.vscProfile
       ? { lapTime: procedures.vscProfile.lapTime, throttleSec: procedures.vscProfile.throttleSec, times: Float64Array.from(procedures.vscProfile.times) } : null;
     this.redFlag = procedures.redFlag; this.pitEntryClosed = procedures.pitEntryClosed; this.weatherVsc = procedures.weatherVsc;
+    const { errors, accidents } = procedures as { errors?: PendingError[]; accidents?: AccidentLevel };
+    this.pendingErrors = errors ?? []; this.accidentLevel = isAccidentLevel(accidents) ? accidents : 'realistas';
     this.stewards.restore(state.stewards);
     this.weatherModel.restore(state.weatherModel);
     this.weatherDisplayTick = state.weatherModel.displayTick;
@@ -784,6 +789,11 @@ export class RaceSimulation {
   seededPreparation = false;
   /** [MD26] Errores de pilotaje con la frecuencia del circuito (el banco de estrategia los quita). */
   driverErrors = true;
+  /** [DC5] Cuántos accidentes (Accidents.ts). Al preparar una carrera se lee de donde diga la aplicación; la carrera guardada lleva el suyo. */
+  accidentLevel: AccidentLevel = 'realistas';
+  accidentsFor: (() => AccidentLevel) | null = null;
+  /** [DC5] Errores ya sorteados que esperan a que su coche llegue a una curva. */
+  pendingErrors: PendingError[] = [];
 
   /** Prepara la carrera. */
   initRace() {
@@ -1230,6 +1240,7 @@ export class RaceSimulation {
       // [MD26] Error de pilotaje con la frecuencia del circuito (una tirada por vuelta del líder).
       neutralization.rollDriverError(this);
     }
+    stepErrors(this);
     if (this.isNeutralized()) this.lapNeutralized = true;
 
     const activeRunningOrPit = this.cars.filter(c => c.status === 'running' || c.status === 'pit');

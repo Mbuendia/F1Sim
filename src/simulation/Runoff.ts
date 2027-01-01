@@ -52,6 +52,12 @@ export function noMinimumText(surface: RunoffSurface): string {
   return `${SURFACE_TEXT[surface]}: perfil FAI, sin mínimo de vueltas`;
 }
 
+/** [DC5] Lo que dura un trompo del que se sigue (s): resbala hasta pararse (a `SPIN_DECEL` m/s²) y se queda quieto al menos `SPIN_HOLD` s; el resto de lo que pierde se va en volver a acelerar. Arrancar y dar la vuelta cuesta `SPIN_MORE` s más que volver de una escapatoria. */
+export const SPIN_DECEL = 17, SPIN_HOLD = 0.9, SPIN_MORE = 2.5;
+export function spinOf(speedMs: number, lossSec: number): number {
+  const stop = speedMs / SPIN_DECEL; return stop + Math.max(SPIN_HOLD, lossSec + SPIN_MORE - stop / 2 - speedMs / 20);
+}
+
 /** Tiempo que pierde un coche que se sale por una escapatoria de asfalto (s). */
 export function asphaltLossSec(rng: () => number): number {
   const [low, high] = RUNOFF.ASPHALT_LOSS_SEC;

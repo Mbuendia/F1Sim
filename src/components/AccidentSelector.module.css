@@ -1,0 +1,14 @@
+/* [DC5] El ajuste «Accidentes»: tres tarjetas con su color. */
+.box { border: 0; padding: 0; margin: 0; min-width: 0; }
+.box legend { padding: 0; margin-bottom: 8px; color: var(--text-2); font-size: var(--letra-1); }
+.box > p { margin-top: 8px; color: var(--text-3); font-size: var(--letra-1); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.option { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 8px; min-height: 44px; padding: 12px; background: var(--panel-2); border: 2px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radio-m); cursor: pointer; }
+.option:hover { border-color: var(--c); }
+.option[data-active] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel-2)); }
+.option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.option:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
+.option svg { color: var(--c); }
+.option b { font-family: var(--font-marca); font-size: var(--letra-3); line-height: 1.1; letter-spacing: 0.02em; }
+.option span { grid-column: 1 / -1; color: var(--text-2); font-size: var(--letra-1); }
+@media (max-width: 767px) { .three { grid-template-columns: minmax(0, 1fr); } }

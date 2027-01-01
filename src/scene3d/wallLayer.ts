@@ -17,11 +17,13 @@ import type { GpObjective } from '../simulation/Board';
 import type { CrashNews } from '../simulation/CrashRun';
 import { PARTY_TIMES, PARTY_TITLE, WallPartyRun, type Arrival } from '../simulation/WallParty';
 import { raceStore } from '../state/raceStore';
-import type { CarState } from '../types/f1';
+import type { CarState, SafetyCarState } from '../types/f1';
 import { calculateCarWorldPosition } from '../utils/carPosition';
 import type { CameraView } from './cameras';
 import type { CraneLayer, RescueShot } from './craneLayer';
 import type { CrashLayer, WreckPose } from './crashLayer';
+import type { ReplayLayer, ReplayShow } from './replayLayer';
+import type { SmokeLayer } from './smokeLayer';
 import type { Fireworks } from './fireworksLayer';
 import { CREW_MODEL } from './pitCrew3d';
 import { buildPitWall, wallSite, type WallSite } from './pitWall';
@@ -31,12 +33,13 @@ import { createWallCrew, fallbackCrew, type CrewModels, type MarshalDuty, type W
 export { createWallCrew, fallbackCrew };
 
 /** Lo que enseña el rótulo (null: no hay corte de cámara). `caption`: si ya toca enseñar el resultado. */
-export interface PartyShow { position: number; name: string; team: string; color: string; title: string; caption: boolean; /** [AV8] La toma de un accidente: sin puesto. */ accident?: boolean }
+export interface PartyShow { position: number; name: string; team: string; color: string; title: string; caption: boolean }
 /**
  * Lo que la aplicación le dice a la celebración: el objetivo de la junta, a quién avisar para que el podio espere y, [AV6],
- * si es la última carrera de la temporada (fuegos con traca mayor) y a quién avisar de que hay corte de cámara.
+ * si es la última carrera de la temporada (fuegos con traca mayor) y a quién avisar de que hay corte de cámara. [DC6] `own`: los coches
+ * cuya repetición para la carrera (ninguno con invitados); `quiet`: se está simulando; `onReplay`: qué repetición hay.
  */
-export interface PartyLink { objective: GpObjective | null; finale?: boolean; onHold(hold: boolean): void; onCut?(cut: boolean): void }
+export interface PartyLink { objective: GpObjective | null; finale?: boolean; onHold(hold: boolean): void; onCut?(cut: boolean): void; own?: readonly number[]; quiet?: boolean; onReplay?(replay: { carId: number; own: boolean } | null): void }
 
 /** Tras la bandera a cuadros, los coches sueltan el acelerador hasta esta velocidad (m/s), como mucho a este ritmo (m/s²). */
 const COAST = { speed: 50, ease: 8, brake: 20, grip: 22, braking: 14, side: 0.55 };
@@ -69,12 +72,15 @@ export function createCoast(track: TrackDefinition) {
 
 export interface WallLayer {
   /** Un fotograma: los coches (con los que siguen de largo) y, si hay corte, la cámara de la celebración o de los fuegos y a quién enfoca. */
-  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [AV8] Con la cámara de televisión. */ tv?: boolean; /** [DC1] El coche al que sigues desde detrás, a bordo o en la tele. */ chased?: number | null }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose>; /** [DC1] El plano de la grúa recogiendo el coche que sigues, en lugar del de siempre. */ rescue?: RescueShot | null };
+  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [DC6] El Safety Car, para la repetición. */ safetyCar?: SafetyCarState | null; /** [DC1] El coche al que sigues desde detrás, a bordo o en la tele. */ chased?: number | null }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose>; /** [DC1] El plano de la grúa recogiendo el coche que sigues, en lugar del de siempre. */ rescue?: RescueShot | null; /** [DC6] En la repetición, el Safety Car de entonces. */ safetyCar?: SafetyCarState | null };
   /** Focos que alumbran el muro de noche mientras se celebra (ninguno en la toma de los fuegos: quemaban el pórtico de la meta). */
   lamps: WallLamp[];
   /** La cámara con la que se ha pintado el último fotograma. */
   eye: CameraView | null;
   skip(): void;
+  /** [DC6] Después de pintar la carrera: la ventana de la repetición. */ after(): void;
+  /** [DC6] La ventana está puesta y aún puede pintarse menos: los fotogramas de ahora no dicen cómo va el juego. */ readonly yielding: boolean;
+  closeReplay(): void; againReplay(): void;
   dispose(): void;
 }
 
@@ -83,7 +89,7 @@ function wallLamps(site: WallSite, heightAt: (x: number, y: number) => number): 
   return [-16, 0, 16].map(u => { const f = site.at(u), z = heightAt(f.x, f.y); return { x: f.x + f.nx * 14, y: f.y + f.ny * 14, z: z + 12, aim: { x: f.x, y: f.y, z: z + 2.6 }, intensity: 400 }; });
 }
 
-export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void }): WallLayer {
+export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void; onReplay?: (show: ReplayShow | null) => void }): WallLayer {
   const { track, circuitId } = o, relief = reliefFor(circuitId), heightAt = (x: number, y: number) => relief?.groundHeight(x, y) ?? 0;
   const site = wallSite(track, circuitId), coast = createCoast(track), run = new WallPartyRun({ teamId: o.teamId, still: o.still });
   const wall = site ? buildPitWall(site, heightAt, o.shadows) : null; if (wall) o.scene.addPreRace(wall.group, true);
@@ -94,7 +100,7 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   const input = { track, circuitId, heightAt, livery, small, still: o.still };
 
   // --- La gente: el comisario, al montar la capa; los mecánicos, cuando se acerca el final ---
-  let crew: WallCrew | null = null, models: CrewModels | null = null, dead = false, asked = false, ready = false, warm: boolean | null = null, fresh = 0, shown: PartyShow | null = null, wanted: PartyShow | null = null, cut = false, crashed = false, level: string | null = null, hold = false, clock = 0, wavingFor = 0;
+  let crew: WallCrew | null = null, models: CrewModels | null = null, dead = false, asked = false, ready = false, warm: boolean | null = null, fresh = 0, shown: PartyShow | null = null, wanted: PartyShow | null = null, cut = false, level: string | null = null, hold = false, clock = 0, wavingFor = 0;
   const loaded: GLTF[] = [], get = async (file: string) => { const g = await loadModel(modelUrl(o.base, file)); loaded.push(g); if (dead) release(g); return g; };
   const seat = (next: WallCrew) => { if (dead) { next.dispose(); return; } crew?.dispose(); crew = next; level = null; fresh = 4; o.scene.addPreRace(next.group, true); };
   const spare = () => get(CREW_MODEL).then(model => { ready = true; models = null; seat(fallbackCrew({ ...input, model })); }).catch(error => console.warn('El muro se queda sin gente', error));
@@ -106,13 +112,13 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   const setHold = (next: boolean) => { if (next !== hold) { hold = next; o.link()?.onHold(next); } };
   const setCut = (next: boolean) => { if (next !== cut) { cut = next; o.link()?.onCut?.(next); } };
   const setShow = (next: PartyShow | null) => {
-    setCut(next !== null || crashed);
+    setCut(next !== null || Boolean(replay?.hold));
     if ((['caption', 'title', 'name', 'position'] as const).every(k => next?.[k] === shown?.[k])) return;
     shown = next; o.onShow(next);
   };
 
   // [AV6] Los fuegos de las carreras nocturnas y su toma, en su propio trozo: con los circuitos de día no se baja.
-  let sky: Fireworks | null = null;
+  let sky: Fireworks | null = null, replay: ReplayLayer | null = null;
   if (site && NIGHT_RACES.has(circuitId)) import('./fireworksLayer').then(m => { if (!dead) sky = m.mountFireworks({ scene: o.scene, track, circuitId, site, heightAt, teamId: o.teamId, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin fuegos', error));
 
   // [AV8] Los choques, en su propio trozo. Los avisos esperan desde que llega la noticia, sin aguardar al siguiente fotograma.
@@ -120,9 +126,14 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   // [DC1] Y la grúa que retira los coches parados, sobre cómo los dejan los choques.
   let cranes: CraneLayer | null = null;
   import('./craneLayer').then(m => { if (!dead) cranes = m.mountCranes({ scene: o.scene, track, circuitId, base: o.base, still: o.still, shadows: o.shadows, heightAt }); }).catch(error => console.warn('Carrera sin grúa', error));
-  import('./crashLayer').then(m => { if (!dead) crash = m.mountCrashes({ scene: o.scene, track, circuitId, roster: o.roster, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin choques dibujados', error));
+  // [DC5] El humo de las averías, en su propio trozo.
+  let smoke: SmokeLayer | null = null;
+  import('./smokeLayer').then(m => { if (!dead) smoke = m.mountSmoke({ scene: o.scene, circuitId, still: o.still, small, heightAt }); }).catch(error => console.warn('Averías sin humo', error));
+  import('./crashLayer').then(m => { if (!dead) crash = m.mountCrashes({ scene: o.scene, track, circuitId, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin choques dibujados', error));
+  // [DC6] La repetición, con lo que dejan las anteriores.
+  import('./replayLayer').then(m => { if (!dead) replay = m.mountReplays({ scene: o.scene, track, circuitId, roster: o.roster, still: o.still, small, onShow(show) { o.onReplay?.(show); o.link()?.onReplay?.(show && { carId: show.carId, own: show.own }); } }); }).catch(error => console.warn('Carrera sin repeticiones', error));
   type Slow = NonNullable<ReturnType<typeof raceStore.getState>['slow']> & { crashes?: CrashNews[] };
-  const quiet = raceStore.subscribe((now, was) => { const slow = now.slow as Slow | null; if (slow !== was.slow && crash?.notice(slow?.crashes, slow?.dnf as { id?: string; reason?: string } | null ?? null)) { crashed = true; setCut(true); } });
+  const quiet = raceStore.subscribe((now, was) => { const slow = now.slow as Slow | null, dnf = slow?.dnf as { id?: string } | null | undefined; if (slow === was.slow || !replay) return; const told = /^dnf_(\d+)_/.exec(dnf?.id ?? ''); if (told) replay.notice(Number(told[1])); if (replay.hold) setCut(true); });
 
   const spots = site ? wallLamps(site, heightAt) : [];
   type Shot = { cars: CarState[]; view: CameraView | null; carId: number | null };
@@ -131,15 +142,17 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
     lamps: [],
     frame(f) {
       wanted = null; const base = party(f), slow = raceStore.getState().slow as Slow | null; if (!crash || !slow) { setShow(wanted); return base; }
-      const { lap, totalLaps, sectorFlags, weather } = slow, paused = Boolean(slow.paused);
-      const c = crash.frame({ cars: base.cars, dt: paused ? 0 : f.dt, timeSec: f.raceTimeSec, speed: slow.speed ?? 1, paused, aspect: f.aspect, tv: f.tv === true, busy: base.view !== null || run.hold, lastLap: lap >= totalLaps || Boolean(slow.finished),
-        clouds: slow.weatherScene?.cloudCover ?? 0, wet: Math.min(1, (weather?.waterMm ?? 0) / 1.5), news: slow.crashes, luckyId: (slow.luck as { luckyCarId?: number } | null)?.luckyCarId ?? null, clear: t => (sectorFlags?.[t < track.sector1EndT ? 0 : t < track.sector2EndT ? 1 : 2] ?? 'green') === 'green', eye: layer.eye });
-      crashed = c.cut; setShow(wanted ?? c.show);
+      const { sectorFlags, weather } = slow, paused = Boolean(slow.paused), clouds = slow.weatherScene?.cloudCover ?? 0, wet = Math.min(1, (weather?.waterMm ?? 0) / 1.5);
+      const c = crash.frame({ cars: base.cars, dt: paused ? 0 : f.dt, timeSec: f.raceTimeSec, speed: slow.speed ?? 1, paused, clouds, wet, news: slow.crashes, clear: t => (sectorFlags?.[t < track.sector1EndT ? 0 : t < track.sector2EndT ? 1 : 2] ?? 'green') === 'green', eye: layer.eye });
       const picked = cranes?.frame({ cars: c.cars, wrecks: c.wrecks, timeSec: f.raceTimeSec, sites: crash.sites(), chased: f.chased, dt: paused ? 0 : f.dt, aspect: f.aspect, eye: layer.eye });
-      return { cars: (picked ?? c).cars, view: base.view ?? c.view, carId: base.view ? base.carId : c.carId, wrecks: (picked ?? c).wrecks, rescue: picked?.rescue };
+      smoke?.frame({ cars: (picked ?? c).cars, timeSec: f.raceTimeSec, clouds });
+      const link = o.link(), past = replay?.frame({ cars: c.plain, safetyCar: f.safetyCar ?? null, begun: c.begun, dt: f.dt, timeSec: f.raceTimeSec, speed: slow.speed ?? 1, paused, busy: base.view !== null || run.hold || Boolean(slow.finished) || Boolean(link?.quiet) || slow.light !== 'racing', clouds, wet, aspect: f.aspect, luckyId: (slow.luck as { luckyCarId?: number } | null)?.luckyCarId ?? null, own: link?.own ?? [], crash, cranes, smoke });
+      setShow(wanted); if (past) return past;
+      return { cars: (picked ?? c).cars, view: base.view, carId: base.carId, wrecks: (picked ?? c).wrecks, rescue: picked?.rescue };
     },
-    skip() { if (crashed && !wanted) { crash?.skip(); crashed = false; setShow(null); return; } if (run.cut || !sky) run.skip(); sky?.skip(); setHold(false); setShow(null); },
-    dispose() { dead = true; quiet(); crashed = false; setHold(false); setShow(null); crash?.dispose(); cranes?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
+    skip() { if (run.cut || !sky) run.skip(); sky?.skip(); setHold(false); setShow(null); },
+    after() { replay?.after(); }, get yielding() { return Boolean(replay?.yielding); }, closeReplay() { replay?.close(); }, againReplay() { replay?.again(); },
+    dispose() { dead = true; quiet(); setHold(false); replay?.dispose(); setShow(null); crash?.dispose(); cranes?.dispose(); smoke?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
   };
   /** La celebración del muro y los fuegos. */
   function party(f: Parameters<WallLayer['frame']>[0]): Shot {

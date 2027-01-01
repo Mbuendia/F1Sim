@@ -43,7 +43,7 @@ import { SafetyCarModel } from '../SafetyCarModel';
 import { getScenario } from '../../data/scenarioRegistry';
 import type { RunoffSurface, RunoffZone } from '../../data/scenarioTypes';
 import { aquaplaningReason, aquaplaningRiskPerSec } from '../Aquaplaning';
-import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from '../Runoff';
+import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, SPIN_DECEL, surfaceAt } from '../Runoff';
 import { RECOVERY_SEC, removalSec } from '../Recovery';
 import { RejoinModel } from '../RejoinModel';
 import { IncidentModel } from '../IncidentModel';
@@ -582,7 +582,12 @@ export function stepCar(sim: RaceSimulation, car: CarState, ctx: CarStepContext)
   targetKmh *= perms.speedFactor;
 
   // [T3.1] Fuera de pista en una escapatoria de asfalto: rueda despacio hasta haber perdido su tiempo y vuelve.
-  if (car.offTrack) {
+  if (car.offTrack?.spinSec !== undefined) {
+    // [DC5] Trompo: resbala hasta pararse, también detrás del Safety Car. Luego arranca por el borde y vuelve a la trazada cuando nadie le viene encima.
+    const left = (car.offTrack.spinSec -= dt);
+    if (left > 0) targetKmh = Math.max(0, car.currentSpeedKmh - SPIN_DECEL * 3.6 * dt);
+    else if (left < -8 || car.currentSpeedKmh > 60 && !sim.cars.some(o => { const behind = ((car.progress - o.progress + 0.5) % 1 + 1) % 1 - 0.5; return o !== car && o.status === 'running' && !o.isInPitLane && behind * lapDistanceMeters > -10 && behind * lapDistanceMeters < 90; })) delete car.offTrack;
+  } else if (car.offTrack) {
     car.offTrack.lostSec += dt * Math.max(0, 1 - car.currentSpeedKmh / Math.max(1, targetKmh));
     // Con la carrera neutralizada vuelve a la fila sin más: ahí no hay tiempo que perder.
     if (perms.neutralized || car.offTrack.lostSec >= car.offTrack.lossSec - RUNOFF.REJOIN_SEC) delete car.offTrack;

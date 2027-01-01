@@ -44,7 +44,9 @@ import { SafetyCarModel } from '../SafetyCarModel';
 import { getScenario } from '../../data/scenarioRegistry';
 import type { RunoffSurface, RunoffZone } from '../../data/scenarioTypes';
 import { aquaplaningReason, aquaplaningRiskPerSec } from '../Aquaplaning';
-import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, surfaceAt } from '../Runoff';
+import { asphaltLossSec, crashReason, noMinimumText, RUNOFF, safetyCarText, spinOf, surfaceAt } from '../Runoff';
+import { queueError, rollExtraErrors } from '../Accidents';
+import { bendAt } from '../Bends';
 import { removalSec } from '../Recovery';
 import { RejoinModel } from '../RejoinModel';
 import { IncidentModel } from '../IncidentModel';
@@ -135,14 +137,16 @@ export function endRaceSuspended(sim: RaceSimulation): boolean {
 /**
  * [MD26] Errores de pilotaje: en cada vuelta del líder, con la probabilidad que falta para llegar a los accidentes y a los
  * coches parados que pide el circuito (IncidentRates) tras contar las averías que ya da la fiabilidad, un coche al azar
- * tiene un accidente (se prefieren los que están en un punto sin escapatoria de asfalto; si no hay ninguno, como casi
- * siempre en Interlagos, en la escapatoria) o hace un trompo y se queda calado. Flujo de azar propio («errores»): misma
- * semilla y circuito, mismos incidentes. El banco de estrategia (StrategyBench) los quita para medir solo la previsión.
+ * tiene un accidente (se prefieren los puntos sin escapatoria de asfalto; si no hay ninguno, como en Interlagos, en la
+ * escapatoria) o hace un trompo y se queda calado. [DC5] Aquí solo se sortea: pasa más adelante, en una curva
+ * (Accidents.ts), y los niveles «Más» y «Muchos» añaden los suyos. Flujo de azar propio («errores»): misma semilla y
+ * circuito, mismos incidentes. El banco de estrategia (StrategyBench) los quita para medir solo la previsión.
  */
 export function rollDriverError(sim: RaceSimulation) {
   if (!sim.driverErrors || sim.lightState !== 'racing' || sim.raceFlagState === 'red' || sim.isFinished || (sim.lastLeaderLap ?? 0) > sim.totalLaps) return;
   const running = sim.cars.filter(c => c.status === 'running');
   if (!running.length) return;
+  rollExtraErrors(sim);
   // El flujo depende también del circuito: con la misma semilla, otro circuito no repite los accidentes en las mismas vueltas.
   const rng = sim.stream(`errores-${sim.circuitId}`) ?? random;
   // Por vuelta, el ritmo de un Gran Premio entero entre sus vueltas oficiales: una sprint o una prueba corta no se lleva
@@ -153,20 +157,7 @@ export function rollDriverError(sim: RaceSimulation) {
   // averías esperadas se escalan a la parrilla completa y los errores se reparten en proporción.
   const mechanical = running.reduce((a, c) => a + sim.failureHazardPerSec({ ...c, engineTempCelsius: 100 }) * raceSec, 0) * FULL_GRID / sim.cars.length;
   const p = driverErrorPerLap(sim.circuitId, gpLaps, mechanical, sim.cars.length), roll = rng();
-  if (!(roll < p.crash + p.stop)) return;
-  const onTrack = running.filter(c => !c.isInPitLane && !c.pitStop.isPitting && !c.offTrack);
-  if (roll < p.crash) {
-    const noAsphalt = onTrack.filter(c => sim.crashOutcome(c) === 'abandono');
-    const candidates = noAsphalt.length ? noAsphalt : onTrack;
-    if (candidates.length) sim.reportIncident(candidates[Math.floor(rng() * candidates.length)], 'crash');
-    return;
-  }
-  if (!onTrack.length) return;
-  const car = onTrack[Math.floor(rng() * onTrack.length)];
-  car.dnfReason = '🔄 TROMPO: COCHE CALADO';
-  sim.reportIncident(car, 'dnf');
-  const incident = sim.incidents.at(-1);
-  if (incident?.carId === car.id) { incident.cause = 'trompo'; incident.responsibility = 'propio'; }
+  if (roll < p.crash + p.stop) queueError(sim, roll < p.crash ? 'crash' : 'stop', rng());
 }
 
 /** [R10] Registra un incidente (coche retirado) y aplica la respuesta de Dirección de Carrera. */
@@ -196,12 +187,14 @@ export function reportCrash(sim: RaceSimulation, car: CarState): 'salida' | 'aba
 export function runWide(sim: RaceSimulation, car: CarState, reason = '↩️ SALIDA DE PISTA') {
   const lossSec = asphaltLossSec(sim.stream('escapatorias') ?? random);
   const point = sim.activeTrack.points[Math.floor(car.trackT * sim.activeTrack.points.length) % sim.activeTrack.points.length];
-  car.offTrack = { lossSec, lostSec: car.offTrack?.lostSec ?? 0, side: (car.lateralOffset || point?.idealLineOffset || 1) < 0 ? -1 : 1 };
+  // [DC5] En un trompo resbala hasta pararse, se queda un momento y arranca otra vez.
+  const spin = reason.includes('TROMPO') ? spinOf(car.currentSpeedKmh / 3.6, lossSec) : null;
+  car.offTrack = { lossSec, lostSec: car.offTrack?.lostSec ?? 0, side: (spin !== null && -bendAt(sim.activeTrack, car.trackT).turn as 0 | 1 | -1) || ((car.lateralOffset || point?.idealLineOffset || 1) < 0 ? -1 : 1), ...(spin === null ? {} : { spinSec: spin }) };
   const incident = IncidentModel.registerIncident(car, 'spin');
   incident.reason = reason;
   incident.surface = 'asphalt';
   // La amarilla dura lo que el coche tarda en volver.
-  incident.clearTimer = (lossSec - RUNOFF.REJOIN_SEC) / (1 - RUNOFF.EXCURSION_SPEED_FACTOR) + 2;
+  incident.clearTimer = (spin ?? (lossSec - RUNOFF.REJOIN_SEC) / (1 - RUNOFF.EXCURSION_SPEED_FACTOR)) + 2;
   sim.incidents.push(incident);
 }
 
