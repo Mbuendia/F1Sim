@@ -42,12 +42,18 @@ varios pesos, mide cada vuelo y se queda con el mejor: tarda un minuto y medio c
   Mónaco a ×1 los edificios tapan el coche el 7,6 % del tiempo, sin contar el túnel.
 - En el juego compilado, en Mónaco: sin errores, el coche a 0,37 del centro como mucho en la cámara Helicóptero, y de 50 a 58 fotogramas por segundo en un
   Chrome sin ventana. No hay cifra de antes con la que comparar.
-- **Memoria en el iPhone simulado (02/01/2027, Mónaco, 3 vueltas, del menú al podio):** 1.106 MB en el peor momento, con el aviso en 1.500 y el cierre de
-  iOS hacia 2.048. En una segunda carrera en la misma pestaña, sin vaciarla, 1.426 MB: ya partía de 930 MB en el menú, frente a 468 la primera vez, y es probable
-  que sean restos de la página anterior. Los planos de helicóptero de la tele gastan en gráficos algo menos que los fijos: de 443 a 472 MB frente a 475 a 497.
-  La versión anterior (DC5 y DC6) dio 849 MB, pero con otro guion (un accidente y una avería provocados, sin cambiar de cámara): las dos cifras no se pueden restar. Lo que guarda el
-  helicóptero, medido aparte en Node con 12.500 fotogramas por cámara, no llega a 1 MB. **Queda sin explicar** de dónde sale el resto: hace falta jugar las dos
-  versiones con el mismo guion (`npm run iphone:memoria`).
+- **Memoria en el iPhone simulado (02/01/2027): DC7 no la sube.** La misma carrera de 3 vueltas en Mónaco, con la misma semilla y la cámara TV, dos veces con
+  cada versión y cada vez en un perfil limpio:
+
+| MB | Antes de DC7 (9fedf8b) | Con DC7 |
+|---|---|---|
+| En uso en la carrera, tras vaciar lo que sobra | 585 y 593 | 586 y 586 |
+| En uso al llegar a meta, tras vaciar lo que sobra | 637 y 641 | 638 y 632 |
+| Máximo que se ha visto | 888 y 926 | 918 y 930 |
+
+- El máximo con DC7 sale en la parrilla, antes de que vuele el helicóptero. Como a mitad de carrera se vacía la memoria a mano, lo de después sale más bajo que en un juego normal.
+- Sin vaciarla, otra pasada dio 1.106 MB, y una segunda carrera en la misma pestaña, 1.426 MB (aviso en 1.500; iOS cierra hacia 2.048). Código y datos sumaban 583 y 954 MB,
+  cuando lo que está en uso son unos 175: lo más probable es que casi todo sea memoria ya usada que el navegador aún no había soltado. Un iPhone la suelta a su ritmo, y eso solo se ve en el de verdad.
 - **En el móvil no hay cámara «Helicóptero»** (UX6, decisión del 24/10/2026): allí DC7 solo se ve en los planos de helicóptero de la TV.
 - **Sin probar:** un teléfono de verdad.
 
