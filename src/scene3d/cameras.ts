@@ -56,9 +56,9 @@ const TV_LOST_REAL_SEC = 1.6;
 const TV_MIN_FOV = 4;
 /** [MC] Segundos de carrera por segundo real a ×1, ×2, ×4 y ×8. */
 const TV_PACES = [TV_BASE_PACE, 5, 10, 20];
-const nearestPace = (pace: number): number => TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / pace)) < Math.abs(Math.log(a / pace)) ? b : a));
+export const nearestPace = (pace: number): number => TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / pace)) < Math.abs(Math.log(a / pace)) ? b : a));
 /** Vueltas por segundo de carrera a las que ruedan los coches con el reloj parado (la vuelta de formación). */
-const TV_ROLL_LAPS = 0.0078;
+export const TV_ROLL_LAPS = 0.0078;
 
 /** Altura de las cenitales a zoom 1 (m). */
 export const CENITAL_HEIGHT = 120;

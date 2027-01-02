@@ -806,5 +806,8 @@ export const modules = [
   { "id": "repeticion-planos-2-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
   { "id": "repeticion-planos-3-dc6", "tasks": ["DC6"], "sprint": "22", "kind": "contract" },
   { "id": "accidentes-carrera-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
-  { "id": "accidentes-muchos-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" }
+  { "id": "accidentes-muchos-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
+  { "id": "helicoptero-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" },
+  { "id": "helicoptero-sitios-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" },
+  { "id": "helicoptero-sitios-2-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" }
 ];

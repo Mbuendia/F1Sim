@@ -487,6 +487,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           chased: !preView && (director.mode === 'persecucion' || director.mode === 'a-bordo' || director.mode === 'tv') ? followRef.current : null });
         if (wall) { frame.cars = wall.cars; if (wall.safetyCar !== undefined) scar = wall.safetyCar; }
         const cut = preView ? null : wall?.view, clean = !preLayer && !cut;
+        // [DC7] El helicóptero, sin vibración ni balanceo con «reducir movimiento» o en calidad baja.
+        director.still = reducedMotion || qualityRef.current?.profile === QUALITY_PROFILES.bajo;
         // [PF12] En pausa la cámara tampoco se mueve (la de persecución seguía acercándose y el coche parecía ir hacia atrás).
         const usual = preView ? { view: preView, shadowRadius: 45 } : director.view(frame.cars, followRef.current, frame.raceTimeSec, dtRaw, w / h, car => scene3d.carHeight(car), Boolean(raceStore.getState().slow?.paused));
         const shot = cut ? { view: cut, shadowRadius: 40 } : wall?.rescue ? { view: wall.rescue.view, shadowRadius: 40 } : usual;
@@ -538,7 +540,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         if (clean) drawLabels3D(ctx, frame.cars.filter(car => car.id !== selectedCarId), null, director.mode === 'vista', car => {
           const z = scene3d.carHeight(car) + 1.8;
           const p = scene3d.project(car.worldX, car.worldY, z, w, h);
-          return { ...p, distance: Math.hypot(car.worldX - eye.x, car.worldY - eye.y, z - eye.z) };
+          return { ...p, distance: Math.hypot(car.worldX - eye.x, car.worldY - eye.y, z - eye.z) / director.labelReach };
         }, w, h, cut ? null : director.tvCarId);
         const rendered = performance.now();
         WeatherRenderer.renderClouds(ctx, camera, skyCover(frame.cloudCover, frame.rain));
