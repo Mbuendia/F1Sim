@@ -2,7 +2,7 @@
 // donde está, el agua que levantan las ruedas y los golpes de las pistolas en el box. Puro, sin Web Audio, para poder
 // probarlo (tests/modules/ambiente-av2.mjs). Los números son los de la maqueta que aprobó el usuario
 // (docs/design/av2-sonido/), con las gradas, la lluvia y las paradas reales del juego en vez de las de la maqueta.
-import type { CameraMode3D, CameraView, V3 } from '../scene3d/cameras';
+import type { ShownCamera, CameraView, V3 } from '../scene3d/cameras';
 
 /** Velocidad de carrera más alta a la que suena el ambiente (como los motores: calla a ×4 y ×8). */
 export const AMBIENCE_MAX_RACE_SPEED = 2;
@@ -10,7 +10,7 @@ export const AMBIENCE_MAX_RACE_SPEED = 2;
 /** Una grada de la escena 3D (centro, rumbo de su largo y medidas, en metros). */
 export interface StandLike { x: number; y: number; heading: number; length: number; width: number; height: number }
 /** La cámara que escucha. */
-export interface AmbienceEar { view: CameraView; mode: CameraMode3D }
+export interface AmbienceEar { view: CameraView; mode: ShownCamera }
 export interface CrowdHeard { gain: number; lowpass: number; pan: number }
 export interface PointHeard { gain: number; lowpass: number; pan: number; distance: number }
 
@@ -90,10 +90,10 @@ export function rainAt(rainBySegment: readonly number[], trackT: number): number
   return n ? rainBySegment[Math.floor((((trackT % 1) + 1) % 1) * n) % n] ?? 0 : 0;
 }
 /** La lluvia rodea a la cámara (no se mueve con los coches): a bordo suena más (gotas en el casco y el coche). */
-const RAIN_CAMERA: Record<CameraMode3D, number> = {
+const RAIN_CAMERA: Record<ShownCamera, number> = {
   'a-bordo': 1, persecucion: 0.85, tv: 0.75, libre: 0.75, helicoptero: 0.5, cenital: 0.5, 'cenital-giro': 0.5, vista: 0.5,
 };
-export function rainGain(intensity: number, mode: CameraMode3D): number {
+export function rainGain(intensity: number, mode: ShownCamera): number {
   return intensity > 0 ? intensity ** 1.1 * RAIN_CAMERA[mode] : 0;
 }
 /** Agua que levantan las ruedas: sube con la velocidad y con el agua del asfalto (mm); en seco o parado, nada. */
@@ -103,7 +103,7 @@ export function sprayGain(speedKmh: number, waterMm: number): number {
 }
 
 /** Ganancia extra de las cámaras lejanas (como en los motores: lo mezcla la televisión). */
-const MAKEUP: Partial<Record<CameraMode3D, number>> = { tv: 1.8, helicoptero: 1.8, libre: 1.8, vista: 2, cenital: 2, 'cenital-giro': 2 };
+const MAKEUP: Partial<Record<ShownCamera, number>> = { tv: 1.8, helicoptero: 1.8, libre: 1.8, vista: 2, cenital: 2, 'cenital-giro': 2 };
 /** Cómo suena desde la cámara algo que pasa en un punto (el agua de un coche, un golpe en el box). */
 export function pointHeard(point: V3, ear: AmbienceEar): PointHeard {
   const p = ear.view.position, right = rightOf(ear.view);

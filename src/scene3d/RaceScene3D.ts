@@ -832,17 +832,18 @@ export class RaceScene3D {
   /**
    * [DC6] Después de `render`: la misma escena con los coches donde estaban y desde otra cámara, en un lienzo pequeño. La luz, el cielo y los
    * materiales son los del fotograma que se acaba de pintar; el siguiente vuelve a colocarlo todo. `scale`: píxeles por píxel de la página.
+   * [DC8] `shadows: false`: las sombras se quedan como estaban en la carrera (calcularlas otra vez es lo que más cuesta); los coches conservan la de debajo.
    */
-  inset(f: Pick<Frame3D, 'cars' | 'wrecks' | 'safetyCar' | 'view'> & { timeSec: number }, out: HTMLCanvasElement): void {
+  inset(f: Pick<Frame3D, 'cars' | 'wrecks' | 'safetyCar' | 'view'> & { timeSec: number; shadows?: boolean }, out: HTMLCanvasElement): void {
     const { renderer, last, camera, scene } = this, dom = renderer.domElement, ctx = out.getContext('2d');
     if (!last || !ctx || this.contextLost || this.change || !out.clientWidth || !out.clientHeight) return;
-    const scale = Math.min(this.quality.pixelRatioMax, window.devicePixelRatio || 1), w = Math.min(dom.width, Math.round(out.clientWidth * scale)), h = Math.min(dom.height, Math.round(out.clientHeight * scale)), R = 45;
+    const scale = Math.min(this.quality.pixelRatioMax, window.devicePixelRatio || 1), w = Math.min(dom.width, Math.round(out.clientWidth * scale)), h = Math.min(dom.height, Math.round(out.clientHeight * scale)), R = 45, flat = f.shadows === false, { shadowMap } = renderer, shade = shadowMap.autoUpdate;
     if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
     const night = last.sun.mode === 'focos', { view } = f, reach = this.aimCamera(view, w / h), fog = scene.fog as THREE.Fog; liftCamera(camera, w, h, 0); camera.updateMatrixWorld();
     fog.near = reach * 0.35; fog.far = reach * 0.95; this.look?.from(fog, night);
     const sky = this.sky!.material as THREE.ShaderMaterial, cloudy = sky.uniforms.cloudOn.value as number; sky.uniforms.cloudOn.value = 0; this.sky!.position.copy(camera.position); this.sky!.scale.setScalar(camera.far * 0.9);
     const v = sunLightVector(last.sun), target = W(view.target.x, view.target.y, reliefFor(this.circuitId)?.groundHeight(view.target.x, view.target.y) ?? 0);
-    this.sunLight.target.position.copy(target); this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(R * 2 + 200)); this.shadowReach(R);
+    if (flat) shadowMap.autoUpdate = false; else { this.sunLight.target.position.copy(target); this.sunLight.position.copy(target).add(new THREE.Vector3(v.x, v.z, v.y).multiplyScalar(R * 2 + 200)); this.shadowReach(R); }
     if (night) this.lightLamps(view);
     this.built?.world?.frame(camera.position); this.nightLights?.setViewport(h); if (this.crowd) setPointLook(this.crowd, h / (2 * Math.tan((camera.fov * Math.PI) / 360)), night ? 0.4 : 1);
     const trails = [this.sprayFx, this.sparkFx].filter(fx => fx?.visible); for (const fx of trails) fx!.visible = false;
@@ -857,7 +858,7 @@ export class RaceScene3D {
         target, reach: R * 1.3, lamps: this.lampLights, glow: glow ? 0.3 : 0.16, threshold: glow ? 1 : 1.25, air: last.wet ? 1.7 : 1,
       });
     } else renderer.render(scene, camera);
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, dom.width, dom.height);
+    shadowMap.autoUpdate = shade; renderer.setScissorTest(false); renderer.setViewport(0, 0, dom.width, dom.height);
     ctx.drawImage(dom, 0, dom.height - h, w, h, 0, 0, w, h);
     if (mirror) this.look!.mirrored(true); sky.uniforms.cloudOn.value = cloudy; this.nightLights?.setViewport(dom.height);
     for (const fx of trails) fx!.visible = true;

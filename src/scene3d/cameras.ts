@@ -4,6 +4,7 @@
  * - cenital: desde arriba, siguiendo al coche elegido con el norte arriba (la vista de siempre).
  * - cenital-giro: desde arriba, girando con el coche para que se vea siempre en horizontal.
  * - persecucion: detrás del coche, algo elevada, girando con él.
+ * - multicamara: la misma imagen que en persecución, con las luchas de los demás en recuadros (DC8, fightLayer.ts).
  * - tv: cámaras fijas junto a la pista; la realización corta a la más cercana sin planos de menos de 3 s.
  * - helicoptero: alto y adelantándose al coche por el trazado.
  * - a-bordo: a la altura del piloto, mirando adelante.
@@ -17,8 +18,10 @@ import type { TrackDefinition } from '../data/barcelonaTrack';
 import { axisDistance, besideTrack, frameAt } from './trackSpace';
 import { HELI_SIDES, TV_BASE_PACE, TV_MIN_REAL_SEC, heliReach, planTv, tvReach, type TvShot } from './tvPlan';
 
-export const CAMERA_MODES = ['vista', 'cenital', 'cenital-giro', 'persecucion', 'tv', 'helicoptero', 'a-bordo', 'libre'] as const;
+export const CAMERA_MODES = ['vista', 'cenital', 'cenital-giro', 'persecucion', 'multicamara', 'tv', 'helicoptero', 'a-bordo', 'libre'] as const;
 export type CameraMode3D = typeof CAMERA_MODES[number];
+/** [DC8] La cámara que se ve y se oye: con la multicámara, la imagen grande es la de persecución. */
+export type ShownCamera = Exclude<CameraMode3D, 'multicamara'>;
 
 /**
  * [DC3, 01/01/2027] La cámara al elegir a un piloto (en la torre, el muro o la pista): desde la vista general o la libre, detrás de
@@ -26,11 +29,11 @@ export type CameraMode3D = typeof CAMERA_MODES[number];
  */
 export function cameraOnSelect(mode: CameraMode3D, carId: number | null): CameraMode3D {
   if (carId !== null) return mode === 'vista' || mode === 'libre' ? 'persecucion' : mode;
-  return mode === 'persecucion' || mode === 'a-bordo' || mode === 'helicoptero' ? 'vista' : mode;
+  return mode === 'persecucion' || mode === 'multicamara' || mode === 'a-bordo' || mode === 'helicoptero' ? 'vista' : mode;
 }
 
 export const CAMERA_LABELS: Record<CameraMode3D, string> = {
-  vista: 'Vista general', cenital: 'Cenital', 'cenital-giro': 'Cenital que gira', persecucion: 'Persecución', tv: 'TV', helicoptero: 'Helicóptero', 'a-bordo': 'A bordo', libre: 'Libre',
+  vista: 'Vista general', cenital: 'Cenital', 'cenital-giro': 'Cenital que gira', persecucion: 'Persecución', multicamara: 'Multicámara', tv: 'TV', helicoptero: 'Helicóptero', 'a-bordo': 'A bordo', libre: 'Libre',
 };
 
 export interface V3 { x: number; y: number; z: number }
@@ -56,9 +59,9 @@ const TV_LOST_REAL_SEC = 1.6;
 const TV_MIN_FOV = 4;
 /** [MC] Segundos de carrera por segundo real a ×1, ×2, ×4 y ×8. */
 const TV_PACES = [TV_BASE_PACE, 5, 10, 20];
-const nearestPace = (pace: number): number => TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / pace)) < Math.abs(Math.log(a / pace)) ? b : a));
+export const nearestPace = (pace: number): number => TV_PACES.reduce((a, b) => (Math.abs(Math.log(b / pace)) < Math.abs(Math.log(a / pace)) ? b : a));
 /** Vueltas por segundo de carrera a las que ruedan los coches con el reloj parado (la vuelta de formación). */
-const TV_ROLL_LAPS = 0.0078;
+export const TV_ROLL_LAPS = 0.0078;
 
 /** Altura de las cenitales a zoom 1 (m). */
 export const CENITAL_HEIGHT = 120;

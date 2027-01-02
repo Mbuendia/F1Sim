@@ -22,6 +22,7 @@ import type { RaceScene3D } from '../scene3d/RaceScene3D';
 import type { PreRaceRun } from '../scene3d/preRaceRun';
 import type { PartyLink, PartyShow, WallLayer } from '../scene3d/wallLayer';
 import type { ReplayShow } from '../scene3d/replayLayer';
+import type { FightShow } from '../scene3d/fightLayer';
 import { calculateCarWorldPosition, GRID_LATERAL_OFFSET } from '../utils/carPosition';
 import { LoadingScreen } from './LoadingScreen';
 import { SLOW_LOADING_MS, type LoadItem } from '../utils/loadingProgress';
@@ -75,6 +76,7 @@ interface RaceCanvasProps {
 /** [GP5] La parrilla viva de la previa: va en su propio trozo de código y se pide solo cuando sale la previa. */
 const WallPartyScreen = lazy(() => import('./WallPartyScreen'));
 const ReplayScreen = lazy(() => import('./ReplayScreen'));
+const FightScreens = lazy(() => import('./FightScreens'));
 type PreRaceStarted = Awaited<ReturnType<typeof import('../scene3d/preRaceLayer')['startPreRace']>>;
 
 /** [N3] Lo que pinta un fotograma, montado con las vistas: coches con su pose interpolada, Safety Car y tiempo. */
@@ -114,6 +116,8 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
   const wallRef = useRef<WallLayer | null>(null);
   const [partyShow, setPartyShow] = useState<PartyShow | null>(null);
   const [replay, setReplay] = useState<ReplayShow | null>(null);
+  /** [DC8] Las luchas que hay en los recuadros; `null`, con otra cámara. */
+  const [fights, setFights] = useState<FightShow | null>(null);
   // [GP5] La previa en curso (la lee cada fotograma) y su parrilla viva cuando ya está montada.
   const preRaceRef = useRef<PreRaceRun | null>(preRace);
   preRaceRef.current = preRace;
@@ -268,7 +272,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         scene3dLoadedRef.current = true;
         const scene = created;
         import('../scene3d/wallLayer').then(m => {
-          if (!cancelled) wallRef.current = m.mountWall({ scene, track, circuitId, roster: () => rosterRef.current, base: import.meta.env.BASE_URL, teamId: playerTeamId, still: reducedMotion, shadows: level === 'alto', audio, link: () => partyRef.current, onShow: setPartyShow, onReplay: setReplay });
+          if (!cancelled) wallRef.current = m.mountWall({ scene, track, circuitId, roster: () => rosterRef.current, base: import.meta.env.BASE_URL, teamId: playerTeamId, still: reducedMotion, shadows: level === 'alto', audio, link: () => partyRef.current, onShow: setPartyShow, onReplay: setReplay, onFights: setFights });
         }).catch(error => console.warn('Sin el muro de la meta', error));
       })
       .catch(error => { console.error('Vista 3D no disponible', error); scene3dRef.current = null; setView3d(false); if (!cancelled) setFlat(true); })
@@ -484,9 +488,12 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         let scar: typeof frame.safetyCar | null = frame.safetyCar;
         // [AV5] Los coches que ya han acabado siguen de largo y, si tu equipo lo celebra, la cámara se va al muro.
         const wall = wallRef.current?.frame({ cars: frame.cars, dt: dtRaw, raceTimeSec: frame.raceTimeSec, aspect: w / h, safetyCar: frame.safetyCar,
-          chased: !preView && (director.mode === 'persecucion' || director.mode === 'a-bordo' || director.mode === 'tv') ? followRef.current : null });
+          chased: !preView && (director.shown === 'persecucion' || director.shown === 'a-bordo' || director.shown === 'tv') ? followRef.current : null,
+          fights: { on: !preView && director.mode === 'multicamara', followed: director.focusCar(frame.cars, followRef.current)?.id ?? null, size: [w, h] } });
         if (wall) { frame.cars = wall.cars; if (wall.safetyCar !== undefined) scar = wall.safetyCar; }
         const cut = preView ? null : wall?.view, clean = !preLayer && !cut;
+        // [DC7] El helicóptero, sin vibración ni balanceo con «reducir movimiento» o en calidad baja.
+        director.still = reducedMotion || qualityRef.current?.profile === QUALITY_PROFILES.bajo;
         // [PF12] En pausa la cámara tampoco se mueve (la de persecución seguía acercándose y el coche parecía ir hacia atrás).
         const usual = preView ? { view: preView, shadowRadius: 45 } : director.view(frame.cars, followRef.current, frame.raceTimeSec, dtRaw, w / h, car => scene3d.carHeight(car), Boolean(raceStore.getState().slow?.paused));
         const shot = cut ? { view: cut, shadowRadius: 40 } : wall?.rescue ? { view: wall.rescue.view, shadowRadius: 40 } : usual;
@@ -530,7 +537,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
           wind: frame.weather ? { speedKmh: frame.weather.windSpeedKmh, direction: frame.weather.windDirection } : null, cloudSeed: cloudSeedRef.current,
           // [PF2.7] Con las cámaras pegadas al coche, él y los cercanos van con el modelo completo.
           wallLamps: cut ? wallRef.current?.lamps : null, wrecks: wall?.wrecks,
-          focusCarId: cut ? wall!.carId : director.mode === 'persecucion' || director.mode === 'a-bordo' ? followRef.current : null }, w, h, Math.min(dpr, pixelRatioMax));
+          focusCarId: cut ? wall!.carId : director.shown === 'persecucion' || director.shown === 'a-bordo' ? followRef.current : null }, w, h, Math.min(dpr, pixelRatioMax));
         ctx.drawImage(image, 0, 0, w, h);
         wallRef.current?.after();
         const eye = shot.view.position;
@@ -538,7 +545,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
         if (clean) drawLabels3D(ctx, frame.cars.filter(car => car.id !== selectedCarId), null, director.mode === 'vista', car => {
           const z = scene3d.carHeight(car) + 1.8;
           const p = scene3d.project(car.worldX, car.worldY, z, w, h);
-          return { ...p, distance: Math.hypot(car.worldX - eye.x, car.worldY - eye.y, z - eye.z) };
+          return { ...p, distance: Math.hypot(car.worldX - eye.x, car.worldY - eye.y, z - eye.z) / director.labelReach };
         }, w, h, cut ? null : director.tvCarId);
         const rendered = performance.now();
         WeatherRenderer.renderClouds(ctx, camera, skyCover(frame.cloudCover, frame.rain));
@@ -882,6 +889,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
 
       {partyShow && <Suspense fallback={null}><WallPartyScreen show={partyShow} onSkip={() => wallRef.current?.skip()} /></Suspense>}
       {replay && <Suspense fallback={null}><ReplayScreen key={replay.id} show={replay} onClose={() => wallRef.current?.closeReplay()} onAgain={() => wallRef.current?.againReplay()} /></Suspense>}
+      {fights && <Suspense fallback={null}><FightScreens show={fights} onPick={onSelectCar} /></Suspense>}
 
       {loading3d && <LoadingScreen phase={loading3d.items[0].done ? 'Cargando coches y escenario' : 'Preparando el circuito'} items={loading3d.items} slow={loading3d.slow} leaving={loading3d.leaving} />}
 
@@ -899,7 +907,7 @@ export const RaceCanvas: React.FC<RaceCanvasProps> = ({
 
       {weatherTest && (
         <button type="button" onClick={nextWeatherTest} title="Cambia el tiempo de esta carrera libre para probar la lluvia y el spray"
-          className={styles.weatherTest} data-default={weatherTestIndex < 0 ? 'true' : undefined}>
+          className={styles.weatherTest} data-weather-test data-default={weatherTestIndex < 0 ? 'true' : undefined}>
           <CloudSun size={18} aria-hidden="true" />
           <span className={styles.weatherTestText}><span className={styles.weatherTestLead}>Probar tiempo: </span>{weatherTestIndex < 0 ? 'el de la carrera' : WEATHER_TESTS[weatherTestIndex].label}</span>
         </button>
