@@ -22,6 +22,7 @@ import { calculateCarWorldPosition } from '../utils/carPosition';
 import type { CameraView } from './cameras';
 import type { CraneLayer, RescueShot } from './craneLayer';
 import type { CrashLayer, WreckPose } from './crashLayer';
+import type { FightLayer, FightShow } from './fightLayer';
 import type { ReplayLayer, ReplayShow } from './replayLayer';
 import type { SmokeLayer } from './smokeLayer';
 import type { Fireworks } from './fireworksLayer';
@@ -72,13 +73,13 @@ export function createCoast(track: TrackDefinition) {
 
 export interface WallLayer {
   /** Un fotograma: los coches (con los que siguen de largo) y, si hay corte, la cámara de la celebración o de los fuegos y a quién enfoca. */
-  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [DC6] El Safety Car, para la repetición. */ safetyCar?: SafetyCarState | null; /** [DC1] El coche al que sigues desde detrás, a bordo o en la tele. */ chased?: number | null }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose>; /** [DC1] El plano de la grúa recogiendo el coche que sigues, en lugar del de siempre. */ rescue?: RescueShot | null; /** [DC6] En la repetición, el Safety Car de entonces. */ safetyCar?: SafetyCarState | null };
+  frame(f: { cars: CarState[]; dt: number; raceTimeSec: number; aspect: number; /** [DC6] El Safety Car, para la repetición. */ safetyCar?: SafetyCarState | null; /** [DC1] El coche al que sigues desde detrás, a bordo o en la tele. */ chased?: number | null; /** [DC8] Si está puesta la multicámara, a quién se sigue en grande y lo que mide la pista. */ fights?: { on: boolean; followed: number | null; size: readonly [number, number] } }): { cars: CarState[]; view: CameraView | null; carId: number | null; /** [AV8] Cómo quedan los coches que han chocado o se han salido. */ wrecks?: ReadonlyMap<number, WreckPose>; /** [DC1] El plano de la grúa recogiendo el coche que sigues, en lugar del de siempre. */ rescue?: RescueShot | null; /** [DC6] En la repetición, el Safety Car de entonces. */ safetyCar?: SafetyCarState | null };
   /** Focos que alumbran el muro de noche mientras se celebra (ninguno en la toma de los fuegos: quemaban el pórtico de la meta). */
   lamps: WallLamp[];
   /** La cámara con la que se ha pintado el último fotograma. */
   eye: CameraView | null;
   skip(): void;
-  /** [DC6] Después de pintar la carrera: la ventana de la repetición. */ after(): void;
+  /** [DC6] Después de pintar la carrera: la ventana de la repetición, o un recuadro de la multicámara. */ after(): void;
   /** [DC6] La ventana está puesta y aún puede pintarse menos: los fotogramas de ahora no dicen cómo va el juego. */ readonly yielding: boolean;
   closeReplay(): void; againReplay(): void;
   dispose(): void;
@@ -89,7 +90,7 @@ function wallLamps(site: WallSite, heightAt: (x: number, y: number) => number): 
   return [-16, 0, 16].map(u => { const f = site.at(u), z = heightAt(f.x, f.y); return { x: f.x + f.nx * 14, y: f.y + f.ny * 14, z: z + 12, aim: { x: f.x, y: f.y, z: z + 2.6 }, intensity: 400 }; });
 }
 
-export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void; onReplay?: (show: ReplayShow | null) => void }): WallLayer {
+export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circuitId: string; base: string; roster: () => readonly RosterEntry[]; teamId: string | null; still: boolean; shadows: boolean; audio?: EngineHost | null; link: () => PartyLink | null; onShow: (show: PartyShow | null) => void; onReplay?: (show: ReplayShow | null) => void; onFights?: (show: FightShow | null) => void }): WallLayer {
   const { track, circuitId } = o, relief = reliefFor(circuitId), heightAt = (x: number, y: number) => relief?.groundHeight(x, y) ?? 0;
   const site = wallSite(track, circuitId), coast = createCoast(track), run = new WallPartyRun({ teamId: o.teamId, still: o.still });
   const wall = site ? buildPitWall(site, heightAt, o.shadows) : null; if (wall) o.scene.addPreRace(wall.group, true);
@@ -118,7 +119,7 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
   };
 
   // [AV6] Los fuegos de las carreras nocturnas y su toma, en su propio trozo: con los circuitos de día no se baja.
-  let sky: Fireworks | null = null, replay: ReplayLayer | null = null;
+  let sky: Fireworks | null = null, replay: ReplayLayer | null = null, fights: FightLayer | null = null, called = false;
   if (site && NIGHT_RACES.has(circuitId)) import('./fireworksLayer').then(m => { if (!dead) sky = m.mountFireworks({ scene: o.scene, track, circuitId, site, heightAt, teamId: o.teamId, still: o.still, small, audio: o.audio ?? null }); }).catch(error => console.warn('Carrera sin fuegos', error));
 
   // [AV8] Los choques, en su propio trozo. Los avisos esperan desde que llega la noticia, sin aguardar al siguiente fotograma.
@@ -147,12 +148,15 @@ export function mountWall(o: { scene: RaceScene3D; track: TrackDefinition; circu
       const picked = cranes?.frame({ cars: c.cars, wrecks: c.wrecks, timeSec: f.raceTimeSec, sites: crash.sites(), chased: f.chased, dt: paused ? 0 : f.dt, aspect: f.aspect, eye: layer.eye });
       smoke?.frame({ cars: (picked ?? c).cars, timeSec: f.raceTimeSec, clouds });
       const link = o.link(), past = replay?.frame({ cars: c.plain, safetyCar: f.safetyCar ?? null, begun: c.begun, dt: f.dt, timeSec: f.raceTimeSec, speed: slow.speed ?? 1, paused, busy: base.view !== null || run.hold || Boolean(slow.finished) || Boolean(link?.quiet) || slow.light !== 'racing', clouds, wet, aspect: f.aspect, luckyId: (slow.luck as { luckyCarId?: number } | null)?.luckyCarId ?? null, own: link?.own ?? [], crash, cranes, smoke });
+      // [DC8] Los recuadros de la multicámara, en su propio trozo: se carga la primera vez que se usa.
+      if (f.fights?.on && !called) { called = true; import('./fightLayer').then(m => { if (!dead) fights = m.mountFights({ scene: o.scene, track, circuitId, roster: o.roster, teamId: o.teamId, still: o.still, onFights: show => o.onFights?.(show) }); }).catch(error => console.warn('Carrera sin recuadros', error)); }
+      fights?.frame({ on: Boolean(f.fights?.on), cars: (picked ?? c).cars, wrecks: (picked ?? c).wrecks, safetyCar: f.safetyCar ?? null, timeSec: f.raceTimeSec, dt: f.dt, size: f.fights?.size ?? [0, 0], followed: f.fights?.followed ?? null, busy: Boolean(past || replay?.hold || picked?.rescue || link?.quiet) || base.view !== null || run.hold });
       setShow(wanted); if (past) return past;
       return { cars: (picked ?? c).cars, view: base.view, carId: base.carId, wrecks: (picked ?? c).wrecks, rescue: picked?.rescue };
     },
     skip() { if (run.cut || !sky) run.skip(); sky?.skip(); setHold(false); setShow(null); },
-    after() { replay?.after(); }, get yielding() { return Boolean(replay?.yielding); }, closeReplay() { replay?.close(); }, againReplay() { replay?.again(); },
-    dispose() { dead = true; quiet(); setHold(false); replay?.dispose(); setShow(null); crash?.dispose(); cranes?.dispose(); smoke?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
+    after() { replay?.after(); fights?.after(); }, get yielding() { return Boolean(replay?.yielding || fights?.yielding); }, closeReplay() { replay?.close(); }, againReplay() { replay?.again(); },
+    dispose() { dead = true; quiet(); setHold(false); fights?.dispose(); replay?.dispose(); setShow(null); crash?.dispose(); cranes?.dispose(); smoke?.dispose(); sky?.dispose(); crew?.dispose(); wall?.dispose(); loaded.forEach(release); },
   };
   /** La celebración del muro y los fuegos. */
   function party(f: Parameters<WallLayer['frame']>[0]): Shot {

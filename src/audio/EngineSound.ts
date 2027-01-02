@@ -8,7 +8,7 @@
 //  - suenan como mucho tres coches (el seguido y los dos más cercanos a la cámara); uno con la calidad gráfica baja.
 import voiceUrl from './engineVoice.worklet.js?worker&url';
 import type { AudioContextLike } from './AudioEngine';
-import type { CameraMode3D, CameraView, V3 } from '../scene3d/cameras';
+import type { CameraMode3D, CameraView, ShownCamera, V3 } from '../scene3d/cameras';
 import { MAX_VOICES, REVERB, earCar, hearCar, pickVoices, trackThrottle, windFor } from './engineMix';
 import type { Ear, SoundCar, Throttle } from './engineMix';
 import type { AmbienceScene, AmbienceSound } from './AmbienceSound';
@@ -25,6 +25,8 @@ const COMBS: ReadonlyArray<readonly [number, number]> = [[0.0297, -0.6], [0.0371
 /** Lo que el sonido de los motores usa del motor de audio (AudioEngine lo cumple). */
 export interface EngineHost { readonly ready: boolean; readonly level: number; soundContext(): AudioContextLike | null }
 
+/** Lo que se oye: la cámara, ya sin la multicámara. */
+export type HeardFrame = Omit<EngineFrame, 'mode'> & { mode: ShownCamera };
 /** Un fotograma de la carrera tal como lo oye la cámara 3D. */
 export interface EngineFrame {
   cars: readonly SoundCar[];
@@ -134,7 +136,7 @@ export class EngineSound {
   private sent = new WeakMap<Param, number>();
   private lastTime = -1;
   private lastEye: V3 | null = null;
-  private lastMode: CameraMode3D | null = null;
+  private lastMode: ShownCamera | null = null;
   private velocity: V3 = { x: 0, y: 0, z: 0 };
   private disposed = false;
   /** [AV2] El ambiente (público, lluvia, pistolas): se carga aparte la primera vez que puede sonar. */
@@ -149,8 +151,10 @@ export class EngineSound {
   /** Voces montadas (0: callado). */
   get voices(): number { return this.rig?.slots.length ?? 0; }
 
-  frame(f: EngineFrame) {
+  frame(given: EngineFrame) {
     if (this.disposed) return;
+    // [DC8] La multicámara suena como la de persecución: es su imagen grande.
+    const f: HeardFrame = given.mode === 'multicamara' ? { ...given, mode: 'persecucion' } : given as HeardFrame;
     this.ambienceFrame(f);
     const live = this.host.ready && !f.paused && f.raceSpeed <= ENGINE_MAX_RACE_SPEED;
     const context = live ? (this.host.soundContext() as unknown as EngineContext | null) : null;
@@ -171,7 +175,7 @@ export class EngineSound {
   }
 
   /** [AV2] El ambiente va con los motores: mismo contexto, mismas reglas; si no carga, los motores siguen. */
-  private ambienceFrame(f: EngineFrame) {
+  private ambienceFrame(f: HeardFrame) {
     if (!f.scene) return;
     if (this.ambience) { this.ambience.frame(f); return; }
     if (this.ambienceAsked || !this.host.ready) return;
@@ -218,7 +222,7 @@ export class EngineSound {
     param.setTargetAtTime(value, now, tau);
   }
 
-  private update(rig: Rig, f: EngineFrame) {
+  private update(rig: Rig, f: HeardFrame) {
     const now = rig.context.currentTime;
     const dt = this.lastTime < 0 ? 0 : Math.min(0.25, Math.max(0, f.raceTimeSec - this.lastTime));
     this.lastTime = f.raceTimeSec;

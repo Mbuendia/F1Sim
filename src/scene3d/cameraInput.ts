@@ -1,15 +1,15 @@
 /**
  * [UX6] Cámaras según el dispositivo. El lienzo de la carrera solo escucha el ratón, así que la cámara libre solo se
  * ofrece cuando hay ratón (decisión del usuario del 24/10/2026: en el móvil se quita, sin gestos). En el móvil, además,
- * solo las cinco pensadas para el dedo.
+ * solo las pensadas para el dedo. [DC8, 02/01/2027] Con «Multicámara» son seis (decisión del usuario).
  */
 import { CAMERA_MODES, type CameraMode3D } from './cameras';
 import type { RaceLayout } from '../components/RaceTabs';
 
 export interface CameraInput { raton: boolean }
 
-/** Las cinco del móvil: sin libre, «cenital que gira» ni «helicóptero». */
-export const PHONE_CAMERAS: readonly CameraMode3D[] = ['vista', 'cenital', 'persecucion', 'tv', 'a-bordo'];
+/** Las seis del móvil: sin libre, «cenital que gira» ni «helicóptero». */
+export const PHONE_CAMERAS: readonly CameraMode3D[] = ['vista', 'cenital', 'persecucion', 'multicamara', 'tv', 'a-bordo'];
 
 /** Cámaras que se ofrecen en este dispositivo, en el orden de siempre. */
 export function camerasFor(layout: RaceLayout, input: CameraInput): CameraMode3D[] {

@@ -1,0 +1,41 @@
+/* [DC8] Los recuadros de las luchas, en columna abajo a la derecha de la pista. El sitio de cada uno lo da src/scene3d/fightBoxes.ts. */
+.box { container-type: inline-size; position: absolute; z-index: 24; padding: 0; overflow: hidden; border: 2px solid var(--text); background: var(--negro); box-shadow: 0 4px 14px color-mix(in srgb, var(--negro) 55%, transparent); color: var(--text); text-align: left; cursor: pointer; animation: enter var(--t-lento) ease-out; }
+.box:hover { border-color: var(--aviso); }
+.box:focus-visible { outline: 3px solid var(--foco); outline-offset: -5px; }
+.view { display: block; width: 100%; height: 100%; }
+.chip { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 9px 5px 7px; background: var(--aviso); color: var(--negro); font: italic 800 var(--letra-3)/1 var(--font-titular); text-transform: uppercase; }
+.chip svg { width: 15px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.box[data-state='ataca'] .chip { background: var(--aviso); }
+.box[data-state='paralelo'] .chip { background: var(--info); }
+.box[data-state='adelanta'] .chip { background: var(--positivo); }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 20px 9px 8px; background: linear-gradient(transparent, color-mix(in srgb, var(--negro) 86%, transparent) 50%); font: 700 var(--letra-1)/1 var(--font-ui); color: var(--text); }
+.foot i { font: 800 var(--letra-3)/1 var(--font-titular); }
+.driver { display: inline-flex; align-items: baseline; gap: 6px; padding-left: 6px; border-left: 4px solid; }
+.driver b { font: italic 800 var(--letra-3)/1 var(--font-titular); }
+.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.box[data-still] { animation: none; }
+@keyframes enter { from { opacity: 0; translate: 16px 0; } }
+@media (prefers-reduced-motion: reduce) { .box { animation: none; } }
+
+/* Los avisos le dejan el sitio a la columna y se siguen viendo: los de arriba, cuando la columna llega hasta ellos; la prueba del tiempo, siempre. */
+:global(:is(div, section):has([data-luchas='2'], [data-luchas='3']) > [data-race-notice]:not([data-race-flags])) { right: 344px; }
+:global([data-luchas]:not([data-luchas='0']) ~ [data-weather-test]) { right: 344px; }
+@media (min-width: 768px) and (max-height: 820px) {
+  /* En una ventana baja, hasta un solo recuadro llega a la altura de los avisos. */
+  :global(:is(div, section):has([data-luchas='1']) > [data-race-notice]:not([data-race-flags])) { right: 344px; }
+}
+@media (min-width: 481px) and (max-width: 767px) and (max-height: 530px) {
+  /* Y en una estrecha y baja, los botones de la cámara llegan hasta él: se pone a su lado. */
+  .box { margin-left: -62px; }
+}
+@media (max-width: 700px) {
+  /* En el móvil, las banderas y la prueba del tiempo van justo encima del recuadro. */
+  :global(:is(div, section):has([data-luchas='1']) > [data-race-flags]) { bottom: 145px; }
+  :global([data-luchas]:not([data-luchas='0']) ~ [data-weather-test]) { right: 8px; bottom: 145px; }
+}
+@container (max-width: 230px) {
+  .chip { padding: 5px 7px 5px 6px; font-size: var(--letra-2); }
+  .foot { gap: 6px; padding: 14px 7px 7px; }
+  .foot i, .driver b { font-size: var(--letra-2); }
+  .driver { gap: 4px; padding-left: 5px; border-left-width: 3px; }
+}

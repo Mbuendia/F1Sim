@@ -10,7 +10,7 @@
 //     circuito (también en las carreras de noche) y fuegos artificiales solo al acabar la carrera y solo allí.
 //  4. Color del hotel: siempre entre rojos y azules, sin saltos, pasando por los dos.
 //  5. Coche ligero: sacado del modelo del juego, con sus colores de librea y pocos triángulos.
-//  6. Cámaras: ocho modos con las dos cenitales; la barra de arriba los recorre todos en la vista 3D.
+//  6. Cámaras: nueve modos con las dos cenitales (eran ocho; cambiado con autorización del usuario el 02/01/2027, con la multicámara de DC8); la barra de arriba los recorre todos en la vista 3D.
 //  Cómo se ve (el toro, las barreras, la noche, los fuegos) se comprueba en el navegador con capturas.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 
@@ -133,7 +133,7 @@ export default async function run({ server, assert, test }) {
   });
 
   await test('Cámaras: dos cenitales y una sola barra', () => {
-    assert(CAMERA_MODES.length === 8 && ['cenital', 'cenital-giro'].every(m => CAMERA_MODES.includes(m)), 'Cámaras: ocho modos con las dos cenitales', CAMERA_MODES.join(', '));
+    assert(CAMERA_MODES.length === 9 && ['cenital', 'cenital-giro'].every(m => CAMERA_MODES.includes(m)), 'Cámaras: nueve modos con las dos cenitales', CAMERA_MODES.join(', '));
     const car = { x: 100, y: 50, heading: 0.7, t: 0.2 };
     const top = cenitalView(car, 1);
     assert(Math.hypot(top.position.x - car.x, top.position.y - car.y) < 0.5 && top.position.z >= 60 && Math.hypot(top.target.x - car.x, top.target.y - car.y) < 0.5, 'Cenital: justo encima del coche elegido, mirándolo', JSON.stringify(top.position));
@@ -147,7 +147,7 @@ export default async function run({ server, assert, test }) {
     cam.mode3d = CAMERA_MODES[0];
     const seen = [];
     for (let i = 0; i < CAMERA_MODES.length; i++) { cam.cycleMode(); seen.push(cam.mode3d); }
-    assert(seen.join() === [...CAMERA_MODES.slice(1), CAMERA_MODES[0]].join(), 'Barra de arriba: en 3D, su botón recorre los ocho modos', seen.join(', '));
+    assert(seen.join() === [...CAMERA_MODES.slice(1), CAMERA_MODES[0]].join(), 'Barra de arriba: en 3D, su botón recorre los nueve modos', seen.join(', '));
     const canvas = readFileSync('src/components/RaceCanvas.tsx', 'utf8');
     assert(!canvas.includes('data-camera-mode'), 'Barra de arriba: la pista ya no lleva su propia fila de botones de cámara');
   });

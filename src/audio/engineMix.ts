@@ -3,7 +3,7 @@
 // acelerador, que se deduce de la velocidad. Puro, sin Web Audio, para poder probarlo (tests/modules/motor-av1.mjs).
 // Los números son los de la maqueta que aprobó el usuario (docs/design/av1-sonido/), con la distancia y las velocidades
 // reales del juego en vez de la vuelta grabada.
-import type { CameraMode3D, CameraView, V3 } from '../scene3d/cameras';
+import type { ShownCamera, CameraView, V3 } from '../scene3d/cameras';
 
 /** Velocidad del sonido (m/s). */
 export const SOUND_SPEED = 343;
@@ -14,9 +14,9 @@ const OUTSIDE_MAX_GAIN = 0.9;
 /** Altura del escape sobre el suelo (m). */
 const EXHAUST_Z = 0.5;
 /** Ganancia extra de las cámaras lejanas: como mezcla la televisión, lo lejano se sigue oyendo. */
-export const MAKEUP: Partial<Record<CameraMode3D, number>> = { tv: 1.8, helicoptero: 1.8, libre: 1.8, vista: 2, cenital: 2, 'cenital-giro': 2 };
+export const MAKEUP: Partial<Record<ShownCamera, number>> = { tv: 1.8, helicoptero: 1.8, libre: 1.8, vista: 2, cenital: 2, 'cenital-giro': 2 };
 /** Eco de cada cámara (lo que se manda al eco): casi nada a bordo, mucho desde lejos. */
-export const REVERB: Record<CameraMode3D, number> = {
+export const REVERB: Record<ShownCamera, number> = {
   'a-bordo': 0.04, persecucion: 0.1, tv: 0.32, libre: 0.32, helicoptero: 0.45, cenital: 0.45, 'cenital-giro': 0.45, vista: 0.6,
 };
 /** Vueltas al ralentí: sin dato del motor (en la parrilla de la previa, parado en el box) el coche no se calla. */
@@ -25,7 +25,7 @@ export const IDLE_RPM = 4000;
 /** Un coche tal como lo oye la cámara (posición y rumbo del mundo del juego, velocidad y vueltas del motor). */
 export interface EarCar { id: number; x: number; y: number; heading: number; speedKmh: number; rpm: number; out: boolean }
 /** La cámara que escucha: su vista, su velocidad (m/s del tiempo de carrera), su modo y el coche que sigue. */
-export interface Ear { view: CameraView; velocity: V3; mode: CameraMode3D; followId: number | null }
+export interface Ear { view: CameraView; velocity: V3; mode: ShownCamera; followId: number | null }
 export interface Heard { pitch: number; gain: number; lowpass: number; pan: number; distance: number; onboard: boolean }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -85,7 +85,7 @@ export function pickVoices(cars: readonly EarCar[], ear: Ear, max: number, sound
 }
 
 /** Viento a bordo: sube con la velocidad del coche (como en la maqueta). */
-export function windFor(mode: CameraMode3D, speedKmh: number): number {
+export function windFor(mode: ShownCamera, speedKmh: number): number {
   return mode === 'a-bordo' ? 0.2 * Math.min(1.2, (speedKmh / 330) ** 2) : 0;
 }
 

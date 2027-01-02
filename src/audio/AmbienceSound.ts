@@ -12,7 +12,7 @@ import { AMBIENCE_MAX_RACE_SPEED, LOOSEN_AT, crowdAt, crowdEvents, gunHits, poin
 import type { AmbienceEar, CrowdState, StandLike } from './ambienceMix';
 import { playCue, type CueContext } from './cueSynth';
 import type { CueVoice } from './AudioEngine';
-import type { EngineFrame, EngineHost } from './EngineSound';
+import type { EngineHost, HeardFrame } from './EngineSound';
 
 /** Lo que la carrera 3D le cuenta al ambiente en cada fotograma. */
 export interface AmbienceScene {
@@ -157,7 +157,7 @@ export class AmbienceSound {
     host.cues = this.cue;
   }
 
-  frame(f: EngineFrame) {
+  frame(f: HeardFrame) {
     const scene = f.scene;
     if (this.disposed || !scene) return;
     const ready = this.host.ready;

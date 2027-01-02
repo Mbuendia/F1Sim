@@ -809,5 +809,13 @@ export const modules = [
   { "id": "accidentes-muchos-dc5", "tasks": ["DC5"], "sprint": "22", "kind": "contract" },
   { "id": "helicoptero-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" },
   { "id": "helicoptero-sitios-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" },
-  { "id": "helicoptero-sitios-2-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" }
+  { "id": "helicoptero-sitios-2-dc7", "tasks": ["DC7"], "sprint": "22", "kind": "contract" },
+  { "id": "luchas-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "luchas-carreras-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-coste-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-sitios-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-sitios-2-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-sitios-3-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" },
+  { "id": "multicamara-sitios-4-dc8", "tasks": ["DC8"], "sprint": "22", "kind": "contract" }
 ];

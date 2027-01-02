@@ -55,12 +55,15 @@ export type PermissionCode = 'equipo-ajeno' | 'solo-anfitrion' | 'espectador' | 
 /** [RV2] Coches que están en boxes por una sanción: pasan sin parar o paran sin que nadie los toque. */
 export interface PenaltyPasses { penalties?: [number, 'drive-through' | 'stop-go'][] }
 
+/** [DC8] Quién ataca a quién: id del que ataca, id del atacado, y así. Solo cuando alguien ataca; quien no lo conoce (un invitado de otra versión), lo ignora. */
+export interface AttackNews { a?: number[] }
+
 export type EngineMessage =
   | { type: 'ack'; seq: number; ok: boolean; reason?: string; code?: PermissionCode; compliance?: Compliance }
   | { type: 'saved'; seq: number; snapshot: unknown }
   | { type: 'loaded'; seq: number; ok: boolean; errors: string[]; diagnostics: string[] }
   | { type: 'error'; seq: number | null; reason: string }
-  | { type: 'fast'; view: FastView }
+  | { type: 'fast'; view: FastView & AttackNews }
   /** [AV5] `arrival`: la clasificación prevista (carId y puesto), desde la última vuelta. */
   | { type: 'slow'; view: SlowView & { arrival?: [number, number | null][]; crashes?: CrashNews[] } & PenaltyPasses }
   | { type: 'team'; teamId: string; view: TeamView };
@@ -231,7 +234,7 @@ export class EngineHost {
     return uid === this.hostUid ? null : { code: 'solo-anfitrion', reason: 'Solo el anfitrión puede hacer eso' };
   }
 
-  fastView(): FastView { return fastView(this.sim); }
+  fastView(): FastView & AttackNews { return { ...fastView(this.sim), ...this.attacks() }; }
   slowView(): SlowView { return slowView(this.sim); }
   teamView(teamId: string): TeamView { return teamView(this.sim, teamId); }
 
@@ -299,6 +302,16 @@ export class EngineHost {
   private penaltyPasses(): PenaltyPasses {
     const penalties = this.sim.cars.flatMap(({ id, pitStop: { isPitting, passMode } }): NonNullable<PenaltyPasses['penalties']> => (isPitting && passMode && passMode !== 'service' ? [[id, passMode]] : []));
     return penalties.length ? { penalties } : {};
+  }
+
+  /** [DC8] Las maniobras de ataque en marcha. Sin objetivo apuntado, es el de delante. */
+  private attacks(): AttackNews {
+    const a = this.sim.cars.flatMap(car => {
+      if (!car.isOvertaking) return [];
+      const target = car.attackTargetId ?? this.sim.cars.reduce<(typeof car) | null>((near, c) => (c.progress > car.progress && (!near || c.progress < near.progress) ? c : near), null)?.id;
+      return target === undefined ? [] : [car.id, target];
+    });
+    return a.length ? { a } : {};
   }
 
   /** [AV8] Los accidentes, salidas y toques en marcha, para dibujarlos. Solo en la partida propia: a las salas no viaja nada nuevo. */
